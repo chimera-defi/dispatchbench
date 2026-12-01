@@ -1,0 +1,125 @@
+{
+  "source": "agy -p \"/usage\" --model gemini-3.8-flash-low --output-format json: Gemini Models limits, percent remaining, read before/between/after Round 3 slices on 2026-11-26 (agy 1.5.18).",
+  "plan": {
+    "name": "Google AI Pro",
+    "first_month": 30.5,
+    "renewal": 26.99,
+    "currency": "CA$",
+    "currency_note": "operator verified: Google Play order 30.50 in the Canada store, plan page CA$26.99"
+  },
+  "readings": {
+    "22:10Z": {
+      "weekly": 43,
+      "weekly_fraction": 0.4265950620174408,
+      "five_hour": 72,
+      "five_hour_fraction": 0.71681809425354,
+      "five_hour_reset": "2026-11-27T02:32:57Z",
+      "weekly_reset": "2026-12-03T10:35:23Z",
+      "claude_gpt_weekly": 18,
+      "claude_gpt_five_hour": 73,
+      "note": "before Slice 1 (hydrogen-high r4-r5 completion)"
+    },
+    "22:17Z": {
+      "weekly": 40,
+      "weekly_fraction": 0.3961583375930786,
+      "five_hour": 60,
+      "five_hour_fraction": 0.6026120781898499,
+      "five_hour_reset": "2026-11-27T02:32:57Z",
+      "weekly_reset": "2026-12-03T10:35:23Z",
+      "claude_gpt_weekly": 18,
+      "claude_gpt_five_hour": 73,
+      "note": "after Slice 1 (hydrogen-high 11 new r5 calls)"
+    },
+    "22:28Z": {
+      "weekly": 33,
+      "weekly_fraction": 0.3255985975265503,
+      "five_hour": 38,
+      "five_hour_fraction": 0.3803587853908539,
+      "five_hour_reset": "2026-11-27T02:32:57Z",
+      "weekly_reset": "2026-12-03T10:35:23Z",
+      "claude_gpt_weekly": 18,
+      "claude_gpt_five_hour": 73,
+      "note": "after Slice 2a (argon-medium r2-5, 48 calls)"
+    },
+    "22:49Z": {
+      "weekly": 30,
+      "weekly_fraction": 0.2993277311325073,
+      "five_hour": 25,
+      "five_hour_fraction": 0.24527527391910553,
+      "five_hour_reset": "2026-11-27T02:32:57Z",
+      "weekly_reset": "2026-12-03T10:35:23Z",
+      "claude_gpt_weekly": 18,
+      "claude_gpt_five_hour": 73,
+      "note": "after Slice 2b (neon-low r2-5, 48 calls)"
+    },
+    "22:54Z": {
+      "weekly": 27,
+      "weekly_fraction": 0.2718,
+      "five_hour": 17,
+      "five_hour_fraction": 0.1651,
+      "five_hour_reset": "2026-11-27T02:32:57Z",
+      "weekly_reset": "2026-12-03T10:35:23Z",
+      "claude_gpt_weekly": 18,
+      "claude_gpt_five_hour": 73,
+      "note": "after Slice 3a L7 argon-medium (15 calls)"
+    },
+    "22:59Z": {
+      "weekly": 26,
+      "weekly_fraction": 0.2612864077091217,
+      "five_hour": 12,
+      "five_hour_fraction": 0.12310999631881714,
+      "five_hour_reset": "2026-11-27T02:32:57Z",
+      "weekly_reset": "2026-12-03T10:35:23Z",
+      "claude_gpt_weekly": 18,
+      "claude_gpt_five_hour": 72,
+      "note": "HARD STOP during Slice 3b L7 neon-low partial (4 calls): Gemini 5h remaining 12.31% < 15% guardrail"
+    }
+  },
+  "batches": [
+    {
+      "slice": "Slice 1: hydrogen-high r5 p02-p12 completion",
+      "configs": [
+        "hydrogen-high"
+      ],
+      "calls": 11,
+      "before": "22:10Z",
+      "after": "22:17Z"
+    },
+    {
+      "slice": "Slice 2a: argon-medium r2-5 p01-p12",
+      "configs": [
+        "argon-medium"
+      ],
+      "calls": 48,
+      "before": "22:17Z",
+      "after": "22:28Z"
+    },
+    {
+      "slice": "Slice 2b: neon-low r2-5 p01-p12",
+      "configs": [
+        "neon-low"
+      ],
+      "calls": 48,
+      "before": "22:28Z",
+      "after": "22:49Z"
+    },
+    {
+      "slice": "Slice 3a: L7 hard argon-medium p13-p15 r1-5",
+      "configs": [
+        "argon-medium"
+      ],
+      "calls": 15,
+      "before": "22:49Z",
+      "after": "22:54Z"
+    },
+    {
+      "slice": "Slice 3b: L7 hard neon-low p13-p15 partial (stopped at 5h < 15%)",
+      "configs": [
+        "neon-low"
+      ],
+      "calls": 4,
+      "before": "22:54Z",
+      "after": "22:59Z"
+    }
+  ]
+}

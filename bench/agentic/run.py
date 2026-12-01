@@ -8,7 +8,8 @@ task's starting repo and hidden tests, and the repeat number."""
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, cli_version, parse_reps
+from bench import run as _bench_run
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -27,7 +28,33 @@ CODEX_FLAGS = ["--ignore-user-config", "-c", "skills.include_instructions=false"
                "--json", "--ephemeral", "--skip-git-repo-check", "-s", "workspace-write"]
 GROK_FLAGS = ["--output-format", "json", "--always-approve", "--no-subagents", "--disable-web-search"]
 GROK_OUT = os.path.join(ROOT, "results", "2026-10-27-grok-agentic.jsonl")
+AGY_FLAGS = ["--dangerously-skip-permissions", "--output-format", "json"]
+AGY_OUT = os.path.join(ROOT, "results", "2026-11-26-agy-agentic.jsonl")
 DELEGATE = re.compile(r"\b(devin|kimi|grok|delegate|codex exec|claude -p)\b")
+
+
+def agy_bin():
+    """Locate the agy CLI: explicit AGY override or AGY_BIN env, PATH lookup, then ~/.local/bin/agy fallback."""
+    exe = AGY if AGY != "agy" else os.environ.get("AGY_BIN", "agy")
+    if exe == "agy":
+        found = shutil.which(exe)
+        if found:
+            return found
+        fallback = os.path.expanduser("~/.local/bin/agy")
+        if os.path.isfile(fallback) and os.access(fallback, os.X_OK):
+            return fallback
+        return exe
+    return shutil.which(exe) or exe
+
+
+def cli_version(cli):
+    if cli == "agy":
+        if "agy" not in _bench_run._versions:
+            version = subprocess.run([agy_bin(), "--version"], capture_output=True, text=True).stdout
+            parts = version.strip().split()
+            _bench_run._versions["agy"] = parts[0] if parts else "unknown"
+        return _bench_run._versions["agy"]
+    return _bench_run.cli_version(cli)
 
 
 def tree_hash(*dirs):
@@ -47,7 +74,7 @@ def key_for(config, task, rep, legacy=False):
     cli, mid, eff = CONFIGS[config]; t = os.path.join(TASKS, task)
     dirs = [os.path.join(t, "repo"), os.path.join(t, "hidden")] + ([] if legacy else [os.path.join(t, "solution")])
     identity = {"track": "agentic", "config": config, "model": mid, "effort": eff, "cli": cli, "cli_version": cli_version(cli),
-                       "flags": {"claude": CLAUDE_FLAGS, "codex": codex_flags(config), "grok": GROK_FLAGS}[cli], "prompt": open(os.path.join(t, "TASK.md")).read(),
+                       "flags": {"claude": CLAUDE_FLAGS, "codex": codex_flags(config), "grok": GROK_FLAGS, "agy": AGY_FLAGS}[cli], "prompt": open(os.path.join(t, "TASK.md")).read(),
                        "task": task, "task_tree": tree_hash(*dirs), "repeat": rep}
     if not legacy: identity["grader_version"] = grader_version(task)
     if cli == "codex": identity["codex_home"] = "isolated"
@@ -100,6 +127,69 @@ def run_codex(mid, eff, prompt, w, config=None):
     return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
                 error=err or (r.stderr.strip()[-300:] if r.returncode else None), error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg), r.stdout
+
+
+def agy_cmd(mid, eff, prompt):
+    """Build the agy CLI command, omitting --effort for orchestrator and non-Gemini models."""
+    effort = ["--effort", eff] if eff and eff != "default" and mid.startswith("gemini") and "orchestrator" not in mid else []
+    return [agy_bin(), "-p", prompt, "--model", mid] + effort + AGY_FLAGS
+
+
+def _parse_agy_tools(raw_tools):
+    if isinstance(raw_tools, dict):
+        return raw_tools
+    if isinstance(raw_tools, list):
+        counts = {}
+        for item in raw_tools:
+            name = item.get("name") if isinstance(item, dict) else str(item)
+            if name:
+                counts[name] = counts.get(name, 0) + 1
+        return counts
+    return None
+
+
+def run_agy(mid, eff, prompt, w, timeout=1500):
+    """Run Antigravity CLI (agy) headlessly inside the isolated repo worktree w."""
+    cmd = agy_cmd(mid, eff, prompt)
+    r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=timeout)
+    try:
+        d = json.loads(r.stdout)
+        if not isinstance(d, dict):
+            raise ValueError("expected a JSON object")
+    except (ValueError, TypeError):
+        return dict(
+            in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
+            cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
+            api_duration_ms=None, turns=None, tool_calls=None, delegate_calls=None,
+            is_error=True, error=(r.stderr or r.stdout or "missing agy JSON").strip()[-300:],
+            error_type="infrastructure",
+        ), r.stdout
+    u = d.get("usage") or {}
+    status = d.get("status")
+    bad = r.returncode != 0 or status != "SUCCESS" or bool(d.get("is_error")) or bool(d.get("error"))
+    if bad:
+        err_parts = [p for p in (d.get("error"), r.stderr, d.get("response")) if p]  # error text first, so a long response cannot cut a 429 out of the 300 chars kept
+        error = (" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
+    else:
+        error = None
+    dur_s = d.get("duration_seconds")
+    dur_ms = int(round(dur_s * 1000)) if dur_s is not None else (int(d["duration_ms"]) if d.get("duration_ms") is not None else None)
+    return dict(
+        in_tok=u.get("input_tokens") or 0,
+        cached_tok=u.get("cache_read_tokens") or 0,
+        cache_write_tok=u.get("cache_write_tokens") or 0,
+        out_tok=u.get("output_tokens") or 0,
+        reasoning_tok=u.get("thinking_tokens") or 0,
+        cost_usd=None,
+        cost_kind="subscription (tokens reported, no dollars)",
+        api_duration_ms=dur_ms,
+        turns=d.get("num_turns"),
+        tool_calls=_parse_agy_tools(d.get("tool_calls")),
+        delegate_calls=None,
+        is_error=bad,
+        error=error,
+        error_type="infrastructure" if bad else None,
+    ), r.stdout
 
 
 def pytest(w, *args, source=None, collect=False):
@@ -160,7 +250,9 @@ def one(config, task, rep, lanes, regrade=False):
         t0 = time.monotonic()
         try:
             if cli == "grok": raise SystemExit("the grok caller was removed; use the runner at commit 7e946a6")
-            res, raw = ({"claude": run_claude, "codex": (lambda *a: run_codex(*a, config=config)) if config in TIER else run_codex}[cli])(mid, eff, prompt, w)
+            runners = {"claude": run_claude, "codex": (lambda *a: run_codex(*a, config=config)) if config in TIER else run_codex, "agy": run_agy}
+            if cli not in runners: raise SystemExit(f"unsupported agentic CLI: {cli} (config={config})")
+            res, raw = runners[cli](mid, eff, prompt, w)
         except (subprocess.TimeoutExpired, OSError) as exc:
             res, raw = failure(exc, time.monotonic() - t0)
         wall = time.monotonic() - t0
@@ -196,13 +288,22 @@ def one(config, task, rep, lanes, regrade=False):
     return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{wall:.0f}s hidden={hid['passed']}/{hid['passed'] + hid['failed']} visible={vis['ok']}"
 
 
-def export(output=None, keys=None):
+def export(output=None, keys=None, cli_filter=None):
     output = output or OUT
     rows = [json.load(open(os.path.join(CACHE, f))) for f in sorted(os.listdir(CACHE)) if f.endswith(".json")] if os.path.isdir(CACHE) else []
-    if keys is not None: rows = [r for r in rows if r["key"] in keys]
+    if keys is not None:
+        rows = [r for r in rows if r["key"] in keys]
+    elif cli_filter is not None:
+        rows = [r for r in rows if r.get("cli") == cli_filter]
     else:
-        # Default historical exports must never absorb the separate Grok experiment.
-        rows = [r for r in rows if (r.get("cli") == "grok") == (os.path.abspath(output) == os.path.abspath(GROK_OUT))]
+        # Default historical exports must never absorb the separate Grok or agy experiments.
+        out_abs = os.path.abspath(output)
+        if out_abs == os.path.abspath(GROK_OUT):
+            rows = [r for r in rows if r.get("cli") == "grok"]
+        elif out_abs == os.path.abspath(AGY_OUT):
+            rows = [r for r in rows if r.get("cli") == "agy"]
+        else:
+            rows = [r for r in rows if r.get("cli") not in ("grok", "agy")]
     rows.sort(key=lambda r: (r.get("grader_version", 1), r.get("ts", ""), r.get("key", "")))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
     rows = [latest[k] for k in sorted(latest)]
@@ -210,17 +311,35 @@ def export(output=None, keys=None):
     print(f"{len(rows)} agentic runs -> {os.path.relpath(output, ROOT)}")
 
 
-def main():
+def parse_configs(raw):
+    items = [raw] if isinstance(raw, str) else list(raw or [])
+    cfgs = [c.strip() for item in items for c in item.split(",") if c.strip()]
+    unknown = [c for c in cfgs if c not in CONFIGS]
+    if unknown:
+        raise ValueError(f"unknown configs: {', '.join(unknown)}")
+    return cfgs
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--configs"); ap.add_argument("--tasks", default="all"); ap.add_argument("--repeats", default="1-3")
+    ap.add_argument("--configs", nargs="+"); ap.add_argument("--tasks", default="all"); ap.add_argument("--repeats", default="1-3")
     ap.add_argument("--lanes", type=int, default=4); ap.add_argument("--export", action="store_true")
     ap.add_argument("--regrade", action="store_true", help="allow new model calls for legacy verdicts under the current grader")
-    ap.add_argument("--output", help="results file; Grok runs default to their separate preregistered file")
-    a = ap.parse_args()
+    ap.add_argument("--output", help="results file; agy runs default to results/2026-11-26-agy-agentic.jsonl")
+    a = ap.parse_args(argv)
     if a.export:
         return export(a.output)
-    cfgs = a.configs.split(","); tasks = TASK_IDS if a.tasks == "all" else a.tasks.split(","); reps = parse_reps(a.repeats)
+    if not a.configs:
+        ap.error("--configs is required unless --export is set")
+    try:
+        cfgs = parse_configs(a.configs)
+    except ValueError as exc:
+        ap.error(str(exc))
+    tasks = TASK_IDS if a.tasks == "all" else a.tasks.split(","); reps = parse_reps(a.repeats)
     assert 1 <= a.lanes <= 4
+    is_agy = any(CONFIGS[c][0] == "agy" for c in cfgs)
+    if is_agy:
+        if not all(CONFIGS[c][0] == "agy" for c in cfgs): ap.error("run agy separately from historical lanes")
     def lane(cfg):
         for rep in reps:
             for task in tasks:
@@ -228,7 +347,7 @@ def main():
                 if msg.startswith(("refused", "stopped")): return
     with ThreadPoolExecutor(a.lanes) as ex:
         list(ex.map(lane, cfgs))
-    export(a.output)
+    export(a.output or (AGY_OUT if is_agy else None), cli_filter="agy" if is_agy else None)
 
 
 if __name__ == "__main__":
