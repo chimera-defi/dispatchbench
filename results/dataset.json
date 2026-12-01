@@ -193,6 +193,22 @@
    "used": true
   },
   {
+   "path": "results/2026-11-26-agy-hard-function.jsonl",
+   "sha256": "f2ab15a62e8c95e77030c0881f23994b0a66142627e3079528d2628a2d379144",
+   "rows": 19,
+   "date": "2026-11-26",
+   "lanes": "agy",
+   "used": false
+  },
+  {
+   "path": "results/2026-11-26-gemini-r3-function.jsonl",
+   "sha256": "40a38aaba3323f671f179cebf567047f63a66f10f6ea49846a3d1e3ff78b37c8",
+   "rows": 113,
+   "date": "2026-11-26",
+   "lanes": "agy",
+   "used": false
+  },
+  {
    "path": "results/2026-11-26-neon-function.jsonl",
    "sha256": "4fcfe42a6c32aded6e2489efde3098a73cd0edfd343267631e397d6f5be35d99",
    "rows": 72,
