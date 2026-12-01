@@ -177,17 +177,17 @@ By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
 
 ## Exploratory, not pre-registered: argon-medium (stock harness, partial ladder, n per cell in the results table)
 
-By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
+By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 8/10
 
 | config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
 |---|---|---|---|---|---|---|---|---|---|---|
-| argon-medium | 100% (12/12) | ≥78% (all passed) | not reached | 14.41 | 23.09 | 18312 | – | – | – | unmetered |
+| argon-medium | 97% (58/60) | 90%–100% | not reached | 11.98 | 23.51 | 17630 | – | – | – | unmetered |
 
 | a | b | diff | 95% CI |
 |---|---|---|---|
-| argon-medium | luna-low | +23.3 pts | +5.0 to +45.0 |
-| argon-medium | haiku-low | +5.0 pts | +0.0 to +15.0 |
-| argon-medium | luna-medium | +21.7 pts | +3.3 to +43.3 |
+| argon-medium | luna-low | +20.0 pts | +1.7 to +41.7 |
+| argon-medium | haiku-low | +1.7 pts | -6.7 to +11.7 |
+| argon-medium | luna-medium | +18.3 pts | +1.7 to +38.3 |
 
 ## Exploratory, not pre-registered: astra-medium (stock harness, full ladder)
 
@@ -289,17 +289,17 @@ By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
 
 ## Exploratory, not pre-registered: hydrogen-high (stock harness, partial ladder, n per cell in the results table)
 
-By rung: L1 8/8, L2 8/8, L3 8/8, L4 7/7, L5 6/6, L6 6/6
+By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
 
 | config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
 |---|---|---|---|---|---|---|---|---|---|---|
-| hydrogen-high | 100% (43/43) | ≥78% (all passed) | not reached | 25.58 | 60.73 | 19003 | – | – | – | unmetered |
+| hydrogen-high | 100% (60/60) | ≥78% (all passed) | not reached | 26.93 | 66.99 | 19014 | – | – | – | unmetered |
 
 | a | b | diff | 95% CI |
 |---|---|---|---|
 | hydrogen-high | luna-low | +23.3 pts | +5.0 to +45.0 |
 | hydrogen-high | haiku-low | +5.0 pts | +0.0 to +15.0 |
-| hydrogen-high | luna-medium | +21.7 pts | +3.3 to +43.3 |
+| hydrogen-high | luna-medium | +21.7 pts | +3.3 to +45.0 |
 
 ## Exploratory, not pre-registered: hydrogen-low (stock harness, partial ladder, n per cell in the results table)
 
@@ -401,17 +401,17 @@ By rung: L1 6/6, L2 6/6, L3 6/6, L4 6/6, L5 6/6, L6 6/6
 
 ## Exploratory, not pre-registered: neon-low (stock harness, partial ladder, n per cell in the results table)
 
-By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
+By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
 
 | config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
 |---|---|---|---|---|---|---|---|---|---|---|
-| neon-low | 100% (12/12) | ≥78% (all passed) | not reached | 25.67 | 58.48 | 14909 | – | – | – | unmetered |
+| neon-low | 100% (60/60) | ≥78% (all passed) | not reached | 21.7 | 39.31 | 9670 | – | – | – | unmetered |
 
 | a | b | diff | 95% CI |
 |---|---|---|---|
 | neon-low | luna-low | +23.3 pts | +5.0 to +45.0 |
 | neon-low | haiku-low | +5.0 pts | +0.0 to +15.0 |
-| neon-low | luna-medium | +21.7 pts | +3.3 to +43.3 |
+| neon-low | luna-medium | +21.7 pts | +3.3 to +45.0 |
 
 ## Exploratory, not pre-registered: neon-medium (stock harness, partial ladder, n per cell in the results table)
 
@@ -601,6 +601,7 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 
 | config | pass@1 | 95% CI | p13 xor_ring (L7) | p14 bounce_board (L7) | p15 paint_erase (L7) | outcomes | median s | p90 s | mean reasoning tokens | $/call | $/pass | $ kind |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| argon-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 13.09 | 22.07 | 0 | – | – | unmetered |
 | astra-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 30.63 | 50.43 | 315 | $0.083 | $0.083 | proxy |
 | astra-medium ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 15.44 | 21.34 | 327 | $0.16 | $0.16 | proxy |
 | haiku-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 27.45 | 34.37 | 4483 | $0.0034 | $0.0034 | measured |
@@ -615,6 +616,7 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
+| neon-low | 100% (4/4) | ≥37% (all passed) | 2/2 | 1/1 | 1/1 | pass 4 | 33.49 | 48.44 | 3378 | – | – | unmetered |
 
 ## Where they fail
 

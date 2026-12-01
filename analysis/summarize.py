@@ -460,6 +460,7 @@ def build():
     for c in sorted({r["config"] for r in hr}, key=lambda c: (-sum(r["passed"] for r in hr if r["config"] == c), c)):
         rr = [r for r in hr if r["config"] == c]; blk = config_block(rr)
         blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}
+        if c in AGY_CONFIGS: blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial L7 (quota stop): cells say passes/tries
         s["hard"][c] = blk
     s["failures"] = failures([r for r in rows if r["config"] not in GROK_CONFIGS and r["config"] not in DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS and
                               (r["phase"] in ("main", "exploratory", "escalation", "hard")
@@ -668,7 +669,7 @@ def tables(s):
         for c, v in s["hard"].items():
             oc = ", ".join(f"{k} {n}" for k, n in sorted(v["outcomes"].items()))
             L.append(f"| {DISP(c)} | {pct(v['pass_at_1'])} ({v['passes']}/{v['n']}) | {ci_text(v['passes'], v['n'], v['ci95'], len(probs))} | "
-                     + " | ".join(f"{v['by_problem'].get(p, 0)}/5" for p in probs)
+                     + " | ".join(f"{v['by_problem'].get(p, 0)}/{(v.get('tries_by_problem') or {}).get(p, 5)}" for p in probs)
                      + f" | {oc} | {v['latency_s']['median']} | {v['latency_s']['p90']} | {v['tokens_mean']['reasoning_tok']} | {money(v['usd_per_call'])} | "
                      + (money(v["usd_per_pass"]) if v["passes"] else "no pass") + f" | {v['cost_kind']} |")
     if s.get("failures"):
