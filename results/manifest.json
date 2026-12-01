@@ -305,13 +305,13 @@
   4
  ],
  "first_call_utc": "2026-10-22T08:32:54+00:00",
- "last_call_utc": "2026-11-26T20:34:39+00:00",
+ "last_call_utc": "2026-11-26T22:57:04+00:00",
  "rows_by_phase": {
   "calibration": 54,
   "escalation": 15,
-  "exploratory": 1313,
+  "exploratory": 1426,
   "fastmode": 105,
-  "hard": 210,
+  "hard": 229,
   "main": 561,
   "warmup": 6
  },
@@ -324,7 +324,7 @@
   "codex_proxy_usd": 39.2963,
   "codex_fastmode_usd": 3.4069,
   "calls": {
-   "function": 2264,
+   "function": 2396,
    "agentic": 84
   },
   "grok_measured_usd": 22.3741
@@ -360,6 +360,8 @@
   "results/2026-11-02-terra-priority-function.jsonl",
   "results/2026-11-25-agy-function.jsonl",
   "results/2026-11-25-devin-flash-function.jsonl",
+  "results/2026-11-26-agy-hard-function.jsonl",
+  "results/2026-11-26-gemini-r3-function.jsonl",
   "results/2026-11-26-neon-function.jsonl"
  ],
  "exploratory": {

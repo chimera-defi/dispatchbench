@@ -45,7 +45,7 @@ NOTATION = {
 SOURCES = {  # source id -> files under results/ that hold its rows
     "main": ["2026-10-22b-function.jsonl", "2026-10-26-grok-function.jsonl", "2026-10-28-grok-spectrum-function.jsonl",
              "2026-10-28-terra-function.jsonl", "2026-10-28-devin-function.jsonl", "2026-11-01-hetzner-function.jsonl", "2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl",
-             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
+             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
     "rescue": ["appendix/luna_rescue.jsonl"], "pilot": ["2026-10-22-pilot.jsonl"], "pilot-agentic": ["2026-10-22-pilot-agentic.jsonl"],
     "harness-bias": ["appendix/harness_bias.jsonl", "appendix/codex_harness.jsonl"]}  # the last two land with the codex-own-harness branch
 CATEGORIES = ["main ladder", "exploratory", "fast mode and xhigh", "rescue pipeline", "repo tasks", "trim", "pilot", "harness-bias", "low context"]
@@ -89,10 +89,11 @@ GEMINI_CONFIGS = ("hydrogen-low", "hydrogen-medium", "hydrogen-high", "gemini38f
 AGY_OTHER = ("agy-sonnet46-default", "agy-opus46-default", "agy-gptoss120b-medium", "agy-opus55-medium", "agy-sonnet55-default")  # other vendors' models through the same agy login: the same quota stopped them too
 AGY_CONFIGS = GEMINI_CONFIGS + AGY_OTHER
 ROUND2 = ("neon-low", "carbon-medium", "argon-medium", "orch-neon-medium", "agy-opus55-medium", "agy-sonnet55-default")
+ROUND3 = ("argon-medium", "neon-low")  # round 3 (2026-11-26 evening) completed these to 5 repeats and ran L7; it also finished hydrogen-high's ladder
 GEMINI_NOTE = "first round, extend later: n per cell shown; tokens reported, no dollars"
 AGY_NAMES = {"hydrogen": "Google Gemini 4 Hydrogen", "neon": "Google Gemini 4 Neon", "gemini38flash": "Google Gemini 3.8 Flash", "agy-sonnet46": "Claude Sonnet 4.6 (Thinking)", "agy-opus46": "Claude Opus 4.6 (Thinking)", "agy-gptoss120b": "GPT-OSS 120B", "carbon": "Google Gemini 4 Carbon", "argon": "Google Gemini 4 Argon", "orch-neon": "Google Gemini Pro Orchestrator (Neon)", "agy-opus55": "Claude Opus 5.5", "agy-sonnet55": "Claude Sonnet 5.5"}
 add("main", "exploratory", *((c, f"{AGY_NAMES[c.rsplit('-', 1)[0]]}, {c.rsplit('-', 1)[1]} setting; Antigravity CLI (agy), headless, "
-    "signed-in subscription: reports tokens, no dollars; exploratory, added " + ("2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31)" if c in ROUND2 else "2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)")) for c in AGY_CONFIGS))
+    "signed-in subscription: reports tokens, no dollars; exploratory, added " + ("2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31)" + ({"argon-medium": "; round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)", "neon-low": "; round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)"}.get(c, "")) if c in ROUND2 else "2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)" + ("; round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)" if c == "hydrogen-high" else ""))) for c in AGY_CONFIGS))
 HETZNER_CONFIGS = ("hetzner-qwen36", "hetzner-qwen38")
 add("main", "exploratory", *((c,
     "Hetzner " + model + "; OpenAI-compatible streaming API, measured input/output tokens; free experimental tier, no published list price; "

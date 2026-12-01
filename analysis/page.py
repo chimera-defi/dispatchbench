@@ -606,7 +606,7 @@ def grid(s, grok=None):
             k, n = grok[c].get(p, (None, None)); return (k, n)
         if c in inkling: return (int(inkling[c][p]), 1) if p in inkling[c] else (None, None)
         if c in configs.AGY_CONFIGS:  # partial ladder: passes out of the tries made so far
-            b = s['exploratory'][c]; return (b['by_problem'][p], b['tries_by_problem'][p]) if p in b['by_problem'] else (None, None)
+            b = s['exploratory'][c] if p in main else s['hard'].get(c, {}); return (b['by_problem'][p], b['tries_by_problem'][p]) if p in b.get('by_problem', {}) else (None, None)
         v = E.get(c) if p in main else s["hard"].get(c)
         cell = v["by_group"].get(p) if v else None
         return (cell["passes"], cell["n"]) if cell else (None, None)
