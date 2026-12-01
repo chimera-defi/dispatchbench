@@ -361,7 +361,7 @@ def test_export_and_main_isolate_agy_from_historical_and_append_cleanly(monkeypa
     assert [r["config"] for r in hist_rows] == ["haiku-low"]
 
     # Mixing agy and non-agy configs in one run is rejected
-    with pytest.raises(AssertionError, match="run agy separately"):
+    with pytest.raises(SystemExit):
         A.main(["--configs", "argon-medium,haiku-low", "--tasks", "t9_toy", "--repeats", "1", "--lanes", "1"])
 
 
@@ -388,3 +388,13 @@ def test_main_stops_lane_on_quota_limit(monkeypatch, isolated_env):
     key1 = A.key_for("hydrogen-high", "t9_toy", 1)
     entry1 = json.loads((isolated_env.cache / f"{key1}.json").read_text())
     assert entry1.get("quota_error") is True
+
+
+def test_run_agy_keeps_quota_error_ahead_of_long_response(monkeypatch, tmp_path):
+    """A long model response must not push the 429 text out of the stored error, or error_kind misses the limit."""
+    from bench import run as R
+    payload = {"status": "ERROR", "error": "RESOURCE_EXHAUSTED (code 429): Individual quota reached.", "response": "x" * 5000}
+    monkeypatch.setattr(A.subprocess, "run", lambda cmd, **kw: SimpleNamespace(stdout=json.dumps(payload), stderr="", returncode=1))
+    res, _ = A.run_agy("gemini-4-argon-medium", "medium", "Solve task", str(tmp_path))
+    assert res["is_error"] and "429" in res["error"] and len(res["error"]) <= 300
+    assert R.error_kind(res) == "limit"

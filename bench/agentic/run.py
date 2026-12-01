@@ -168,8 +168,8 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
     status = d.get("status")
     bad = r.returncode != 0 or status != "SUCCESS" or bool(d.get("is_error")) or bool(d.get("error"))
     if bad:
-        err_parts = [p for p in (d.get("error"), d.get("response"), r.stderr) if p]
-        error = (" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[-300:]
+        err_parts = [p for p in (d.get("error"), r.stderr, d.get("response")) if p]  # error text first, so a long response cannot cut a 429 out of the 300 chars kept
+        error = (" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
     else:
         error = None
     dur_s = d.get("duration_seconds")
@@ -339,7 +339,7 @@ def main(argv=None):
     assert 1 <= a.lanes <= 4
     is_agy = any(CONFIGS[c][0] == "agy" for c in cfgs)
     if is_agy:
-        assert all(CONFIGS[c][0] == "agy" for c in cfgs), "run agy separately from historical lanes"
+        if not all(CONFIGS[c][0] == "agy" for c in cfgs): ap.error("run agy separately from historical lanes")
     def lane(cfg):
         for rep in reps:
             for task in tasks:
