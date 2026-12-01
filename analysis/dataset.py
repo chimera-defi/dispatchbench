@@ -1050,7 +1050,7 @@ def _tables(s, arms):
                           [[{"luna": "gpt-6-luna", "terra": "gpt-5.6-terra"}[m]] + [n(fl[f"{m}/{l}"]["in_tok"]) for l in lv] for m in dict.fromkeys(k.split("/")[0] for k in fl)])
     hard = s["hard"]; hp = sorted({p for v in hard.values() for p in v["by_problem"]})
     T["l7"] = md_table(["config", "passed", "95% CI"] + [plabel(p) for p in hp] + ["median s", "mean reasoning tokens", "$ per pass", "$ kind"],
-                       [[c, f"{v['passes']}/{v['n']}", ci_text(v["passes"], v["n"], v["ci95"], len(hp))] + [f"{v['by_problem'].get(p, 0)}/{(v.get('tries_by_problem') or {}).get(p, 5)}" for p in hp]
+                       [[c, f"{v['passes']}/{v['n']}", ci_text(v["passes"], v["n"], v["ci95"], len(hp))] + [("–" if p not in v.get("tries_by_problem", {p: 5}) else f"{v['by_problem'].get(p, 0)}/{v.get('tries_by_problem', {p: 5})[p]}") for p in hp]
                         + [f"{median_seconds(v):.1f}", n(v["tokens_mean"]["reasoning_tok"]), f"{usd(v['usd_per_pass'])}", v["cost_kind"]] for c, v in hard.items()])
     fail = s["failures"]; cols = list(dict.fromkeys(c for f in fail.values() for c in f["cells"]))
     ab = {"wrong": "w", "crash": "c", "timeout": "t", "no_code": "n"}
@@ -1960,19 +1960,22 @@ def _agy(ds, s):
     for b in q["batches"]:
         w = (rd[b["before"]]["weekly"] - rd[b["after"]]["weekly"]) * 12 / b["calls"]
         h = (rd[b["before"]]["five_hour"] - rd[b["after"]]["five_hour"]) * 12 / b["calls"]
-        for c in b["configs"]: per[c] = (w, h, len(b["configs"]) > 1)
-    q3 = json.load(open(os.path.join(RES, "2026-11-26-agy-quota-r3.json"))); rd3 = q3["readings"]
-    for b in q3["batches"]:  # round 3: L1-L6 slices only, for configs with no earlier reading (L7 slices run other problems)
-        if "L7" in b["slice"] or any(c in per for c in b["configs"]): continue
+        for c in b["configs"]: per[c] = (w, h, " (shared batch)" if len(b["configs"]) > 1 else "")
+    old = dict(per); q3 = json.load(open(os.path.join(RES, "2026-11-26-agy-quota-r3.json"))); rd3 = q3["readings"]
+    l7_calls = 0
+    for b in q3["batches"]:  # round 3: a config's own L1-L6 slice replaces a missing or shared-batch reading (L7 slices run other problems)
+        if "L7" in b["slice"]: l7_calls += b["calls"]; continue
+        if any(c in per and not per[c][2] for c in b["configs"]): continue
         w = (rd3[b["before"]]["weekly"] - rd3[b["after"]]["weekly"]) * 12 / b["calls"]
         h = (rd3[b["before"]]["five_hour"] - rd3[b["after"]]["five_hour"]) * 12 / b["calls"]
-        for c in b["configs"]: per[c] = (w, h, False)
+        for c in b["configs"]: per[c] = (w, h, f" ({b['calls']} calls)" if b["calls"] < 12 else "")
+    need(rd3[list(rd3)[-1]]["five_hour"] < 15, "round 3's last /usage reading is under the 15% five-hour stop rule")
     order = ["gemini38flash-low", "hydrogen-low", "hydrogen-medium", "hydrogen-high", "neon-medium", "neon-high"] + [c for c in ("neon-low", "carbon-medium", "argon-medium", "orch-neon-medium", "agy-opus55-medium", "agy-sonnet55-default") if c in s["exploratory"]]
     plan = q["plan"]; price = f"plan, {plan['currency']}{plan['renewal']:.2f} a month"
     table, got = [], {}
     for c in order:
-        r = get(ds, c, "partial ladder"); got[c] = r; w, h, shared = per.get(c, (None, None, False))
-        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{median_seconds(r):.1f}", ("not read" if w is None else f"{w:.1f}" + (" (shared batch)" if shared else "")), ("not read" if h is None else f"{h:.1f}" + (" (shared batch)" if shared else "")), price if "agy-" not in c else f"plan, {plan['currency']}{plan['renewal']:.2f} a month (third-party model pool)"])
+        r = get(ds, c, "partial ladder"); got[c] = r; w, h, tag = per.get(c, (None, None, ""))
+        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{median_seconds(r):.1f}", ("not read" if w is None else f"{w:.1f}{tag}"), ("not read" if h is None else f"{h:.1f}{tag}"), price if "agy-" not in c else f"plan, {plan['currency']}{plan['renewal']:.2f} a month (third-party model pool)"])
     for c in ("haiku-low", "sonnet-medium", "terra61-low", "sol61-high"):
         r = get(ds, c, "main ladder"); got[c] = r
         table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{median_seconds(r):.1f}", "–", "–", f"US{usd(r['usd_per_pass'])} per pass ({'measured' if r['cost_kind'] == 'measured' else 'token estimate'})"])
@@ -1988,20 +1991,24 @@ def _agy(ds, s):
     need(all(tries[c] == 5 * nprob for c in five) and tries["neon-high"] == 3 * nprob, "5 repeats for every Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 3 for Neon high")
     r2 = [c for c in order[6:] if c not in five]
     need(all(tries[c] == nprob for c in r2), "the other round-2 rows have one repeat")
-    hard = s["hard"]; l7 = {c: hard[c] for c in ("argon-medium", "neon-low")}
-    need(set(c for c in hard if c in configs.AGY_CONFIGS) == set(l7) and l7["argon-medium"]["n"] == 15 and l7["neon-low"]["n"] < 15,
-         "Argon medium ran the whole L7 set; Neon low stopped part way; no other agy row ran L7")
+    hard = s["hard"]; l7 = {c: hard[c] for c in ("argon-medium", "neon-low")}; full = 5 * len(l7["argon-medium"]["by_problem"])
+    need(set(c for c in hard if c in configs.AGY_CONFIGS) == set(l7) and full == 15 and l7["argon-medium"]["n"] == full and l7["neon-low"]["n"] < full,
+         "Argon medium ran the whole L7 set (3 problems x 5 repeats); Neon low stopped part way; no other agy row ran L7")
+    need(l7_calls == sum(v["n"] for v in l7.values()), "the skipped L7 quota slices hold exactly the L7 rows")
+    hh, hh_old = per["hydrogen-high"], old["hydrogen-high"]
+    need(hh_old[2] and hh[0] > 3 * hh_old[0], "Hydrogen high's own round-3 slice reads well above its round-1 shared-batch average")
     nl = l7["neon-low"]; need(nl["passes"] == nl["n"], "Neon low passed every L7 try it made")
     nl_by = ", ".join(f"{p[:3]} {nl['by_problem'][p]}" for p in sorted(nl["by_problem"]))  # all passed, so passes per problem = tries per problem
     F["agy_scope"] = ("First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere "
                       f"({tries['hydrogen-high']} tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; {tries['neon-high']} for Neon high). "
-                      "Quota figures come from one day's /usage readings that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. "
-                      "Hydrogen and 3.8 Flash ran in one batch, so their quota figure is the batch average. Their rows mix agy 1.5.16 (before the plan change) and 1.5.17. "
+                      "Quota figures come from /usage readings on 2026-11-25 and 2026-11-26 that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. "
+                      "The three Hydrogen rows and 3.8 Flash ran in one round-1 batch, so Hydrogen low, Hydrogen medium and 3.8 Flash show the batch average. Round 1 rows mix agy 1.5.16 (before the plan change) and 1.5.17; Hydrogen high's round-3 rows ran on 1.5.18. "
                       "The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. "
                       + "Round 2 (2026-11-26, agy 1.5.18): " + ", ".join(f"{DISP(c)} {got[c]['passes']}/{got[c]['n']}" for c in r2) + "; one repeat each, quota points not read for these rows. "
-                      + f"Round 3 (2026-11-26, 22:10-22:59Z, agy 1.5.18) took Hydrogen high, Argon medium and Neon low to 5 repeats ({got['hydrogen-high']['passes']}/{tries['hydrogen-high']}, {got['argon-medium']['passes']}/{tries['argon-medium']}, {got['neon-low']['passes']}/{tries['neon-low']}), "
+                      + f"Round 3 (2026-11-26, agy 1.5.18; six Hydrogen high calls at 19:37-19:42Z, the rest 22:10-22:59Z) took Hydrogen high, Argon medium and Neon low to 5 repeats ({got['hydrogen-high']['passes']}/{tries['hydrogen-high']}, {got['argon-medium']['passes']}/{tries['argon-medium']}, {got['neon-low']['passes']}/{tries['neon-low']}), "
                       + f"then ran the L7 set: Argon medium {l7['argon-medium']['passes']}/{l7['argon-medium']['n']}, Neon low {nl['passes']}/{nl['n']} ({nl_by}) before the five-hour quota fell under the 15% stop rule. "
-                      + "Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json); Hydrogen high keeps its round-1 batch figure.")
+                      + "Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json). "
+                      + f"Hydrogen high's are from its own round-3 slice of 11 calls, so they are noisier than the rest; round 1's shared batch averaged {hh_old[0]:.1f} weekly and {hh_old[1]:.1f} five-hour across the four rows.")
     am, hl, hm = (got[c] for c in ("argon-medium", "hydrogen-low", "hydrogen-medium"))
     need(median_seconds(hl) < median_seconds(am) < median_seconds(hm) and hl["passes"] <= am["passes"] <= hm["passes"], "Argon medium is between Hydrogen low and medium in time and passes")
     F["agy_verdict"] = (f"Neon passed every try ({nm['passes']}/{nm['n']} at medium, {nh['passes']}/{nh['n']} at high) but takes {median_seconds(nm):.0f} s and {median_seconds(nh):.0f} s a call, "

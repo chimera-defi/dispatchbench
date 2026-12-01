@@ -4074,7 +4074,7 @@
    "display": "neon-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
    "set": "L7 set",
    "derived": false,
    "files": [
@@ -4214,7 +4214,7 @@
    "display": "argon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
    "set": "L7 set",
    "derived": false,
    "files": [
@@ -8797,7 +8797,7 @@
    "display": "hydrogen-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats (PLAN.md deviation 32)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -9781,7 +9781,7 @@
    "display": "neon-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -10270,7 +10270,7 @@
    "display": "argon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -14905,7 +14905,7 @@
    "display": "hydrogen-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats (PLAN.md deviation 32)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15369,7 +15369,7 @@
    "display": "neon-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15600,7 +15600,7 @@
    "display": "argon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -28507,7 +28507,7 @@
    "display": "hydrogen-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats (PLAN.md deviation 32)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -29083,7 +29083,7 @@
    "display": "neon-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -29387,7 +29387,7 @@
    "display": "argon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -51402,9 +51402,9 @@
    "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_scope": {
-   "value": "First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere (60 tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 36 for Neon high). Quota figures come from one day's /usage readings that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen and 3.8 Flash ran in one batch, so their quota figure is the batch average. Their rows mix agy 1.5.16 (before the plan change) and 1.5.17. The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. Round 2 (2026-11-26, agy 1.5.18): carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12; one repeat each, quota points not read for these rows. Round 3 (2026-11-26, 22:10-22:59Z, agy 1.5.18) took Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then ran the L7 set: Argon medium 15/15, Neon low 4/4 (p13 2, p14 1, p15 1) before the five-hour quota fell under the 15% stop rule. Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json); Hydrogen high keeps its round-1 batch figure.",
+   "value": "First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere (60 tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 36 for Neon high). Quota figures come from /usage readings on 2026-11-25 and 2026-11-26 that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. The three Hydrogen rows and 3.8 Flash ran in one round-1 batch, so Hydrogen low, Hydrogen medium and 3.8 Flash show the batch average. Round 1 rows mix agy 1.5.16 (before the plan change) and 1.5.17; Hydrogen high's round-3 rows ran on 1.5.18. The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. Round 2 (2026-11-26, agy 1.5.18): carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12; one repeat each, quota points not read for these rows. Round 3 (2026-11-26, agy 1.5.18; six Hydrogen high calls at 19:37-19:42Z, the rest 22:10-22:59Z) took Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then ran the L7 set: Argon medium 15/15, Neon low 4/4 (p13 2, p14 1, p15 1) before the five-hour quota fell under the 15% stop rule. Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json). Hydrogen high's are from its own round-3 slice of 11 calls, so they are noisier than the rest; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour across the four rows.",
    "unit": "text",
-   "display": "First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere (60 tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 36 for Neon high). Quota figures come from one day's /usage readings that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen and 3.8 Flash ran in one batch, so their quota figure is the batch average. Their rows mix agy 1.5.16 (before the plan change) and 1.5.17. The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. Round 2 (2026-11-26, agy 1.5.18): carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12; one repeat each, quota points not read for these rows. Round 3 (2026-11-26, 22:10-22:59Z, agy 1.5.18) took Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then ran the L7 set: Argon medium 15/15, Neon low 4/4 (p13 2, p14 1, p15 1) before the five-hour quota fell under the 15% stop rule. Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json); Hydrogen high keeps its round-1 batch figure.",
+   "display": "First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere (60 tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 36 for Neon high). Quota figures come from /usage readings on 2026-11-25 and 2026-11-26 that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. The three Hydrogen rows and 3.8 Flash ran in one round-1 batch, so Hydrogen low, Hydrogen medium and 3.8 Flash show the batch average. Round 1 rows mix agy 1.5.16 (before the plan change) and 1.5.17; Hydrogen high's round-3 rows ran on 1.5.18. The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. Round 2 (2026-11-26, agy 1.5.18): carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12; one repeat each, quota points not read for these rows. Round 3 (2026-11-26, agy 1.5.18; six Hydrogen high calls at 19:37-19:42Z, the rest 22:10-22:59Z) took Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then ran the L7 set: Argon medium 15/15, Neon low 4/4 (p13 2, p14 1, p15 1) before the five-hour quota fell under the 15% stop rule. Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json). Hydrogen high's are from its own round-3 slice of 11 calls, so they are noisier than the rest; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour across the four rows.",
    "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_verdict": {
@@ -54943,8 +54943,8 @@
      "hydrogen-high",
      "60/60",
      "26.9",
-     "0.6 (shared batch)",
-     "2.3 (shared batch)",
+     "3.3 (11 calls)",
+     "13.1 (11 calls)",
      "plan, CA$26.99 a month"
     ],
     [
@@ -60706,7 +60706,7 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
     "set": "L7 set",
     "derived": false,
     "files": [
@@ -60847,7 +60847,7 @@
     "display": "argon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
     "set": "L7 set",
     "derived": false,
     "files": [
@@ -65451,7 +65451,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats (PLAN.md deviation 32)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -66439,7 +66439,7 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -66930,7 +66930,7 @@
     "display": "argon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -71308,7 +71308,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats (PLAN.md deviation 32)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -71776,7 +71776,7 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -72009,7 +72009,7 @@
     "display": "argon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -85024,7 +85024,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats (PLAN.md deviation 32)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -85604,7 +85604,7 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -85910,7 +85910,7 @@
     "display": "argon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -93986,7 +93986,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats (PLAN.md deviation 32)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -94805,7 +94805,7 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -95111,7 +95111,7 @@
     "display": "argon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the L7 set (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Argon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)",
     "set": "everything pooled",
     "derived": true,
     "files": [

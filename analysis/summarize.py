@@ -669,7 +669,7 @@ def tables(s):
         for c, v in s["hard"].items():
             oc = ", ".join(f"{k} {n}" for k, n in sorted(v["outcomes"].items()))
             L.append(f"| {DISP(c)} | {pct(v['pass_at_1'])} ({v['passes']}/{v['n']}) | {ci_text(v['passes'], v['n'], v['ci95'], len(probs))} | "
-                     + " | ".join(f"{v['by_problem'].get(p, 0)}/{(v.get('tries_by_problem') or {}).get(p, 5)}" for p in probs)
+                     + " | ".join(("–" if p not in v.get("tries_by_problem", {p: 5}) else f"{v['by_problem'].get(p, 0)}/{v.get('tries_by_problem', {p: 5})[p]}") for p in probs)
                      + f" | {oc} | {v['latency_s']['median']} | {v['latency_s']['p90']} | {v['tokens_mean']['reasoning_tok']} | {money(v['usd_per_call'])} | "
                      + (money(v["usd_per_pass"]) if v["passes"] else "no pass") + f" | {v['cost_kind']} |")
     if s.get("failures"):
