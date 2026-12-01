@@ -1,0 +1,28 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  fast-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: pip install -r requirements.txt
+      # Offline and fast: no model CLI, no network. The node .cjs runtime tests
+      # run inside pytest (tests/test_runtime.py).
+      # Excluded: test_deep_links_in_chrome needs Playwright and Chrome.
+      # Excluded: `make selftest` (about 12 min) and anything that calls a model.
+      - run: python -m pytest -q tests --deselect tests/test_runtime.py::test_deep_links_in_chrome
+      - run: python tools/check_colours.py
+      - run: python tools/check_contrast.py
