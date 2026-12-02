@@ -8,7 +8,7 @@ from collections import defaultdict
 
 from analysis.stats import hier_boot, paired_boot, p90
 from analysis.labels import DISP, plabel, pshort
-from analysis.configs import AGY_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, GROK_PARTIAL, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
+from analysis.configs import AGY_CONFIGS, ERGO_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, GROK_PARTIAL, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
@@ -462,7 +462,7 @@ def build():
         blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}
         if c in AGY_CONFIGS: blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial L7 (quota stop): cells say passes/tries
         s["hard"][c] = blk
-    s["failures"] = failures([r for r in rows if r["config"] not in GROK_CONFIGS and r["config"] not in DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS and
+    s["failures"] = failures([r for r in rows if r["config"] not in GROK_CONFIGS and r["config"] not in DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS + ERGO_CONFIGS and
                               (r["phase"] in ("main", "exploratory", "escalation", "hard")
                                or (r["phase"] == "fastmode" and r["config"] == "sol61-high-fast"))])  # full-ladder configs only
     cfg = s["configs"]

@@ -238,7 +238,7 @@
    "rows": 61,
    "date": "2026-12-02",
    "lanes": "bedrock",
-   "used": false
+   "used": true
   },
   {
    "path": "results/2026-12-02-ergo-hard-function.jsonl",
@@ -246,7 +246,7 @@
    "rows": 15,
    "date": "2026-12-02",
    "lanes": "bedrock",
-   "used": false
+   "used": true
   },
   {
    "path": "results/appendix/codex_harness.jsonl",
@@ -4380,6 +4380,148 @@
    "complete_marker": null
   },
   {
+   "id": "main/ergo10-default",
+   "source": "main",
+   "config": "ergo10-default",
+   "display": "ergo10-default",
+   "family": "Amazon",
+   "category": "exploratory",
+   "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+   "set": "L7 set",
+   "derived": false,
+   "files": [
+    "results/2026-12-02-ergo-hard-function.jsonl"
+   ],
+   "model": "us.amazon.ergo-1.0",
+   "effort": "default",
+   "service_tier": null,
+   "passes": 12,
+   "n": 15,
+   "pass_rate": 0.8,
+   "ci95": [
+    0.5333,
+    1.0
+   ],
+   "groups": 3,
+   "usd_per_pass": 0.057087,
+   "claude_usd_per_pass": 0.0,
+   "codex_usd_per_pass": 0.0,
+   "usd_per_call": 0.045669,
+   "spend": 0.685042,
+   "spend_claude": 0.0,
+   "spend_codex": 0.0,
+   "unknown_usd": 0,
+   "median_s_raw": 45.15645178500563,
+   "median_s": 45.16,
+   "p25_s": 27.95,
+   "p75_s": 64.31,
+   "tokens_in_mean": 512,
+   "tokens_out_mean": 15053,
+   "tokens_cached_mean": 0,
+   "tokens_reasoning_mean": 14508,
+   "input_floor": [
+    473,
+    0
+   ],
+   "p90_s": 78.84,
+   "max_s": 94.62,
+   "by_group": {
+    "p13_xor_ring": {
+     "passes": 5,
+     "n": 5
+    },
+    "p14_bounce_board": {
+     "passes": 4,
+     "n": 5
+    },
+    "p15_paint_erase": {
+     "passes": 3,
+     "n": 5
+    }
+   },
+   "misses": 3,
+   "ci95_plot": [
+    0.5333,
+    1.0
+   ],
+   "usd_saved_per_pass": 0.0,
+   "usd_per_1k_tokens": 0.00293408287825249,
+   "rule": "function tests (reference + brute force)",
+   "by_rung": {
+    "L7": [
+     12,
+     15
+    ]
+   },
+   "cost_kind": "proxy",
+   "cli": "bedrock",
+   "outcomes": {
+    "pass": 12,
+    "crash": 1,
+    "no_code": 2
+   },
+   "breaking_point": null,
+   "details": {
+    "cli": "bedrock",
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "n": 15,
+    "passes": 12,
+    "pass_at_1": 0.8,
+    "ci95": [
+     0.5333,
+     1.0
+    ],
+    "breaking_point": null,
+    "outcomes": {
+     "pass": 12,
+     "crash": 1,
+     "no_code": 2
+    },
+    "input_floor": [
+     473,
+     0
+    ],
+    "usd_per_call": 0.045669,
+    "usd_total": 0.685042,
+    "usd_per_pass": 0.057087,
+    "usd_per_pass_L1_L2": null,
+    "pass_L1_L2": [
+     0,
+     0
+    ],
+    "cost_kind": "proxy",
+    "by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 4,
+     "p15_paint_erase": 3
+    },
+    "misses": 3,
+    "ci95_plot": [
+     0.5333,
+     1.0
+    ],
+    "usd_text": "$0.057",
+    "claude_usd_per_pass": 0.0,
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.00293408287825249
+   },
+   "mode": "normal",
+   "generation": "us.amazon.ergo-1.0",
+   "model_short": "ergo",
+   "fast_twin": null,
+   "bare_of": null,
+   "prereg": false,
+   "provenance": "later exploration",
+   "quota_usd_per_pass": 0.057087,
+   "winner_pick": null,
+   "winner_pricing": null,
+   "panel": "ergo",
+   "gate": null,
+   "coverage_note": "3 problem/task groups; 15 attempts",
+   "complete_marker": null
+  },
+  {
    "id": "main/sol61-high",
    "source": "main",
    "config": "sol61-high",
@@ -6829,6 +6971,245 @@
    "panel": "devin",
    "gate": null,
    "coverage_note": "Devin probe: 5 repeats, free tier, no token data",
+   "complete_marker": null
+  },
+  {
+   "id": "main/ergo10-default",
+   "source": "main",
+   "config": "ergo10-default",
+   "display": "ergo10-default",
+   "family": "Amazon",
+   "category": "exploratory",
+   "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+   "set": "main ladder",
+   "derived": false,
+   "files": [
+    "results/2026-12-02-ergo-function.jsonl"
+   ],
+   "model": "us.amazon.ergo-1.0",
+   "effort": "default",
+   "service_tier": null,
+   "passes": 51,
+   "n": 60,
+   "pass_rate": 0.85,
+   "ci95": [
+    0.6833,
+    0.9833
+   ],
+   "groups": 12,
+   "usd_per_pass": 0.03821,
+   "claude_usd_per_pass": 0.0,
+   "codex_usd_per_pass": 0.0,
+   "usd_per_call": 0.032479,
+   "spend": 1.948713,
+   "spend_claude": 0.0,
+   "spend_codex": 0.0,
+   "unknown_usd": 0,
+   "median_s_raw": 26.9963806180167,
+   "median_s": 27.0,
+   "p25_s": 8.5,
+   "p75_s": 46.88,
+   "tokens_in_mean": 548,
+   "tokens_out_mean": 10644,
+   "tokens_cached_mean": 75,
+   "tokens_reasoning_mean": 10147,
+   "input_floor": [
+    353,
+    0
+   ],
+   "p90_s": 77.11,
+   "max_s": 85.67,
+   "by_group": {
+    "p01_overlap_minutes": {
+     "passes": 5,
+     "n": 5
+    },
+    "p02_squash": {
+     "passes": 4,
+     "n": 5
+    },
+    "p03_ledger": {
+     "passes": 5,
+     "n": 5
+    },
+    "p04_taller_within": {
+     "passes": 5,
+     "n": 5
+    },
+    "p05_pass_route": {
+     "passes": 5,
+     "n": 5
+    },
+    "p06_calc": {
+     "passes": 3,
+     "n": 5
+    },
+    "p07_weighted_distance_sums": {
+     "passes": 5,
+     "n": 5
+    },
+    "p08_recur": {
+     "passes": 5,
+     "n": 5
+    },
+    "p09_k_machine_schedule": {
+     "passes": 5,
+     "n": 5
+    },
+    "p10_avoid_count": {
+     "passes": 5,
+     "n": 5
+    },
+    "p11_best_average": {
+     "passes": 3,
+     "n": 5
+    },
+    "p12_sheet": {
+     "passes": 1,
+     "n": 5
+    }
+   },
+   "misses": 9,
+   "ci95_plot": [
+    0.6833,
+    0.9833
+   ],
+   "usd_saved_per_pass": 0.0,
+   "usd_per_1k_tokens": 0.0029019835596854897,
+   "rule": "function tests (reference + brute force)",
+   "by_rung": {
+    "L1": [
+     9,
+     10
+    ],
+    "L2": [
+     10,
+     10
+    ],
+    "L3": [
+     8,
+     10
+    ],
+    "L4": [
+     10,
+     10
+    ],
+    "L5": [
+     10,
+     10
+    ],
+    "L6": [
+     4,
+     10
+    ]
+   },
+   "cost_kind": "proxy",
+   "cli": "bedrock",
+   "outcomes": {
+    "pass": 51,
+    "no_code": 7,
+    "wrong": 1,
+    "crash": 1
+   },
+   "breaking_point": "L6",
+   "details": {
+    "cli": "bedrock",
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "n": 60,
+    "passes": 51,
+    "pass_at_1": 0.85,
+    "ci95": [
+     0.6833,
+     0.9833
+    ],
+    "breaking_point": "L6",
+    "outcomes": {
+     "pass": 51,
+     "no_code": 7,
+     "wrong": 1,
+     "crash": 1
+    },
+    "input_floor": [
+     353,
+     0
+    ],
+    "usd_per_call": 0.032479,
+    "usd_total": 1.948713,
+    "usd_per_pass": 0.03821,
+    "usd_per_pass_L1_L2": 0.011061,
+    "pass_L1_L2": [
+     19,
+     20
+    ],
+    "cost_kind": "proxy",
+    "vs": [
+     {
+      "b": "luna-low",
+      "diff": 0.0833,
+      "ci95": [
+       -0.1,
+       0.3
+      ],
+      "problems": 12
+     },
+     {
+      "b": "haiku-low",
+      "diff": -0.1,
+      "ci95": [
+       -0.2667,
+       0.05
+      ],
+      "problems": 12
+     },
+     {
+      "b": "luna-medium",
+      "diff": 0.0667,
+      "ci95": [
+       -0.1,
+       0.2667
+      ],
+      "problems": 12
+     }
+    ],
+    "usd_per_pass_uncached": 0.03821,
+    "by_problem": {
+     "p01_overlap_minutes": 5,
+     "p02_squash": 4,
+     "p03_ledger": 5,
+     "p04_taller_within": 5,
+     "p05_pass_route": 5,
+     "p06_calc": 3,
+     "p07_weighted_distance_sums": 5,
+     "p08_recur": 5,
+     "p09_k_machine_schedule": 5,
+     "p10_avoid_count": 5,
+     "p11_best_average": 3,
+     "p12_sheet": 1
+    },
+    "misses": 9,
+    "ci95_plot": [
+     0.6833,
+     0.9833
+    ],
+    "usd_text": "$0.038",
+    "claude_usd_per_pass": 0.0,
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.0029019835596854897
+   },
+   "mode": "normal",
+   "generation": "us.amazon.ergo-1.0",
+   "model_short": "ergo",
+   "fast_twin": null,
+   "bare_of": null,
+   "prereg": false,
+   "provenance": "later exploration",
+   "quota_usd_per_pass": 0.03821,
+   "winner_pick": null,
+   "winner_pricing": null,
+   "panel": "ergo",
+   "gate": null,
+   "coverage_note": "12 problem/task groups; 60 attempts",
    "complete_marker": null
   },
   {
@@ -16390,6 +16771,124 @@
    "panel": "sonnet",
    "gate": null,
    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "complete_marker": null
+  },
+  {
+   "id": "main/ergo10-default",
+   "source": "main",
+   "config": "ergo10-default",
+   "display": "ergo10-default",
+   "family": "Amazon",
+   "category": "exploratory",
+   "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+   "set": "rescue set",
+   "derived": true,
+   "files": [
+    "results/2026-12-02-ergo-function.jsonl"
+   ],
+   "model": "us.amazon.ergo-1.0",
+   "effort": "default",
+   "service_tier": null,
+   "passes": 29,
+   "n": 35,
+   "pass_rate": 0.8286,
+   "ci95": [
+    0.5714,
+    1.0
+   ],
+   "groups": 7,
+   "usd_per_pass": 0.048265,
+   "claude_usd_per_pass": 0.0,
+   "codex_usd_per_pass": 0.0,
+   "usd_per_call": 0.039991,
+   "spend": 1.399679,
+   "spend_claude": 0.0,
+   "spend_codex": 0.0,
+   "unknown_usd": 0,
+   "median_s_raw": 33.57632094598375,
+   "median_s": 33.58,
+   "p25_s": 25.09,
+   "p75_s": 52.54,
+   "tokens_in_mean": 604,
+   "tokens_out_mean": 13129,
+   "tokens_cached_mean": 129,
+   "tokens_reasoning_mean": 12521,
+   "input_floor": [
+    355,
+    0
+   ],
+   "p90_s": 77.78,
+   "max_s": 83.32,
+   "by_group": {
+    "p03_ledger": {
+     "passes": 5,
+     "n": 5
+    },
+    "p04_taller_within": {
+     "passes": 5,
+     "n": 5
+    },
+    "p08_recur": {
+     "passes": 5,
+     "n": 5
+    },
+    "p09_k_machine_schedule": {
+     "passes": 5,
+     "n": 5
+    },
+    "p10_avoid_count": {
+     "passes": 5,
+     "n": 5
+    },
+    "p11_best_average": {
+     "passes": 3,
+     "n": 5
+    },
+    "p12_sheet": {
+     "passes": 1,
+     "n": 5
+    }
+   },
+   "misses": 6,
+   "ci95_plot": [
+    0.5714,
+    1.0
+   ],
+   "usd_saved_per_pass": 0.0,
+   "usd_per_1k_tokens": 0.002912036699919901,
+   "rule": "function tests (reference + brute force)",
+   "by_rung": {
+    "L2": [
+     10,
+     10
+    ],
+    "L4": [
+     5,
+     5
+    ],
+    "L5": [
+     10,
+     10
+    ],
+    "L6": [
+     4,
+     10
+    ]
+   },
+   "cost_kind": "proxy",
+   "mode": "normal",
+   "generation": "us.amazon.ergo-1.0",
+   "model_short": "ergo",
+   "fast_twin": null,
+   "bare_of": null,
+   "prereg": false,
+   "provenance": "later exploration",
+   "quota_usd_per_pass": 0.048265,
+   "winner_pick": null,
+   "winner_pricing": null,
+   "panel": "ergo",
+   "gate": null,
+   "coverage_note": "7 problem/task groups; 35 attempts",
    "complete_marker": null
   },
   {
@@ -30389,6 +30888,169 @@
    "complete_marker": null
   },
   {
+   "id": "main/ergo10-default",
+   "source": "main",
+   "config": "ergo10-default",
+   "display": "ergo10-default",
+   "family": "Amazon",
+   "category": "exploratory",
+   "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+   "set": "all runs",
+   "derived": false,
+   "files": [
+    "results/2026-12-02-ergo-function.jsonl",
+    "results/2026-12-02-ergo-hard-function.jsonl"
+   ],
+   "model": "us.amazon.ergo-1.0",
+   "effort": "default",
+   "service_tier": null,
+   "passes": 63,
+   "n": 75,
+   "pass_rate": 0.84,
+   "ci95": [
+    0.6933,
+    0.96
+   ],
+   "groups": 15,
+   "usd_per_pass": 0.041806,
+   "claude_usd_per_pass": 0.0,
+   "codex_usd_per_pass": 0.0,
+   "usd_per_call": 0.035117,
+   "spend": 2.633755,
+   "spend_claude": 0.0,
+   "spend_codex": 0.0,
+   "unknown_usd": 0,
+   "median_s_raw": 29.39732739003375,
+   "median_s": 29.4,
+   "p25_s": 10.49,
+   "p75_s": 56.15,
+   "tokens_in_mean": 541,
+   "tokens_out_mean": 11525,
+   "tokens_cached_mean": 60,
+   "tokens_reasoning_mean": 11019,
+   "input_floor": [
+    353,
+    0
+   ],
+   "p90_s": 77.78,
+   "max_s": 94.62,
+   "by_group": {
+    "p01_overlap_minutes": {
+     "passes": 5,
+     "n": 5
+    },
+    "p02_squash": {
+     "passes": 4,
+     "n": 5
+    },
+    "p03_ledger": {
+     "passes": 5,
+     "n": 5
+    },
+    "p04_taller_within": {
+     "passes": 5,
+     "n": 5
+    },
+    "p05_pass_route": {
+     "passes": 5,
+     "n": 5
+    },
+    "p06_calc": {
+     "passes": 3,
+     "n": 5
+    },
+    "p07_weighted_distance_sums": {
+     "passes": 5,
+     "n": 5
+    },
+    "p08_recur": {
+     "passes": 5,
+     "n": 5
+    },
+    "p09_k_machine_schedule": {
+     "passes": 5,
+     "n": 5
+    },
+    "p10_avoid_count": {
+     "passes": 5,
+     "n": 5
+    },
+    "p11_best_average": {
+     "passes": 3,
+     "n": 5
+    },
+    "p12_sheet": {
+     "passes": 1,
+     "n": 5
+    },
+    "p13_xor_ring": {
+     "passes": 5,
+     "n": 5
+    },
+    "p14_bounce_board": {
+     "passes": 4,
+     "n": 5
+    },
+    "p15_paint_erase": {
+     "passes": 3,
+     "n": 5
+    }
+   },
+   "misses": 12,
+   "ci95_plot": [
+    0.6933,
+    0.96
+   ],
+   "usd_saved_per_pass": 0.0,
+   "usd_per_1k_tokens": 0.0029104094148848006,
+   "rule": "function tests (reference + brute force)",
+   "by_rung": {
+    "L1": [
+     9,
+     10
+    ],
+    "L2": [
+     10,
+     10
+    ],
+    "L3": [
+     8,
+     10
+    ],
+    "L4": [
+     10,
+     10
+    ],
+    "L5": [
+     10,
+     10
+    ],
+    "L6": [
+     4,
+     10
+    ],
+    "L7": [
+     12,
+     15
+    ]
+   },
+   "cost_kind": "proxy",
+   "mode": "normal",
+   "generation": "us.amazon.ergo-1.0",
+   "model_short": "ergo",
+   "fast_twin": null,
+   "bare_of": null,
+   "prereg": false,
+   "provenance": "later exploration",
+   "quota_usd_per_pass": 0.041806,
+   "winner_pick": null,
+   "winner_pricing": null,
+   "panel": "ergo",
+   "gate": null,
+   "coverage_note": "15 problem/task groups; 75 attempts",
+   "complete_marker": null
+  },
+  {
    "id": "main/hetzner-qwen36",
    "source": "main",
    "config": "hetzner-qwen36",
@@ -33628,12 +34290,32 @@
     "$0.036"
    ],
    [
+    0.0365,
+    "$0.036"
+   ],
+   [
+    0.037,
+    "$0.037"
+   ],
+   [
+    0.0375,
+    "$0.037"
+   ],
+   [
     0.038,
     "$0.038"
    ],
    [
+    0.039,
+    "$0.039"
+   ],
+   [
     0.04,
     "$0.040"
+   ],
+   [
+    0.041,
+    "$0.041"
    ],
    [
     0.042,
@@ -33820,8 +34502,8 @@
    "spend": 2.718465
   },
   "exploratory": {
-   "n_configs": 40,
-   "spend": 35.8863
+   "n_configs": 41,
+   "spend": 38.520055
   },
   "fast mode and xhigh": {
    "n_configs": 5,
@@ -33868,7 +34550,9 @@
    "results/2026-11-25-devin-flash-function.jsonl",
    "results/2026-11-26-agy-hard-function.jsonl",
    "results/2026-11-26-gemini-r3-function.jsonl",
-   "results/2026-11-26-neon-function.jsonl"
+   "results/2026-11-26-neon-function.jsonl",
+   "results/2026-12-02-ergo-function.jsonl",
+   "results/2026-12-02-ergo-hard-function.jsonl"
   ],
   "configs": {
    "haiku-low": {
@@ -34653,11 +35337,11 @@
   "phases": {
    "calibration": 54,
    "escalation": 15,
-   "exploratory": 1426,
+   "exploratory": 1486,
    "fastmode": 105,
-   "hard": 229,
+   "hard": 244,
    "main": 561,
-   "warmup": 6
+   "warmup": 7
   },
   "problems": {
    "p01_overlap_minutes": {
@@ -37576,6 +38260,181 @@
      },
      "p12_sheet": {
       "passes": 4,
+      "n": 5
+     }
+    }
+   },
+   "ergo10-default": {
+    "cli": "bedrock",
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "n": 60,
+    "passes": 51,
+    "pass_at_1": 0.85,
+    "ci95": [
+     0.6833,
+     0.9833
+    ],
+    "by_rung": {
+     "L1": {
+      "passed": 9,
+      "n": 10
+     },
+     "L2": {
+      "passed": 10,
+      "n": 10
+     },
+     "L3": {
+      "passed": 8,
+      "n": 10
+     },
+     "L4": {
+      "passed": 10,
+      "n": 10
+     },
+     "L5": {
+      "passed": 10,
+      "n": 10
+     },
+     "L6": {
+      "passed": 4,
+      "n": 10
+     }
+    },
+    "breaking_point": "L6",
+    "outcomes": {
+     "pass": 51,
+     "no_code": 7,
+     "wrong": 1,
+     "crash": 1
+    },
+    "latency_s": {
+     "median_raw": 26.9963806180167,
+     "median": 27.0,
+     "p25": 8.5,
+     "p75": 46.88,
+     "p90": 77.11,
+     "max": 85.67
+    },
+    "tokens_mean": {
+     "in_tok": 548,
+     "cached_tok": 75,
+     "out_tok": 10644,
+     "reasoning_tok": 10147
+    },
+    "input_floor": [
+     353,
+     0
+    ],
+    "usd_per_call": 0.032479,
+    "usd_total": 1.948713,
+    "usd_per_pass": 0.03821,
+    "usd_per_pass_L1_L2": 0.011061,
+    "pass_L1_L2": [
+     19,
+     20
+    ],
+    "cost_kind": "proxy",
+    "vs": [
+     {
+      "b": "luna-low",
+      "diff": 0.0833,
+      "ci95": [
+       -0.1,
+       0.3
+      ],
+      "problems": 12
+     },
+     {
+      "b": "haiku-low",
+      "diff": -0.1,
+      "ci95": [
+       -0.2667,
+       0.05
+      ],
+      "problems": 12
+     },
+     {
+      "b": "luna-medium",
+      "diff": 0.0667,
+      "ci95": [
+       -0.1,
+       0.2667
+      ],
+      "problems": 12
+     }
+    ],
+    "usd_per_pass_uncached": 0.03821,
+    "by_problem": {
+     "p01_overlap_minutes": 5,
+     "p02_squash": 4,
+     "p03_ledger": 5,
+     "p04_taller_within": 5,
+     "p05_pass_route": 5,
+     "p06_calc": 3,
+     "p07_weighted_distance_sums": 5,
+     "p08_recur": 5,
+     "p09_k_machine_schedule": 5,
+     "p10_avoid_count": 5,
+     "p11_best_average": 3,
+     "p12_sheet": 1
+    },
+    "misses": 9,
+    "ci95_plot": [
+     0.6833,
+     0.9833
+    ],
+    "usd_text": "$0.038",
+    "claude_usd_per_pass": 0.0,
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.0029019835596854897,
+    "by_group": {
+     "p01_overlap_minutes": {
+      "passes": 5,
+      "n": 5
+     },
+     "p02_squash": {
+      "passes": 4,
+      "n": 5
+     },
+     "p03_ledger": {
+      "passes": 5,
+      "n": 5
+     },
+     "p04_taller_within": {
+      "passes": 5,
+      "n": 5
+     },
+     "p05_pass_route": {
+      "passes": 5,
+      "n": 5
+     },
+     "p06_calc": {
+      "passes": 3,
+      "n": 5
+     },
+     "p07_weighted_distance_sums": {
+      "passes": 5,
+      "n": 5
+     },
+     "p08_recur": {
+      "passes": 5,
+      "n": 5
+     },
+     "p09_k_machine_schedule": {
+      "passes": 5,
+      "n": 5
+     },
+     "p10_avoid_count": {
+      "passes": 5,
+      "n": 5
+     },
+     "p11_best_average": {
+      "passes": 3,
+      "n": 5
+     },
+     "p12_sheet": {
+      "passes": 1,
       "n": 5
      }
     }
@@ -43175,6 +44034,85 @@
      }
     }
    },
+   "ergo10-default": {
+    "cli": "bedrock",
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "n": 15,
+    "passes": 12,
+    "pass_at_1": 0.8,
+    "ci95": [
+     0.5333,
+     1.0
+    ],
+    "by_rung": {
+     "L7": {
+      "passed": 12,
+      "n": 15
+     }
+    },
+    "breaking_point": null,
+    "outcomes": {
+     "pass": 12,
+     "crash": 1,
+     "no_code": 2
+    },
+    "latency_s": {
+     "median_raw": 45.15645178500563,
+     "median": 45.16,
+     "p25": 27.95,
+     "p75": 64.31,
+     "p90": 78.84,
+     "max": 94.62
+    },
+    "tokens_mean": {
+     "in_tok": 512,
+     "cached_tok": 0,
+     "out_tok": 15053,
+     "reasoning_tok": 14508
+    },
+    "input_floor": [
+     473,
+     0
+    ],
+    "usd_per_call": 0.045669,
+    "usd_total": 0.685042,
+    "usd_per_pass": 0.057087,
+    "usd_per_pass_L1_L2": null,
+    "pass_L1_L2": [
+     0,
+     0
+    ],
+    "cost_kind": "proxy",
+    "by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 4,
+     "p15_paint_erase": 3
+    },
+    "misses": 3,
+    "ci95_plot": [
+     0.5333,
+     1.0
+    ],
+    "usd_text": "$0.057",
+    "claude_usd_per_pass": 0.0,
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.00293408287825249,
+    "by_group": {
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 4,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 3,
+      "n": 5
+     }
+    }
+   },
    "haiku-low": {
     "cli": "claude",
     "model": "claude-haiku-5-5",
@@ -46382,7 +47320,7 @@
    "codex_proxy_usd": 39.2963,
    "codex_fastmode_usd": 3.4069,
    "calls": {
-    "function": 2396,
+    "function": 2472,
     "agentic": 84
    },
    "grok_measured_usd": 22.3741
@@ -46841,12 +47779,32 @@
      "$0.036"
     ],
     [
+     0.0365,
+     "$0.036"
+    ],
+    [
+     0.037,
+     "$0.037"
+    ],
+    [
+     0.0375,
+     "$0.037"
+    ],
+    [
      0.038,
      "$0.038"
     ],
     [
+     0.039,
+     "$0.039"
+    ],
+    [
      0.04,
      "$0.040"
+    ],
+    [
+     0.041,
+     "$0.041"
     ],
     [
      0.042,
@@ -47452,9 +48410,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "run_dates": {
-   "value": "All calls ran 2026-10-22 to 2026-11-26.",
+   "value": "All calls ran 2026-10-22 to 2026-12-02.",
    "unit": "text",
-   "display": "All calls ran 2026-10-22 to 2026-11-26.",
+   "display": "All calls ran 2026-10-22 to 2026-12-02.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "cite": {
@@ -47560,9 +48518,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "exploratory_items": {
-   "value": "<li>agy-gptoss120b-medium</li><li>agy-opus46-default</li><li>agy-opus55-medium</li><li>agy-sonnet46-default</li><li>agy-sonnet55-default</li><li>argon-medium</li><li>astra-medium</li><li>astra-medium ⚡</li><li>carbon-medium</li><li>devin16slow-default</li><li>devinflash-medium</li><li>gemini38flash-low</li><li>haiku-high</li><li>hydrogen-high</li><li>hydrogen-low</li><li>hydrogen-medium</li><li>luna-high</li><li>luna-low-bare</li><li>luna56-high</li><li>luna56-low</li><li>neon-high</li><li>neon-low</li><li>neon-medium</li><li>orch-neon-medium</li><li>sol56-high</li><li>sol61-high</li><li>sol61-high ⚡</li><li>terra56-high</li><li>terra56-low</li><li>terra61-high</li><li>terra61-high ⚡</li><li>terra61-low</li><li>terra61-low ⚡</li><li>hetzner-qwen36</li><li>hetzner-qwen38</li>",
+   "value": "<li>agy-gptoss120b-medium</li><li>agy-opus46-default</li><li>agy-opus55-medium</li><li>agy-sonnet46-default</li><li>agy-sonnet55-default</li><li>argon-medium</li><li>astra-medium</li><li>astra-medium ⚡</li><li>carbon-medium</li><li>devin16slow-default</li><li>devinflash-medium</li><li>ergo10-default</li><li>gemini38flash-low</li><li>haiku-high</li><li>hydrogen-high</li><li>hydrogen-low</li><li>hydrogen-medium</li><li>luna-high</li><li>luna-low-bare</li><li>luna56-high</li><li>luna56-low</li><li>neon-high</li><li>neon-low</li><li>neon-medium</li><li>orch-neon-medium</li><li>sol56-high</li><li>sol61-high</li><li>sol61-high ⚡</li><li>terra56-high</li><li>terra56-low</li><li>terra61-high</li><li>terra61-high ⚡</li><li>terra61-low</li><li>terra61-low ⚡</li><li>hetzner-qwen36</li><li>hetzner-qwen38</li>",
    "unit": "text",
-   "display": "<li>agy-gptoss120b-medium</li><li>agy-opus46-default</li><li>agy-opus55-medium</li><li>agy-sonnet46-default</li><li>agy-sonnet55-default</li><li>argon-medium</li><li>astra-medium</li><li>astra-medium ⚡</li><li>carbon-medium</li><li>devin16slow-default</li><li>devinflash-medium</li><li>gemini38flash-low</li><li>haiku-high</li><li>hydrogen-high</li><li>hydrogen-low</li><li>hydrogen-medium</li><li>luna-high</li><li>luna-low-bare</li><li>luna56-high</li><li>luna56-low</li><li>neon-high</li><li>neon-low</li><li>neon-medium</li><li>orch-neon-medium</li><li>sol56-high</li><li>sol61-high</li><li>sol61-high ⚡</li><li>terra56-high</li><li>terra56-low</li><li>terra61-high</li><li>terra61-high ⚡</li><li>terra61-low</li><li>terra61-low ⚡</li><li>hetzner-qwen36</li><li>hetzner-qwen38</li>",
+   "display": "<li>agy-gptoss120b-medium</li><li>agy-opus46-default</li><li>agy-opus55-medium</li><li>agy-sonnet46-default</li><li>agy-sonnet55-default</li><li>argon-medium</li><li>astra-medium</li><li>astra-medium ⚡</li><li>carbon-medium</li><li>devin16slow-default</li><li>devinflash-medium</li><li>ergo10-default</li><li>gemini38flash-low</li><li>haiku-high</li><li>hydrogen-high</li><li>hydrogen-low</li><li>hydrogen-medium</li><li>luna-high</li><li>luna-low-bare</li><li>luna56-high</li><li>luna56-low</li><li>neon-high</li><li>neon-low</li><li>neon-medium</li><li>orch-neon-medium</li><li>sol56-high</li><li>sol61-high</li><li>sol61-high ⚡</li><li>terra56-high</li><li>terra56-low</li><li>terra61-high</li><li>terra61-high ⚡</li><li>terra61-low</li><li>terra61-low ⚡</li><li>hetzner-qwen36</li><li>hetzner-qwen38</li>",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "l7_problem_items": {
@@ -50392,9 +51350,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "date_last": {
-   "value": "2026-11-26",
+   "value": "2026-12-02",
    "unit": "text",
-   "display": "2026-11-26",
+   "display": "2026-12-02",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "grok_cli_usd": {
@@ -50890,9 +51848,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "n_exploratory": {
-   "value": 35,
+   "value": 36,
    "unit": "count",
-   "display": "35",
+   "display": "36",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "badge_disagreement_items": {
@@ -51014,9 +51972,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "l7_config_count": {
-   "value": 16,
+   "value": 17,
    "unit": "count",
-   "display": "16",
+   "display": "17",
    "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
   },
   "l7_absent": {
@@ -51098,9 +52056,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "n_configs_all": {
-   "value": 27,
+   "value": 28,
    "unit": "count",
-   "display": "27",
+   "display": "28",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "calls_exceptions_page": {
@@ -51426,6 +52384,30 @@
    "unit": "text",
    "display": "Verdict: usable but slow, below the Claude and Codex sol61 middle tiers. Qwen3.8's nearest main-grid pass-rate comparison is luna-low (77%). Not recommended for the dispatch route. Off dollar charts, the Winner and the frontier.",
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
+  },
+  "ergo_lead": {
+   "value": "Bedrock OpenAI-compatible chat/completions API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, 32,000-token output cap. List price $1 in / $3 out per 1M tokens, operator-supplied and not checked against an AWS page. Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
+   "unit": "text",
+   "display": "Bedrock OpenAI-compatible chat/completions API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, 32,000-token output cap. List price $1 in / $3 out per 1M tokens, operator-supplied and not checked against an AWS page. Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
+  "ergo_result": {
+   "value": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing (finish_reason length); as pre-registered they count as fails and were not re-run at a higher cap.",
+   "unit": "text",
+   "display": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing (finish_reason length); as pre-registered they count as fails and were not re-run at a higher cap.",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
+  "ergo_cost": {
+   "value": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Ergo latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run (PLAN.md deviation 26).",
+   "unit": "text",
+   "display": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Ergo latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run (PLAN.md deviation 26).",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
+  "ergo_verdict": {
+   "value": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier.",
+   "unit": "text",
+   "display": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier.",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "agy_for": {
    "value": "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy).",
@@ -52143,6 +53125,16 @@
      "unmetered"
     ],
     [
+     "ergo10-default †",
+     "85% (51/60)",
+     "68%–98%",
+     "27.0",
+     "77.1",
+     "$0.038",
+     "$1.95",
+     "proxy"
+    ],
+    [
      "gemini38flash-low †",
      "83% (50/60)",
      "63%–98%",
@@ -52525,6 +53517,12 @@
      "unmetered"
     ],
     [
+     "ergo10-default †",
+     "68%–98%",
+     "77.1",
+     "~$1.95"
+    ],
+    [
      "gemini38flash-low †",
      "63%–98%",
      "13.0",
@@ -52833,6 +53831,14 @@
      "–",
      "–",
      "–"
+    ],
+    [
+     "ergo10-default †",
+     "548",
+     "75",
+     "10,644",
+     "10,147",
+     "$0.0029"
     ],
     [
      "gemini38flash-low †",
@@ -53239,6 +54245,18 @@
      "41.0",
      "1,435",
      "$0.069",
+     "proxy"
+    ],
+    [
+     "ergo10-default",
+     "12/15",
+     "53%–100%",
+     "5/5",
+     "4/5",
+     "3/5",
+     "45.2",
+     "14,508",
+     "$0.057",
      "proxy"
     ],
     [
@@ -55009,6 +56027,64 @@
     ]
    ]
   },
+  "ergo_summary": {
+   "head": [
+    "config",
+    "L1–L6 passed (function tests)",
+    "$/pass",
+    "median s",
+    "L7 passed (function tests)",
+    "$/pass",
+    "median s"
+   ],
+   "rows": [
+    [
+     "ergo10-default",
+     "51/60",
+     "$0.0382",
+     "27.0",
+     "12/15",
+     "$0.0571",
+     "45.2"
+    ],
+    [
+     "terra61-low",
+     "60/60",
+     "$0.0104",
+     "10.3",
+     "14/15",
+     "$0.00566",
+     "8.6"
+    ],
+    [
+     "sonnet-medium",
+     "60/60",
+     "$0.0124",
+     "10.1",
+     "15/15",
+     "$0.0180",
+     "15.0"
+    ],
+    [
+     "sol61-high",
+     "60/60",
+     "$0.0186",
+     "27.4",
+     "15/15",
+     "$0.0236",
+     "52.7"
+    ],
+    [
+     "haiku-low",
+     "57/60",
+     "$0.00112",
+     "10.0",
+     "12/15",
+     "$0.00230",
+     "16.5"
+    ]
+   ]
+  },
   "agy_summary": {
    "head": [
     "config",
@@ -55943,6 +57019,10 @@
     1,
     2
    ],
+   "ergo10-default": [
+    0,
+    1
+   ],
    "sol61-high-fast": [
     6,
     null
@@ -56661,6 +57741,10 @@
    "devinflash-medium": [
     1,
     2
+   ],
+   "ergo10-default": [
+    0,
+    1
    ],
    "sol61-high-fast": [
     6,
@@ -61110,6 +62194,149 @@
     "key": "main/argon-medium@L7 set"
    },
    {
+    "id": "main/ergo10-default",
+    "source": "main",
+    "config": "ergo10-default",
+    "display": "ergo10-default",
+    "family": "Amazon",
+    "category": "exploratory",
+    "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+    "set": "L7 set",
+    "derived": false,
+    "files": [
+     "results/2026-12-02-ergo-hard-function.jsonl"
+    ],
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "service_tier": null,
+    "passes": 12,
+    "n": 15,
+    "pass_rate": 0.8,
+    "ci95": [
+     0.5333,
+     1.0
+    ],
+    "groups": 3,
+    "usd_per_pass": 0.057087,
+    "claude_usd_per_pass": 0.0,
+    "codex_usd_per_pass": 0.0,
+    "usd_per_call": 0.045669,
+    "spend": 0.685042,
+    "spend_claude": 0.0,
+    "spend_codex": 0.0,
+    "unknown_usd": 0,
+    "median_s_raw": 45.15645178500563,
+    "median_s": 45.16,
+    "p25_s": 27.95,
+    "p75_s": 64.31,
+    "tokens_in_mean": 512,
+    "tokens_out_mean": 15053,
+    "tokens_cached_mean": 0,
+    "tokens_reasoning_mean": 14508,
+    "input_floor": [
+     473,
+     0
+    ],
+    "p90_s": 78.84,
+    "max_s": 94.62,
+    "by_group": {
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 4,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 3,
+      "n": 5
+     }
+    },
+    "misses": 3,
+    "ci95_plot": [
+     0.5333,
+     1.0
+    ],
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.00293408287825249,
+    "rule": "function tests (reference + brute force)",
+    "by_rung": {
+     "L7": [
+      12,
+      15
+     ]
+    },
+    "cost_kind": "proxy",
+    "cli": "bedrock",
+    "outcomes": {
+     "pass": 12,
+     "crash": 1,
+     "no_code": 2
+    },
+    "breaking_point": null,
+    "details": {
+     "cli": "bedrock",
+     "model": "us.amazon.ergo-1.0",
+     "effort": "default",
+     "n": 15,
+     "passes": 12,
+     "pass_at_1": 0.8,
+     "ci95": [
+      0.5333,
+      1.0
+     ],
+     "breaking_point": null,
+     "outcomes": {
+      "pass": 12,
+      "crash": 1,
+      "no_code": 2
+     },
+     "input_floor": [
+      473,
+      0
+     ],
+     "usd_per_call": 0.045669,
+     "usd_total": 0.685042,
+     "usd_per_pass": 0.057087,
+     "usd_per_pass_L1_L2": null,
+     "pass_L1_L2": [
+      0,
+      0
+     ],
+     "cost_kind": "proxy",
+     "by_problem": {
+      "p13_xor_ring": 5,
+      "p14_bounce_board": 4,
+      "p15_paint_erase": 3
+     },
+     "misses": 3,
+     "ci95_plot": [
+      0.5333,
+      1.0
+     ],
+     "usd_text": "$0.057",
+     "claude_usd_per_pass": 0.0,
+     "usd_saved_per_pass": 0.0,
+     "usd_per_1k_tokens": 0.00293408287825249
+    },
+    "mode": "normal",
+    "generation": "us.amazon.ergo-1.0",
+    "model_short": "ergo",
+    "fast_twin": null,
+    "bare_of": null,
+    "prereg": false,
+    "provenance": "later exploration",
+    "quota_usd_per_pass": 0.057087,
+    "winner_pick": null,
+    "winner_pricing": null,
+    "panel": "ergo",
+    "gate": null,
+    "coverage_note": "3 problem/task groups; 15 attempts",
+    "complete_marker": null,
+    "key": "main/ergo10-default@L7 set"
+   },
+   {
     "id": "main/sol61-high",
     "source": "main",
     "config": "sol61-high",
@@ -63571,6 +64798,246 @@
     "coverage_note": "Devin probe: 5 repeats, free tier, no token data",
     "complete_marker": null,
     "key": "main/devinflash-medium@main ladder"
+   },
+   {
+    "id": "main/ergo10-default",
+    "source": "main",
+    "config": "ergo10-default",
+    "display": "ergo10-default",
+    "family": "Amazon",
+    "category": "exploratory",
+    "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+    "set": "main ladder",
+    "derived": false,
+    "files": [
+     "results/2026-12-02-ergo-function.jsonl"
+    ],
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "service_tier": null,
+    "passes": 51,
+    "n": 60,
+    "pass_rate": 0.85,
+    "ci95": [
+     0.6833,
+     0.9833
+    ],
+    "groups": 12,
+    "usd_per_pass": 0.03821,
+    "claude_usd_per_pass": 0.0,
+    "codex_usd_per_pass": 0.0,
+    "usd_per_call": 0.032479,
+    "spend": 1.948713,
+    "spend_claude": 0.0,
+    "spend_codex": 0.0,
+    "unknown_usd": 0,
+    "median_s_raw": 26.9963806180167,
+    "median_s": 27.0,
+    "p25_s": 8.5,
+    "p75_s": 46.88,
+    "tokens_in_mean": 548,
+    "tokens_out_mean": 10644,
+    "tokens_cached_mean": 75,
+    "tokens_reasoning_mean": 10147,
+    "input_floor": [
+     353,
+     0
+    ],
+    "p90_s": 77.11,
+    "max_s": 85.67,
+    "by_group": {
+     "p01_overlap_minutes": {
+      "passes": 5,
+      "n": 5
+     },
+     "p02_squash": {
+      "passes": 4,
+      "n": 5
+     },
+     "p03_ledger": {
+      "passes": 5,
+      "n": 5
+     },
+     "p04_taller_within": {
+      "passes": 5,
+      "n": 5
+     },
+     "p05_pass_route": {
+      "passes": 5,
+      "n": 5
+     },
+     "p06_calc": {
+      "passes": 3,
+      "n": 5
+     },
+     "p07_weighted_distance_sums": {
+      "passes": 5,
+      "n": 5
+     },
+     "p08_recur": {
+      "passes": 5,
+      "n": 5
+     },
+     "p09_k_machine_schedule": {
+      "passes": 5,
+      "n": 5
+     },
+     "p10_avoid_count": {
+      "passes": 5,
+      "n": 5
+     },
+     "p11_best_average": {
+      "passes": 3,
+      "n": 5
+     },
+     "p12_sheet": {
+      "passes": 1,
+      "n": 5
+     }
+    },
+    "misses": 9,
+    "ci95_plot": [
+     0.6833,
+     0.9833
+    ],
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.0029019835596854897,
+    "rule": "function tests (reference + brute force)",
+    "by_rung": {
+     "L1": [
+      9,
+      10
+     ],
+     "L2": [
+      10,
+      10
+     ],
+     "L3": [
+      8,
+      10
+     ],
+     "L4": [
+      10,
+      10
+     ],
+     "L5": [
+      10,
+      10
+     ],
+     "L6": [
+      4,
+      10
+     ]
+    },
+    "cost_kind": "proxy",
+    "cli": "bedrock",
+    "outcomes": {
+     "pass": 51,
+     "no_code": 7,
+     "wrong": 1,
+     "crash": 1
+    },
+    "breaking_point": "L6",
+    "details": {
+     "cli": "bedrock",
+     "model": "us.amazon.ergo-1.0",
+     "effort": "default",
+     "n": 60,
+     "passes": 51,
+     "pass_at_1": 0.85,
+     "ci95": [
+      0.6833,
+      0.9833
+     ],
+     "breaking_point": "L6",
+     "outcomes": {
+      "pass": 51,
+      "no_code": 7,
+      "wrong": 1,
+      "crash": 1
+     },
+     "input_floor": [
+      353,
+      0
+     ],
+     "usd_per_call": 0.032479,
+     "usd_total": 1.948713,
+     "usd_per_pass": 0.03821,
+     "usd_per_pass_L1_L2": 0.011061,
+     "pass_L1_L2": [
+      19,
+      20
+     ],
+     "cost_kind": "proxy",
+     "vs": [
+      {
+       "b": "luna-low",
+       "diff": 0.0833,
+       "ci95": [
+        -0.1,
+        0.3
+       ],
+       "problems": 12
+      },
+      {
+       "b": "haiku-low",
+       "diff": -0.1,
+       "ci95": [
+        -0.2667,
+        0.05
+       ],
+       "problems": 12
+      },
+      {
+       "b": "luna-medium",
+       "diff": 0.0667,
+       "ci95": [
+        -0.1,
+        0.2667
+       ],
+       "problems": 12
+      }
+     ],
+     "usd_per_pass_uncached": 0.03821,
+     "by_problem": {
+      "p01_overlap_minutes": 5,
+      "p02_squash": 4,
+      "p03_ledger": 5,
+      "p04_taller_within": 5,
+      "p05_pass_route": 5,
+      "p06_calc": 3,
+      "p07_weighted_distance_sums": 5,
+      "p08_recur": 5,
+      "p09_k_machine_schedule": 5,
+      "p10_avoid_count": 5,
+      "p11_best_average": 3,
+      "p12_sheet": 1
+     },
+     "misses": 9,
+     "ci95_plot": [
+      0.6833,
+      0.9833
+     ],
+     "usd_text": "$0.038",
+     "claude_usd_per_pass": 0.0,
+     "usd_saved_per_pass": 0.0,
+     "usd_per_1k_tokens": 0.0029019835596854897
+    },
+    "mode": "normal",
+    "generation": "us.amazon.ergo-1.0",
+    "model_short": "ergo",
+    "fast_twin": null,
+    "bare_of": null,
+    "prereg": false,
+    "provenance": "later exploration",
+    "quota_usd_per_pass": 0.03821,
+    "winner_pick": null,
+    "winner_pricing": null,
+    "panel": "ergo",
+    "gate": null,
+    "coverage_note": "12 problem/task groups; 60 attempts",
+    "complete_marker": null,
+    "key": "main/ergo10-default@main ladder"
    },
    {
     "id": "main/terra56-low",
@@ -72903,6 +74370,125 @@
     "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@rescue set"
+   },
+   {
+    "id": "main/ergo10-default",
+    "source": "main",
+    "config": "ergo10-default",
+    "display": "ergo10-default",
+    "family": "Amazon",
+    "category": "exploratory",
+    "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+    "set": "rescue set",
+    "derived": true,
+    "files": [
+     "results/2026-12-02-ergo-function.jsonl"
+    ],
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "service_tier": null,
+    "passes": 29,
+    "n": 35,
+    "pass_rate": 0.8286,
+    "ci95": [
+     0.5714,
+     1.0
+    ],
+    "groups": 7,
+    "usd_per_pass": 0.048265,
+    "claude_usd_per_pass": 0.0,
+    "codex_usd_per_pass": 0.0,
+    "usd_per_call": 0.039991,
+    "spend": 1.399679,
+    "spend_claude": 0.0,
+    "spend_codex": 0.0,
+    "unknown_usd": 0,
+    "median_s_raw": 33.57632094598375,
+    "median_s": 33.58,
+    "p25_s": 25.09,
+    "p75_s": 52.54,
+    "tokens_in_mean": 604,
+    "tokens_out_mean": 13129,
+    "tokens_cached_mean": 129,
+    "tokens_reasoning_mean": 12521,
+    "input_floor": [
+     355,
+     0
+    ],
+    "p90_s": 77.78,
+    "max_s": 83.32,
+    "by_group": {
+     "p03_ledger": {
+      "passes": 5,
+      "n": 5
+     },
+     "p04_taller_within": {
+      "passes": 5,
+      "n": 5
+     },
+     "p08_recur": {
+      "passes": 5,
+      "n": 5
+     },
+     "p09_k_machine_schedule": {
+      "passes": 5,
+      "n": 5
+     },
+     "p10_avoid_count": {
+      "passes": 5,
+      "n": 5
+     },
+     "p11_best_average": {
+      "passes": 3,
+      "n": 5
+     },
+     "p12_sheet": {
+      "passes": 1,
+      "n": 5
+     }
+    },
+    "misses": 6,
+    "ci95_plot": [
+     0.5714,
+     1.0
+    ],
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.002912036699919901,
+    "rule": "function tests (reference + brute force)",
+    "by_rung": {
+     "L2": [
+      10,
+      10
+     ],
+     "L4": [
+      5,
+      5
+     ],
+     "L5": [
+      10,
+      10
+     ],
+     "L6": [
+      4,
+      10
+     ]
+    },
+    "cost_kind": "proxy",
+    "mode": "normal",
+    "generation": "us.amazon.ergo-1.0",
+    "model_short": "ergo",
+    "fast_twin": null,
+    "bare_of": null,
+    "prereg": false,
+    "provenance": "later exploration",
+    "quota_usd_per_pass": 0.048265,
+    "winner_pick": null,
+    "winner_pricing": null,
+    "panel": "ergo",
+    "gate": null,
+    "coverage_note": "7 problem/task groups; 35 attempts",
+    "complete_marker": null,
+    "key": "main/ergo10-default@rescue set"
    },
    {
     "id": "main/sol61-high-fast",
@@ -87015,6 +88601,170 @@
     "key": "main/agy-sonnet55-default@all runs"
    },
    {
+    "id": "main/ergo10-default",
+    "source": "main",
+    "config": "ergo10-default",
+    "display": "ergo10-default",
+    "family": "Amazon",
+    "category": "exploratory",
+    "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+    "set": "all runs",
+    "derived": false,
+    "files": [
+     "results/2026-12-02-ergo-function.jsonl",
+     "results/2026-12-02-ergo-hard-function.jsonl"
+    ],
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "service_tier": null,
+    "passes": 63,
+    "n": 75,
+    "pass_rate": 0.84,
+    "ci95": [
+     0.6933,
+     0.96
+    ],
+    "groups": 15,
+    "usd_per_pass": 0.041806,
+    "claude_usd_per_pass": 0.0,
+    "codex_usd_per_pass": 0.0,
+    "usd_per_call": 0.035117,
+    "spend": 2.633755,
+    "spend_claude": 0.0,
+    "spend_codex": 0.0,
+    "unknown_usd": 0,
+    "median_s_raw": 29.39732739003375,
+    "median_s": 29.4,
+    "p25_s": 10.49,
+    "p75_s": 56.15,
+    "tokens_in_mean": 541,
+    "tokens_out_mean": 11525,
+    "tokens_cached_mean": 60,
+    "tokens_reasoning_mean": 11019,
+    "input_floor": [
+     353,
+     0
+    ],
+    "p90_s": 77.78,
+    "max_s": 94.62,
+    "by_group": {
+     "p01_overlap_minutes": {
+      "passes": 5,
+      "n": 5
+     },
+     "p02_squash": {
+      "passes": 4,
+      "n": 5
+     },
+     "p03_ledger": {
+      "passes": 5,
+      "n": 5
+     },
+     "p04_taller_within": {
+      "passes": 5,
+      "n": 5
+     },
+     "p05_pass_route": {
+      "passes": 5,
+      "n": 5
+     },
+     "p06_calc": {
+      "passes": 3,
+      "n": 5
+     },
+     "p07_weighted_distance_sums": {
+      "passes": 5,
+      "n": 5
+     },
+     "p08_recur": {
+      "passes": 5,
+      "n": 5
+     },
+     "p09_k_machine_schedule": {
+      "passes": 5,
+      "n": 5
+     },
+     "p10_avoid_count": {
+      "passes": 5,
+      "n": 5
+     },
+     "p11_best_average": {
+      "passes": 3,
+      "n": 5
+     },
+     "p12_sheet": {
+      "passes": 1,
+      "n": 5
+     },
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 4,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 3,
+      "n": 5
+     }
+    },
+    "misses": 12,
+    "ci95_plot": [
+     0.6933,
+     0.96
+    ],
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.0029104094148848006,
+    "rule": "function tests (reference + brute force)",
+    "by_rung": {
+     "L1": [
+      9,
+      10
+     ],
+     "L2": [
+      10,
+      10
+     ],
+     "L3": [
+      8,
+      10
+     ],
+     "L4": [
+      10,
+      10
+     ],
+     "L5": [
+      10,
+      10
+     ],
+     "L6": [
+      4,
+      10
+     ],
+     "L7": [
+      12,
+      15
+     ]
+    },
+    "cost_kind": "proxy",
+    "mode": "normal",
+    "generation": "us.amazon.ergo-1.0",
+    "model_short": "ergo",
+    "fast_twin": null,
+    "bare_of": null,
+    "prereg": false,
+    "provenance": "later exploration",
+    "quota_usd_per_pass": 0.041806,
+    "winner_pick": null,
+    "winner_pricing": null,
+    "panel": "ergo",
+    "gate": null,
+    "coverage_note": "15 problem/task groups; 75 attempts",
+    "complete_marker": null,
+    "key": "main/ergo10-default@all runs"
+   },
+   {
     "id": "main/hetzner-qwen36",
     "source": "main",
     "config": "hetzner-qwen36",
@@ -95977,6 +97727,170 @@
     "key": "main/devinflash-medium@everything pooled"
    },
    {
+    "id": "main/ergo10-default",
+    "source": "main",
+    "config": "ergo10-default",
+    "display": "ergo10-default",
+    "family": "Amazon",
+    "category": "exploratory",
+    "what": "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)",
+    "set": "everything pooled",
+    "derived": true,
+    "files": [
+     "results/2026-12-02-ergo-function.jsonl",
+     "results/2026-12-02-ergo-hard-function.jsonl"
+    ],
+    "model": "us.amazon.ergo-1.0",
+    "effort": "default",
+    "service_tier": null,
+    "passes": 63,
+    "n": 75,
+    "pass_rate": 0.84,
+    "ci95": [
+     0.6933,
+     0.96
+    ],
+    "groups": 15,
+    "usd_per_pass": 0.041806,
+    "claude_usd_per_pass": 0.0,
+    "codex_usd_per_pass": 0.0,
+    "usd_per_call": 0.035117,
+    "spend": 2.633755,
+    "spend_claude": 0.0,
+    "spend_codex": 0.0,
+    "unknown_usd": 0,
+    "median_s_raw": 29.39732739003375,
+    "median_s": 29.4,
+    "p25_s": 10.49,
+    "p75_s": 56.15,
+    "tokens_in_mean": 541,
+    "tokens_out_mean": 11525,
+    "tokens_cached_mean": 60,
+    "tokens_reasoning_mean": 11019,
+    "input_floor": [
+     353,
+     0
+    ],
+    "p90_s": 77.78,
+    "max_s": 94.62,
+    "by_group": {
+     "p01_overlap_minutes": {
+      "passes": 5,
+      "n": 5
+     },
+     "p02_squash": {
+      "passes": 4,
+      "n": 5
+     },
+     "p03_ledger": {
+      "passes": 5,
+      "n": 5
+     },
+     "p04_taller_within": {
+      "passes": 5,
+      "n": 5
+     },
+     "p05_pass_route": {
+      "passes": 5,
+      "n": 5
+     },
+     "p06_calc": {
+      "passes": 3,
+      "n": 5
+     },
+     "p07_weighted_distance_sums": {
+      "passes": 5,
+      "n": 5
+     },
+     "p08_recur": {
+      "passes": 5,
+      "n": 5
+     },
+     "p09_k_machine_schedule": {
+      "passes": 5,
+      "n": 5
+     },
+     "p10_avoid_count": {
+      "passes": 5,
+      "n": 5
+     },
+     "p11_best_average": {
+      "passes": 3,
+      "n": 5
+     },
+     "p12_sheet": {
+      "passes": 1,
+      "n": 5
+     },
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 4,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 3,
+      "n": 5
+     }
+    },
+    "misses": 12,
+    "ci95_plot": [
+     0.6933,
+     0.96
+    ],
+    "usd_saved_per_pass": 0.0,
+    "usd_per_1k_tokens": 0.0029104094148848006,
+    "rule": "function tests (reference + brute force)",
+    "by_rung": {
+     "L1": [
+      9,
+      10
+     ],
+     "L2": [
+      10,
+      10
+     ],
+     "L3": [
+      8,
+      10
+     ],
+     "L4": [
+      10,
+      10
+     ],
+     "L5": [
+      10,
+      10
+     ],
+     "L6": [
+      4,
+      10
+     ],
+     "L7": [
+      12,
+      15
+     ]
+    },
+    "cost_kind": "proxy",
+    "mode": "normal",
+    "generation": "us.amazon.ergo-1.0",
+    "model_short": "ergo",
+    "fast_twin": null,
+    "bare_of": null,
+    "prereg": false,
+    "provenance": "later exploration",
+    "quota_usd_per_pass": 0.041806,
+    "winner_pick": null,
+    "winner_pricing": null,
+    "panel": "ergo",
+    "gate": null,
+    "coverage_note": "15 problem/task groups; 75 attempts",
+    "complete_marker": null,
+    "key": "main/ergo10-default@everything pooled"
+   },
+   {
     "id": "agentic/haiku-high",
     "source": "agentic",
     "config": "haiku-high",
@@ -101676,6 +103590,7 @@
      "main/terra61-low@main ladder",
      "main/terra61-high@main ladder",
      "main/devinflash-medium@main ladder",
+     "main/ergo10-default@main ladder",
      "main/terra56-low@partial ladder",
      "main/terra56-high@partial ladder",
      "main/grok47-low@partial ladder",
@@ -101859,6 +103774,11 @@
          ]
         },
         "main/devinflash-medium@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@main ladder": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -102322,6 +104242,58 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.00149,
+           0.9833,
+           13.04
+          ],
+          [
+           0.002822,
+           1.0,
+           14.74
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -103043,6 +105015,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/terra56-low@partial ladder": {
          "eligible": false,
          "on_frontier": false,
@@ -103354,6 +105331,43 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -103987,6 +106001,11 @@
           "main/terra61-low-fast@main ladder",
           "main/terra61-high-fast@main ladder"
          ]
+        },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
         },
         "main/terra56-low@partial ladder": {
          "eligible": true,
@@ -104693,6 +106712,33 @@
           ]
          }
         },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
+          ]
+         }
+        },
         "grok": {
          "on_frontier": 0,
          "total": 4,
@@ -105097,6 +107143,11 @@
          "beaten_by": []
         },
         "main/devinflash-medium@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@main ladder": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -105582,6 +107633,83 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.000899,
+           0.7667,
+           7.22
+          ],
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.00149,
+           0.9833,
+           13.04
+          ],
+          [
+           0.00218,
+           0.8,
+           9.16
+          ],
+          [
+           0.002822,
+           1.0,
+           14.74
+          ],
+          [
+           0.007918,
+           0.9667,
+           11.93
+          ],
+          [
+           0.010405,
+           1.0,
+           10.34
+          ],
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -106543,6 +108671,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/terra56-low@partial ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -107024,6 +109157,83 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.000899,
+           0.7667,
+           7.22
+          ],
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.00149,
+           0.9833,
+           13.04
+          ],
+          [
+           0.00218,
+           0.8,
+           9.16
+          ],
+          [
+           0.002822,
+           1.0,
+           14.74
+          ],
+          [
+           0.007918,
+           0.9667,
+           11.93
+          ],
+          [
+           0.010405,
+           1.0,
+           10.34
+          ],
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -108111,6 +110321,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/terra56-low@partial ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -108599,6 +110814,73 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           14.47
+          ],
+          [
+           0.0,
+           1.0,
+           27.43
+          ],
+          [
+           0.0,
+           1.0,
+           20.92
+          ],
+          [
+           0.0,
+           1.0,
+           10.34
+          ],
+          [
+           0.0,
+           1.0,
+           17.52
+          ],
+          [
+           0.0,
+           1.0,
+           17.39
+          ],
+          [
+           0.0,
+           1.0,
+           9.9
+          ],
+          [
+           0.0,
+           1.0,
+           5.97
+          ],
+          [
+           0.0,
+           1.0,
+           44.28
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -109497,6 +111779,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/terra56-low@partial ladder": {
          "eligible": false,
          "on_frontier": false,
@@ -109785,6 +112072,33 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -110290,6 +112604,11 @@
           "main/terra61-low-fast@main ladder",
           "main/terra61-high-fast@main ladder"
          ]
+        },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
         },
         "main/terra56-low@partial ladder": {
          "eligible": true,
@@ -110993,6 +113312,33 @@
           ]
          }
         },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
+          ]
+         }
+        },
         "grok": {
          "on_frontier": 0,
          "total": 4,
@@ -111427,6 +113773,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/terra56-low@partial ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -111819,6 +114170,33 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -112256,6 +114634,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/terra56-low@partial ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -112651,6 +115034,33 @@
           ]
          }
         },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
+          ]
+         }
+        },
         "grok": {
          "on_frontier": 0,
          "total": 4,
@@ -112970,6 +115380,7 @@
      "main/agy-gptoss120b-medium@rescue set",
      "main/agy-opus55-medium@rescue set",
      "main/agy-sonnet55-default@rescue set",
+     "main/ergo10-default@rescue set",
      "main/sol61-high-fast@rescue set",
      "main/astra-medium-fast@rescue set",
      "main/terra61-low-fast@rescue set",
@@ -113327,6 +115738,11 @@
          "beaten_by": []
         },
         "main/agy-sonnet55-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@rescue set": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -113704,6 +116120,48 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000973,
+           0.7143,
+           8.6
+          ],
+          [
+           0.00105,
+           0.8857,
+           13.2
+          ],
+          [
+           0.001146,
+           0.9143,
+           10.64
+          ],
+          [
+           0.001919,
+           1.0,
+           14.83
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -114549,6 +117007,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -114862,6 +117325,43 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001146,
+           0.9143,
+           10.64
+          ],
+          [
+           0.002161,
+           0.9714,
+           7.88
+          ],
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -116036,6 +118536,11 @@
           "main/terra61-low-fast@rescue set"
          ]
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -116474,6 +118979,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -117086,6 +119618,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -117423,6 +119960,73 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000973,
+           0.7143,
+           8.6
+          ],
+          [
+           0.00105,
+           0.8857,
+           13.2
+          ],
+          [
+           0.001146,
+           0.9143,
+           10.64
+          ],
+          [
+           0.001199,
+           0.6,
+           8.43
+          ],
+          [
+           0.00125,
+           0.5429,
+           7.78
+          ],
+          [
+           0.001919,
+           1.0,
+           14.83
+          ],
+          [
+           0.002161,
+           0.9714,
+           7.88
+          ],
+          [
+           0.00615,
+           1.0,
+           10.8
+          ],
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -118555,6 +121159,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -118892,6 +121501,73 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000973,
+           0.7143,
+           8.6
+          ],
+          [
+           0.00105,
+           0.8857,
+           13.2
+          ],
+          [
+           0.001146,
+           0.9143,
+           10.64
+          ],
+          [
+           0.001199,
+           0.6,
+           8.43
+          ],
+          [
+           0.00125,
+           0.5429,
+           7.78
+          ],
+          [
+           0.001919,
+           1.0,
+           14.83
+          ],
+          [
+           0.002161,
+           0.9714,
+           7.88
+          ],
+          [
+           0.00615,
+           1.0,
+           10.8
+          ],
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -119770,7 +122446,7 @@
       "extents": {
        "cost": [
         0.00020333333333333333,
-        0.0229575
+        0.0723975
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -120181,6 +122857,11 @@
          "beaten_by": []
         },
         "main/agy-sonnet55-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@rescue set": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -120776,6 +123457,93 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           19.48
+          ],
+          [
+           0.0,
+           1.0,
+           33.36
+          ],
+          [
+           0.0,
+           1.0,
+           25.99
+          ],
+          [
+           0.0,
+           1.0,
+           10.8
+          ],
+          [
+           0.0,
+           1.0,
+           26.04
+          ],
+          [
+           0.0,
+           1.0,
+           18.95
+          ],
+          [
+           0.0,
+           1.0,
+           10.94
+          ],
+          [
+           0.0,
+           1.0,
+           6.43
+          ],
+          [
+           0.0,
+           1.0,
+           44.28
+          ],
+          [
+           0.0,
+           1.0,
+           21.35
+          ],
+          [
+           0.0,
+           1.0,
+           32.73
+          ],
+          [
+           0.0,
+           1.0,
+           18.95
+          ],
+          [
+           0.0,
+           1.0,
+           10.94
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -122208,6 +124976,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -122521,6 +125294,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -123544,6 +126344,11 @@
           "main/terra61-low-fast@rescue set"
          ]
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -123979,6 +126784,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -124612,6 +127444,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -124949,6 +127786,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -125582,6 +128446,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -125919,6 +128788,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -126271,6 +129167,7 @@
      "main/astra-medium@L7 set",
      "main/neon-low@L7 set",
      "main/argon-medium@L7 set",
+     "main/ergo10-default@L7 set",
      "main/sol61-high-fast@L7 set",
      "main/astra-medium-fast@L7 set",
      "main/terra61-low-fast@L7 set"
@@ -126405,6 +129302,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -126463,6 +129365,33 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001544,
+           1.0,
+           24.03
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -126768,6 +129697,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -126822,6 +129756,38 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001544,
+           1.0,
+           24.03
+          ],
+          [
+           0.014913,
+           0.9333,
+           7.1
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -127222,6 +130188,11 @@
          "on_frontier": true,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -127277,6 +130248,38 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.014913,
+           0.9333,
+           7.1
+          ],
+          [
+           null,
+           1.0,
+           13.09
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -127627,6 +130630,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -127699,6 +130707,58 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001544,
+           1.0,
+           24.03
+          ],
+          [
+           0.002302,
+           0.8,
+           16.5
+          ],
+          [
+           0.002996,
+           0.8667,
+           21.24
+          ],
+          [
+           0.004592,
+           0.5333,
+           11.57
+          ],
+          [
+           0.014913,
+           0.9333,
+           7.1
+          ],
+          [
+           0.017952,
+           1.0,
+           14.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -128209,6 +131269,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -128281,6 +131346,58 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001544,
+           1.0,
+           24.03
+          ],
+          [
+           0.002302,
+           0.8,
+           16.5
+          ],
+          [
+           0.002996,
+           0.8667,
+           21.24
+          ],
+          [
+           0.004592,
+           0.5333,
+           11.57
+          ],
+          [
+           0.014913,
+           0.9333,
+           7.1
+          ],
+          [
+           0.017952,
+           1.0,
+           14.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -128704,7 +131821,7 @@
       "extents": {
        "cost": [
         0.0015346666666666666,
-        0.026928
+        0.0856305
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -128843,6 +131960,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": true,
@@ -128913,6 +132035,58 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           35.22
+          ],
+          [
+           0.0,
+           1.0,
+           24.03
+          ],
+          [
+           0.0,
+           1.0,
+           52.68
+          ],
+          [
+           0.0,
+           1.0,
+           30.63
+          ],
+          [
+           0.0,
+           1.0,
+           29.45
+          ],
+          [
+           0.0,
+           1.0,
+           15.44
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -129410,6 +132584,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -129454,6 +132633,33 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           0.9333,
+           7.1
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -129799,6 +133005,11 @@
          "on_frontier": true,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -129851,6 +133062,38 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           0.9333,
+           7.1
+          ],
+          [
+           null,
+           1.0,
+           13.09
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -130199,6 +133442,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -130250,6 +133498,43 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           15.44
+          ],
+          [
+           0.0,
+           0.9333,
+           7.1
+          ],
+          [
+           0.017952,
+           1.0,
+           14.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -130638,6 +133923,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@L7 set": {
          "eligible": true,
          "on_frontier": false,
@@ -130689,6 +133979,43 @@
           "median_s": [
            10.293333333333333,
            34.305600000000005
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           15.44
+          ],
+          [
+           0.0,
+           0.9333,
+           7.1
+          ],
+          [
+           0.017952,
+           1.0,
+           14.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5033,
+           1.03
+          ],
+          "median_s": [
+           30.106666666666666,
+           50.5792
           ]
          }
         },
@@ -131017,6 +134344,7 @@
      "main/agy-gptoss120b-medium@all runs",
      "main/agy-opus55-medium@all runs",
      "main/agy-sonnet55-default@all runs",
+     "main/ergo10-default@all runs",
      "main/hetzner-qwen36@all runs",
      "main/hetzner-qwen38@all runs",
      "main/inkling2mini-default@all runs",
@@ -131379,6 +134707,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -131619,6 +134952,53 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.001155,
+           0.9333,
+           13.28
+          ],
+          [
+           0.001762,
+           0.96,
+           14.75
+          ],
+          [
+           0.002931,
+           1.0,
+           17.14
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -132435,6 +135815,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -132600,6 +135985,48 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001155,
+           0.9333,
+           13.28
+          ],
+          [
+           0.001303,
+           0.9294,
+           11.3
+          ],
+          [
+           0.010405,
+           1.0,
+           10.34
+          ],
+          [
+           0.011453,
+           0.9867,
+           6.04
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -133690,6 +137117,11 @@
          "on_frontier": true,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -133959,6 +137391,38 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.011453,
+           0.9867,
+           6.04
+          ],
+          [
+           null,
+           1.0,
+           7.31
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -134615,6 +138079,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -134890,6 +138359,78 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.000899,
+           0.7667,
+           7.22
+          ],
+          [
+           0.001155,
+           0.9333,
+           13.28
+          ],
+          [
+           0.001303,
+           0.9294,
+           11.3
+          ],
+          [
+           0.001762,
+           0.96,
+           14.75
+          ],
+          [
+           0.002931,
+           1.0,
+           17.14
+          ],
+          [
+           0.007918,
+           0.9667,
+           11.93
+          ],
+          [
+           0.010405,
+           1.0,
+           10.34
+          ],
+          [
+           0.011453,
+           0.9867,
+           6.04
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -135986,6 +139527,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -136261,6 +139807,78 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.000899,
+           0.7667,
+           7.22
+          ],
+          [
+           0.001155,
+           0.9333,
+           13.28
+          ],
+          [
+           0.001303,
+           0.9294,
+           11.3
+          ],
+          [
+           0.001762,
+           0.96,
+           14.75
+          ],
+          [
+           0.002931,
+           1.0,
+           17.14
+          ],
+          [
+           0.007918,
+           0.9667,
+           11.93
+          ],
+          [
+           0.010405,
+           1.0,
+           10.34
+          ],
+          [
+           0.011453,
+           0.9867,
+           6.04
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -137506,6 +141124,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -137778,6 +141401,63 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           30.54
+          ],
+          [
+           0.0,
+           1.0,
+           22.68
+          ],
+          [
+           0.0,
+           1.0,
+           10.34
+          ],
+          [
+           0.0,
+           1.0,
+           17.52
+          ],
+          [
+           0.0,
+           1.0,
+           18.2
+          ],
+          [
+           0.0,
+           1.0,
+           10.67
+          ],
+          [
+           0.0,
+           1.0,
+           44.28
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -138708,6 +142388,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -138837,6 +142522,33 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           0.9867,
+           6.04
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -139744,6 +143456,11 @@
          "on_frontier": true,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -140010,6 +143727,38 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           0.9867,
+           6.04
+          ],
+          [
+           null,
+           1.0,
+           7.31
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -140688,6 +144437,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -140889,6 +144643,38 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           10.34
+          ],
+          [
+           0.0,
+           0.9867,
+           6.04
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -141567,6 +145353,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@all runs": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/hetzner-qwen36@all runs": {
          "eligible": false,
          "on_frontier": false,
@@ -141768,6 +145559,38 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           10.34
+          ],
+          [
+           0.0,
+           0.9867,
+           6.04
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -143292,6 +147115,7 @@
      "main/agy-sonnet55-default@everything pooled",
      "main/orch-neon-medium@everything pooled",
      "main/devinflash-medium@everything pooled",
+     "main/ergo10-default@everything pooled",
      "agentic/haiku-high@everything pooled",
      "agentic/haiku-low@everything pooled",
      "agentic/sonnet-medium@everything pooled",
@@ -144490,6 +148314,11 @@
          "beaten_by": []
         },
         "main/devinflash-medium@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@everything pooled": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -146509,6 +150338,33 @@
           ]
          }
         },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000277,
+           1.0,
+           5.0
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
+          ]
+         }
+        },
         "grok": {
          "on_frontier": 0,
          "total": 6,
@@ -147809,6 +151665,11 @@
          "beaten_by": []
         },
         "main/devinflash-medium@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@everything pooled": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -149353,6 +153214,38 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000277,
+           1.0,
+           5.0
+          ],
+          [
+           0.000296,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -152121,6 +156014,11 @@
           "harness-bias/haiku-low / Codex harness@everything pooled"
          ]
         },
+        "main/ergo10-default@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "agentic/haiku-high@everything pooled": {
          "eligible": true,
          "on_frontier": false,
@@ -154624,6 +158522,33 @@
           ]
          }
         },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000296,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
+          ]
+         }
+        },
         "grok": {
          "on_frontier": 0,
          "total": 6,
@@ -156043,6 +159968,11 @@
          "beaten_by": []
         },
         "main/devinflash-medium@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@everything pooled": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -157583,6 +161513,38 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000277,
+           1.0,
+           5.0
+          ],
+          [
+           0.000296,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -159094,6 +163056,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "agentic/haiku-high@everything pooled": {
          "eligible": true,
          "on_frontier": false,
@@ -160630,6 +164597,38 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000277,
+           1.0,
+           5.0
+          ],
+          [
+           0.000296,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -162432,6 +166431,11 @@
          "beaten_by": []
         },
         "main/devinflash-medium@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@everything pooled": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -164780,6 +168784,213 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           22.68
+          ],
+          [
+           0.0,
+           1.0,
+           30.54
+          ],
+          [
+           0.0,
+           1.0,
+           18.2
+          ],
+          [
+           0.0,
+           1.0,
+           44.28
+          ],
+          [
+           0.0,
+           1.0,
+           10.67
+          ],
+          [
+           0.0,
+           1.0,
+           17.52
+          ],
+          [
+           0.0,
+           1.0,
+           10.34
+          ],
+          [
+           0.0,
+           1.0,
+           65.63
+          ],
+          [
+           0.0,
+           1.0,
+           117.93
+          ],
+          [
+           0.0,
+           1.0,
+           84.55
+          ],
+          [
+           0.0,
+           1.0,
+           4.23
+          ],
+          [
+           0.0,
+           1.0,
+           6.48
+          ],
+          [
+           0.0,
+           1.0,
+           7.0
+          ],
+          [
+           0.0,
+           1.0,
+           5.88
+          ],
+          [
+           0.0,
+           1.0,
+           4.41
+          ],
+          [
+           0.0,
+           1.0,
+           3.76
+          ],
+          [
+           0.0,
+           1.0,
+           5.65
+          ],
+          [
+           0.0,
+           1.0,
+           4.81
+          ],
+          [
+           0.0,
+           1.0,
+           5.13
+          ],
+          [
+           0.0,
+           1.0,
+           4.87
+          ],
+          [
+           0.0,
+           1.0,
+           5.18
+          ],
+          [
+           0.0,
+           1.0,
+           6.8
+          ],
+          [
+           0.0,
+           1.0,
+           4.71
+          ],
+          [
+           0.0,
+           1.0,
+           5.36
+          ],
+          [
+           0.0,
+           1.0,
+           6.96
+          ],
+          [
+           0.0,
+           1.0,
+           5.62
+          ],
+          [
+           0.0,
+           1.0,
+           4.36
+          ],
+          [
+           0.0,
+           1.0,
+           4.76
+          ],
+          [
+           0.0,
+           1.0,
+           4.78
+          ],
+          [
+           0.0,
+           1.0,
+           5.15
+          ],
+          [
+           0.0,
+           1.0,
+           7.43
+          ],
+          [
+           0.0,
+           1.0,
+           4.76
+          ],
+          [
+           0.0,
+           1.0,
+           5.4
+          ],
+          [
+           0.0,
+           1.0,
+           4.45
+          ],
+          [
+           0.0,
+           1.0,
+           21.35
+          ],
+          [
+           0.0,
+           1.0,
+           32.73
+          ],
+          [
+           0.0,
+           1.0,
+           57.85
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -169198,6 +173409,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "agentic/haiku-high@everything pooled": {
          "eligible": true,
          "on_frontier": false,
@@ -171024,6 +175240,33 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -173683,6 +177926,11 @@
           "harness-bias/haiku-low / Codex harness@everything pooled"
          ]
         },
+        "main/ergo10-default@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "agentic/haiku-high@everything pooled": {
          "eligible": true,
          "on_frontier": false,
@@ -176183,6 +180431,33 @@
           ]
          }
         },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
+          ]
+         }
+        },
         "grok": {
          "on_frontier": 0,
          "total": 6,
@@ -177760,6 +182035,11 @@
          "beaten_by": []
         },
         "main/devinflash-medium@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/ergo10-default@everything pooled": {
          "eligible": false,
          "on_frontier": false,
          "beaten_by": []
@@ -179767,6 +184047,33 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -181351,6 +185658,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@everything pooled": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "agentic/haiku-high@everything pooled": {
          "eligible": true,
          "on_frontier": false,
@@ -183354,6 +187666,33 @@
           "median_s": [
            6.993333333333333,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           3.76
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6633,
+           1.03
+          ],
+          "median_s": [
+           19.599999999999998,
+           32.928000000000004
           ]
          }
         },
@@ -185683,6 +190022,7 @@
      "main/terra61-low@main ladder",
      "main/terra61-high@main ladder",
      "main/devinflash-medium@main ladder",
+     "main/ergo10-default@main ladder",
      "main/sol61-high-fast@main ladder",
      "main/astra-medium-fast@main ladder",
      "main/terra61-low-fast@main ladder",
@@ -185837,6 +190177,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -185987,6 +190332,58 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.00149,
+           0.9833,
+           13.04
+          ],
+          [
+           0.002822,
+           1.0,
+           14.74
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -186501,6 +190898,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -186612,6 +191014,43 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -187059,6 +191498,11 @@
           "main/terra61-high-fast@main ladder"
          ]
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -187147,6 +191591,33 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -187451,6 +191922,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -187635,6 +192111,83 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.000899,
+           0.7667,
+           7.22
+          ],
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.00149,
+           0.9833,
+           13.04
+          ],
+          [
+           0.00218,
+           0.8,
+           9.16
+          ],
+          [
+           0.002822,
+           1.0,
+           14.74
+          ],
+          [
+           0.007918,
+           0.9667,
+           11.93
+          ],
+          [
+           0.010405,
+           1.0,
+           10.34
+          ],
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -188289,6 +192842,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -188473,6 +193031,83 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.000798,
+           0.7333,
+           6.81
+          ],
+          [
+           0.00089,
+           0.7833,
+           8.24
+          ],
+          [
+           0.000899,
+           0.7667,
+           7.22
+          ],
+          [
+           0.001049,
+           0.9167,
+           12.17
+          ],
+          [
+           0.001122,
+           0.95,
+           9.96
+          ],
+          [
+           0.00149,
+           0.9833,
+           13.04
+          ],
+          [
+           0.00218,
+           0.8,
+           9.16
+          ],
+          [
+           0.002822,
+           1.0,
+           14.74
+          ],
+          [
+           0.007918,
+           0.9667,
+           11.93
+          ],
+          [
+           0.010405,
+           1.0,
+           10.34
+          ],
+          [
+           0.010646,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -189022,7 +193657,7 @@
       "extents": {
        "cost": [
         0.000748,
-        0.018657
+        0.057315000000000005
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -189233,6 +193868,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": true,
@@ -189389,6 +194029,63 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           14.47
+          ],
+          [
+           0.0,
+           1.0,
+           27.43
+          ],
+          [
+           0.0,
+           1.0,
+           20.92
+          ],
+          [
+           0.0,
+           1.0,
+           10.34
+          ],
+          [
+           0.0,
+           1.0,
+           17.39
+          ],
+          [
+           0.0,
+           1.0,
+           9.9
+          ],
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -189952,6 +194649,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -190038,6 +194740,33 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -190400,6 +195129,11 @@
           "main/terra61-high-fast@main ladder"
          ]
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -190485,6 +195219,33 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -190817,6 +195578,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -190900,6 +195666,33 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -191232,6 +196025,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@main ladder": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@main ladder": {
          "eligible": true,
          "on_frontier": false,
@@ -191315,6 +196113,33 @@
           "median_s": [
            10.96,
            18.412800000000004
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           5.97
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.6533,
+           1.03
+          ],
+          "median_s": [
+           18.0,
+           30.240000000000002
           ]
          }
         },
@@ -207315,6 +212140,7 @@
      "main/agy-gptoss120b-medium@rescue set",
      "main/agy-opus55-medium@rescue set",
      "main/agy-sonnet55-default@rescue set",
+     "main/ergo10-default@rescue set",
      "main/sol61-high-fast@rescue set",
      "main/astra-medium-fast@rescue set",
      "main/terra61-low-fast@rescue set",
@@ -207603,6 +212429,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -207778,6 +212609,43 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.00115,
+           0.9,
+           13.38
+          ],
+          [
+           0.001568,
+           0.9143,
+           13.08
+          ],
+          [
+           0.001919,
+           1.0,
+           14.83
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -208402,6 +213270,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -208568,6 +213441,48 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.00115,
+           0.9,
+           13.38
+          ],
+          [
+           0.001568,
+           0.9143,
+           13.08
+          ],
+          [
+           0.00615,
+           1.0,
+           10.8
+          ],
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -209596,6 +214511,11 @@
           "main/terra61-low-fast@rescue set"
          ]
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -209737,6 +214657,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -210240,6 +215187,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -210438,6 +215390,73 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.00115,
+           0.9,
+           13.38
+          ],
+          [
+           0.001238,
+           0.6286,
+           9.53
+          ],
+          [
+           0.00125,
+           0.5429,
+           7.78
+          ],
+          [
+           0.001287,
+           0.6,
+           8.53
+          ],
+          [
+           0.001568,
+           0.9143,
+           13.08
+          ],
+          [
+           0.001919,
+           1.0,
+           14.83
+          ],
+          [
+           0.002483,
+           0.8286,
+           12.32
+          ],
+          [
+           0.00615,
+           1.0,
+           10.8
+          ],
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -211341,6 +216360,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -211539,6 +216563,73 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.00115,
+           0.9,
+           13.38
+          ],
+          [
+           0.001238,
+           0.6286,
+           9.53
+          ],
+          [
+           0.00125,
+           0.5429,
+           7.78
+          ],
+          [
+           0.001287,
+           0.6,
+           8.53
+          ],
+          [
+           0.001568,
+           0.9143,
+           13.08
+          ],
+          [
+           0.001919,
+           1.0,
+           14.83
+          ],
+          [
+           0.002483,
+           0.8286,
+           12.32
+          ],
+          [
+           0.00615,
+           1.0,
+           10.8
+          ],
+          [
+           0.012746,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -212216,7 +217307,7 @@
       "extents": {
        "cost": [
         0.0010453333333333332,
-        0.0229575
+        0.0723975
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -212584,6 +217675,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": true,
@@ -212804,6 +217900,83 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           19.48
+          ],
+          [
+           0.0,
+           1.0,
+           33.36
+          ],
+          [
+           0.0,
+           1.0,
+           25.99
+          ],
+          [
+           0.0,
+           1.0,
+           10.8
+          ],
+          [
+           0.0,
+           1.0,
+           26.04
+          ],
+          [
+           0.0,
+           1.0,
+           18.95
+          ],
+          [
+           0.0,
+           1.0,
+           10.94
+          ],
+          [
+           0.0,
+           1.0,
+           6.43
+          ],
+          [
+           0.0,
+           1.0,
+           44.28
+          ],
+          [
+           0.0,
+           1.0,
+           18.95
+          ],
+          [
+           0.0,
+           1.0,
+           10.94
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -213849,6 +219022,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -213980,6 +219158,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -214837,6 +220042,11 @@
           "main/terra61-low-fast@rescue set"
          ]
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -214975,6 +220185,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -215510,6 +220747,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -215628,6 +220870,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },
@@ -216163,6 +221432,11 @@
          "on_frontier": false,
          "beaten_by": []
         },
+        "main/ergo10-default@rescue set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/sol61-high-fast@rescue set": {
          "eligible": true,
          "on_frontier": false,
@@ -216281,6 +221555,33 @@
           "median_s": [
            7.593333333333334,
            27.9664
+          ]
+         }
+        },
+        "ergo": {
+         "on_frontier": 0,
+         "total": 1,
+         "beaten": 0,
+         "staircase": [
+          [
+           0.0,
+           1.0,
+           6.43
+          ]
+         ],
+         "extents": {
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
+          "pass_rate": [
+           0.5414,
+           1.03
+          ],
+          "median_s": [
+           22.386666666666667,
+           37.6096
           ]
          }
         },

@@ -65,6 +65,12 @@
    "cached_input": 0.02,
    "output": 1.2,
    "verified": "https://developers.openai.com/api/docs/models/gpt-5.6-luna, 2026-10-23: input $0.2, cached input $0.02, output $1.2"
+  },
+  "us.amazon.ergo-1.0": {
+   "input": 1.0,
+   "cached_input": 1.0,
+   "output": 3.0,
+   "verified": "operator-supplied list price, launcher brief 2026-12-02; not checked against an AWS page"
   }
  },
  "claude": "not priced here: Claude rows use the CLI's measured total_cost_usd"
