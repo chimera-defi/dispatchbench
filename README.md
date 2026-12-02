@@ -6,7 +6,7 @@ Which model should a coding task go to?
 
 ## What it measures
 
-We compare 34 model-and-effort configs on fresh Python problems.
+We compare 39 model-and-effort configs on fresh Python problems.
 The main run used 6 of them on 12 problems.
 The set contains 15 problems and 4 small repository tasks.
 Function tasks ask for one answer, with no tool use allowed.

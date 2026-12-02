@@ -242,6 +242,31 @@
    "model": "us.amazon.ergo-1.0",
    "effort": "default"
   },
+  "qwen3coder-default": {
+   "cli": "bedrock",
+   "model": "qwen.qwen3-coder-480b-a35b-v1:0",
+   "effort": "default"
+  },
+  "mistral-large3-default": {
+   "cli": "bedrock",
+   "model": "mistral.mistral-large-3-675b-instruct",
+   "effort": "default"
+  },
+  "deepseek-v32-default": {
+   "cli": "bedrock",
+   "model": "deepseek.v3.2",
+   "effort": "default"
+  },
+  "gptoss120b-default": {
+   "cli": "bedrock",
+   "model": "openai.gpt-oss-120b-1:0",
+   "effort": "default"
+  },
+  "kimi-k25-default": {
+   "cli": "bedrock",
+   "model": "moonshotai.kimi-k2.5",
+   "effort": "default"
+  },
   "sol62-high-fast": {
    "cli": "codex",
    "model": "gpt-6.2-sol",
@@ -344,13 +369,13 @@
   12
  ],
  "first_call_utc": "2026-10-22T08:32:54+00:00",
- "last_call_utc": "2026-12-02T03:58:05+00:00",
+ "last_call_utc": "2026-12-02T23:04:52+00:00",
  "rows_by_phase": {
   "calibration": 54,
   "escalation": 15,
-  "exploratory": 1785,
+  "exploratory": 1845,
   "fastmode": 105,
-  "hard": 374,
+  "hard": 389,
   "main": 561,
   "warmup": 7
  },
@@ -363,7 +388,7 @@
   "codex_proxy_usd": 72.0456,
   "codex_fastmode_usd": 3.4069,
   "calls": {
-   "function": 2901,
+   "function": 2976,
    "agentic": 84
   },
   "grok_measured_usd": 22.3741
@@ -402,6 +427,8 @@
   "results/2026-11-26-agy-hard-function.jsonl",
   "results/2026-11-26-gemini-r3-function.jsonl",
   "results/2026-11-26-neon-function.jsonl",
+  "results/2026-12-02-bedrock-open-function.jsonl",
+  "results/2026-12-02-bedrock-open-hard-function.jsonl",
   "results/2026-12-02-codex62-function.jsonl",
   "results/2026-12-02-codex62-hard-function.jsonl",
   "results/2026-12-02-ergo-function.jsonl",
@@ -595,6 +622,7 @@
   "claude-opus-5-5-medium",
   "claude-sonnet-4-6",
   "claude-sonnet-5-5",
+  "deepseek.v3.2",
   "gemini-3.8-flash-low",
   "gemini-4-argon-medium",
   "gemini-4-carbon-medium",
@@ -616,6 +644,10 @@
   "gpt-oss-120b-medium",
   "grok-4.7",
   "grok-4.7-build-fast",
+  "mistral.mistral-large-3-675b-instruct",
+  "moonshotai.kimi-k2.5",
+  "openai.gpt-oss-120b-1:0",
+  "qwen.qwen3-coder-480b-a35b-v1:0",
   "swe-1-6-slow",
   "swe-2-flash-medium",
   "us.amazon.ergo-1.0"
