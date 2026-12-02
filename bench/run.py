@@ -33,8 +33,9 @@ BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.00, 3.00),  # USD per 1M input / outpu
     "openai.gpt-oss-120b-1:0": (0.15, 0.60), "moonshotai.kimi-k2.5": (0.60, 3.00)}
 # documented max output tokens per model (Bedrock GetFoundationModel converse.maxTokensMaximum, us-west-2, read 2026-12-03; PLAN.md deviation 37).
 # Ergo keeps 32000 (deviation 33). The first 15 calls per model (repeat 1) ran at 32000; none hit it (finish_reason stop), so they stand.
-BEDROCK_MAX_OUT = {"qwen.qwen3-coder-480b-a35b-v1:0": 131072, "mistral.mistral-large-3-675b-instruct": 262144, "deepseek.v3.2": 163840,
-                   "openai.gpt-oss-120b-1:0": 128000, "moonshotai.kimi-k2.5": 262144}
+# The documented maximum equals the context window, so a call at exactly that value is refused (HTTP 400/500, found 2026-12-03); each cap below is the documented maximum minus 2048 for the prompt (longest prompt 1,109 tokens). PLAN.md deviation 37b.
+BEDROCK_MAX_OUT = {"qwen.qwen3-coder-480b-a35b-v1:0": 131072 - 2048, "mistral.mistral-large-3-675b-instruct": 262144 - 2048, "deepseek.v3.2": 163840 - 2048,
+                   "openai.gpt-oss-120b-1:0": 128000 - 2048, "moonshotai.kimi-k2.5": 262144 - 2048}
 def bedrock_cap(mid): return BEDROCK_MAX_OUT.get(mid, BEDROCK_MAX_TOKENS)
 BEDROCK_BUDGET_USD = 15.00
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
@@ -205,7 +206,7 @@ def bedrock_spend(cache_root=None):
         if not isinstance(d, dict): return 0.0
         own = 0.0
         if d.get("cli") == "bedrock":
-            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 500 else
+            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else
                   BEDROCK_PRICE[d["model"]][1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01)
         return own + amount(d.get("previous_attempt"))
     total = 0.0
