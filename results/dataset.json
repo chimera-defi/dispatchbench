@@ -58755,27 +58755,27 @@
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_lead": {
-   "value": "sol62 passed every try across high, xhigh and ultra on both L1–L6 and L7 (mean 838–1,189 output tokens on L1–L6). astra62 also passed every attempt it made before the shared Codex weekly window closed at 03:58Z, leaving astra62-xhigh and astra62-ultra partial.",
+   "value": "sol62 passed every try at high, xhigh and ultra, on L1–L6 and on L7. astra62 passed every try it made before the Codex weekly window closed at 03:58Z, so astra62-xhigh and astra62-ultra are partial.",
    "unit": "text",
-   "display": "sol62 passed every try across high, xhigh and ultra on both L1–L6 and L7 (mean 838–1,189 output tokens on L1–L6). astra62 also passed every attempt it made before the shared Codex weekly window closed at 03:58Z, leaving astra62-xhigh and astra62-ultra partial.",
+   "display": "sol62 passed every try at high, xhigh and ultra, on L1–L6 and on L7. astra62 passed every try it made before the Codex weekly window closed at 03:58Z, so astra62-xhigh and astra62-ultra are partial.",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_vs_sol61": {
-   "value": "Compared with sol61-high ⚡ (17.4 s median, ~$0.0359 per pass at 2× list price), sol62-high ⚡ ran quicker here (13.8 s) and costs less per pass (~$0.0332; ~$0.0320–$0.0364 across all three sol62 levels); against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ roughly halves latency at 1.8× the list-price cost per pass.",
+   "value": "sol62-high ⚡ took 13.8 s and ~$0.0332 per pass; sol61-high ⚡ took 17.4 s and ~$0.0359. They ran on different days, so this is a rough comparison. Against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ halves the time at 1.8× the cost per pass.",
    "unit": "text",
-   "display": "Compared with sol61-high ⚡ (17.4 s median, ~$0.0359 per pass at 2× list price), sol62-high ⚡ ran quicker here (13.8 s) and costs less per pass (~$0.0332; ~$0.0320–$0.0364 across all three sol62 levels); against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ roughly halves latency at 1.8× the list-price cost per pass.",
+   "display": "sol62-high ⚡ took 13.8 s and ~$0.0332 per pass; sol61-high ⚡ took 17.4 s and ~$0.0359. They ran on different days, so this is a rough comparison. Against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ halves the time at 1.8× the cost per pass.",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_astra_cost": {
-   "value": "astra62 costs about 4× as much per pass at high (~$0.131; ~$0.162–$0.184 at ultra/xhigh) for the same pass rate and slower median responses (24.9–29.4 s). Concurrency was 4 calls in flight for sol62-high ⚡ on L1–L6 (3 on L7) and 12 for the other five (except the first 16 astra62-high ⚡ calls, which ran at 4), so latency is not like-for-like; total list-price proxy spend is $32.75.",
+   "value": "astra62 costs about 4× as much per pass for the same pass rate: ~$0.131 at high, ~$0.162–$0.184 at ultra and xhigh. Latency is not like-for-like: the last column shows the calls in flight. Total spend, list-price proxy: $32.75.",
    "unit": "text",
-   "display": "astra62 costs about 4× as much per pass at high (~$0.131; ~$0.162–$0.184 at ultra/xhigh) for the same pass rate and slower median responses (24.9–29.4 s). Concurrency was 4 calls in flight for sol62-high ⚡ on L1–L6 (3 on L7) and 12 for the other five (except the first 16 astra62-high ⚡ calls, which ran at 4), so latency is not like-for-like; total list-price proxy spend is $32.75.",
+   "display": "astra62 costs about 4× as much per pass for the same pass rate: ~$0.131 at high, ~$0.162–$0.184 at ultra and xhigh. Latency is not like-for-like: the last column shows the calls in flight. Total spend, list-price proxy: $32.75.",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_verdict": {
-   "value": "Conclusion: sol62-high ⚡ ran a little quicker and cheaper per pass than sol61-high ⚡ here (a different day and concurrency, so a rough comparison), with no misses on either set; astra62 pays roughly 4× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons.",
+   "value": "sol62 and astra62 pass the same tries, so astra62 is not worth the price here. Kept off the Winner, frontier and Grok comparisons.",
    "unit": "text",
-   "display": "Conclusion: sol62-high ⚡ ran a little quicker and cheaper per pass than sol61-high ⚡ here (a different day and concurrency, so a rough comparison), with no misses on either set; astra62 pays roughly 4× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons.",
+   "display": "sol62 and astra62 pass the same tries, so astra62 is not worth the price here. Kept off the Winner, frontier and Grok comparisons.",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "agy_for": {
