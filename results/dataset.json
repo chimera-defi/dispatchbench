@@ -222,7 +222,7 @@
    "rows": 150,
    "date": "2026-12-02",
    "lanes": "codex",
-   "used": false
+   "used": true
   },
   {
    "path": "results/2026-12-02-codex62-function.jsonl",
@@ -262,7 +262,7 @@
    "rows": 41,
    "date": "2026-12-02",
    "lanes": "agy",
-   "used": false
+   "used": true
   },
   {
    "path": "results/appendix/codex_harness.jsonl",
@@ -4116,23 +4116,23 @@
    "complete_marker": null
   },
   {
-   "id": "main/neon-low",
+   "id": "main/neon-medium",
    "source": "main",
-   "config": "neon-low",
-   "display": "neon-low",
+   "config": "neon-medium",
+   "display": "neon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "L7 set",
    "derived": false,
    "files": [
-    "results/2026-11-26-agy-hard-function.jsonl"
+    "results/2026-12-02-neon-hard-function.jsonl"
    ],
-   "model": "gemini-4-neon-low",
-   "effort": "low",
+   "model": "gemini-4-neon",
+   "effort": "medium",
    "service_tier": null,
-   "passes": 4,
-   "n": 4,
+   "passes": 15,
+   "n": 15,
    "pass_rate": 1.0,
    "ci95": null,
    "groups": 3,
@@ -4143,33 +4143,33 @@
    "spend": 0,
    "spend_claude": 0,
    "spend_codex": 0,
-   "unknown_usd": 4,
-   "median_s_raw": 33.49376216100063,
-   "median_s": 33.49,
-   "p25_s": 26.14,
-   "p75_s": 49.16,
-   "tokens_in_mean": 2186,
-   "tokens_out_mean": 3804,
-   "tokens_cached_mean": 16080,
-   "tokens_reasoning_mean": 3378,
+   "unknown_usd": 15,
+   "median_s_raw": 84.45380086207297,
+   "median_s": 84.45,
+   "p25_s": 52.49,
+   "p75_s": 99.41,
+   "tokens_in_mean": 12829,
+   "tokens_out_mean": 9001,
+   "tokens_cached_mean": 5325,
+   "tokens_reasoning_mean": 8398,
    "input_floor": [
-    2170,
-    16063
+    2058,
+    16156
    ],
-   "p90_s": 48.44,
-   "max_s": 52.8,
+   "p90_s": 101.37,
+   "max_s": 105.93,
    "by_group": {
     "p13_xor_ring": {
-     "passes": 2,
-     "n": 2
+     "passes": 5,
+     "n": 5
     },
     "p14_bounce_board": {
-     "passes": 1,
-     "n": 1
+     "passes": 5,
+     "n": 5
     },
     "p15_paint_erase": {
-     "passes": 1,
-     "n": 1
+     "passes": 5,
+     "n": 5
     }
    },
    "misses": 0,
@@ -4182,22 +4182,22 @@
    "rule": "function tests (reference + brute force)",
    "by_rung": {
     "L7": [
-     4,
-     4
+     15,
+     15
     ]
    },
    "cost_kind": "unmetered",
    "cli": "agy",
    "outcomes": {
-    "pass": 4
+    "pass": 15
    },
    "breaking_point": null,
    "details": {
     "cli": "agy",
-    "model": "gemini-4-neon-low",
-    "effort": "low",
-    "n": 4,
-    "passes": 4,
+    "model": "gemini-4-neon",
+    "effort": "medium",
+    "n": 15,
+    "passes": 15,
     "pass_at_1": 1.0,
     "ci95": [
      1.0,
@@ -4205,11 +4205,11 @@
     ],
     "breaking_point": null,
     "outcomes": {
-     "pass": 4
+     "pass": 15
     },
     "input_floor": [
-     2170,
-     16063
+     2058,
+     16156
     ],
     "usd_per_call": null,
     "usd_total": null,
@@ -4221,14 +4221,295 @@
     ],
     "cost_kind": "unmetered",
     "by_problem": {
-     "p13_xor_ring": 2,
-     "p14_bounce_board": 1,
-     "p15_paint_erase": 1
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
     },
     "tries_by_problem": {
-     "p13_xor_ring": 2,
-     "p14_bounce_board": 1,
-     "p15_paint_erase": 1
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "misses": 0,
+    "ci95_plot": [
+     0.3684031498640387,
+     1.0
+    ],
+    "usd_text": "–",
+    "claude_usd_per_pass": null,
+    "usd_saved_per_pass": null,
+    "usd_per_1k_tokens": null
+   },
+   "mode": "normal",
+   "generation": "gemini-4-neon",
+   "model_short": "other",
+   "fast_twin": null,
+   "bare_of": null,
+   "prereg": false,
+   "provenance": "later exploration",
+   "quota_usd_per_pass": null,
+   "winner_pick": null,
+   "winner_pricing": null,
+   "panel": "other",
+   "gate": null,
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
+   "complete_marker": null
+  },
+  {
+   "id": "main/neon-high",
+   "source": "main",
+   "config": "neon-high",
+   "display": "neon-high",
+   "family": "Gemini",
+   "category": "exploratory",
+   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
+   "set": "L7 set",
+   "derived": false,
+   "files": [
+    "results/2026-12-02-neon-hard-function.jsonl"
+   ],
+   "model": "gemini-4-neon",
+   "effort": "high",
+   "service_tier": null,
+   "passes": 15,
+   "n": 15,
+   "pass_rate": 1.0,
+   "ci95": null,
+   "groups": 3,
+   "usd_per_pass": null,
+   "claude_usd_per_pass": null,
+   "codex_usd_per_pass": null,
+   "usd_per_call": null,
+   "spend": 0,
+   "spend_claude": 0,
+   "spend_codex": 0,
+   "unknown_usd": 15,
+   "median_s_raw": 140.49676134600304,
+   "median_s": 140.5,
+   "p25_s": 80.19,
+   "p75_s": 172.27,
+   "tokens_in_mean": 7574,
+   "tokens_out_mean": 16802,
+   "tokens_cached_mean": 10581,
+   "tokens_reasoning_mean": 16140,
+   "input_floor": [
+    2052,
+    16080
+   ],
+   "p90_s": 206.07,
+   "max_s": 271.19,
+   "by_group": {
+    "p13_xor_ring": {
+     "passes": 5,
+     "n": 5
+    },
+    "p14_bounce_board": {
+     "passes": 5,
+     "n": 5
+    },
+    "p15_paint_erase": {
+     "passes": 5,
+     "n": 5
+    }
+   },
+   "misses": 0,
+   "ci95_plot": [
+    0.3684031498640387,
+    1.0
+   ],
+   "usd_saved_per_pass": null,
+   "usd_per_1k_tokens": null,
+   "rule": "function tests (reference + brute force)",
+   "by_rung": {
+    "L7": [
+     15,
+     15
+    ]
+   },
+   "cost_kind": "unmetered",
+   "cli": "agy",
+   "outcomes": {
+    "pass": 15
+   },
+   "breaking_point": null,
+   "details": {
+    "cli": "agy",
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "n": 15,
+    "passes": 15,
+    "pass_at_1": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "breaking_point": null,
+    "outcomes": {
+     "pass": 15
+    },
+    "input_floor": [
+     2052,
+     16080
+    ],
+    "usd_per_call": null,
+    "usd_total": null,
+    "usd_per_pass": null,
+    "usd_per_pass_L1_L2": null,
+    "pass_L1_L2": [
+     0,
+     0
+    ],
+    "cost_kind": "unmetered",
+    "by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "tries_by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "misses": 0,
+    "ci95_plot": [
+     0.3684031498640387,
+     1.0
+    ],
+    "usd_text": "–",
+    "claude_usd_per_pass": null,
+    "usd_saved_per_pass": null,
+    "usd_per_1k_tokens": null
+   },
+   "mode": "normal",
+   "generation": "gemini-4-neon",
+   "model_short": "other",
+   "fast_twin": null,
+   "bare_of": null,
+   "prereg": false,
+   "provenance": "later exploration",
+   "quota_usd_per_pass": null,
+   "winner_pick": null,
+   "winner_pricing": null,
+   "panel": "other",
+   "gate": null,
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
+   "complete_marker": null
+  },
+  {
+   "id": "main/neon-low",
+   "source": "main",
+   "config": "neon-low",
+   "display": "neon-low",
+   "family": "Gemini",
+   "category": "exploratory",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
+   "set": "L7 set",
+   "derived": false,
+   "files": [
+    "results/2026-11-26-agy-hard-function.jsonl",
+    "results/2026-12-02-neon-hard-function.jsonl"
+   ],
+   "model": "gemini-4-neon-low",
+   "effort": "low",
+   "service_tier": null,
+   "passes": 15,
+   "n": 15,
+   "pass_rate": 1.0,
+   "ci95": null,
+   "groups": 3,
+   "usd_per_pass": null,
+   "claude_usd_per_pass": null,
+   "codex_usd_per_pass": null,
+   "usd_per_call": null,
+   "spend": 0,
+   "spend_claude": 0,
+   "spend_codex": 0,
+   "unknown_usd": 15,
+   "median_s_raw": 35.85368691501208,
+   "median_s": 35.85,
+   "p25_s": 30.42,
+   "p75_s": 42.19,
+   "tokens_in_mean": 10758,
+   "tokens_out_mean": 3923,
+   "tokens_cached_mean": 7429,
+   "tokens_reasoning_mean": 3333,
+   "input_floor": [
+    2130,
+    16076
+   ],
+   "p90_s": 45.96,
+   "max_s": 52.8,
+   "by_group": {
+    "p13_xor_ring": {
+     "passes": 5,
+     "n": 5
+    },
+    "p14_bounce_board": {
+     "passes": 5,
+     "n": 5
+    },
+    "p15_paint_erase": {
+     "passes": 5,
+     "n": 5
+    }
+   },
+   "misses": 0,
+   "ci95_plot": [
+    0.3684031498640387,
+    1.0
+   ],
+   "usd_saved_per_pass": null,
+   "usd_per_1k_tokens": null,
+   "rule": "function tests (reference + brute force)",
+   "by_rung": {
+    "L7": [
+     15,
+     15
+    ]
+   },
+   "cost_kind": "unmetered",
+   "cli": "agy",
+   "outcomes": {
+    "pass": 15
+   },
+   "breaking_point": null,
+   "details": {
+    "cli": "agy",
+    "model": "gemini-4-neon-low",
+    "effort": "low",
+    "n": 15,
+    "passes": 15,
+    "pass_at_1": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "breaking_point": null,
+    "outcomes": {
+     "pass": 15
+    },
+    "input_floor": [
+     2130,
+     16076
+    ],
+    "usd_per_call": null,
+    "usd_total": null,
+    "usd_per_pass": null,
+    "usd_per_pass_L1_L2": null,
+    "pass_L1_L2": [
+     0,
+     0
+    ],
+    "cost_kind": "unmetered",
+    "by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "tries_by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
     },
     "misses": 0,
     "ci95_plot": [
@@ -4252,7 +4533,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -4392,7 +4673,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -8967,7 +9248,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9216,7 +9497,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9461,7 +9742,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9712,7 +9993,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9722,7 +10003,7 @@
    "display": "neon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -9956,7 +10237,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9966,7 +10247,7 @@
    "display": "neon-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -10200,7 +10481,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10210,7 +10491,7 @@
    "display": "neon-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -10445,7 +10726,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10689,7 +10970,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10941,7 +11222,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11185,7 +11466,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11414,7 +11695,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11610,7 +11891,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11859,7 +12140,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -12103,7 +12384,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -12347,7 +12628,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15209,7 +15490,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15324,7 +15605,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15440,7 +15721,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15558,7 +15839,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15568,7 +15849,7 @@
    "display": "neon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15673,7 +15954,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15683,7 +15964,7 @@
    "display": "neon-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15788,7 +16069,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15798,7 +16079,7 @@
    "display": "neon-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15904,7 +16185,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16019,7 +16300,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16138,7 +16419,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16253,7 +16534,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16355,7 +16636,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16438,7 +16719,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16556,7 +16837,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16671,7 +16952,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16786,7 +17067,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -28898,7 +29179,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29044,7 +29325,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29188,7 +29469,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29334,7 +29615,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29344,20 +29625,21 @@
    "display": "neon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "all runs",
    "derived": false,
    "files": [
-    "results/2026-11-25-agy-function.jsonl"
+    "results/2026-11-25-agy-function.jsonl",
+    "results/2026-12-02-neon-hard-function.jsonl"
    ],
    "model": "gemini-4-neon",
    "effort": "medium",
    "service_tier": null,
-   "passes": 60,
-   "n": 60,
+   "passes": 75,
+   "n": 75,
    "pass_rate": 1.0,
    "ci95": null,
-   "groups": 12,
+   "groups": 15,
    "usd_per_pass": null,
    "claude_usd_per_pass": null,
    "codex_usd_per_pass": null,
@@ -29365,20 +29647,20 @@
    "spend": 0,
    "spend_claude": 0,
    "spend_codex": 0,
-   "unknown_usd": 60,
-   "median_s_raw": 37.4127363509906,
-   "median_s": 37.41,
-   "p25_s": 23.42,
-   "p75_s": 57.68,
-   "tokens_in_mean": 8363,
-   "tokens_out_mean": 5945,
-   "tokens_cached_mean": 9950,
-   "tokens_reasoning_mean": 5208,
+   "unknown_usd": 75,
+   "median_s_raw": 43.31605759396916,
+   "median_s": 43.32,
+   "p25_s": 26.9,
+   "p75_s": 67.53,
+   "tokens_in_mean": 9256,
+   "tokens_out_mean": 6556,
+   "tokens_cached_mean": 9025,
+   "tokens_reasoning_mean": 5846,
    "input_floor": [
     2049,
     16066
    ],
-   "p90_s": 81.53,
+   "p90_s": 100.29,
    "max_s": 168.54,
    "by_group": {
     "p01_overlap_minutes": {
@@ -29428,11 +29710,23 @@
     "p12_sheet": {
      "passes": 5,
      "n": 5
+    },
+    "p13_xor_ring": {
+     "passes": 5,
+     "n": 5
+    },
+    "p14_bounce_board": {
+     "passes": 5,
+     "n": 5
+    },
+    "p15_paint_erase": {
+     "passes": 5,
+     "n": 5
     }
    },
    "misses": 0,
    "ci95_plot": [
-    0.7790778080544442,
+    0.8189637274779153,
     1.0
    ],
    "usd_saved_per_pass": null,
@@ -29462,6 +29756,10 @@
     "L6": [
      10,
      10
+    ],
+    "L7": [
+     15,
+     15
     ]
    },
    "cost_kind": "unmetered",
@@ -29477,7 +29775,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29487,20 +29785,21 @@
    "display": "neon-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "all runs",
    "derived": false,
    "files": [
-    "results/2026-11-25-agy-function.jsonl"
+    "results/2026-11-25-agy-function.jsonl",
+    "results/2026-12-02-neon-hard-function.jsonl"
    ],
    "model": "gemini-4-neon",
    "effort": "high",
    "service_tier": null,
-   "passes": 36,
-   "n": 36,
+   "passes": 51,
+   "n": 51,
    "pass_rate": 1.0,
    "ci95": null,
-   "groups": 12,
+   "groups": 15,
    "usd_per_pass": null,
    "claude_usd_per_pass": null,
    "codex_usd_per_pass": null,
@@ -29508,20 +29807,20 @@
    "spend": 0,
    "spend_claude": 0,
    "spend_codex": 0,
-   "unknown_usd": 36,
-   "median_s_raw": 61.75089953604038,
-   "median_s": 61.75,
-   "p25_s": 37.45,
-   "p75_s": 101.11,
-   "tokens_in_mean": 7556,
-   "tokens_out_mean": 10309,
-   "tokens_cached_mean": 10758,
-   "tokens_reasoning_mean": 9537,
+   "unknown_usd": 51,
+   "median_s_raw": 78.27933925698744,
+   "median_s": 78.28,
+   "p25_s": 53.16,
+   "p75_s": 131.58,
+   "tokens_in_mean": 7561,
+   "tokens_out_mean": 12219,
+   "tokens_cached_mean": 10706,
+   "tokens_reasoning_mean": 11479,
    "input_floor": [
     2049,
     16399
    ],
-   "p90_s": 127.52,
+   "p90_s": 176.45,
    "max_s": 275.93,
    "by_group": {
     "p01_overlap_minutes": {
@@ -29571,11 +29870,23 @@
     "p12_sheet": {
      "passes": 3,
      "n": 3
+    },
+    "p13_xor_ring": {
+     "passes": 5,
+     "n": 5
+    },
+    "p14_bounce_board": {
+     "passes": 5,
+     "n": 5
+    },
+    "p15_paint_erase": {
+     "passes": 5,
+     "n": 5
     }
    },
    "misses": 0,
    "ci95_plot": [
-    0.7790778080544442,
+    0.8189637274779153,
     1.0
    ],
    "usd_saved_per_pass": null,
@@ -29605,6 +29916,10 @@
     "L6": [
      6,
      6
+    ],
+    "L7": [
+     15,
+     15
     ]
    },
    "cost_kind": "unmetered",
@@ -29620,7 +29935,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29630,19 +29945,20 @@
    "display": "neon-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
    "set": "all runs",
    "derived": false,
    "files": [
     "results/2026-11-26-agy-hard-function.jsonl",
     "results/2026-11-26-gemini-r3-function.jsonl",
-    "results/2026-11-26-neon-function.jsonl"
+    "results/2026-11-26-neon-function.jsonl",
+    "results/2026-12-02-neon-hard-function.jsonl"
    ],
    "model": "gemini-4-neon-low",
    "effort": "low",
    "service_tier": null,
-   "passes": 64,
-   "n": 64,
+   "passes": 75,
+   "n": 75,
    "pass_rate": 1.0,
    "ci95": null,
    "groups": 15,
@@ -29653,20 +29969,20 @@
    "spend": 0,
    "spend_claude": 0,
    "spend_codex": 0,
-   "unknown_usd": 64,
-   "median_s_raw": 22.27569154999219,
-   "median_s": 22.28,
-   "p25_s": 16.91,
-   "p75_s": 30.92,
-   "tokens_in_mean": 9203,
-   "tokens_out_mean": 2834,
-   "tokens_cached_mean": 9107,
-   "tokens_reasoning_mean": 2170,
+   "unknown_usd": 75,
+   "median_s_raw": 24.56911569496151,
+   "median_s": 24.57,
+   "p25_s": 18.09,
+   "p75_s": 34.98,
+   "tokens_in_mean": 9888,
+   "tokens_out_mean": 3000,
+   "tokens_cached_mean": 8399,
+   "tokens_reasoning_mean": 2338,
    "input_floor": [
     2049,
     16087
    ],
-   "p90_s": 40.12,
+   "p90_s": 41.66,
    "max_s": 69.16,
    "by_group": {
     "p01_overlap_minutes": {
@@ -29718,16 +30034,16 @@
      "n": 5
     },
     "p13_xor_ring": {
-     "passes": 2,
-     "n": 2
+     "passes": 5,
+     "n": 5
     },
     "p14_bounce_board": {
-     "passes": 1,
-     "n": 1
+     "passes": 5,
+     "n": 5
     },
     "p15_paint_erase": {
-     "passes": 1,
-     "n": 1
+     "passes": 5,
+     "n": 5
     }
    },
    "misses": 0,
@@ -29764,8 +30080,8 @@
      10
     ],
     "L7": [
-     4,
-     4
+     15,
+     15
     ]
    },
    "cost_kind": "unmetered",
@@ -29781,7 +30097,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29924,7 +30240,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30088,7 +30404,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30231,7 +30547,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30361,7 +30677,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30468,7 +30784,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30614,7 +30930,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30757,7 +31073,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30900,7 +31216,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -34568,7 +34884,8 @@
    "results/2026-11-26-gemini-r3-function.jsonl",
    "results/2026-11-26-neon-function.jsonl",
    "results/2026-12-02-ergo-function.jsonl",
-   "results/2026-12-02-ergo-hard-function.jsonl"
+   "results/2026-12-02-ergo-hard-function.jsonl",
+   "results/2026-12-02-neon-hard-function.jsonl"
   ],
   "configs": {
    "haiku-low": {
@@ -35355,7 +35672,7 @@
    "escalation": 15,
    "exploratory": 1486,
    "fastmode": 105,
-   "hard": 244,
+   "hard": 285,
    "main": 561,
    "warmup": 7
   },
@@ -43507,6 +43824,252 @@
      }
     }
    },
+   "neon-high": {
+    "cli": "agy",
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "n": 15,
+    "passes": 15,
+    "pass_at_1": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "by_rung": {
+     "L7": {
+      "passed": 15,
+      "n": 15
+     }
+    },
+    "breaking_point": null,
+    "outcomes": {
+     "pass": 15
+    },
+    "latency_s": {
+     "median_raw": 140.49676134600304,
+     "median": 140.5,
+     "p25": 80.19,
+     "p75": 172.27,
+     "p90": 206.07,
+     "max": 271.19
+    },
+    "tokens_mean": {
+     "in_tok": 7574,
+     "cached_tok": 10581,
+     "out_tok": 16802,
+     "reasoning_tok": 16140
+    },
+    "input_floor": [
+     2052,
+     16080
+    ],
+    "usd_per_call": null,
+    "usd_total": null,
+    "usd_per_pass": null,
+    "usd_per_pass_L1_L2": null,
+    "pass_L1_L2": [
+     0,
+     0
+    ],
+    "cost_kind": "unmetered",
+    "by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "tries_by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "misses": 0,
+    "ci95_plot": [
+     0.3684031498640387,
+     1.0
+    ],
+    "usd_text": "–",
+    "claude_usd_per_pass": null,
+    "usd_saved_per_pass": null,
+    "usd_per_1k_tokens": null,
+    "by_group": {
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
+     }
+    }
+   },
+   "neon-low": {
+    "cli": "agy",
+    "model": "gemini-4-neon-low",
+    "effort": "low",
+    "n": 15,
+    "passes": 15,
+    "pass_at_1": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "by_rung": {
+     "L7": {
+      "passed": 15,
+      "n": 15
+     }
+    },
+    "breaking_point": null,
+    "outcomes": {
+     "pass": 15
+    },
+    "latency_s": {
+     "median_raw": 35.85368691501208,
+     "median": 35.85,
+     "p25": 30.42,
+     "p75": 42.19,
+     "p90": 45.96,
+     "max": 52.8
+    },
+    "tokens_mean": {
+     "in_tok": 10758,
+     "cached_tok": 7429,
+     "out_tok": 3923,
+     "reasoning_tok": 3333
+    },
+    "input_floor": [
+     2130,
+     16076
+    ],
+    "usd_per_call": null,
+    "usd_total": null,
+    "usd_per_pass": null,
+    "usd_per_pass_L1_L2": null,
+    "pass_L1_L2": [
+     0,
+     0
+    ],
+    "cost_kind": "unmetered",
+    "by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "tries_by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "misses": 0,
+    "ci95_plot": [
+     0.3684031498640387,
+     1.0
+    ],
+    "usd_text": "–",
+    "claude_usd_per_pass": null,
+    "usd_saved_per_pass": null,
+    "usd_per_1k_tokens": null,
+    "by_group": {
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
+     }
+    }
+   },
+   "neon-medium": {
+    "cli": "agy",
+    "model": "gemini-4-neon",
+    "effort": "medium",
+    "n": 15,
+    "passes": 15,
+    "pass_at_1": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "by_rung": {
+     "L7": {
+      "passed": 15,
+      "n": 15
+     }
+    },
+    "breaking_point": null,
+    "outcomes": {
+     "pass": 15
+    },
+    "latency_s": {
+     "median_raw": 84.45380086207297,
+     "median": 84.45,
+     "p25": 52.49,
+     "p75": 99.41,
+     "p90": 101.37,
+     "max": 105.93
+    },
+    "tokens_mean": {
+     "in_tok": 12829,
+     "cached_tok": 5325,
+     "out_tok": 9001,
+     "reasoning_tok": 8398
+    },
+    "input_floor": [
+     2058,
+     16156
+    ],
+    "usd_per_call": null,
+    "usd_total": null,
+    "usd_per_pass": null,
+    "usd_per_pass_L1_L2": null,
+    "pass_L1_L2": [
+     0,
+     0
+    ],
+    "cost_kind": "unmetered",
+    "by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "tries_by_problem": {
+     "p13_xor_ring": 5,
+     "p14_bounce_board": 5,
+     "p15_paint_erase": 5
+    },
+    "misses": 0,
+    "ci95_plot": [
+     0.3684031498640387,
+     1.0
+    ],
+    "usd_text": "–",
+    "claude_usd_per_pass": null,
+    "usd_saved_per_pass": null,
+    "usd_per_1k_tokens": null,
+    "by_group": {
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
+     }
+    }
+   },
    "sol61-high": {
     "cli": "codex",
     "model": "gpt-6.1-sol",
@@ -44362,88 +44925,6 @@
      "p15_paint_erase": {
       "passes": 3,
       "n": 5
-     }
-    }
-   },
-   "neon-low": {
-    "cli": "agy",
-    "model": "gemini-4-neon-low",
-    "effort": "low",
-    "n": 4,
-    "passes": 4,
-    "pass_at_1": 1.0,
-    "ci95": [
-     1.0,
-     1.0
-    ],
-    "by_rung": {
-     "L7": {
-      "passed": 4,
-      "n": 4
-     }
-    },
-    "breaking_point": null,
-    "outcomes": {
-     "pass": 4
-    },
-    "latency_s": {
-     "median_raw": 33.49376216100063,
-     "median": 33.49,
-     "p25": 26.14,
-     "p75": 49.16,
-     "p90": 48.44,
-     "max": 52.8
-    },
-    "tokens_mean": {
-     "in_tok": 2186,
-     "cached_tok": 16080,
-     "out_tok": 3804,
-     "reasoning_tok": 3378
-    },
-    "input_floor": [
-     2170,
-     16063
-    ],
-    "usd_per_call": null,
-    "usd_total": null,
-    "usd_per_pass": null,
-    "usd_per_pass_L1_L2": null,
-    "pass_L1_L2": [
-     0,
-     0
-    ],
-    "cost_kind": "unmetered",
-    "by_problem": {
-     "p13_xor_ring": 2,
-     "p14_bounce_board": 1,
-     "p15_paint_erase": 1
-    },
-    "tries_by_problem": {
-     "p13_xor_ring": 2,
-     "p14_bounce_board": 1,
-     "p15_paint_erase": 1
-    },
-    "misses": 0,
-    "ci95_plot": [
-     0.3684031498640387,
-     1.0
-    ],
-    "usd_text": "–",
-    "claude_usd_per_pass": null,
-    "usd_saved_per_pass": null,
-    "usd_per_1k_tokens": null,
-    "by_group": {
-     "p13_xor_ring": {
-      "passes": 2,
-      "n": 2
-     },
-     "p14_bounce_board": {
-      "passes": 1,
-      "n": 1
-     },
-     "p15_paint_erase": {
-      "passes": 1,
-      "n": 1
      }
     }
    }
@@ -47336,7 +47817,7 @@
    "codex_proxy_usd": 39.2963,
    "codex_fastmode_usd": 3.4069,
    "calls": {
-    "function": 2472,
+    "function": 2513,
     "agentic": 84
    },
    "grok_measured_usd": 22.3741
@@ -51988,9 +52469,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "l7_config_count": {
-   "value": 17,
+   "value": 19,
    "unit": "count",
-   "display": "17",
+   "display": "19",
    "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
   },
   "l7_absent": {
@@ -52429,91 +52910,139 @@
    "value": "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy).",
    "unit": "text",
    "display": "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy).",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_answer": {
    "value": "Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed 60/60 at 10 s.",
    "unit": "text",
    "display": "Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed 60/60 at 10 s.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_b_pick": {
    "value": "Neon low also used the least quota of those models: 0.8 weekly and 3.2 five-hour points per 12 calls.",
    "unit": "text",
    "display": "Neon low also used the least quota of those models: 0.8 weekly and 3.2 five-hour points per 12 calls.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_b_fast": {
    "value": "Argon medium is the quick one: 58/60 at 12 s a call, and 15/15 on L7.",
    "unit": "text",
    "display": "Argon medium is the quick one: 58/60 at 12 s a call, and 15/15 on L7.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_b_neon": {
    "value": "Neon at medium and high also passed every try (60/60 and 36/36) but takes 37 s and 62 s a call.",
    "unit": "text",
    "display": "Neon at medium and high also passed every try (60/60 and 36/36) but takes 37 s and 62 s a call.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_b_flash": {
    "value": "Hydrogen low and 3.8 Flash are as quick as haiku-low, about 10 s a call, but miss more: 56/60 and 50/60, against haiku-low's 57/60.",
    "unit": "text",
    "display": "Hydrogen low and 3.8 Flash are as quick as haiku-low, about 10 s a call, but miss more: 56/60 and 50/60, against haiku-low's 57/60.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_b_l7": {
-   "value": "L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.",
+   "value": "L7, the three hardest problems: Argon medium passed 15/15, and Neon passed every try at low, medium and high (15/15 each). Neon low's first 4 tries ran on 2026-11-26 before the 15% five-hour quota floor stopped that run; the rest ran on 2026-12-02.",
    "unit": "text",
-   "display": "L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "display": "L7, the three hardest problems: Argon medium passed 15/15, and Neon passed every try at low, medium and high (15/15 each). Neon low's first 4 tries ran on 2026-11-26 before the 15% five-hour quota floor stopped that run; the rest ran on 2026-12-02.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_lead": {
    "value": "Price: one Google AI Pro subscription, CA$26.99 a month in the Canada store (CA$30.50 the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches.",
    "unit": "text",
    "display": "Price: one Google AI Pro subscription, CA$26.99 a month in the Canada store (CA$30.50 the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_stops": {
    "value": "Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before the plan moved to AI Pro, 8 tasks stopped on \"Individual quota reached\" (10 attempts, counting retries), with a reset 167 hours away. On 2026-11-26, 2 Gemini calls hit the same message with a reset under 8 minutes, and 2 Claude 5.5 calls hit \"Third-party quota reached\" with a reset 4 h 42 min away; all 4 passed on retry. Round 3 had no 429.",
    "unit": "text",
    "display": "Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before the plan moved to AI Pro, 8 tasks stopped on \"Individual quota reached\" (10 attempts, counting retries), with a reset 167 hours away. On 2026-11-26, 2 Gemini calls hit the same message with a reset under 8 minutes, and 2 Claude 5.5 calls hit \"Third-party quota reached\" with a reset 4 h 42 min away; all 4 passed on retry. Round 3 had no 429.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_round1": {
    "value": "Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at 36 tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made 43 tries here and round 3 finished its 60.",
    "unit": "text",
    "display": "Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at 36 tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made 43 tries here and round 3 finished its 60.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_round2": {
    "value": "Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12). The orchestrator takes no effort flag, so its \"medium\" is a label only.",
    "unit": "text",
    "display": "Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12). The orchestrator takes no effort flag, so its \"medium\" is a label only.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_round3": {
    "value": "Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then the L7 set.",
    "unit": "text",
    "display": "Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then the L7 set.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_round4": {
+   "value": "Neon L7, 2026-12-02 (agy 1.5.21): the 11 Neon low tries left and all 15 at medium and high, one repeat at a time. The 40 batched calls used 7 weekly and 27 five-hour points, upper bounds since other use shared the account (results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34).",
+   "unit": "text",
+   "display": "Neon L7, 2026-12-02 (agy 1.5.21): the 11 Neon low tries left and all 15 at medium and high, one repeat at a time. The 40 batched calls used 7 weekly and 27 five-hour points, upper bounds since other use shared the account (results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34).",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_quota_note": {
    "value": "Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own 11-call slice in round 3; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say \"not read\".",
    "unit": "text",
    "display": "Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own 11-call slice in round 3; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say \"not read\".",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_other_pool": {
    "value": "Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again.",
    "unit": "text",
    "display": "Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "agy_conclusion": {
    "value": "On a Gemini plan, use Neon low (60/60, 22 s a call). Argon medium is quicker at 12 s but missed 2 of 60.",
    "unit": "text",
    "display": "On a Gemini plan, use Neon low (60/60, 22 s a call). Argon medium is quicker at 12 s but missed 2 of 60.",
-   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "astra_neon_for": {
+   "value": "For anyone choosing between Codex's gpt-6-astra and Gemini 4 Neon for coding tasks at the same effort setting.",
+   "unit": "text",
+   "display": "For anyone choosing between Codex's gpt-6-astra and Gemini 4 Neon for coding tasks at the same effort setting.",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
+  },
+  "astra_neon_answer": {
+   "value": "Same level on passes: gpt-6-astra and Gemini 4 Neon each passed every try at low, medium and high, on L1–L6 and on L7 (201 paired tries each). Both sit at the bench's ceiling, so it cannot rank them on passes. Astra was quicker on L7 at every effort and used 4–13× fewer output tokens.",
+   "unit": "text",
+   "display": "Same level on passes: gpt-6-astra and Gemini 4 Neon each passed every try at low, medium and high, on L1–L6 and on L7 (201 paired tries each). Both sit at the bench's ceiling, so it cannot rank them on passes. Astra was quicker on L7 at every effort and used 4–13× fewer output tokens.",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
+  },
+  "astra_neon_b1": {
+   "value": "L7 median call time: 24 s against 36 s at low, 15 s against 84 s at medium and 37 s against 140 s at high (Astra first).",
+   "unit": "text",
+   "display": "L7 median call time: 24 s against 36 s at low, 15 s against 84 s at medium and 37 s against 140 s at high (Astra first).",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
+  },
+  "astra_neon_b2": {
+   "value": "L1–L6 at medium: Astra 9.9 s, Neon 37.4 s. At low and high, 32 Astra calls on 2026-12-02 (00:42–03:02 UTC) each took 430–615 s before a normal answer, so those medians are not read as a speed result († marks the median without them). Stall-free repeats point both ways: on repeats 4–5, Astra low took 45.6 s against Neon low's 20.7 s, and Astra high 18.2 s against Neon high's 61.8 s (Neon high ran repeats 1–3 only). Astra low itself took 11.7 s on its stall-free repeats 1–3 against 45.6 s on repeats 4–5, so its speed changed during the night; speed on L1–L6 at low and high is unresolved.",
+   "unit": "text",
+   "display": "L1–L6 at medium: Astra 9.9 s, Neon 37.4 s. At low and high, 32 Astra calls on 2026-12-02 (00:42–03:02 UTC) each took 430–615 s before a normal answer, so those medians are not read as a speed result († marks the median without them). Stall-free repeats point both ways: on repeats 4–5, Astra low took 45.6 s against Neon low's 20.7 s, and Astra high 18.2 s against Neon high's 61.8 s (Neon high ran repeats 1–3 only). Astra low itself took 11.7 s on its stall-free repeats 1–3 against 45.6 s on repeats 4–5, so its speed changed during the night; speed on L1–L6 at low and high is unresolved.",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
+  },
+  "astra_neon_b3": {
+   "value": "Cost: Codex bills a subscription, not per call. At list price ×2 for the priority tier, an Astra call would cost $0.15–$0.19 on average by cell, a proxy, not money spent. Neon has no dollar price: 40 of its 41 L7 calls on 2026-12-02 (all but one calibration call) used at most 7 weekly and 27 five-hour points of a Google AI Pro plan's Gemini allowance.",
+   "unit": "text",
+   "display": "Cost: Codex bills a subscription, not per call. At list price ×2 for the priority tier, an Astra call would cost $0.15–$0.19 on average by cell, a proxy, not money spent. Neon has no dollar price: 40 of its 41 L7 calls on 2026-12-02 (all but one calibration call) used at most 7 weekly and 27 five-hour points of a Google AI Pro plan's Gemini allowance.",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
+  },
+  "astra_neon_b4": {
+   "value": "Effort labels are each vendor's own setting, not equal budgets. Every Astra − Neon difference in pass rate has a 95% interval (Newcombe) that includes zero.",
+   "unit": "text",
+   "display": "Effort labels are each vendor's own setting, not equal budgets. Every Astra − Neon difference in pass rate has a 95% interval (Newcombe) that includes zero.",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
+  },
+  "astra_neon_note": {
+   "value": "Exploratory, PLAN.md deviation 34. Astra low and high: Codex 0.167.0, priority tier, 2026-12-02, 5 repeats on p01–p15. Astra medium: the existing priority-tier rows from 2026-10-24 (Codex 0.163.0). Neon: the existing L1–L6 rows from 2026-11-25 and 11-26 and the L7 rows above. The 300 s stall cut-off was set after the run.",
+   "unit": "text",
+   "display": "Exploratory, PLAN.md deviation 34. Astra low and high: Codex 0.167.0, priority tier, 2026-12-02, 5 repeats on p01–p15. Astra medium: the existing priority-tier rows from 2026-10-24 (Codex 0.163.0). Neon: the existing L1–L6 rows from 2026-11-25 and 11-26 and the L7 rows above. The 300 s stall cut-off was set after the run.",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
   },
   "inkling_name": {
    "value": "Inkling 2 Mini",
@@ -54180,6 +54709,42 @@
      "proxy"
     ],
     [
+     "neon-high",
+     "15/15",
+     "≥37% (all passed)",
+     "5/5",
+     "5/5",
+     "5/5",
+     "140.5",
+     "16,140",
+     "–",
+     "unmetered"
+    ],
+    [
+     "neon-low",
+     "15/15",
+     "≥37% (all passed)",
+     "5/5",
+     "5/5",
+     "5/5",
+     "35.9",
+     "3,333",
+     "–",
+     "unmetered"
+    ],
+    [
+     "neon-medium",
+     "15/15",
+     "≥37% (all passed)",
+     "5/5",
+     "5/5",
+     "5/5",
+     "84.5",
+     "8,398",
+     "–",
+     "unmetered"
+    ],
+    [
      "sol61-high",
      "15/15",
      "≥37% (all passed)",
@@ -54310,18 +54875,6 @@
      "761",
      "$0.0046",
      "proxy"
-    ],
-    [
-     "neon-low",
-     "4/4",
-     "≥37% (all passed)",
-     "2/2",
-     "1/1",
-     "1/1",
-     "33.5",
-     "3,378",
-     "–",
-     "unmetered"
     ]
    ]
   },
@@ -56178,7 +56731,7 @@
     [
      "neon-low",
      "60/60",
-     "4/4",
+     "15/15",
      "21.7",
      "0.8",
      "3.2"
@@ -56202,7 +56755,7 @@
     [
      "neon-medium",
      "60/60",
-     "–",
+     "15/15",
      "37.4",
      "1.4",
      "4.6"
@@ -56218,7 +56771,7 @@
     [
      "neon-high",
      "36/36",
-     "–",
+     "15/15",
      "61.8",
      "1.3",
      "7.3"
@@ -56262,6 +56815,80 @@
      "27.4",
      "–",
      "–"
+    ]
+   ]
+  },
+  "astra_neon": {
+   "head": [
+    "effort",
+    "problems",
+    "Astra passed (function tests)",
+    "Neon passed (function tests)",
+    "Astra median s",
+    "Neon median s",
+    "median output tokens, Astra / Neon",
+    "Astra $/pass (proxy)"
+   ],
+   "rows": [
+    [
+     "low",
+     "L1–L6",
+     "60/60",
+     "60/60",
+     "45.6 (15.3†)",
+     "21.7",
+     "580 / 2,479",
+     "$0.159"
+    ],
+    [
+     "low",
+     "L7",
+     "15/15",
+     "15/15",
+     "24.5",
+     "35.9",
+     "921 / 3,590",
+     "$0.157"
+    ],
+    [
+     "medium",
+     "L1–L6",
+     "60/60",
+     "60/60",
+     "9.9",
+     "37.4",
+     "610 / 4,489",
+     "$0.152"
+    ],
+    [
+     "medium",
+     "L7",
+     "15/15",
+     "15/15",
+     "15.4",
+     "84.5",
+     "894 / 9,308",
+     "$0.164"
+    ],
+    [
+     "high",
+     "L1–L6, repeats 1–3",
+     "36/36",
+     "36/36",
+     "116.5 (17.6†)",
+     "61.8",
+     "746 / 8,148",
+     "$0.164"
+    ],
+    [
+     "high",
+     "L7",
+     "15/15",
+     "15/15",
+     "36.6",
+     "140.5",
+     "1,363 / 17,680",
+     "$0.193"
     ]
    ]
   },
@@ -61928,23 +62555,23 @@
     "key": "main/astra-medium@L7 set"
    },
    {
-    "id": "main/neon-low",
+    "id": "main/neon-medium",
     "source": "main",
-    "config": "neon-low",
-    "display": "neon-low",
+    "config": "neon-medium",
+    "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "L7 set",
     "derived": false,
     "files": [
-     "results/2026-11-26-agy-hard-function.jsonl"
+     "results/2026-12-02-neon-hard-function.jsonl"
     ],
-    "model": "gemini-4-neon-low",
-    "effort": "low",
+    "model": "gemini-4-neon",
+    "effort": "medium",
     "service_tier": null,
-    "passes": 4,
-    "n": 4,
+    "passes": 15,
+    "n": 15,
     "pass_rate": 1.0,
     "ci95": null,
     "groups": 3,
@@ -61955,33 +62582,33 @@
     "spend": 0,
     "spend_claude": 0,
     "spend_codex": 0,
-    "unknown_usd": 4,
-    "median_s_raw": 33.49376216100063,
-    "median_s": 33.49,
-    "p25_s": 26.14,
-    "p75_s": 49.16,
-    "tokens_in_mean": 2186,
-    "tokens_out_mean": 3804,
-    "tokens_cached_mean": 16080,
-    "tokens_reasoning_mean": 3378,
+    "unknown_usd": 15,
+    "median_s_raw": 84.45380086207297,
+    "median_s": 84.45,
+    "p25_s": 52.49,
+    "p75_s": 99.41,
+    "tokens_in_mean": 12829,
+    "tokens_out_mean": 9001,
+    "tokens_cached_mean": 5325,
+    "tokens_reasoning_mean": 8398,
     "input_floor": [
-     2170,
-     16063
+     2058,
+     16156
     ],
-    "p90_s": 48.44,
-    "max_s": 52.8,
+    "p90_s": 101.37,
+    "max_s": 105.93,
     "by_group": {
      "p13_xor_ring": {
-      "passes": 2,
-      "n": 2
+      "passes": 5,
+      "n": 5
      },
      "p14_bounce_board": {
-      "passes": 1,
-      "n": 1
+      "passes": 5,
+      "n": 5
      },
      "p15_paint_erase": {
-      "passes": 1,
-      "n": 1
+      "passes": 5,
+      "n": 5
      }
     },
     "misses": 0,
@@ -61994,22 +62621,22 @@
     "rule": "function tests (reference + brute force)",
     "by_rung": {
      "L7": [
-      4,
-      4
+      15,
+      15
      ]
     },
     "cost_kind": "unmetered",
     "cli": "agy",
     "outcomes": {
-     "pass": 4
+     "pass": 15
     },
     "breaking_point": null,
     "details": {
      "cli": "agy",
-     "model": "gemini-4-neon-low",
-     "effort": "low",
-     "n": 4,
-     "passes": 4,
+     "model": "gemini-4-neon",
+     "effort": "medium",
+     "n": 15,
+     "passes": 15,
      "pass_at_1": 1.0,
      "ci95": [
       1.0,
@@ -62017,11 +62644,11 @@
      ],
      "breaking_point": null,
      "outcomes": {
-      "pass": 4
+      "pass": 15
      },
      "input_floor": [
-      2170,
-      16063
+      2058,
+      16156
      ],
      "usd_per_call": null,
      "usd_total": null,
@@ -62033,14 +62660,297 @@
      ],
      "cost_kind": "unmetered",
      "by_problem": {
-      "p13_xor_ring": 2,
-      "p14_bounce_board": 1,
-      "p15_paint_erase": 1
+      "p13_xor_ring": 5,
+      "p14_bounce_board": 5,
+      "p15_paint_erase": 5
      },
      "tries_by_problem": {
-      "p13_xor_ring": 2,
-      "p14_bounce_board": 1,
-      "p15_paint_erase": 1
+      "p13_xor_ring": 5,
+      "p14_bounce_board": 5,
+      "p15_paint_erase": 5
+     },
+     "misses": 0,
+     "ci95_plot": [
+      0.3684031498640387,
+      1.0
+     ],
+     "usd_text": "–",
+     "claude_usd_per_pass": null,
+     "usd_saved_per_pass": null,
+     "usd_per_1k_tokens": null
+    },
+    "mode": "normal",
+    "generation": "gemini-4-neon",
+    "model_short": "other",
+    "fast_twin": null,
+    "bare_of": null,
+    "prereg": false,
+    "provenance": "later exploration",
+    "quota_usd_per_pass": null,
+    "winner_pick": null,
+    "winner_pricing": null,
+    "panel": "other",
+    "gate": null,
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
+    "complete_marker": null,
+    "key": "main/neon-medium@L7 set"
+   },
+   {
+    "id": "main/neon-high",
+    "source": "main",
+    "config": "neon-high",
+    "display": "neon-high",
+    "family": "Gemini",
+    "category": "exploratory",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
+    "set": "L7 set",
+    "derived": false,
+    "files": [
+     "results/2026-12-02-neon-hard-function.jsonl"
+    ],
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "service_tier": null,
+    "passes": 15,
+    "n": 15,
+    "pass_rate": 1.0,
+    "ci95": null,
+    "groups": 3,
+    "usd_per_pass": null,
+    "claude_usd_per_pass": null,
+    "codex_usd_per_pass": null,
+    "usd_per_call": null,
+    "spend": 0,
+    "spend_claude": 0,
+    "spend_codex": 0,
+    "unknown_usd": 15,
+    "median_s_raw": 140.49676134600304,
+    "median_s": 140.5,
+    "p25_s": 80.19,
+    "p75_s": 172.27,
+    "tokens_in_mean": 7574,
+    "tokens_out_mean": 16802,
+    "tokens_cached_mean": 10581,
+    "tokens_reasoning_mean": 16140,
+    "input_floor": [
+     2052,
+     16080
+    ],
+    "p90_s": 206.07,
+    "max_s": 271.19,
+    "by_group": {
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
+     }
+    },
+    "misses": 0,
+    "ci95_plot": [
+     0.3684031498640387,
+     1.0
+    ],
+    "usd_saved_per_pass": null,
+    "usd_per_1k_tokens": null,
+    "rule": "function tests (reference + brute force)",
+    "by_rung": {
+     "L7": [
+      15,
+      15
+     ]
+    },
+    "cost_kind": "unmetered",
+    "cli": "agy",
+    "outcomes": {
+     "pass": 15
+    },
+    "breaking_point": null,
+    "details": {
+     "cli": "agy",
+     "model": "gemini-4-neon",
+     "effort": "high",
+     "n": 15,
+     "passes": 15,
+     "pass_at_1": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "breaking_point": null,
+     "outcomes": {
+      "pass": 15
+     },
+     "input_floor": [
+      2052,
+      16080
+     ],
+     "usd_per_call": null,
+     "usd_total": null,
+     "usd_per_pass": null,
+     "usd_per_pass_L1_L2": null,
+     "pass_L1_L2": [
+      0,
+      0
+     ],
+     "cost_kind": "unmetered",
+     "by_problem": {
+      "p13_xor_ring": 5,
+      "p14_bounce_board": 5,
+      "p15_paint_erase": 5
+     },
+     "tries_by_problem": {
+      "p13_xor_ring": 5,
+      "p14_bounce_board": 5,
+      "p15_paint_erase": 5
+     },
+     "misses": 0,
+     "ci95_plot": [
+      0.3684031498640387,
+      1.0
+     ],
+     "usd_text": "–",
+     "claude_usd_per_pass": null,
+     "usd_saved_per_pass": null,
+     "usd_per_1k_tokens": null
+    },
+    "mode": "normal",
+    "generation": "gemini-4-neon",
+    "model_short": "other",
+    "fast_twin": null,
+    "bare_of": null,
+    "prereg": false,
+    "provenance": "later exploration",
+    "quota_usd_per_pass": null,
+    "winner_pick": null,
+    "winner_pricing": null,
+    "panel": "other",
+    "gate": null,
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
+    "complete_marker": null,
+    "key": "main/neon-high@L7 set"
+   },
+   {
+    "id": "main/neon-low",
+    "source": "main",
+    "config": "neon-low",
+    "display": "neon-low",
+    "family": "Gemini",
+    "category": "exploratory",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
+    "set": "L7 set",
+    "derived": false,
+    "files": [
+     "results/2026-11-26-agy-hard-function.jsonl",
+     "results/2026-12-02-neon-hard-function.jsonl"
+    ],
+    "model": "gemini-4-neon-low",
+    "effort": "low",
+    "service_tier": null,
+    "passes": 15,
+    "n": 15,
+    "pass_rate": 1.0,
+    "ci95": null,
+    "groups": 3,
+    "usd_per_pass": null,
+    "claude_usd_per_pass": null,
+    "codex_usd_per_pass": null,
+    "usd_per_call": null,
+    "spend": 0,
+    "spend_claude": 0,
+    "spend_codex": 0,
+    "unknown_usd": 15,
+    "median_s_raw": 35.85368691501208,
+    "median_s": 35.85,
+    "p25_s": 30.42,
+    "p75_s": 42.19,
+    "tokens_in_mean": 10758,
+    "tokens_out_mean": 3923,
+    "tokens_cached_mean": 7429,
+    "tokens_reasoning_mean": 3333,
+    "input_floor": [
+     2130,
+     16076
+    ],
+    "p90_s": 45.96,
+    "max_s": 52.8,
+    "by_group": {
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
+     }
+    },
+    "misses": 0,
+    "ci95_plot": [
+     0.3684031498640387,
+     1.0
+    ],
+    "usd_saved_per_pass": null,
+    "usd_per_1k_tokens": null,
+    "rule": "function tests (reference + brute force)",
+    "by_rung": {
+     "L7": [
+      15,
+      15
+     ]
+    },
+    "cost_kind": "unmetered",
+    "cli": "agy",
+    "outcomes": {
+     "pass": 15
+    },
+    "breaking_point": null,
+    "details": {
+     "cli": "agy",
+     "model": "gemini-4-neon-low",
+     "effort": "low",
+     "n": 15,
+     "passes": 15,
+     "pass_at_1": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "breaking_point": null,
+     "outcomes": {
+      "pass": 15
+     },
+     "input_floor": [
+      2130,
+      16076
+     ],
+     "usd_per_call": null,
+     "usd_total": null,
+     "usd_per_pass": null,
+     "usd_per_pass_L1_L2": null,
+     "pass_L1_L2": [
+      0,
+      0
+     ],
+     "cost_kind": "unmetered",
+     "by_problem": {
+      "p13_xor_ring": 5,
+      "p14_bounce_board": 5,
+      "p15_paint_erase": 5
+     },
+     "tries_by_problem": {
+      "p13_xor_ring": 5,
+      "p14_bounce_board": 5,
+      "p15_paint_erase": 5
      },
      "misses": 0,
      "ci95_plot": [
@@ -62064,7 +62974,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@L7 set"
    },
@@ -62205,7 +63115,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@L7 set"
    },
@@ -66801,7 +67711,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@partial ladder"
    },
@@ -67051,7 +67961,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@partial ladder"
    },
@@ -67297,7 +68207,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@partial ladder"
    },
@@ -67549,7 +68459,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@partial ladder"
    },
@@ -67560,7 +68470,7 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -67794,7 +68704,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@partial ladder"
    },
@@ -67805,7 +68715,7 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -68039,7 +68949,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@partial ladder"
    },
@@ -68050,7 +68960,7 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -68285,7 +69195,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@partial ladder"
    },
@@ -68530,7 +69440,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@partial ladder"
    },
@@ -68783,7 +69693,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@partial ladder"
    },
@@ -69028,7 +69938,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@partial ladder"
    },
@@ -69258,7 +70168,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@partial ladder"
    },
@@ -69455,7 +70365,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@partial ladder"
    },
@@ -69705,7 +70615,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@partial ladder"
    },
@@ -69950,7 +70860,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@partial ladder"
    },
@@ -70195,7 +71105,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@partial ladder"
    },
@@ -72792,7 +73702,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@rescue set"
    },
@@ -72908,7 +73818,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@rescue set"
    },
@@ -73025,7 +73935,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@rescue set"
    },
@@ -73144,7 +74054,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@rescue set"
    },
@@ -73155,7 +74065,7 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -73260,7 +74170,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@rescue set"
    },
@@ -73271,7 +74181,7 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -73376,7 +74286,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@rescue set"
    },
@@ -73387,7 +74297,7 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -73493,7 +74403,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@rescue set"
    },
@@ -73609,7 +74519,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@rescue set"
    },
@@ -73729,7 +74639,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@rescue set"
    },
@@ -73845,7 +74755,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@rescue set"
    },
@@ -73948,7 +74858,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@rescue set"
    },
@@ -74032,7 +74942,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@rescue set"
    },
@@ -74151,7 +75061,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@rescue set"
    },
@@ -74267,7 +75177,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@rescue set"
    },
@@ -74383,7 +75293,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@rescue set"
    },
@@ -86596,7 +87506,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@all runs"
    },
@@ -86743,7 +87653,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@all runs"
    },
@@ -86888,7 +87798,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@all runs"
    },
@@ -87035,7 +87945,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@all runs"
    },
@@ -87046,20 +87956,21 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "all runs",
     "derived": false,
     "files": [
-     "results/2026-11-25-agy-function.jsonl"
+     "results/2026-11-25-agy-function.jsonl",
+     "results/2026-12-02-neon-hard-function.jsonl"
     ],
     "model": "gemini-4-neon",
     "effort": "medium",
     "service_tier": null,
-    "passes": 60,
-    "n": 60,
+    "passes": 75,
+    "n": 75,
     "pass_rate": 1.0,
     "ci95": null,
-    "groups": 12,
+    "groups": 15,
     "usd_per_pass": null,
     "claude_usd_per_pass": null,
     "codex_usd_per_pass": null,
@@ -87067,20 +87978,20 @@
     "spend": 0,
     "spend_claude": 0,
     "spend_codex": 0,
-    "unknown_usd": 60,
-    "median_s_raw": 37.4127363509906,
-    "median_s": 37.41,
-    "p25_s": 23.42,
-    "p75_s": 57.68,
-    "tokens_in_mean": 8363,
-    "tokens_out_mean": 5945,
-    "tokens_cached_mean": 9950,
-    "tokens_reasoning_mean": 5208,
+    "unknown_usd": 75,
+    "median_s_raw": 43.31605759396916,
+    "median_s": 43.32,
+    "p25_s": 26.9,
+    "p75_s": 67.53,
+    "tokens_in_mean": 9256,
+    "tokens_out_mean": 6556,
+    "tokens_cached_mean": 9025,
+    "tokens_reasoning_mean": 5846,
     "input_floor": [
      2049,
      16066
     ],
-    "p90_s": 81.53,
+    "p90_s": 100.29,
     "max_s": 168.54,
     "by_group": {
      "p01_overlap_minutes": {
@@ -87130,11 +88041,23 @@
      "p12_sheet": {
       "passes": 5,
       "n": 5
+     },
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
      }
     },
     "misses": 0,
     "ci95_plot": [
-     0.7790778080544442,
+     0.8189637274779153,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -87164,6 +88087,10 @@
      "L6": [
       10,
       10
+     ],
+     "L7": [
+      15,
+      15
      ]
     },
     "cost_kind": "unmetered",
@@ -87179,7 +88106,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@all runs"
    },
@@ -87190,20 +88117,21 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "all runs",
     "derived": false,
     "files": [
-     "results/2026-11-25-agy-function.jsonl"
+     "results/2026-11-25-agy-function.jsonl",
+     "results/2026-12-02-neon-hard-function.jsonl"
     ],
     "model": "gemini-4-neon",
     "effort": "high",
     "service_tier": null,
-    "passes": 36,
-    "n": 36,
+    "passes": 51,
+    "n": 51,
     "pass_rate": 1.0,
     "ci95": null,
-    "groups": 12,
+    "groups": 15,
     "usd_per_pass": null,
     "claude_usd_per_pass": null,
     "codex_usd_per_pass": null,
@@ -87211,20 +88139,20 @@
     "spend": 0,
     "spend_claude": 0,
     "spend_codex": 0,
-    "unknown_usd": 36,
-    "median_s_raw": 61.75089953604038,
-    "median_s": 61.75,
-    "p25_s": 37.45,
-    "p75_s": 101.11,
-    "tokens_in_mean": 7556,
-    "tokens_out_mean": 10309,
-    "tokens_cached_mean": 10758,
-    "tokens_reasoning_mean": 9537,
+    "unknown_usd": 51,
+    "median_s_raw": 78.27933925698744,
+    "median_s": 78.28,
+    "p25_s": 53.16,
+    "p75_s": 131.58,
+    "tokens_in_mean": 7561,
+    "tokens_out_mean": 12219,
+    "tokens_cached_mean": 10706,
+    "tokens_reasoning_mean": 11479,
     "input_floor": [
      2049,
      16399
     ],
-    "p90_s": 127.52,
+    "p90_s": 176.45,
     "max_s": 275.93,
     "by_group": {
      "p01_overlap_minutes": {
@@ -87274,11 +88202,23 @@
      "p12_sheet": {
       "passes": 3,
       "n": 3
+     },
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
      }
     },
     "misses": 0,
     "ci95_plot": [
-     0.7790778080544442,
+     0.8189637274779153,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -87308,6 +88248,10 @@
      "L6": [
       6,
       6
+     ],
+     "L7": [
+      15,
+      15
      ]
     },
     "cost_kind": "unmetered",
@@ -87323,7 +88267,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@all runs"
    },
@@ -87334,19 +88278,20 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "all runs",
     "derived": false,
     "files": [
      "results/2026-11-26-agy-hard-function.jsonl",
      "results/2026-11-26-gemini-r3-function.jsonl",
-     "results/2026-11-26-neon-function.jsonl"
+     "results/2026-11-26-neon-function.jsonl",
+     "results/2026-12-02-neon-hard-function.jsonl"
     ],
     "model": "gemini-4-neon-low",
     "effort": "low",
     "service_tier": null,
-    "passes": 64,
-    "n": 64,
+    "passes": 75,
+    "n": 75,
     "pass_rate": 1.0,
     "ci95": null,
     "groups": 15,
@@ -87357,20 +88302,20 @@
     "spend": 0,
     "spend_claude": 0,
     "spend_codex": 0,
-    "unknown_usd": 64,
-    "median_s_raw": 22.27569154999219,
-    "median_s": 22.28,
-    "p25_s": 16.91,
-    "p75_s": 30.92,
-    "tokens_in_mean": 9203,
-    "tokens_out_mean": 2834,
-    "tokens_cached_mean": 9107,
-    "tokens_reasoning_mean": 2170,
+    "unknown_usd": 75,
+    "median_s_raw": 24.56911569496151,
+    "median_s": 24.57,
+    "p25_s": 18.09,
+    "p75_s": 34.98,
+    "tokens_in_mean": 9888,
+    "tokens_out_mean": 3000,
+    "tokens_cached_mean": 8399,
+    "tokens_reasoning_mean": 2338,
     "input_floor": [
      2049,
      16087
     ],
-    "p90_s": 40.12,
+    "p90_s": 41.66,
     "max_s": 69.16,
     "by_group": {
      "p01_overlap_minutes": {
@@ -87422,16 +88367,16 @@
       "n": 5
      },
      "p13_xor_ring": {
-      "passes": 2,
-      "n": 2
+      "passes": 5,
+      "n": 5
      },
      "p14_bounce_board": {
-      "passes": 1,
-      "n": 1
+      "passes": 5,
+      "n": 5
      },
      "p15_paint_erase": {
-      "passes": 1,
-      "n": 1
+      "passes": 5,
+      "n": 5
      }
     },
     "misses": 0,
@@ -87468,8 +88413,8 @@
       10
      ],
      "L7": [
-      4,
-      4
+      15,
+      15
      ]
     },
     "cost_kind": "unmetered",
@@ -87485,7 +88430,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@all runs"
    },
@@ -87629,7 +88574,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@all runs"
    },
@@ -87794,7 +88739,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@all runs"
    },
@@ -87938,7 +88883,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@all runs"
    },
@@ -88069,7 +89014,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@all runs"
    },
@@ -88177,7 +89122,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@all runs"
    },
@@ -88324,7 +89269,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@all runs"
    },
@@ -88468,7 +89413,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@all runs"
    },
@@ -88612,7 +89557,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@all runs"
    },
@@ -95575,7 +96520,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@everything pooled"
    },
@@ -95722,7 +96667,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@everything pooled"
    },
@@ -95869,7 +96814,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@everything pooled"
    },
@@ -96014,7 +96959,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@everything pooled"
    },
@@ -96161,7 +97106,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@everything pooled"
    },
@@ -96269,7 +97214,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@everything pooled"
    },
@@ -96400,7 +97345,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@everything pooled"
    },
@@ -96411,20 +97356,21 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "everything pooled",
     "derived": true,
     "files": [
-     "results/2026-11-25-agy-function.jsonl"
+     "results/2026-11-25-agy-function.jsonl",
+     "results/2026-12-02-neon-hard-function.jsonl"
     ],
     "model": "gemini-4-neon",
     "effort": "medium",
     "service_tier": null,
-    "passes": 60,
-    "n": 60,
+    "passes": 75,
+    "n": 75,
     "pass_rate": 1.0,
     "ci95": null,
-    "groups": 12,
+    "groups": 15,
     "usd_per_pass": null,
     "claude_usd_per_pass": null,
     "codex_usd_per_pass": null,
@@ -96432,20 +97378,20 @@
     "spend": 0,
     "spend_claude": 0,
     "spend_codex": 0,
-    "unknown_usd": 60,
-    "median_s_raw": 37.4127363509906,
-    "median_s": 37.41,
-    "p25_s": 23.42,
-    "p75_s": 57.68,
-    "tokens_in_mean": 8363,
-    "tokens_out_mean": 5945,
-    "tokens_cached_mean": 9950,
-    "tokens_reasoning_mean": 5208,
+    "unknown_usd": 75,
+    "median_s_raw": 43.31605759396916,
+    "median_s": 43.32,
+    "p25_s": 26.9,
+    "p75_s": 67.53,
+    "tokens_in_mean": 9256,
+    "tokens_out_mean": 6556,
+    "tokens_cached_mean": 9025,
+    "tokens_reasoning_mean": 5846,
     "input_floor": [
      2049,
      16066
     ],
-    "p90_s": 81.53,
+    "p90_s": 100.29,
     "max_s": 168.54,
     "by_group": {
      "p01_overlap_minutes": {
@@ -96495,11 +97441,23 @@
      "p12_sheet": {
       "passes": 5,
       "n": 5
+     },
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
      }
     },
     "misses": 0,
     "ci95_plot": [
-     0.7790778080544442,
+     0.8189637274779153,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -96529,6 +97487,10 @@
      "L6": [
       10,
       10
+     ],
+     "L7": [
+      15,
+      15
      ]
     },
     "cost_kind": "unmetered",
@@ -96544,7 +97506,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@everything pooled"
    },
@@ -96555,20 +97517,21 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "everything pooled",
     "derived": true,
     "files": [
-     "results/2026-11-25-agy-function.jsonl"
+     "results/2026-11-25-agy-function.jsonl",
+     "results/2026-12-02-neon-hard-function.jsonl"
     ],
     "model": "gemini-4-neon",
     "effort": "high",
     "service_tier": null,
-    "passes": 36,
-    "n": 36,
+    "passes": 51,
+    "n": 51,
     "pass_rate": 1.0,
     "ci95": null,
-    "groups": 12,
+    "groups": 15,
     "usd_per_pass": null,
     "claude_usd_per_pass": null,
     "codex_usd_per_pass": null,
@@ -96576,20 +97539,20 @@
     "spend": 0,
     "spend_claude": 0,
     "spend_codex": 0,
-    "unknown_usd": 36,
-    "median_s_raw": 61.75089953604038,
-    "median_s": 61.75,
-    "p25_s": 37.45,
-    "p75_s": 101.11,
-    "tokens_in_mean": 7556,
-    "tokens_out_mean": 10309,
-    "tokens_cached_mean": 10758,
-    "tokens_reasoning_mean": 9537,
+    "unknown_usd": 51,
+    "median_s_raw": 78.27933925698744,
+    "median_s": 78.28,
+    "p25_s": 53.16,
+    "p75_s": 131.58,
+    "tokens_in_mean": 7561,
+    "tokens_out_mean": 12219,
+    "tokens_cached_mean": 10706,
+    "tokens_reasoning_mean": 11479,
     "input_floor": [
      2049,
      16399
     ],
-    "p90_s": 127.52,
+    "p90_s": 176.45,
     "max_s": 275.93,
     "by_group": {
      "p01_overlap_minutes": {
@@ -96639,11 +97602,23 @@
      "p12_sheet": {
       "passes": 3,
       "n": 3
+     },
+     "p13_xor_ring": {
+      "passes": 5,
+      "n": 5
+     },
+     "p14_bounce_board": {
+      "passes": 5,
+      "n": 5
+     },
+     "p15_paint_erase": {
+      "passes": 5,
+      "n": 5
      }
     },
     "misses": 0,
     "ci95_plot": [
-     0.7790778080544442,
+     0.8189637274779153,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -96673,6 +97648,10 @@
      "L6": [
       6,
       6
+     ],
+     "L7": [
+      15,
+      15
      ]
     },
     "cost_kind": "unmetered",
@@ -96688,7 +97667,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@everything pooled"
    },
@@ -96699,19 +97678,20 @@
     "display": "neon-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Neon, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31); round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32); its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)",
     "set": "everything pooled",
     "derived": true,
     "files": [
      "results/2026-11-26-agy-hard-function.jsonl",
      "results/2026-11-26-gemini-r3-function.jsonl",
-     "results/2026-11-26-neon-function.jsonl"
+     "results/2026-11-26-neon-function.jsonl",
+     "results/2026-12-02-neon-hard-function.jsonl"
     ],
     "model": "gemini-4-neon-low",
     "effort": "low",
     "service_tier": null,
-    "passes": 64,
-    "n": 64,
+    "passes": 75,
+    "n": 75,
     "pass_rate": 1.0,
     "ci95": null,
     "groups": 15,
@@ -96722,20 +97702,20 @@
     "spend": 0,
     "spend_claude": 0,
     "spend_codex": 0,
-    "unknown_usd": 64,
-    "median_s_raw": 22.27569154999219,
-    "median_s": 22.28,
-    "p25_s": 16.91,
-    "p75_s": 30.92,
-    "tokens_in_mean": 9203,
-    "tokens_out_mean": 2834,
-    "tokens_cached_mean": 9107,
-    "tokens_reasoning_mean": 2170,
+    "unknown_usd": 75,
+    "median_s_raw": 24.56911569496151,
+    "median_s": 24.57,
+    "p25_s": 18.09,
+    "p75_s": 34.98,
+    "tokens_in_mean": 9888,
+    "tokens_out_mean": 3000,
+    "tokens_cached_mean": 8399,
+    "tokens_reasoning_mean": 2338,
     "input_floor": [
      2049,
      16087
     ],
-    "p90_s": 40.12,
+    "p90_s": 41.66,
     "max_s": 69.16,
     "by_group": {
      "p01_overlap_minutes": {
@@ -96787,16 +97767,16 @@
       "n": 5
      },
      "p13_xor_ring": {
-      "passes": 2,
-      "n": 2
+      "passes": 5,
+      "n": 5
      },
      "p14_bounce_board": {
-      "passes": 1,
-      "n": 1
+      "passes": 5,
+      "n": 5
      },
      "p15_paint_erase": {
-      "passes": 1,
-      "n": 1
+      "passes": 5,
+      "n": 5
      }
     },
     "misses": 0,
@@ -96833,8 +97813,8 @@
       10
      ],
      "L7": [
-      4,
-      4
+      15,
+      15
      ]
     },
     "cost_kind": "unmetered",
@@ -96850,7 +97830,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@everything pooled"
    },
@@ -96994,7 +97974,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@everything pooled"
    },
@@ -97159,7 +98139,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@everything pooled"
    },
@@ -97303,7 +98283,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@everything pooled"
    },
@@ -97447,7 +98427,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@everything pooled"
    },
@@ -97591,7 +98571,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@everything pooled"
    },
@@ -129181,6 +130161,8 @@
      "main/sol56-high@L7 set",
      "main/sol61-high@L7 set",
      "main/astra-medium@L7 set",
+     "main/neon-medium@L7 set",
+     "main/neon-high@L7 set",
      "main/neon-low@L7 set",
      "main/argon-medium@L7 set",
      "main/ergo10-default@L7 set",
@@ -129204,7 +130186,7 @@
        ],
        "median_s": [
         4.733333333333333,
-        59.0016
+        157.36
        ]
       },
       "front": {
@@ -129307,6 +130289,16 @@
           "main/sol61-high@L7 set",
           "main/sol61-high-fast@L7 set"
          ]
+        },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
         },
         "main/neon-low@L7 set": {
          "eligible": false,
@@ -129494,7 +130486,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -129512,7 +130504,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -129703,6 +130695,16 @@
           "main/terra61-low-fast@L7 set"
          ]
         },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/neon-low@L7 set": {
          "eligible": false,
          "on_frontier": false,
@@ -129905,7 +130907,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -129928,7 +130930,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -130099,7 +131101,6 @@
           "main/haiku-high@L7 set",
           "main/luna-high@L7 set",
           "main/astra-medium@L7 set",
-          "main/neon-low@L7 set",
           "main/argon-medium@L7 set",
           "main/sol61-high-fast@L7 set",
           "main/astra-medium-fast@L7 set"
@@ -130186,11 +131187,45 @@
           "main/astra-medium-fast@L7 set"
          ]
         },
+        "main/neon-medium@L7 set": {
+         "eligible": true,
+         "on_frontier": false,
+         "beaten_by": [
+          "main/sonnet-medium@L7 set",
+          "main/sol61-medium@L7 set",
+          "main/haiku-high@L7 set",
+          "main/luna-high@L7 set",
+          "main/sol61-high@L7 set",
+          "main/astra-medium@L7 set",
+          "main/neon-low@L7 set",
+          "main/argon-medium@L7 set",
+          "main/sol61-high-fast@L7 set",
+          "main/astra-medium-fast@L7 set"
+         ]
+        },
+        "main/neon-high@L7 set": {
+         "eligible": true,
+         "on_frontier": false,
+         "beaten_by": [
+          "main/sonnet-medium@L7 set",
+          "main/sol61-medium@L7 set",
+          "main/haiku-high@L7 set",
+          "main/luna-high@L7 set",
+          "main/sol61-high@L7 set",
+          "main/astra-medium@L7 set",
+          "main/neon-medium@L7 set",
+          "main/neon-low@L7 set",
+          "main/argon-medium@L7 set",
+          "main/sol61-high-fast@L7 set",
+          "main/astra-medium-fast@L7 set"
+         ]
+        },
         "main/neon-low@L7 set": {
          "eligible": true,
          "on_frontier": false,
          "beaten_by": [
           "main/sonnet-medium@L7 set",
+          "main/sol61-medium@L7 set",
           "main/haiku-high@L7 set",
           "main/luna-high@L7 set",
           "main/astra-medium@L7 set",
@@ -130397,8 +131432,8 @@
         },
         "other": {
          "on_frontier": 1,
-         "total": 2,
-         "beaten": 1,
+         "total": 4,
+         "beaten": 3,
          "staircase": [
           [
            0.014913,
@@ -130420,7 +131455,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -130635,6 +131670,16 @@
           "main/luna-high@L7 set",
           "main/sol61-high-fast@L7 set"
          ]
+        },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
         },
         "main/neon-low@L7 set": {
          "eligible": false,
@@ -130936,7 +131981,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -130979,7 +132024,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -131275,6 +132320,16 @@
           "main/sol61-high-fast@L7 set"
          ]
         },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/neon-low@L7 set": {
          "eligible": false,
          "on_frontier": false,
@@ -131575,7 +132630,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -131618,7 +132673,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -131846,7 +132901,7 @@
        ],
        "median_s": [
         4.733333333333333,
-        59.0016
+        157.36
        ]
       },
       "front": {
@@ -131964,6 +133019,16 @@
         "main/astra-medium@L7 set": {
          "eligible": true,
          "on_frontier": true,
+         "beaten_by": []
+        },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
          "beaten_by": []
         },
         "main/neon-low@L7 set": {
@@ -132258,7 +133323,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -132301,7 +133366,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -132590,6 +133655,16 @@
           "main/terra61-low-fast@L7 set"
          ]
         },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/neon-low@L7 set": {
          "eligible": false,
          "on_frontier": false,
@@ -132756,7 +133831,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -132774,7 +133849,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -132916,7 +133991,6 @@
           "main/haiku-high@L7 set",
           "main/luna-high@L7 set",
           "main/astra-medium@L7 set",
-          "main/neon-low@L7 set",
           "main/argon-medium@L7 set",
           "main/sol61-high-fast@L7 set",
           "main/astra-medium-fast@L7 set"
@@ -133003,11 +134077,45 @@
           "main/astra-medium-fast@L7 set"
          ]
         },
+        "main/neon-medium@L7 set": {
+         "eligible": true,
+         "on_frontier": false,
+         "beaten_by": [
+          "main/sonnet-medium@L7 set",
+          "main/sol61-medium@L7 set",
+          "main/haiku-high@L7 set",
+          "main/luna-high@L7 set",
+          "main/sol61-high@L7 set",
+          "main/astra-medium@L7 set",
+          "main/neon-low@L7 set",
+          "main/argon-medium@L7 set",
+          "main/sol61-high-fast@L7 set",
+          "main/astra-medium-fast@L7 set"
+         ]
+        },
+        "main/neon-high@L7 set": {
+         "eligible": true,
+         "on_frontier": false,
+         "beaten_by": [
+          "main/sonnet-medium@L7 set",
+          "main/sol61-medium@L7 set",
+          "main/haiku-high@L7 set",
+          "main/luna-high@L7 set",
+          "main/sol61-high@L7 set",
+          "main/astra-medium@L7 set",
+          "main/neon-medium@L7 set",
+          "main/neon-low@L7 set",
+          "main/argon-medium@L7 set",
+          "main/sol61-high-fast@L7 set",
+          "main/astra-medium-fast@L7 set"
+         ]
+        },
         "main/neon-low@L7 set": {
          "eligible": true,
          "on_frontier": false,
          "beaten_by": [
           "main/sonnet-medium@L7 set",
+          "main/sol61-medium@L7 set",
           "main/haiku-high@L7 set",
           "main/luna-high@L7 set",
           "main/astra-medium@L7 set",
@@ -133205,8 +134313,8 @@
         },
         "other": {
          "on_frontier": 1,
-         "total": 2,
-         "beaten": 1,
+         "total": 4,
+         "beaten": 3,
          "staircase": [
           [
            0.0,
@@ -133228,7 +134336,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -133448,6 +134556,16 @@
           "main/astra-medium-fast@L7 set"
          ]
         },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/neon-low@L7 set": {
          "eligible": false,
          "on_frontier": false,
@@ -133661,7 +134779,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -133689,7 +134807,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -133929,6 +135047,16 @@
           "main/astra-medium-fast@L7 set"
          ]
         },
+        "main/neon-medium@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
+        "main/neon-high@L7 set": {
+         "eligible": false,
+         "on_frontier": false,
+         "beaten_by": []
+        },
         "main/neon-low@L7 set": {
          "eligible": false,
          "on_frontier": false,
@@ -134142,7 +135270,7 @@
         },
         "other": {
          "on_frontier": 0,
-         "total": 2,
+         "total": 4,
          "beaten": 0,
          "staircase": [
           [
@@ -134170,7 +135298,7 @@
           ],
           "median_s": [
            8.726666666666667,
-           37.50880000000001
+           157.36
           ]
          }
         },
@@ -136573,7 +137701,6 @@
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
           "main/hydrogen-medium@all runs",
-          "main/neon-low@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -136682,7 +137809,6 @@
           "main/haiku-high@all runs",
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
-          "main/neon-low@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -136763,7 +137889,6 @@
           "main/hydrogen-low@all runs",
           "main/hydrogen-medium@all runs",
           "main/hydrogen-high@all runs",
-          "main/neon-medium@all runs",
           "main/neon-low@all runs",
           "main/argon-medium@all runs",
           "main/agy-opus46-default@all runs",
@@ -136986,6 +138111,7 @@
           "main/neon-medium@all runs",
           "main/neon-low@all runs",
           "main/carbon-medium@all runs",
+          "main/orch-neon-medium@all runs",
           "main/agy-opus46-default@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
@@ -137000,8 +138126,10 @@
          "beaten_by": [
           "main/sonnet-medium@all runs",
           "main/haiku-high@all runs",
+          "main/astra-medium@all runs",
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
+          "main/agy-opus46-default@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -137053,7 +138181,6 @@
           "main/terra56-high@all runs",
           "main/hydrogen-high@all runs",
           "main/neon-medium@all runs",
-          "main/neon-high@all runs",
           "main/neon-low@all runs",
           "main/carbon-medium@all runs",
           "main/agy-opus46-default@all runs",
@@ -137095,7 +138222,6 @@
           "main/astra-medium@all runs",
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
-          "main/neon-low@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -142912,7 +144038,6 @@
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
           "main/hydrogen-medium@all runs",
-          "main/neon-low@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -143021,7 +144146,6 @@
           "main/haiku-high@all runs",
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
-          "main/neon-low@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -143102,7 +144226,6 @@
           "main/hydrogen-low@all runs",
           "main/hydrogen-medium@all runs",
           "main/hydrogen-high@all runs",
-          "main/neon-medium@all runs",
           "main/neon-low@all runs",
           "main/argon-medium@all runs",
           "main/agy-opus46-default@all runs",
@@ -143325,6 +144448,7 @@
           "main/neon-medium@all runs",
           "main/neon-low@all runs",
           "main/carbon-medium@all runs",
+          "main/orch-neon-medium@all runs",
           "main/agy-opus46-default@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
@@ -143339,8 +144463,10 @@
          "beaten_by": [
           "main/sonnet-medium@all runs",
           "main/haiku-high@all runs",
+          "main/astra-medium@all runs",
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
+          "main/agy-opus46-default@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -143392,7 +144518,6 @@
           "main/terra56-high@all runs",
           "main/hydrogen-high@all runs",
           "main/neon-medium@all runs",
-          "main/neon-high@all runs",
           "main/neon-low@all runs",
           "main/carbon-medium@all runs",
           "main/agy-opus46-default@all runs",
@@ -143434,7 +144559,6 @@
           "main/astra-medium@all runs",
           "main/terra61-low@all runs",
           "main/terra56-high@all runs",
-          "main/neon-low@all runs",
           "main/agy-opus55-medium@all runs",
           "main/agy-sonnet55-default@all runs",
           "main/sol61-high-fast@all runs",
@@ -150533,7 +151657,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -153447,7 +154571,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -153864,7 +154988,6 @@
           "main/terra61-low@everything pooled",
           "main/terra61-low-fast@everything pooled",
           "main/hydrogen-medium@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -154309,7 +155432,6 @@
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -154697,7 +155819,6 @@
           "main/hydrogen-medium@everything pooled",
           "main/hydrogen-high@everything pooled",
           "main/agy-opus46-default@everything pooled",
-          "main/neon-medium@everything pooled",
           "main/neon-low@everything pooled",
           "main/argon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
@@ -155453,7 +156574,6 @@
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -155631,9 +156751,11 @@
           "main/carbon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
+          "main/orch-neon-medium@everything pooled",
           "agentic/haiku-high@everything pooled",
           "agentic/haiku-low@everything pooled",
           "agentic/sonnet-medium@everything pooled",
+          "agentic/astra-medium@everything pooled",
           "trim/luna/base@everything pooled",
           "trim/luna/mininst@everything pooled",
           "trim/luna/noctx@everything pooled",
@@ -155681,11 +156803,13 @@
          "on_frontier": false,
          "beaten_by": [
           "main/sonnet-medium@everything pooled",
+          "main/astra-medium@everything pooled",
           "main/sol61-high-fast@everything pooled",
           "main/haiku-high@everything pooled",
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
+          "main/agy-opus46-default@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -155720,6 +156844,7 @@
           "pilot/sonnet-medium-agent@everything pooled",
           "pilot/luna-low-defa@everything pooled",
           "rescue/astra-medium+haiku-on-fail@everything pooled",
+          "pilot-agentic/pipeline C@everything pooled",
           "pilot-agentic/pipeline B@everything pooled",
           "harness-bias/haiku-low / Codex harness@everything pooled"
          ]
@@ -155919,7 +157044,6 @@
           "main/hydrogen-high@everything pooled",
           "main/agy-opus46-default@everything pooled",
           "main/neon-medium@everything pooled",
-          "main/neon-high@everything pooled",
           "main/neon-low@everything pooled",
           "main/carbon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
@@ -156225,7 +157349,6 @@
           "main/hydrogen-high@everything pooled",
           "main/agy-opus46-default@everything pooled",
           "main/neon-medium@everything pooled",
-          "main/neon-high@everything pooled",
           "main/neon-low@everything pooled",
           "main/carbon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
@@ -156305,7 +157428,6 @@
           "main/hydrogen-medium@everything pooled",
           "main/agy-gptoss120b-medium@everything pooled",
           "main/agy-sonnet46-default@everything pooled",
-          "main/neon-low@everything pooled",
           "main/argon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
@@ -157884,7 +159006,6 @@
           "main/terra61-low@everything pooled",
           "main/terra61-low-fast@everything pooled",
           "main/hydrogen-medium@everything pooled",
-          "main/neon-low@everything pooled",
           "main/argon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
@@ -157937,7 +159058,6 @@
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -158717,7 +159837,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -161746,7 +162866,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -164830,7 +165950,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -170236,7 +171356,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -175432,7 +176552,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -175776,7 +176896,6 @@
           "main/terra61-low@everything pooled",
           "main/terra61-low-fast@everything pooled",
           "main/hydrogen-medium@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -176221,7 +177340,6 @@
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -176609,7 +177727,6 @@
           "main/hydrogen-medium@everything pooled",
           "main/hydrogen-high@everything pooled",
           "main/agy-opus46-default@everything pooled",
-          "main/neon-medium@everything pooled",
           "main/neon-low@everything pooled",
           "main/argon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
@@ -177365,7 +178482,6 @@
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -177543,9 +178659,11 @@
           "main/carbon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
+          "main/orch-neon-medium@everything pooled",
           "agentic/haiku-high@everything pooled",
           "agentic/haiku-low@everything pooled",
           "agentic/sonnet-medium@everything pooled",
+          "agentic/astra-medium@everything pooled",
           "trim/luna/base@everything pooled",
           "trim/luna/mininst@everything pooled",
           "trim/luna/noctx@everything pooled",
@@ -177593,11 +178711,13 @@
          "on_frontier": false,
          "beaten_by": [
           "main/sonnet-medium@everything pooled",
+          "main/astra-medium@everything pooled",
           "main/sol61-high-fast@everything pooled",
           "main/haiku-high@everything pooled",
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
+          "main/agy-opus46-default@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -177632,6 +178752,7 @@
           "pilot/sonnet-medium-agent@everything pooled",
           "pilot/luna-low-defa@everything pooled",
           "rescue/astra-medium+haiku-on-fail@everything pooled",
+          "pilot-agentic/pipeline C@everything pooled",
           "pilot-agentic/pipeline B@everything pooled",
           "harness-bias/haiku-low / Codex harness@everything pooled"
          ]
@@ -177831,7 +178952,6 @@
           "main/hydrogen-high@everything pooled",
           "main/agy-opus46-default@everything pooled",
           "main/neon-medium@everything pooled",
-          "main/neon-high@everything pooled",
           "main/neon-low@everything pooled",
           "main/carbon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
@@ -178137,7 +179257,6 @@
           "main/hydrogen-high@everything pooled",
           "main/agy-opus46-default@everything pooled",
           "main/neon-medium@everything pooled",
-          "main/neon-high@everything pooled",
           "main/neon-low@everything pooled",
           "main/carbon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
@@ -178217,7 +179336,6 @@
           "main/hydrogen-medium@everything pooled",
           "main/agy-gptoss120b-medium@everything pooled",
           "main/agy-sonnet46-default@everything pooled",
-          "main/neon-low@everything pooled",
           "main/argon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
@@ -179796,7 +180914,6 @@
           "main/terra61-low@everything pooled",
           "main/terra61-low-fast@everything pooled",
           "main/hydrogen-medium@everything pooled",
-          "main/neon-low@everything pooled",
           "main/argon-medium@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
@@ -179849,7 +180966,6 @@
           "main/astra-medium-fast@everything pooled",
           "main/terra56-high@everything pooled",
           "main/terra61-low@everything pooled",
-          "main/neon-low@everything pooled",
           "main/agy-opus55-medium@everything pooled",
           "main/agy-sonnet55-default@everything pooled",
           "trim/luna/base@everything pooled",
@@ -180620,7 +181736,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -184239,7 +185355,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
@@ -187858,7 +188974,7 @@
           ],
           "median_s": [
            6.206666666666667,
-           78.9824
+           87.67360000000001
           ]
          }
         },
