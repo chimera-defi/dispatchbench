@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="claude:viewport-fit-sides" content="cover">
 <title>Amazon Ergo-1.0 on a coding benchmark — DispatchBench</title>
-<meta name="description" content="Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. Most misses came from the token cap, not wrong answers.">
+<meta name="description" content="Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers.">
 <meta property="og:title" content="Amazon Ergo-1.0 on a coding benchmark">
-<meta property="og:description" content="Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. Most misses came from the token cap, not wrong answers.">
+<meta property="og:description" content="Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://chimericlabs.xyz/dispatchbench/ergo.html">
 <meta property="og:image" content="https://raw.githubusercontent.com/chimera-defi/dispatchbench/main/results/report/og.png">
@@ -739,24 +739,49 @@ tr.pickrow>td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700
 </header>
 <section class="verdict">
 <p class="small winner-context">For teams weighing Amazon Ergo-1.0 on Bedrock against Claude and Codex for coding tasks.</p>
-<b>Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. Most misses came from the token cap, not wrong answers.</b>
+<b>Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers.</b>
 </section>
 <section>
-<script type="application/json" id="data">{"facts":{"ergo_cost":"Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run.","ergo_lead":"Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, a 32,000-token output cap. Price: $1 in / $3 out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean 10,147 per call on L1–L6.","ergo_result":"L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing. They count as fails and were not re-run at a higher cap.","ergo_verdict":"Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. Most misses came from the token cap, not wrong answers.","n_l7":"3","n_problems":"12","repeats":"5"},"numbers":["0.00112","0.00230","0.00566","0.0104","0.0124","0.0180","0.0186","0.0236","0.0382","0.0571","10.0","10.1","10.3","12","14","15","15.0","16.5","27.0","27.4","45.2","51","52.7","57","60","8.6"]}</script>
-<div class="tablewrap"><table class="sortable"><thead><tr><th>config</th><th>L1–L6 passed (function tests)</th><th>$/pass</th><th>median s</th><th>L7 passed (function tests)</th><th>$/pass</th><th>median s</th></tr></thead><tbody><tr><td>ergo10-default</td><td>51/60</td><td>$0.0382</td><td>27.0</td><td>12/15</td><td>$0.0571</td><td>45.2</td></tr><tr><td>terra61-low</td><td>60/60</td><td>$0.0104</td><td>10.3</td><td>14/15</td><td>$0.00566</td><td>8.6</td></tr><tr><td>sonnet-medium</td><td>60/60</td><td>$0.0124</td><td>10.1</td><td>15/15</td><td>$0.0180</td><td>15.0</td></tr><tr><td>sol61-high</td><td>60/60</td><td>$0.0186</td><td>27.4</td><td>15/15</td><td>$0.0236</td><td>52.7</td></tr><tr><td>haiku-low</td><td>57/60</td><td>$0.00112</td><td>10.0</td><td>12/15</td><td>$0.00230</td><td>16.5</td></tr></tbody></table></div>
+<script type="application/json" id="data">{"facts":{"ergo_basis":"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n=36 and n=9 where run, the basis of docs/PRICE_SPEED.md. Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5.","ergo_caveats":"Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): Opus 5.5 1; Sonnet 5.5 4; Haiku 5.5 4; Ergo-1.0 1/4; Neon 2; Argon 2/3/4; Devin Flash 1; Sol 6.2 Fast 4; Terra 6.1 low Fast 2; Astra 6.2 Fast 4/12. Ergo's latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes.","ergo_chart_json":"[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275\",\"p90\":16.4},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126\",\"p90\":22.5},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015\",\"p90\":26.8},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":0.8333,\"med\":28.2,\"usd\":0.0331,\"usd_label\":\"$0.0331\",\"p90\":78.3},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":79.5},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":23.4},{\"name\":\"Devin SWE-2 Flash (medium, free tier)\",\"short\":\"Devin Flash\",\"role\":\"\",\"family\":\"devinflash\",\"pass\":0.8056,\"med\":17.4,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":222.2},{\"name\":\"GPT-6.2 Sol (high, Fast) (closest to Ergo, faster and better)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"closest\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338\",\"p90\":30.2},{\"name\":\"GPT-6.1 Terra (low, Fast) (our pick)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"pick\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108\",\"p90\":8.7},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432\",\"p90\":69.3}]","ergo_cost":"Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up.","ergo_highlights":"Sol 6.2 Fast is the row closest to Ergo on dollars per task ($0.0338 against $0.0331, both tokens x list price) and beats it: 36/36 against 30/36 on the main ladder, median 13.6 s against 28.2 s (n=36). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: 36/36 main, 8/9 on L7 (it misses one L7 try), median 6.2 s, $0.0108 per task. The default-tier terra61-low on the same set: 36/36 main, 8/9 L7, median 9.3 s, $0.0138 per task.","ergo_lead":"Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, a 32,000-token output cap. Price: $1 in / $3 out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean 10,147 per call on L1–L6.","ergo_result":"L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing. They count as fails and were not re-run at a higher cap.","ergo_verdict":"Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers.","n_l7":"3","n_problems":"12","repeats":"5"},"numbers":["0.0015","0.0108","0.0126","0.0275","0.0331","0.0338","0.1432","10.1","10.4","12.1","12.9","13.6","16.4","17.4","22.5","222.2","23.4","26.8","28.2","29","30","30.2","35","36","37.2","4","41.8","5.5","6.2","69.3","7","78.3","79.5","8","8.7","9"]}</script>
+<script type="application/json" id="ergo-chart">[{"name":"Claude Opus 5.5 (medium)","short":"Opus 5.5","role":"","family":"opus","pass":1.0,"med":10.4,"usd":0.0275,"usd_label":"$0.0275","p90":16.4},{"name":"Claude Sonnet 5.5 (medium)","short":"Sonnet 5.5","role":"","family":"sonnet","pass":1.0,"med":10.1,"usd":0.0126,"usd_label":"$0.0126","p90":22.5},{"name":"Claude Haiku 5.5 (medium)","short":"Haiku 5.5","role":"","family":"haiku","pass":0.9722,"med":12.9,"usd":0.0015,"usd_label":"$0.0015","p90":26.8},{"name":"Amazon Ergo-1.0","short":"Ergo-1.0","role":"ergo","family":"ergo","pass":0.8333,"med":28.2,"usd":0.0331,"usd_label":"$0.0331","p90":78.3},{"name":"Gemini 4 Neon (medium)","short":"Neon","role":"","family":"neon","pass":1.0,"med":37.2,"usd":0,"usd_label":"free, subscription","p90":79.5},{"name":"Gemini 4 Argon (medium)","short":"Argon","role":"","family":"argon","pass":0.9722,"med":12.1,"usd":0,"usd_label":"free, subscription","p90":23.4},{"name":"Devin SWE-2 Flash (medium, free tier)","short":"Devin Flash","role":"","family":"devinflash","pass":0.8056,"med":17.4,"usd":0,"usd_label":"free, subscription","p90":222.2},{"name":"GPT-6.2 Sol (high, Fast) (closest to Ergo, faster and better)","short":"Sol 6.2 Fast","role":"closest","family":"sol","pass":1.0,"med":13.6,"usd":0.0338,"usd_label":"$0.0338","p90":30.2},{"name":"GPT-6.1 Terra (low, Fast) (our pick)","short":"Terra 6.1 low Fast","role":"pick","family":"terra","pass":1.0,"med":6.2,"usd":0.0108,"usd_label":"$0.0108","p90":8.7},{"name":"GPT-6.2 Astra (high, Fast)","short":"Astra 6.2 Fast","role":"","family":"astra","pass":1.0,"med":41.8,"usd":0.1432,"usd_label":"$0.1432","p90":69.3}]</script>
+<div class="chart"><h3 id="pick-two-axes">Pick two axes<a class="hlink" href="#pick-two-axes" aria-label="Link to this section: Pick two axes">#</a></h3>
+<p class="sub">Each point is one model on the same set as the table. Ringed points are the two highlighted rows; the diamond is Ergo.</p>
+<div class="ergo-ctl"><label>Across <select id="ergo-x"></select></label><label>Up <select id="ergo-y"></select></label></div>
+<div id="ergo-plot" role="img" aria-label="Scatter chart of the models in the table below, with selectable axes"></div>
+<div class="ergo-key" id="ergo-key"></div></div>
+</section>
+<section>
+<div class="tablewrap"><table class="sortable"><thead><tr><th>model</th><th>pass main</th><th>pass L7</th><th>median s</th><th>p90 s</th><th>$ per task</th><th>price basis</th><th>n</th></tr></thead><tbody><tr><td>Claude Opus 5.5 (medium)</td><td>36/36</td><td>9/9</td><td>10.4</td><td>16.4</td><td>$0.0275</td><td>measured</td><td>36 + 9</td></tr><tr><td>Claude Sonnet 5.5 (medium)</td><td>36/36</td><td>9/9</td><td>10.1</td><td>22.5</td><td>$0.0126</td><td>measured</td><td>36 + 9</td></tr><tr><td>Claude Haiku 5.5 (medium)</td><td>35/36</td><td>7/9</td><td>12.9</td><td>26.8</td><td>$0.0015</td><td>measured</td><td>36 + 9</td></tr><tr><td><strong>Amazon Ergo-1.0</strong></td><td>30/36</td><td>7/9</td><td>28.2</td><td>78.3</td><td>$0.0331</td><td>tokens x list</td><td>36 + 9</td></tr><tr><td>Gemini 4 Neon (medium)</td><td>36/36</td><td>9/9</td><td>37.2</td><td>79.5</td><td>free, subscription</td><td>subscription</td><td>36 + 9</td></tr><tr><td>Gemini 4 Argon (medium)</td><td>35/36</td><td>9/9</td><td>12.1</td><td>23.4</td><td>free, subscription</td><td>subscription</td><td>36 + 9</td></tr><tr><td>Devin SWE-2 Flash (medium, free tier)</td><td>29/36</td><td>not run</td><td>17.4</td><td>222.2</td><td>free, subscription</td><td>subscription</td><td>36</td></tr><tr><td><strong>GPT-6.2 Sol (high, Fast) (closest to Ergo, faster and better)</strong></td><td>36/36</td><td>9/9</td><td>13.6</td><td>30.2</td><td>$0.0338</td><td>proxy, x2 Fast</td><td>36 + 9</td></tr><tr><td><strong>GPT-6.1 Terra (low, Fast) (our pick)</strong></td><td>36/36</td><td>8/9</td><td>6.2</td><td>8.7</td><td>$0.0108</td><td>proxy, x2 Fast</td><td>36 + 9</td></tr><tr><td>GPT-6.2 Astra (high, Fast)</td><td>36/36</td><td>9/9</td><td>41.8</td><td>69.3</td><td>$0.1432</td><td>proxy, x2 Fast</td><td>36 + 9</td></tr></tbody></table></div>
 </section>
 <section>
 <ul class="tight small">
 <li>Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, a 32,000-token output cap. Price: $1 in / $3 out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean 10,147 per call on L1–L6.</li>
 <li>L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing. They count as fails and were not re-run at a higher cap.</li>
-<li>Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run.</li>
+<li>Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up.</li>
+<li>Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n=36 and n=9 where run, the basis of docs/PRICE_SPEED.md. Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5.</li>
+<li>Sol 6.2 Fast is the row closest to Ergo on dollars per task ($0.0338 against $0.0331, both tokens x list price) and beats it: 36/36 against 30/36 on the main ladder, median 13.6 s against 28.2 s (n=36). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: 36/36 main, 8/9 on L7 (it misses one L7 try), median 6.2 s, $0.0108 per task. The default-tier terra61-low on the same set: 36/36 main, 8/9 L7, median 9.3 s, $0.0138 per task.</li>
+<li>Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): Opus 5.5 1; Sonnet 5.5 4; Haiku 5.5 4; Ergo-1.0 1/4; Neon 2; Argon 2/3/4; Devin Flash 1; Sol 6.2 Fast 4; Terra 6.1 low Fast 2; Astra 6.2 Fast 4/12. Ergo's latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes.</li>
 </ul>
 </section>
 <section>
-<p class="small muted">How it was run: 12 main-ladder problems and 3 harder L7 problems, 5 tries each, scored against hidden tests with tools off.</p>
+<p class="small muted">How it was run: 12 main-ladder problems and 3 harder L7 problems, 5 tries each for Ergo's own runs (the table uses the first three, as stated above), scored against hidden tests with tools off.</p>
 <p class="small">Part of <a href="./">DispatchBench: which model should a coding task go to?</a></p>
 </section>
 
+<style>.ergo-ctl{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 8px;font:600 13px var(--body)}
+.ergo-ctl label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.ergo-ctl select{font:600 14px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:36px}
+#ergo-plot svg{display:block;width:100%;max-width:none;height:auto;overflow:visible}
+.tablewrap td:first-child{white-space:normal;min-width:190px;text-align:left}
+#ergo-plot .ax{stroke:var(--line);fill:none}.ergo-grid{stroke:var(--data-grid)}
+#ergo-plot text{font:12px var(--body);fill:var(--muted)}
+#ergo-plot .tick{font-family:var(--mono);font-size:12px}
+#ergo-plot .nm{fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+#ergo-plot .nm.em{font-weight:700;font-size:13px}
+#ergo-plot .axt{fill:var(--fg);font-weight:600}
+#ergo-plot .ring{fill:none;stroke:var(--frontier);stroke-width:3px}
+.ergo-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:12px var(--body);color:var(--muted)}
+.ergo-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}</style>
 </main>
 <div class="link-status" role="status" aria-live="polite"></div>
 <script>
@@ -789,6 +814,55 @@ var ws=document.querySelectorAll(".tablewrap,.wrap,.svgscroll");
 ws.forEach(function(w){w.addEventListener("scroll",function(){edge(w)},{passive:true})});
 function all(){ws.forEach(edge)}
 all();window.addEventListener("resize",all);document.addEventListener("toggle",all,true);
+})();
+// Ergo page scatter: axes picked from the select boxes, every model labelled, rows with a role emphasised. Data: #ergo-chart (same rows as the table).
+(function(){
+var el=document.getElementById("ergo-plot"),raw=document.getElementById("ergo-chart");if(!el||!raw)return;
+var pts=JSON.parse(raw.textContent),NS="http://www.w3.org/2000/svg",css=getComputedStyle(document.documentElement);
+var AX={usd:{n:"$ per task (square-root scale)",f:function(p){return p.usd},t:function(v){return v?"$"+v.toFixed(v<0.01?3:2):"$0"},sq:1},
+ med:{n:"median seconds",f:function(p){return p.med},t:function(v){return String(Math.round(v))}},
+ pass:{n:"pass rate, main ladder",f:function(p){return p.pass},t:function(v){return Math.round(v*100)+"%"}}};
+var FAM={opus:"--data-claude",sonnet:"--data-sonnet",haiku:"--data-haiku",ergo:"--accent",neon:"--gemini",argon:"--gemini",devinflash:"--devin",sol:"--data-sol",terra:"--data-codex",astra:"--data-codex"};
+var xs=document.getElementById("ergo-x"),ys=document.getElementById("ergo-y");
+Object.keys(AX).forEach(function(k){[xs,ys].forEach(function(s){var o=document.createElement("option");o.value=k;o.textContent=AX[k].n.replace(" (square-root scale)","");s.appendChild(o)})});
+xs.value="usd";ys.value="pass";
+function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function nice(lo,hi,n){var st=(hi-lo)/n,m=Math.pow(10,Math.floor(Math.log(st)/Math.LN10)),r=st/m,s=(r>5?10:r>2?5:r>1?2:1)*m,o=[];for(var v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(6));return o}
+function draw(){
+ el.textContent="";var W=Math.max(300,el.clientWidth),H=W<520?380:440,m={l:W<520?44:58,r:16,t:26,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ var svg=mk("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H},el),ax=AX[xs.value],ay=AX[ys.value];
+ function dom(a){var v=pts.map(a.f),lo=Math.min.apply(0,v),hi=Math.max.apply(0,v),pad=(hi-lo)*.08||1;
+  if(a===AX.usd)return[0,hi*1.06];if(a===AX.pass)return[Math.floor((lo-.02)*20)/20,Math.min(1.04,hi+.03)];return[Math.max(0,lo-pad),hi+pad]}
+ var dx=dom(ax),dy=dom(ay);
+ function sc(a,d,v,len,flip){var t=a.sq?Math.sqrt(v/d[1]):(v-d[0])/(d[1]-d[0]);return flip?len-t*len:t*len}
+ function X(p){return m.l+sc(ax,dx,ax.f(p),iw)}function Y(p){return m.t+sc(ay,dy,ay.f(p),ih,1)}
+ function ticks(a,d,len,horiz){var tv=a.sq?[0,.01,.02,.05,.1,.15].filter(function(v){return v<=d[1]}):nice(d[0],d[1],horiz?5:6);
+  var last=-99;tv.forEach(function(v){var q=sc(a,d,v,len,!horiz);if(horiz){if(q-last<44)return;last=q}
+   if(horiz){mk("line",{x1:m.l+q,x2:m.l+q,y1:m.t,y2:m.t+ih,class:"ergo-grid"},svg);mk("text",{x:m.l+q,y:m.t+ih+16,"text-anchor":"middle",class:"tick"},svg).textContent=a.t(v)}
+   else{mk("line",{x1:m.l,x2:m.l+iw,y1:m.t+q,y2:m.t+q,class:"ergo-grid"},svg);mk("text",{x:m.l-6,y:m.t+q+4,"text-anchor":"end",class:"tick"},svg).textContent=a.t(v)}})}
+ ticks(ax,dx,iw,1);ticks(ay,dy,ih,0);
+ mk("rect",{x:m.l,y:m.t,width:iw,height:ih,class:"ax"},svg);
+ mk("text",{x:m.l+iw/2,y:H-6,"text-anchor":"middle",class:"axt"},svg).textContent=ax.n;
+ var yt=mk("text",{transform:"translate(12,"+(m.t+ih/2)+") rotate(-90)","text-anchor":"middle",class:"axt"},svg);yt.textContent=ay.n;
+ var boxes=[],em=function(p){return p.role!==""};
+ var order=pts.slice().sort(function(a,b){return em(b)-em(a)}); // emphasised rows pick label spots first
+ var lab={};order.forEach(function(p){
+  var t=mk("text",{class:"nm"+(em(p)?" em":"")},svg);t.textContent=W<520?p.short.replace(' Fast',''):p.short;var w=t.getComputedTextLength(),h=14,x=X(p),y=Y(p),r=em(p)?9:6,best=null;
+  var opts=[[r+4,4,"start"],[-r-4,4,"end"],[0,-r-6,"middle"],[0,r+15,"middle"],[r+4,-r-2,"start"],[-r-4,-r-2,"end"],[r+4,r+12,"start"],[-r-4,r+12,"end"],[0,-r-20,"middle"],[0,r+29,"middle"],[r+4,-r-16,"start"],[-r-4,-r-16,"end"],[r+4,r+26,"start"],[-r-4,r+26,"end"]];
+  for(var i=0;i<opts.length&&!best;i++){var o=opts[i],bx=x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0),by=y+o[1]-h+3,b={x:bx,y:by,w:w,h:h};
+   if(bx<m.l+2||bx+w>W-2||by<0||by+h>H-4)continue;
+   if(boxes.some(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}))continue;
+   if(pts.some(function(q){var qx=X(q),qy=Y(q);var g=(q.role==='closest'||q.role==='pick'?14:7);return qx>b.x-g&&qx<b.x+b.w+g&&qy>b.y-g&&qy<b.y+b.h+g&&q!==p}))continue;best=[o,b]}
+  if(!best){var o2=opts[0],bs=1e9;opts.forEach(function(o){var bx=Math.max(m.l+2,Math.min(W-2-w,x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0))),b={x:bx,y:y+o[1]-h+3,w:w,h:h},sc2=boxes.filter(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}).length;if(sc2<bs){bs=sc2;o2=o;best=[[bx-x+(o[2]==="end"?w:o[2]==="middle"?w/2:0),o[1],o[2]],b]}})}
+  boxes.push(best[1]);t.setAttribute("x",x+best[0][0]);t.setAttribute("y",y+best[0][1]);t.setAttribute("text-anchor",best[0][2]);lab[p.name]=t});
+ pts.forEach(function(p){var x=X(p),y=Y(p),c="var("+(FAM[p.family]||"--muted")+")",g=mk("g",{},svg);
+  mk("title",{},g).textContent=p.name+": pass "+Math.round(p.pass*100)+"%, median "+p.med+" s, "+p.usd_label+" per task";
+  if(p.role==="ergo")mk("path",{d:"M"+x+" "+(y-10)+"L"+(x+10)+" "+y+"L"+x+" "+(y+10)+"L"+(x-10)+" "+y+"Z",fill:c,stroke:"var(--fg)","stroke-width":2},g);
+  else mk("circle",{cx:x,cy:y,r:em(p)?7:5.5,fill:c,stroke:"var(--panel)","stroke-width":1.5},g);
+  if(p.role==="closest"||p.role==="pick")mk("circle",{cx:x,cy:y,r:12,class:"ring"},g)})}
+var key=document.getElementById("ergo-key");
+[["Claude","--data-claude"],["Codex","--data-codex"],["Ergo","--accent"],["Gemini","--gemini"],["Devin","--devin"]].forEach(function(k){var s=document.createElement("span"),i=document.createElement("i");i.style.background="var("+k[1]+")";s.appendChild(i);s.appendChild(document.createTextNode(k[0]));key.appendChild(s)});
+xs.onchange=ys.onchange=draw;var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,120)});draw();
 })();
 </script>
 </body></html>

@@ -1891,7 +1891,63 @@ def _devin(ds, s):
          for g, r in v["by_rung"].items()])
 
 
-TERRA_L7_FILE = "2026-11-02-terra-followup-function.jsonl"
+# display, config, price family, chart label, dollar basis, role ("ergo", "closest", "pick" are the emphasised rows)
+ERGO_ROWS = [
+    ("Claude Opus 5.5 (medium)", "opus-medium", "claude-opus-5-5", "Opus 5.5", "measured", ""),
+    ("Claude Sonnet 5.5 (medium)", "sonnet-medium", "claude-sonnet-5-5", "Sonnet 5.5", "measured", ""),
+    ("Claude Haiku 5.5 (medium)", "haiku-medium", "claude-haiku-5-5", "Haiku 5.5", "measured", ""),
+    ("Amazon Ergo-1.0", "ergo10-default", "us.amazon.ergo-1.0", "Ergo-1.0", "tokens x list", "ergo"),
+    ("Gemini 4 Neon (medium)", "neon-medium", None, "Neon", "subscription", ""),
+    ("Gemini 4 Argon (medium)", "argon-medium", None, "Argon", "subscription", ""),
+    ("Devin SWE-2 Flash (medium, free tier)", "devinflash-medium", None, "Devin Flash", "subscription", ""),
+    ("GPT-6.2 Sol (high, Fast)", "sol62-high-fast", "gpt-6.2-sol", "Sol 6.2 Fast", "proxy, x2 Fast", "closest"),
+    ("GPT-6.1 Terra (low, Fast)", "terra61-low-fast", "gpt-6.1-terra", "Terra 6.1 low Fast", "proxy, x2 Fast", "pick"),
+    ("GPT-6.2 Astra (high, Fast)", "astra62-high-fast", "gpt-6.2-astra", "Astra 6.2 Fast", "proxy, x2 Fast", ""),
+]
+ERGO_TAGS = {"closest": "closest to Ergo, faster and better", "pick": "our pick"}
+
+
+def _ergo_table(ds, F):
+    """The Ergo page table and chart points: the basis, filter, cost and stats of docs/PRICE_SPEED.md (tools/price_speed.py)."""
+    from tools import price_speed as ps
+    data = ps.rows(); out = {}
+    for name, cfg, fam, short, basis, role in ERGO_ROWS:
+        d = data.get(cfg, {})
+        m = ps.stats([r for (p, _), r in d.items() if int(p[1:3]) <= 12], fam, None)
+        h = ps.stats([r for (p, _), r in d.items() if int(p[1:3]) > 12], fam, None)
+        need(m and m["n"] == 36 and (h is None or h["n"] == 9), f"{cfg}: main n=36 and L7 n=9 (or not run) on repeats 1-3")
+        out[cfg] = (m, h)
+    e, so, te = (out[c][0] for c in ("ergo10-default", "sol62-high-fast", "terra61-low-fast"))
+    eh, th = out["ergo10-default"][1], out["terra61-low-fast"][1]
+    need((e["k"], eh["k"], round(e["med"], 1), round(e["usd"], 4)) == (30, 7, 28.2, 0.0331), "Ergo repeats 1-3 row pinned (PRICE_SPEED.md)")
+    need((te["k"], th["k"], round(te["med"], 1), round(te["usd"], 4)) == (36, 8, 6.2, 0.0108), "terra61-low-fast row pinned")
+    priced = {c: v[0]["usd"] for c, v in out.items() if v[0]["usd"] is not None and c != "ergo10-default"}
+    need(min(priced, key=lambda c: abs(priced[c] - e["usd"])) == "sol62-high-fast" and so["k"] > e["k"] and so["med"] < e["med"],
+         "Sol is the closest priced row to Ergo on $ per task and beats it on pass rate and median seconds")
+    f4 = lambda x: f"${x:.4f}"
+    rows, pts = [], []
+    for name, cfg, fam, short, basis, role in ERGO_ROWS:
+        m, h = out[cfg]
+        label = name + (f" ({ERGO_TAGS[role]})" if role in ERGO_TAGS else "")
+        usd_cell = f4(m["usd"]) if m["usd"] is not None else "free, subscription"
+        rows.append([f"**{label}**" if role else label, f"{m['k']}/{m['n']}", f"{h['k']}/{h['n']}" if h else "not run", f"{m['med']:.1f}", f"{m['p90']:.1f}", usd_cell, basis,
+                     f"{m['n']} + {h['n']}" if h else f"{m['n']}"])
+        pts.append({"name": label, "short": short, "role": role, "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / m["n"], 4), "med": round(m["med"], 1),
+                    "usd": round(m["usd"], 4) if m["usd"] is not None else 0, "usd_label": usd_cell, "p90": round(m["p90"], 1)})
+    ds["tables"]["ergo_summary"] = md_table(["model", "pass main", "pass L7", "median s", "p90 s", "$ per task", "price basis", "n"], rows)
+    F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
+    sub = lambda c, lo, hi: ps.stats([r for (p, _), r in data[c].items() if lo <= int(p[1:3]) <= hi], "gpt-6.1-terra", None)
+    d0, d0h = sub("terra61-low", 1, 12), sub("terra61-low", 13, 15)
+    lanes = "; ".join(f"{short} {'/'.join(map(str, out[cfg][0]['lanes']))}" for _, cfg, _, short, _, _ in ERGO_ROWS)
+    F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n={e['n']} and n={eh['n']} where run, the basis of docs/PRICE_SPEED.md. "
+        "Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5.")
+    F["ergo_highlights"] = (f"Sol 6.2 Fast is the row closest to Ergo on dollars per task ({f4(so['usd'])} against {f4(e['usd'])}, both tokens x list price) and beats it: {so['k']}/{so['n']} against {e['k']}/{e['n']} on the main ladder, "
+        f"median {so['med']:.1f} s against {e['med']:.1f} s (n={so['n']}). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: {te['k']}/{te['n']} main, "
+        f"{th['k']}/{th['n']} on L7 (it misses one L7 try), median {te['med']:.1f} s, {f4(te['usd'])} per task. "
+        f"The default-tier terra61-low on the same set: {d0['k']}/{d0['n']} main, {d0h['k']}/{d0h['n']} L7, median {d0['med']:.1f} s, {f4(d0['usd'])} per task.")
+    F["ergo_caveats"] = ("Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; "
+        "Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): " + lanes + ". "
+        "Ergo's latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes.")
 
 
 def _ergo(ds, s):
@@ -1916,22 +1972,11 @@ def _ergo(ds, s):
     p11 = sum(r["passed"] for r in ladder if r["problem"].startswith("p11_")); p12 = sum(r["passed"] for r in ladder if r["problem"].startswith("p12_"))
     F["ergo_result"] = (f"L1–L6: {e['passes']}/{e['n']} (L6 {p11+p12}/10: p11 {p11}/5, p12 {p12}/5); L7: {eh['passes']}/{eh['n']}. "
         f"{sum(r['finish_reason'] == 'length' for r in misses)} of the {len(misses)} misses ran out of the {cap:,}-token cap before finishing. They count as fails and were not re-run at a higher cap.")
-    table = []
-    for c in ("ergo10-default", "terra61-low", "sonnet-medium", "sol61-high", "haiku-low"):
-        a = get(ds, c, "main ladder")
-        b = next((r for r in ds["rows"] if r["source"] == "main" and r["config"] == c and r["set"] == "L7 set"), None)
-        vals = [f"{a['passes']}/{a['n']}", usd(a["usd_per_pass"], 3), f"{median_seconds(a):.1f}"]
-        if b: hv = [f"{b['passes']}/{b['n']}", usd(b["usd_per_pass"], 3), f"{median_seconds(b):.1f}"]
-        else:  # terra61-low's default-tier L7 rows (PLAN.md deviation 26) sit in a results file the page's sources do not list
-            fu = [r for r in summarize.load(os.path.join(RES, TERRA_L7_FILE)) if r["config"] == c and r["problem"] in {x["problem"] for x in hard}]
-            need(c == "terra61-low" and len(fu) == 15 and sum(r["passed"] for r in fu) == 14, "terra61-low default-tier L7: 14/15 (deviation 26)")
-            hv = [f"{sum(r['passed'] for r in fu)}/{len(fu)}", usd(sum(summarize.list_cost(r) for r in fu) / sum(r["passed"] for r in fu), 3), f"{statistics.median(r['wall_s'] for r in fu):.1f}"]
-        table.append([DISP(c), *vals, *hv])
     F["ergo_cost"] = (f"Total Ergo spend: {usd(sum(r['cost_usd'] for r in raw))}, warm-up included, from the reply's token counts at list price. "
-        "Latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run.")
+        "Latency is API time with no CLI start-up.")
     terra = get(ds, "terra61-low", "main ladder")
-    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass. Most misses came from the token cap, not wrong answers."
-    ds["tables"]["ergo_summary"] = md_table(["config", "L1–L6 passed", "$/pass", "median s", "L7 passed", "$/pass", "median s"], table)
+    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers."
+    _ergo_table(ds, F)
 
 
 def _gpt62(ds, s):
