@@ -28,6 +28,6 @@
 </ul>
 </section>
 <section>
-<p class="small muted">How it was run: {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems, {{repeats}} tries each, scored against hidden tests with tools off.</p>
+<p class="small muted">How it was run: {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems, {{repeats}} tries each for Ergo's own runs (the table uses the first three, as stated above), scored against hidden tests with tools off.</p>
 <p class="small">Part of <a href="./">DispatchBench: which model should a coding task go to?</a></p>
 </section>

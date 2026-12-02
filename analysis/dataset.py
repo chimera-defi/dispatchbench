@@ -1896,7 +1896,7 @@ ERGO_ROWS = [
     ("Claude Opus 5.5 (medium)", "opus-medium", "claude-opus-5-5", "Opus 5.5", "measured", ""),
     ("Claude Sonnet 5.5 (medium)", "sonnet-medium", "claude-sonnet-5-5", "Sonnet 5.5", "measured", ""),
     ("Claude Haiku 5.5 (medium)", "haiku-medium", "claude-haiku-5-5", "Haiku 5.5", "measured", ""),
-    ("Amazon Ergo-1.0", "ergo10-default", "us.amazon.ergo-1.0", "Ergo-1.0", "proxy", "ergo"),
+    ("Amazon Ergo-1.0", "ergo10-default", "us.amazon.ergo-1.0", "Ergo-1.0", "tokens x list", "ergo"),
     ("Gemini 4 Neon (medium)", "neon-medium", None, "Neon", "subscription", ""),
     ("Gemini 4 Argon (medium)", "argon-medium", None, "Argon", "subscription", ""),
     ("Devin SWE-2 Flash (medium, free tier)", "devinflash-medium", None, "Devin Flash", "subscription", ""),
@@ -1929,7 +1929,7 @@ def _ergo_table(ds, F):
     for name, cfg, fam, short, basis, role in ERGO_ROWS:
         m, h = out[cfg]
         label = name + (f" ({ERGO_TAGS[role]})" if role in ERGO_TAGS else "")
-        usd_cell = f4(m["usd"]) if m["usd"] is not None else "$0 effective"
+        usd_cell = f4(m["usd"]) if m["usd"] is not None else "free, subscription"
         rows.append([f"**{label}**" if role else label, f"{m['k']}/{m['n']}", f"{h['k']}/{h['n']}" if h else "not run", f"{m['med']:.1f}", f"{m['p90']:.1f}", usd_cell, basis,
                      f"{m['n']} + {h['n']}" if h else f"{m['n']}"])
         pts.append({"name": label, "short": short, "role": role, "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / m["n"], 4), "med": round(m["med"], 1),
@@ -1941,12 +1941,12 @@ def _ergo_table(ds, F):
     lanes = "; ".join(f"{short} {'/'.join(map(str, out[cfg][0]['lanes']))}" for _, cfg, _, short, _, _ in ERGO_ROWS)
     F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n={e['n']} and n={eh['n']} where run, the basis of docs/PRICE_SPEED.md. "
         "Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5.")
-    F["ergo_highlights"] = (f"Sol 6.2 Fast is the row closest to Ergo on dollars per task ({f4(so['usd'])} against {f4(e['usd'])}, both proxies) and beats it: {so['k']}/{so['n']} against {e['k']}/{e['n']} on the main ladder, "
+    F["ergo_highlights"] = (f"Sol 6.2 Fast is the row closest to Ergo on dollars per task ({f4(so['usd'])} against {f4(e['usd'])}, both tokens x list price) and beats it: {so['k']}/{so['n']} against {e['k']}/{e['n']} on the main ladder, "
         f"median {so['med']:.1f} s against {e['med']:.1f} s (n={so['n']}). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: {te['k']}/{te['n']} main, "
         f"{th['k']}/{th['n']} on L7 (it misses one L7 try), median {te['med']:.1f} s, {f4(te['usd'])} per task. "
         f"The default-tier terra61-low on the same set: {d0['k']}/{d0['n']} main, {d0h['k']}/{d0h['n']} L7, median {d0['med']:.1f} s, {f4(d0['usd'])} per task.")
-    F["ergo_caveats"] = ("Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs $0 effective per task; "
-        "Neon, Argon and Devin free tier are $0 effective. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): " + lanes + ". "
+    F["ergo_caveats"] = ("Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; "
+        "Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): " + lanes + ". "
         "Ergo's latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes.")
 
 
@@ -1973,9 +1973,9 @@ def _ergo(ds, s):
     F["ergo_result"] = (f"L1–L6: {e['passes']}/{e['n']} (L6 {p11+p12}/10: p11 {p11}/5, p12 {p12}/5); L7: {eh['passes']}/{eh['n']}. "
         f"{sum(r['finish_reason'] == 'length' for r in misses)} of the {len(misses)} misses ran out of the {cap:,}-token cap before finishing. They count as fails and were not re-run at a higher cap.")
     F["ergo_cost"] = (f"Total Ergo spend: {usd(sum(r['cost_usd'] for r in raw))}, warm-up included, from the reply's token counts at list price. "
-        "Latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes.")
+        "Latency is API time with no CLI start-up.")
     terra = get(ds, "terra61-low", "main ladder")
-    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass. Most misses came from the token cap, not wrong answers."
+    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers."
     _ergo_table(ds, F)
 
 
