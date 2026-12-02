@@ -9,10 +9,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
 TEMPLATE = os.path.join(ROOT, "docs", "report.tmpl.md")
 PAGE_TEMPLATE = os.path.join(ROOT, "docs", "page.tmpl.md")
+ERGO_TEMPLATE = os.path.join(ROOT, "docs", "ergo.tmpl.md")
 README = os.path.join(ROOT, "README.md")
 README_TEMPLATE = os.path.join(ROOT, "docs", "readme.tmpl.md")
 REPORT = os.path.join(ROOT, "docs", "REPORT.md")
 PAGE = os.path.join(RES, "report", "page.html")
+ERGO_PAGE = os.path.join(RES, "report", "ergo.html")
 PAGE_DIR = os.path.join(ROOT, "docs", "page")
 
 class Facts(dict):
@@ -136,7 +138,7 @@ def to_html(md, dots=False):
     return "\n".join(out)
 
 
-def data_block(ds, s, used, T, page_tmpl, chart_bodies, W):
+def data_block(ds, s, used, T, page_tmpl, chart_bodies, W, include_widgets=True):
     """Embed interactive measurements and unique numeric witnesses from dataset-derived renderers."""
     tables = sorted(set(re.findall(r"\{\{table:([^}]+)\}\}", page_tmpl)))
     # Witnesses come from dataset-derived renderers, never parsed from the page.
@@ -147,9 +149,32 @@ def data_block(ds, s, used, T, page_tmpl, chart_bodies, W):
         r"<(script|style)\b[^>]*>.*?</\1>", " ", source, flags=re.S)))
     numbers = sorted({m[1] for source in sources for m in NUM.finditer(visible(source))})
     block = {"facts": {k: ds["facts"][k] for k in sorted(used) if k in ds["facts"]},
-             "numbers": numbers, "explorer": pagew.explorer_data(s),
-             "any_pair": pagew.any_pair_data(s)}
+             "numbers": numbers}
+    if include_widgets:
+        block["explorer"] = pagew.explorer_data(s)
+        block["any_pair"] = pagew.any_pair_data(s)
     return json.dumps(block, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+
+
+def shell_page(body, *, title, og_title, og_desc, og_url, og_image_alt, script):
+    """Wrap rendered body HTML in docs/page/shell.html with page-specific metadata."""
+    shell = open(os.path.join(PAGE_DIR, "shell.html")).read()
+    return (shell
+            .replace("__TITLE__", html.escape(title))
+            .replace("__OG_TITLE__", html.escape(og_title))
+            .replace("__OG_DESC__", html.escape(og_desc))
+            .replace("__OG_URL__", html.escape(og_url))
+            .replace("__OG_IMAGE_ALT__", html.escape(og_image_alt))
+            .replace("__CSS__", pagew.styles())
+            .replace("__BODY__", body)
+            .replace("__JS__", script))
+
+
+def ergo_script(script):
+    """Keep only table sorting and wide-table scroll fades for the Ergo page; fail if the markers in sort.js move."""
+    hover, scroll = "// Chart hover:", "// Wide tables scroll"
+    if hover not in script or scroll not in script: raise SystemExit(f"sort.js lost the {hover!r} or {scroll!r} marker; update ergo_script")
+    return "\n".join((script.split(hover, 1)[0].strip(), script[script.index(scroll):].strip()))
 
 
 def render(used_facts=None):
@@ -175,21 +200,55 @@ def render(used_facts=None):
     body = fill(page_tmpl, Facts({**F, **{"w_" + k: v for k, v in W.items()}}, used=used_facts), T, "page", chart_bodies)
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
-    shell = open(os.path.join(PAGE_DIR, "shell.html")).read()
     script = open(os.path.join(PAGE_DIR, "sort.js")).read().strip().replace("__RESCUE_SET_LABEL__", json.dumps(configs.set_label("rescue set")))
     block = data_block(ds, s, used_facts, T, page_tmpl, chart_bodies, W)
-    page = shell.replace("__CSS__", pagew.styles()).replace("__OG_DESC__", html.escape(og.takeaway(ds["facts"]))).replace("__BODY__", body.replace("__DATA__", block)).replace("__JS__", script)
+    page = shell_page(
+        body.replace("__DATA__", block),
+        title="DispatchBench",
+        og_title="DispatchBench: which model should a coding task go to?",
+        og_desc=og.takeaway(ds["facts"]),
+        og_url="https://chimericlabs.xyz/dispatchbench/",
+        og_image_alt="Pass rate against dollars per passing call for each model configuration, with the Winner picks ringed and named.",
+        script=script,
+    )
     return readme, report, page
+
+
+def render_ergo(used_facts=None, ds=None, s=None):
+    """Render the standalone Amazon Ergo-1.0 page HTML."""
+    if ds is None: ds = dataset.read()
+    if s is None: s = dataset.view(ds)
+    if used_facts is None: used_facts = set()
+    T = tables_md(ds)
+    ds_facts = Facts(ds["facts"], used=used_facts)
+    tmpl = open(ERGO_TEMPLATE).read()
+    body = fill(tmpl, ds_facts, T, "page", chart_bodies={})
+    body = pagew.notation_tooltips(body, ds)
+    body = pagew.deep_links(body)
+    block = data_block(ds, s, used_facts, T, tmpl, {}, {}, include_widgets=False)
+    script = ergo_script(open(os.path.join(PAGE_DIR, "sort.js")).read())
+    return shell_page(
+        body.replace("__DATA__", block),
+        title="Amazon Ergo-1.0 on a coding benchmark — DispatchBench",
+        og_title="Amazon Ergo-1.0 on a coding benchmark",
+        og_desc=ds_facts["ergo_verdict"],
+        og_url="https://chimericlabs.xyz/dispatchbench/ergo.html",
+        og_image_alt="DispatchBench coding benchmark comparison including Amazon Ergo-1.0, Claude, and Codex.",
+        script=script,
+    )
 
 
 def main():
     used = set()
     readme, report, page = render(used_facts=used)
-    # The facts the page renders; landcheck flags any that a later branch stops rendering.
-    open(dataset.FACTS_USED, "w").write(json.dumps(sorted(used), indent=0) + "\n")
+    ergo_used = set()
+    ergo = render_ergo(used_facts=ergo_used)
+    # The facts the pages render; landcheck flags any that a later branch stops rendering.
+    open(dataset.FACTS_USED, "w").write(json.dumps(sorted(used | ergo_used), indent=0) + "\n")
     open(README, "w").write(readme); open(REPORT, "w").write(report)
-    os.makedirs(os.path.dirname(PAGE), exist_ok=True); open(PAGE, "w").write(page)
-    print(f"report -> README.md ({len(readme):,} chars), docs/REPORT.md ({len(report):,} chars), {os.path.relpath(PAGE, ROOT)} ({len(page):,} chars)")
+    os.makedirs(os.path.dirname(PAGE), exist_ok=True)
+    open(PAGE, "w").write(page); open(ERGO_PAGE, "w").write(ergo)
+    print(f"report -> README.md ({len(readme):,} chars), docs/REPORT.md ({len(report):,} chars), {os.path.relpath(PAGE, ROOT)} ({len(page):,} chars), {os.path.relpath(ERGO_PAGE, ROOT)} ({len(ergo):,} chars)")
 
 
 if __name__ == "__main__":

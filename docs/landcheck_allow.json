@@ -143,6 +143,35 @@
         "page text: L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.",
         "page text: problemhaiku-lowhaiku-mediumhaiku-highsonnet-mediumsol61-mediumluna-highluna-mediumluna-lowluna-low-bareastra-mediumastra-medium ⚡sol61-highsol61-high ⚡sol56-highluna56-highluna56-lowterra61-highterra61-high ⚡terra61-lowterra61-low ⚡grok47-lowgrok47-mediumgrok47-highgrok47fast-lowdevin16slow-defaultdevinflash-mediumhetzner-qwen36hetzner-qwen38inkling2mini-defaultinkling2mini-ladderInkling 2 Mini, Colab L4hydrogen-lowhydrogen-mediumhydrogen-highgemini38flash-lowneon-mediumneon-highneon-lowcarbon-mediumargon-mediumorch-neon-mediumagy-sonnet46-defaultagy-opus46-defaultagy-gptoss120b-mediumagy-opus55-mediumagy-sonnet55-defaultp01 overlap_minutes (L1)M5/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/51/15/51/11/11/11/11/15/55/55/55/55/53/35/51/15/51/11/11/12/21/11/1p02 squash (L1)E5/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/51/15/51/11/11/11/11/15/55/55/55/55/53/35/51/15/51/11/11/12/21/11/1p03 ledger (L2)M5/55/55/55/55/55/54/55/53/55/55/55/55/55/55/55/55/55/55/55/55/54/45/55/51/15/51/11/11/11/11/15/55/55/55/55/53/35/51/15/51/11/11/12/21/11/1p04 taller_within (L2)M5/55/55/55/55/55/51/51/51/55/55/55/55/55/54/54/53/53/55/55/55/53/35/55/50/14/51/11/11/11/11/15/55/55/55/55/53/35/51/15/51/10/11/12/21/11/1p05 pass_route (L3)M5/54/55/55/55/54/55/55/55/55/55/55/55/55/55/55/55/55/55/55/55/52/25/55/51/14/51/11/11/11/11/15/55/55/55/55/53/35/51/15/51/11/11/12/21/11/1p06 calc (L3)H5/55/55/55/55/55/55/55/55/55/55/55/55/55/54/51/55/55/55/55/52/51/25/51/50/14/50/11/10/11/11/14/54/55/54/55/53/35/51/15/51/10/11/10/21/11/1p07 weighted_distance_sums (L4)H5/55/55/55/55/55/55/55/55/55/55/55/55/55/55/53/55/55/55/55/55/50/04/54/50/15/51/11/11/11/11/15/55/55/55/55/53/35/51/15/51/11/1–1/11/11/1p08 recur (L4)M5/55/55/55/55/55/55/54/54/55/55/55/55/55/55/55/55/55/55/55/55/50/05/55/51/11/51/10/11/11/11/15/55/55/55/55/53/35/51/15/51/11/1–2/21/11/1p09 k_machine_schedule (L5)H3/55/55/55/55/54/55/52/55/55/55/55/55/55/55/55/55/55/55/55/55/50/05/55/50/14/51/11/10/11/11/15/55/55/53/55/53/35/51/15/51/11/1–2/21/11/1p10 avoid_count (L5)H5/55/55/55/55/54/55/55/54/55/55/55/55/55/55/54/55/55/55/55/55/50/05/55/51/13/51/11/10/11/10/15/55/55/54/55/53/35/51/15/51/1––2/21/11/1p11 best_average (L6)H5/55/55/55/55/55/52/54/52/55/55/55/55/55/55/55/55/55/55/55/55/50/05/55/50/14/51/10/10/11/10/15/55/55/54/55/53/35/51/14/51/1––0/11/11/1p12 sheet (L6)H4/55/55/55/53/53/50/50/50/55/55/55/55/55/53/51/55/55/55/55/51/50/03/51/50/14/50/10/10/10/10/12/55/55/50/55/53/35/51/14/51/1––0/11/11/1L7 setp13 xor_ring (L7)H5/55/55/55/55/55/5–––5/55/55/55/55/54/53/5–––5/5––––––––0/11/10/1––––––2/2–5/5––––––p14 bounce_board (L7)H5/54/55/55/55/55/5–––5/55/55/55/53/52/52/5–––5/5––––––––0/11/10/1––––––1/1–5/5––––––p15 paint_erase (L7)H2/54/55/55/55/55/5–––5/55/55/55/55/53/53/5–––4/5––––––––0/10/10/1––––––1/1–5/5––––––"
       ]
+    },
+    "ergo-page": {
+      "reason": "Amazon Ergo-1.0 moved from an h3 inside #grok on page.html to its own standalone page (results/report/ergo.html via docs/ergo.tmpl.md), with a relative link left in its place on page.html. All ergo_summary table cells, headers and ergo_* facts remain rendered and tracked on results/report/ergo.html, and ergo10-default remains in the explorer and Pareto data on page.html.",
+      "removals": [
+        "page text: $/pass",
+        "page text: $0.00112",
+        "page text: $0.00230",
+        "page text: $0.00566",
+        "page text: $0.0104",
+        "page text: $0.0124",
+        "page text: $0.0180",
+        "page text: $0.0236",
+        "page text: $0.0382",
+        "page text: $0.0571",
+        "page text: 14/15",
+        "page text: 15.0",
+        "page text: 16.5",
+        "page text: 27.0",
+        "page text: 45.2",
+        "page text: 52.7",
+        "page text: Amazon Ergo-1.0 on Bedrock#",
+        "page text: Bedrock OpenAI-compatible chat/completions API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, 32,000-token output cap. List price $1 in / $3 out per 1M tokens, operator-supplied and not checked against an AWS page. Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
+        "page text: L1–L6 passed (function tests)",
+        "page text: L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing (finish_reason length); as pre-registered they count as fails and were not re-run at a higher cap.",
+        "page text: L7 passed (function tests)",
+        "page text: Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier.",
+        "page text: Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Ergo latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run (PLAN.md deviation 26).",
+        "table header: config | L1–L6 passed (function tests) | $/pass | median s | L7 passed (function tests) | $/pass | median s"
+      ]
     }
   },
   "removals": {

@@ -267,3 +267,14 @@ def test_top_cost_chart_keeps_frontier_line_and_controls():
     assert 'data-family="Inkling"' in sec or '>Inkling<' in sec
     assert 'class="ex-front"' in HTML  # the dashed staircase the explorer draws; pareto_runtime.cjs checks it renders
     assert sec.index('id="ex-chart"') < sec.index('id="ex-config-list"')
+
+
+def test_ergo_page_builds_and_contains_table():
+    from analysis import report
+    ergo = (ROOT / 'results/report/ergo.html').read_text()
+    assert ergo == report.render_ergo()
+    assert '<h1>Amazon Ergo-1.0 on a coding benchmark</h1>' in ergo
+    assert '<table class="sortable">' in ergo and 'ergo10-default' in ergo
+    assert '<a href="./">DispatchBench: which model should a coding task go to?</a>' in ergo
+    assert '<a href="ergo.html">Ergo-1.0 on a coding benchmark</a>' in HTML
+    assert '"explorer"' not in ergo and '"any_pair"' not in ergo
