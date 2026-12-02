@@ -259,6 +259,20 @@ By rung: L1 10/10, L2 9/10, L3 8/10, L4 6/10, L5 7/10, L6 8/10
 | devinflash-medium | haiku-low | -15.0 pts | -33.3 to +0.0 |
 | devinflash-medium | luna-medium | +1.7 pts | -23.3 to +28.3 |
 
+## Exploratory, not pre-registered: ergo10-default (stock harness, full ladder)
+
+By rung: L1 9/10, L2 10/10, L3 8/10, L4 10/10, L5 10/10, L6 4/10
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ergo10-default | 85% (51/60) | 68%–98% | L6 | 27.0 | 77.11 | 548 | $0.032 | $0.038 | $0.038 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| ergo10-default | luna-low | +8.3 pts | -10.0 to +30.0 |
+| ergo10-default | haiku-low | -10.0 pts | -26.7 to +5.0 |
+| ergo10-default | luna-medium | +6.7 pts | -10.0 to +26.7 |
+
 ## Exploratory, not pre-registered: gemini38flash-low (stock harness, partial ladder, n per cell in the results table)
 
 By rung: L1 10/10, L2 10/10, L3 9/10, L4 10/10, L5 7/10, L6 4/10
@@ -613,6 +627,7 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | terra61-low ⚡ | 93% (14/15) | 73%–100% | 5/5 | 5/5 | 4/5 | pass 14, wrong 1 | 7.1 | 9.07 | 77 | $0.014 | $0.015 | proxy |
 | haiku-medium | 87% (13/15) | 67%–100% | 5/5 | 4/5 | 4/5 | crash 1, pass 13, timeout 1 | 21.24 | 26.44 | 2916 | $0.0026 | $0.0030 | measured |
 | sol56-high | 87% (13/15) | 53%–100% | 5/5 | 3/5 | 5/5 | crash 2, pass 13 | 41.01 | 54.78 | 1435 | $0.059 | $0.069 | proxy |
+| ergo10-default | 80% (12/15) | 53%–100% | 5/5 | 4/5 | 3/5 | crash 1, no_code 2, pass 12 | 45.16 | 78.84 | 14508 | $0.046 | $0.057 | proxy |
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
