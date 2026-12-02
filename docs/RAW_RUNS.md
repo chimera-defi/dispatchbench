@@ -45,6 +45,8 @@ Blank lines, malformed JSON and non-object values are skipped when deriving date
 | 2026-11-26-agy-hard-function | 2026-11-26 | agy | 19 | `f2ab15a62e8c95e77030c0881f23994b0a66142627e3079528d2628a2d379144` | [results/2026-11-26-agy-hard-function.jsonl](../results/2026-11-26-agy-hard-function.jsonl) |
 | 2026-11-26-gemini-r3-function | 2026-11-26 | agy | 113 | `40a38aaba3323f671f179cebf567047f63a66f10f6ea49846a3d1e3ff78b37c8` | [results/2026-11-26-gemini-r3-function.jsonl](../results/2026-11-26-gemini-r3-function.jsonl) |
 | 2026-11-26-neon-function | 2026-11-26 | agy | 72 | `4fcfe42a6c32aded6e2489efde3098a73cd0edfd343267631e397d6f5be35d99` | [results/2026-11-26-neon-function.jsonl](../results/2026-11-26-neon-function.jsonl) |
+| 2026-12-02-codex62-function | 2026-12-02 | codex | 299 | `5b9b024197dfd962c411690881fed2a26f1776f0827d8b469ec0dc7ee39c893f` | [results/2026-12-02-codex62-function.jsonl](../results/2026-12-02-codex62-function.jsonl) |
+| 2026-12-02-codex62-hard-function | 2026-12-02 | codex | 89 | `1a05fee6703c3f04fd25924903319fcd9cf48e52be0eaea9dfc3abb425d69cf1` | [results/2026-12-02-codex62-hard-function.jsonl](../results/2026-12-02-codex62-hard-function.jsonl) |
 | 2026-12-02-ergo-function | 2026-12-02 | bedrock | 61 | `ccef99365c16d476b10a02e108531305d82252ad28c384e9d0c0bbb0d368bdb5` | [results/2026-12-02-ergo-function.jsonl](../results/2026-12-02-ergo-function.jsonl) |
 | 2026-12-02-ergo-hard-function | 2026-12-02 | bedrock | 15 | `3d6307e2195f6491cbb6e154c600b57b990e97e7e269d2d245efbf7e12d01e0a` | [results/2026-12-02-ergo-hard-function.jsonl](../results/2026-12-02-ergo-hard-function.jsonl) |
 | appendix/codex_harness | 2026-10-24 | claude, codex | 138 | `5bf8288a66bf2efa931316c1834e82ec5fb0ffa8019cf49f816bdf75d9b1752e` | [results/appendix/codex_harness.jsonl](../results/appendix/codex_harness.jsonl) |
@@ -87,7 +89,7 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 | File | SHA-256 |
 |---|---|
 | [results/manifest.json](../results/manifest.json) | `b8f5f04afb54b40294c9b36f500f6270ef9a4b7e3448ef507983e13a6584016d` |
-| [results/prices.json](../results/prices.json) | `f215215ae059ffe9eaaa7d907fe844246d72fa2af96ee242793f290d0514992c` |
+| [results/prices.json](../results/prices.json) | `38aba27b8641b88ed29a1b571c82df049559d01de04c2bc3d1a35e57d2320e8a` |
 | [results/agentic_tests.json](../results/agentic_tests.json) | `bbf0dda405ca67a8da3139325b59fdd780073888359b54382adb739bddada3b5` |
 | [results/quality.jsonl](../results/quality.jsonl) | `67a5f24651a2366f5f37ead0250d9eb59131ab37c76c85e533b5e76eec8ea747` |
 | [results/quality_meta.json](../results/quality_meta.json) | `c67ed4da24b626581c7c785eba9c82495c02a8d06253c17effa0845778027a55` |
@@ -97,9 +99,9 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 
 | Folder | Holds | Files | Aggregate SHA-256 |
 |---|---|---:|---|
-| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 2932 | `b4730d91689a89485d04885083e568ad2c4696c3b05ce92e662501c562bdbec9` |
+| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3323 | `8e868e6c999dbdadcfe96de9dedbcb80f306c4edad08e94dbade13682c55214d` |
 | [cache/agentic/](../cache/agentic/) | Repo-task verdicts, usage and test summaries | 200 | `e4ad31fced45248e77300c44f5f08ac4abf52dac9b4edd787534cfab052502db` |
-| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 2744 | `da71329e8f3899305b0d6d29eac87aabbd29ecf5d2e95017d8d6ee7361de3a0f` |
+| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3115 | `019ab63a4ed5610be8e844bc90fd61f5e176d39ba80792525a4d613b9ef0367a` |
 | [cache/gated_repair/](../cache/gated_repair/) | Builds, visible-test gates and repair completions | 227 | `1d93ce9b6ddcef8778891e78cbc95ea05d64f7f352c4272a53ef4a1de24afa9f` |
 | [cache/plan_first/](../cache/plan_first/) | Planner and builder completions | 105 | `b1a47b100de26699a3b2eafc7bc10f1659f5541d386fdcb363a369b91564f05a` |
 | [cache/trim/](../cache/trim/) | Harness-trim probe completions and usage | 69 | `9e333cf6e3ac1c367167fd8e3ba6d83cf751e1833e488854d6332b270a8a07aa` |

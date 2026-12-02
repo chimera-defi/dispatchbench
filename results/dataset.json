@@ -217,6 +217,22 @@
    "used": true
   },
   {
+   "path": "results/2026-12-02-codex62-function.jsonl",
+   "sha256": "5b9b024197dfd962c411690881fed2a26f1776f0827d8b469ec0dc7ee39c893f",
+   "rows": 299,
+   "date": "2026-12-02",
+   "lanes": "codex",
+   "used": false
+  },
+  {
+   "path": "results/2026-12-02-codex62-hard-function.jsonl",
+   "sha256": "1a05fee6703c3f04fd25924903319fcd9cf48e52be0eaea9dfc3abb425d69cf1",
+   "rows": 89,
+   "date": "2026-12-02",
+   "lanes": "codex",
+   "used": false
+  },
+  {
    "path": "results/2026-12-02-ergo-function.jsonl",
    "sha256": "ccef99365c16d476b10a02e108531305d82252ad28c384e9d0c0bbb0d368bdb5",
    "rows": 61,
