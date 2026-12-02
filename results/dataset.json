@@ -55029,7 +55029,7 @@
     ],
     [
      "agy-gptoss120b-medium",
-     "17/21",
+     "17/21 (1 full repeat, then 9 of 12)",
      "–",
      "12.0",
      "not read",
@@ -55037,7 +55037,7 @@
     ],
     [
      "agy-sonnet46-default",
-     "7/9",
+     "7/9 (p01–p09 only)",
      "–",
      "14.3",
      "not read",
@@ -55061,7 +55061,7 @@
     ],
     [
      "agy-opus46-default",
-     "6/6",
+     "6/6 (p01–p06 only)",
      "–",
      "24.5",
      "not read",

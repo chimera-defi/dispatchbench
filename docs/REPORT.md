@@ -386,11 +386,11 @@ Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model wit
 | hydrogen-low | 56/60 | – | 9.7 | 0.6 (shared batch) | 2.3 (shared batch) |
 | agy-opus55-medium | 12/12 | – | 11.2 | not read | not read |
 | argon-medium | 58/60 | 15/15 | 12.0 | 1.8 | 5.5 |
-| agy-gptoss120b-medium | 17/21 | – | 12.0 | not read | not read |
-| agy-sonnet46-default | 7/9 | – | 14.3 | not read | not read |
+| agy-gptoss120b-medium | 17/21 (1 full repeat, then 9 of 12) | – | 12.0 | not read | not read |
+| agy-sonnet46-default | 7/9 (p01–p09 only) | – | 14.3 | not read | not read |
 | hydrogen-medium | 59/60 | – | 16.3 | 0.6 (shared batch) | 2.3 (shared batch) |
 | neon-low | 60/60 | 4/4 | 21.7 | 0.8 | 3.2 |
-| agy-opus46-default | 6/6 | – | 24.5 | not read | not read |
+| agy-opus46-default | 6/6 (p01–p06 only) | – | 24.5 | not read | not read |
 | hydrogen-high | 60/60 | – | 26.9 | 3.3 (11 calls) | 13.1 (11 calls) |
 | neon-medium | 60/60 | – | 37.4 | 1.4 | 4.6 |
 | carbon-medium | 12/12 | – | 50.3 | not read | not read |
