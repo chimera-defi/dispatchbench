@@ -5,6 +5,7 @@
   "agy 1.5.16",
   "agy 1.5.17",
   "agy 1.5.18",
+  "bedrock openai/v1/chat/completions",
   "claude 2.1.308",
   "codex 0.163.0",
   "codex 0.164.0",
@@ -234,6 +235,11 @@
    "model": "swe-2-flash-medium",
    "effort": "default"
   },
+  "ergo10-default": {
+   "cli": "bedrock",
+   "model": "us.amazon.ergo-1.0",
+   "effort": "default"
+  },
   "hetzner-qwen36": {
    "cli": "hetzner",
    "model": "Qwen/Qwen3.6-35B-A3B-FP8",
@@ -305,15 +311,15 @@
   4
  ],
  "first_call_utc": "2026-10-22T08:32:54+00:00",
- "last_call_utc": "2026-11-26T22:57:04+00:00",
+ "last_call_utc": "2026-12-02T00:50:07+00:00",
  "rows_by_phase": {
   "calibration": 54,
   "escalation": 15,
-  "exploratory": 1426,
+  "exploratory": 1486,
   "fastmode": 105,
-  "hard": 229,
+  "hard": 244,
   "main": 561,
-  "warmup": 6
+  "warmup": 7
  },
  "agentic_runs": 84,
  "claude_budget_cap_usd": 8.0,
@@ -324,7 +330,7 @@
   "codex_proxy_usd": 39.2963,
   "codex_fastmode_usd": 3.4069,
   "calls": {
-   "function": 2396,
+   "function": 2472,
    "agentic": 84
   },
   "grok_measured_usd": 22.3741
@@ -362,7 +368,9 @@
   "results/2026-11-25-devin-flash-function.jsonl",
   "results/2026-11-26-agy-hard-function.jsonl",
   "results/2026-11-26-gemini-r3-function.jsonl",
-  "results/2026-11-26-neon-function.jsonl"
+  "results/2026-11-26-neon-function.jsonl",
+  "results/2026-12-02-ergo-function.jsonl",
+  "results/2026-12-02-ergo-hard-function.jsonl"
  ],
  "exploratory": {
   "results/2026-10-22b-trim.jsonl": {
@@ -571,6 +579,7 @@
   "grok-4.7",
   "grok-4.7-build-fast",
   "swe-1-6-slow",
-  "swe-2-flash-medium"
+  "swe-2-flash-medium",
+  "us.amazon.ergo-1.0"
  ]
 }

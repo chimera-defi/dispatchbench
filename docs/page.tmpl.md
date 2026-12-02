@@ -216,6 +216,14 @@
 <li>{{inkling_colab_price}}</li>
 </ul>
 </details>
+<h3 id="ergo">Amazon Ergo-1.0 on Bedrock</h3>
+{{table:ergo_summary}}
+<ul class="tight small">
+<li>{{ergo_lead}}</li>
+<li>{{ergo_result}}</li>
+<li>{{ergo_cost}}</li>
+<li>{{ergo_verdict}}</li>
+</ul>
 </section>
 <section class="extras" id="extras">
 <h2><span class="num"></span>Other measures</h2>

@@ -13,6 +13,7 @@ BADC, WARNC = "var(--bad)", "var(--warn)"
 def FAMILY(c):
     """One family token shared by charts, grids, chips and table swatches."""
     if "+" in c or c.startswith("pipeline "): return "var(--pipeline)"
+    if c.startswith("ergo"): return "var(--data-other)"  # Amazon: its own vendor, so the neutral data colour rather than another family's
     for prefix, token in (("hetzner", "hetzner"), ("inkling", "inkling"), ("grok", "grok"), ("devin", "devin"), ("hydrogen", "gemini"), ("neon", "gemini"), ("carbon", "gemini"), ("argon", "gemini"), ("orch-neon", "gemini"), ("gemini", "gemini"), ("agy-", "gemini"),
                           ("haiku", "claude"), ("sonnet", "sonnet"),
                           (("sol56", "luna56", "terra56", "terra/"), "codex56")):
@@ -566,7 +567,7 @@ def explorer_cost_label(r):
 
 
 def explorer_colour(r):
-    return "var(--data-" + explorer_family_label(r).lower().replace("codex 5.6", "codex-old") + ")"
+    return "var(--data-" + ("other" if r["family"] == "Amazon" else explorer_family_label(r).lower().replace("codex 5.6", "codex-old")) + ")"
 
 
 def explorer_family_label(r):
