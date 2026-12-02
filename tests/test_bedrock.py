@@ -1,0 +1,53 @@
+"""Bedrock caller: the key never reaches a row, usage maps to tokens and $, and the spend ledger charges unbilled-unknown calls at worst case."""
+import io, json, urllib.error
+
+from bench import run
+
+FAKE = "ABSK-fake/key+with=chars=="
+
+
+def _setup(tmp_path, monkeypatch):
+    kf = tmp_path / "key"; kf.write_text(FAKE + "\n")
+    monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(kf))
+    monkeypatch.setattr(run, "CALLS", str(tmp_path / "calls"))
+
+
+def test_http_error_is_scrubbed(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    body = json.dumps({"error": {"message": f"bad token {FAKE}"}}).encode()
+    def boom(req, timeout):
+        assert req.get_header("Authorization") == "Bearer " + FAKE
+        raise urllib.error.HTTPError(run.BEDROCK_URL, 403, "Forbidden", {}, io.BytesIO(body))
+    monkeypatch.setattr(run.urllib.request, "urlopen", boom)
+    res, raw = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert res["is_error"] and res["http_status"] == 403
+    for s in (res["error"], raw, json.dumps(res)):
+        assert FAKE not in s and json.dumps(FAKE)[1:-1] not in s
+
+
+def test_usage_maps_to_cost(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    reply = {"choices": [{"message": {"content": "```python\ndef f(): pass\n```"}, "finish_reason": "stop"}],
+             "usage": {"prompt_tokens": 369, "completion_tokens": 2312, "total_tokens": 2681, "completion_tokens_details": {"reasoning_tokens": 2163}}}
+    class R(io.BytesIO):
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda req, timeout: R(json.dumps(reply).encode()))
+    res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert not res["is_error"] and res["finish_reason"] == "stop"
+    assert (res["in_tok"], res["out_tok"], res["reasoning_tok"]) == (369, 2312, 2163)
+    assert abs(res["cost_usd"] - (369 * 1 + 2312 * 3) / 1e6) < 1e-9
+
+
+def test_spend_ledger_worst_case(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    (tmp_path / "calls").mkdir()
+    rows = [{"cli": "bedrock", "model": "us.amazon.ergo-1.0", "cost_usd": 0.5},
+            {"cli": "bedrock", "model": "us.amazon.ergo-1.0", "cost_usd": None, "http_status": 429},
+            {"cli": "bedrock", "model": "us.amazon.ergo-1.0", "cost_usd": None, "http_status": None,
+             "previous_attempt": {"cli": "bedrock", "model": "us.amazon.ergo-1.0", "cost_usd": 0.25}},
+            {"cli": "claude", "cost_usd": 9.0}]
+    for i, r in enumerate(rows): (tmp_path / "calls" / f"{i}.json").write_text(json.dumps(r))
+    worst = 3.0 * run.BEDROCK_MAX_TOKENS / 1e6 + 0.01
+    assert abs(run.bedrock_spend() - (0.5 + 0 + worst + 0.25)) < 1e-9

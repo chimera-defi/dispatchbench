@@ -62,6 +62,7 @@ def main(entries, output=None):
             json.dump(g, open(gp, "w"))
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
+        row.update({k: e[k] for k in ("finish_reason", "max_tokens", "http_status") if k in e})  # Bedrock rows only; older rows keep their exact shape
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
         rows.append(row)
     output = output or OUT
