@@ -379,7 +379,7 @@ gpt-5.6-terra at the smallest prompt costs $0.0080 per call on the pilot problem
 
 Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed 60/60 at 10 s.
 
-| config | passes/tries (function tests) | L7 passes/tries (function tests) | median s per call | weekly quota points per 12 calls | 5-hour quota points per 12 calls |
+| config | passes/tries (function tests) | L7 | median s | weekly quota points / 12 calls | 5-hour quota points / 12 calls |
 |---|---|---|---|---|---|
 | agy-sonnet55-default | 12/12 | – | 7.3 | not read | not read |
 | gemini38flash-low | 50/60 | – | 9.3 | 0.6 (shared batch) | 2.3 (shared batch) |

@@ -54981,10 +54981,10 @@
    "head": [
     "config",
     "passes/tries (function tests)",
-    "L7 passes/tries (function tests)",
-    "median s per call",
-    "weekly quota points per 12 calls",
-    "5-hour quota points per 12 calls"
+    "L7",
+    "median s",
+    "weekly quota points / 12 calls",
+    "5-hour quota points / 12 calls"
    ],
    "rows": [
     [
