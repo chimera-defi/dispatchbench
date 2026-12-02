@@ -96,7 +96,7 @@ def test_page_javascript_does_no_aggregation_over_rows():
 
 def test_stray_number_in_template_is_caught(tmp_path):
     allow = json.loads((ROOT / 'docs/audit_allow.json').read_text())
-    for name in ('report.tmpl.md', 'page.tmpl.md', 'readme.tmpl.md'):
+    for name in ('report.tmpl.md', 'page.tmpl.md', 'readme.tmpl.md', 'ergo.tmpl.md'):
         copy = tmp_path / name
         copy.write_text((ROOT / 'docs' / name).read_text() + '\nThe run cost 17 dollars.\n')
         stray, _ = audit.stray_literals(audit.template_literals([str(copy)]), allow)

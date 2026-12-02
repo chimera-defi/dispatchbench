@@ -54,7 +54,7 @@ def allowed(t, m, allow):
 def template_literals(paths=None):
     """(template, line number, literal, scanned line, match) for every number the templates write themselves."""
     out = []
-    for path in paths or (report.README_TEMPLATE, report.TEMPLATE, report.PAGE_TEMPLATE, *PAGE_HTML):
+    for path in paths or (report.README_TEMPLATE, report.TEMPLATE, report.PAGE_TEMPLATE, report.ERGO_TEMPLATE, *PAGE_HTML):
         text = open(path).read()
         if path.endswith(".html"): text = visible(text)
         for no, line in enumerate(text.split("\n"), 1):
@@ -120,10 +120,13 @@ def main():
     checked += same("luna rescue", luna_rescue.table(luna_rescue.arms()) + "\n", os.path.join(RES, "report", "luna_rescue.md"), fails)
     used = set()
     readme, full, page = report.render(used_facts=used)
-    checked += same("facts used", json.dumps(sorted(used), indent=0) + "\n", dataset.FACTS_USED, fails)
+    ergo_used = set()
+    ergo = report.render_ergo(used_facts=ergo_used)
+    checked += same("facts used", json.dumps(sorted(used | ergo_used), indent=0) + "\n", dataset.FACTS_USED, fails)
     checked += same("readme", readme, report.README, fails)
     checked += same("report", full, report.REPORT, fails)
     checked += same("page", page, report.PAGE, fails)
+    checked += same("ergo page", ergo, report.ERGO_PAGE, fails)
 
     raw = raw_runs.OUTPUT.read_text() if raw_runs.OUTPUT.exists() else ""
     if raw != raw_runs.render(): fails.append("raw runs: docs/RAW_RUNS.md differs from what the data give (run make report)")
@@ -148,6 +151,7 @@ def main():
     fails += [f"docs/audit_allow.json: category {a['name']!r} no longer matches the templates" for i, a in enumerate(allow) if i not in used]
 
     fails += page_numbers_missing(page, allow)
+    fails += [f"ergo {m}" if not m.startswith("page:") else "ergo" + m[4:] for m in page_numbers_missing(ergo, allow)]
     print(f"audit: {checked} generated files compared, {len(literals)} template literals checked, {len(literals) - len(stray)} in {len(allow)} allowed categories")
     if fails:
         print("\n".join("FAIL " + f for f in fails)); sys.exit(1)

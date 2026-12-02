@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 PAGE = "results/report/page.html"
+ERGO_PAGE = "results/report/ergo.html"
 USED = "results/report/facts_used.json"
 ALLOW = "docs/landcheck_allow.json"
 SRC = re.compile(r"^(docs/.*\.tmpl\.md|docs/page/.*|analysis/.*\.py|bench/.*\.py|tests/.*\.py|Makefile)$")
@@ -125,11 +126,15 @@ def page_integrity(base="origin/main"):
     from analysis import report
     used = set()
     rendered = report.render(used_facts=used)[2]
+    ergo_used = set()
+    ergo_rendered = report.render_ergo(used_facts=ergo_used)
     built = Path(PAGE).read_text()
+    ergo_built = Path(ERGO_PAGE).read_text() if Path(ERGO_PAGE).exists() else ""
     shown = git("show", f"{base}:{USED}")
     # No list on base (first landing with this guard): say so rather than report a silent zero.
-    dropped = sorted(set(json.loads(shown)) - used) if shown else None
-    return dropped, placeholder_cells(built), built == rendered
+    dropped = sorted(set(json.loads(shown)) - (used | ergo_used)) if shown else None
+    cells = sorted(set(placeholder_cells(built) + placeholder_cells(ergo_built)))
+    return dropped, cells, built == rendered and ergo_built == ergo_rendered
 
 
 def allowed_reasons(allow, kind):
