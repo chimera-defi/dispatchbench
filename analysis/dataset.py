@@ -161,14 +161,15 @@ def _row(src, name, st, rr):
     p25, p75 = _quart(secs)
     spend = sum(known); sc = sum(cl)
     sg = sum(x["usd"] for x in rr if x["cli"] == "grok" and x["usd"] is not None)
+    sb = sum(x["usd"] for x in rr if x["cli"] == "bedrock" and x["usd"] is not None)  # Ergo API spend is not Codex spend, so the quota view keeps it
     return {"id": e["id"], "source": src, "config": name, "display": e["display"], "family": e["family"], "category": e["category"], "what": e["what"], "set": st, "derived": st in DERIVED, "files": sorted({x["file"] for x in rr if x["file"]}) or e["files"],
             "model": next((x["model"] for x in rr if x.get("model")), None),
             "effort": next((x["effort"] for x in rr if x.get("effort")), None),
             "service_tier": next((x["service_tier"] for x in rr if x.get("service_tier")), None),
             "passes": k, "n": n, "pass_rate": round(k / n, 4), "ci95": ci, "groups": len(cells),
             "usd_per_pass": round(spend / k, 6) if k and complete else None, "claude_usd_per_pass": round(sc / k, 6) if k and complete else None,
-            "codex_usd_per_pass": 0.0 if boxed and k else round((spend - sc - sg) / k, 6) if k and complete else None, "usd_per_call": round(spend / n, 6) if complete else None,
-            "spend": round(spend, 6), "spend_claude": round(sc, 6), "spend_codex": 0.0 if boxed else round(spend - sc - sg, 6), "unknown_usd": n - len(known),
+            "codex_usd_per_pass": 0.0 if boxed and k else round((spend - sc - sg - sb) / k, 6) if k and complete else None, "usd_per_call": round(spend / n, 6) if complete else None,
+            "spend": round(spend, 6), "spend_claude": round(sc, 6), "spend_codex": 0.0 if boxed else round(spend - sc - sg - sb, 6), "unknown_usd": n - len(known),
             **({"spend_grok": round(sg, 6)} if rr[0]["cli"] == "grok" else {}),
             "median_s_raw": statistics.median(secs),
             "median_s": round(statistics.median(secs), 2), "p25_s": round(p25, 2), "p75_s": round(p75, 2),
@@ -179,7 +180,7 @@ def _row(src, name, st, rr):
             "p90_s": round(stats.p90(secs), 2), "max_s": round(max(secs), 2),
             "by_group": {g: {"passes": sum(v), "n": len(v)} for g, v in cells.items()},
             "misses": n - k, "ci95_plot": ci or ([0.05 ** (1 / len(cells)), 1.0] if k == n else [0.0, 0.0]),
-            "usd_saved_per_pass": 0.0 if boxed and k else round((spend - sc - sg) / k, 6) if k and complete else None,
+            "usd_saved_per_pass": 0.0 if boxed and k else round((spend - sc - sg - sb) / k, 6) if k and complete else None,
             "usd_per_1k_tokens": (1000 * round(spend / n, 6) / (round(statistics.mean(x["in"] or 0 for x in rr)) + round(statistics.mean(x["out"] or 0 for x in rr)))) if complete and any((x["in"] or 0) + (x["out"] or 0) for x in rr) else None,
             **_rule_fields(src, rr),
             "by_rung": dict(sorted(by_rung.items())), "cost_kind": "free-tier" if rr[0]["cli"] == "hetzner" else "box-hours" if rr[0]["cli"] == "llama.cpp" else configs.COLAB_COST_KIND if rr[0]["cli"] == configs.COLAB_CLI else "unmetered" if rr[0]["cli"] in ("devin", "agy") else "measured" if summarize.measured(rr[0]) else "proxy"}
