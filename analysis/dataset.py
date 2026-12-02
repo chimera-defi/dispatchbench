@@ -433,7 +433,7 @@ def terra_priority_facts():
 def _facts(s, arms):
     F = Facts(); cfg, ex, ag, hard = s["configs"], {**s["exploratory"], **s.get("hetzner", {})}, s["agentic"], s["hard"]
     rows = summarize.function_rows(); agent = summarize.agentic_rows(); main_rows = [r for r in rows if r["phase"] == "main"]
-    every = {**cfg, **{c: v for c, v in ex.items() if c not in configs.ONE_REPEAT + configs.FREE_TIER_CONFIGS + configs.ERGO_CONFIGS + configs.CODEX62_CONFIGS}}  # full-repeat Claude and Codex comparison only; free-tier lanes have no published dollar price; Ergo and GPT-6.2 have their own sections
+    every = {**cfg, **{c: v for c, v in ex.items() if c not in configs.ONE_REPEAT + configs.FREE_TIER_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS}}  # full-repeat Claude and Codex comparison only; free-tier lanes have no published dollar price; Ergo and GPT-6.2 have their own sections
     nprob = len(s["problems"]); ntask = len(next(iter(ag.values()))["by_task"])
     F.update(n_ladder_configs=str(len(every)), n_problems=str(nprob), n_tasks=str(ntask), n_configs=str(len(cfg)), n_l7=str(len({p for v in hard.values() for p in v["by_problem"]})),
              repeats=str(cfg["haiku-low"]["n"] // nprob), n_calls=str(cfg["haiku-low"]["n"]), n_all_problems=str(nprob + len({p for v in hard.values() for p in v["by_problem"]})),
@@ -850,7 +850,7 @@ def _facts(s, arms):
     need(hard["luna-high"]["passes"] > hard["luna56-high"]["passes"] and ex["luna56-high"]["usd_per_pass"] > ex["luna-high"]["usd_per_pass"], "gpt-6 luna-high beats 5.6 luna-high on L7 and costs less")
     need(hard["astra-medium"]["passes"] == hard["astra-medium"]["n"] > hard["sol56-high"]["passes"], "astra perfect on L7, sol56-high not")
     F["x_sol56_vs_hm"] = f"{ex['sol56-high']['usd_per_pass'] / cfg['haiku-medium']['usd_per_pass']:.0f}×"
-    sm_all = cfg["sonnet-medium"]["usd_per_pass"]; perfect = [c for c in list(cfg) + list(ex) if c not in configs.AGY_CONFIGS + configs.ERGO_CONFIGS + configs.CODEX62_CONFIGS and (cfg.get(c) or ex[c])["passes"] == (cfg.get(c) or ex[c])["n"] and c in hard and hard[c]["passes"] == hard[c]["n"]]
+    sm_all = cfg["sonnet-medium"]["usd_per_pass"]; perfect = [c for c in list(cfg) + list(ex) if c not in configs.AGY_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS and (cfg.get(c) or ex[c])["passes"] == (cfg.get(c) or ex[c])["n"] and c in hard and hard[c]["passes"] == hard[c]["n"]]
     need(sorted(perfect) == ["astra-medium", "astra-medium-fast", "haiku-high", "sol61-high", "sol61-high-fast", "sonnet-medium"] and min(ex[c]["usd_per_pass"] for c in ("astra-medium", "sol61-high")) > sm_all > ex["haiku-high"]["usd_per_pass"],
          "haiku-high is the cheapest config with no miss anywhere, then sonnet-medium; astra-medium and sol61-high the only others (agy rows are unpriced partial ladders, not in this claim)")
     # haiku-high (exploratory, added 2026-10-24): the parity question, the cheapest config with no miss against the others
@@ -1657,7 +1657,7 @@ def explorer_frontier(rows, view, quota=False, floor=0):
     spec = EXPLORER_VIEWS[view]; objectives = spec["objectives"]
     eligible = [dict(r, cost=r["quota_usd_per_pass"] if quota else r["usd_per_pass"]) for r in rows
                 if r["pass_rate"] >= max(floor, spec.get("min_pass", 0))
-                and r["config"] not in configs.HETZNER_CONFIGS + configs.ERGO_CONFIGS + configs.CODEX62_CONFIGS  # free lanes, raw API and GPT-6.2: off the frontier; Inkling joins it on its estimated box-hour cost
+                and r["config"] not in configs.HETZNER_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS  # free lanes, raw API and GPT-6.2: off the frontier; Inkling joins it on its estimated box-hour cost
                 and (not any(k == "cost" for k, _ in objectives) or r["cost_kind"] != "unmetered" and r["usd_per_pass"] is not None)]
     beaten = {r["key"]: [a["key"] for a in eligible if strict_dominates(a, r, objectives)] for r in eligible}
     return {r["key"]: {"eligible": r["key"] in beaten, "on_frontier": r["key"] in beaten and not beaten[r["key"]],

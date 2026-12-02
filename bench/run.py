@@ -27,7 +27,10 @@ CLAUDE_BUDGET_USD = 8.00
 BEDROCK_URL = "https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1/chat/completions"
 BEDROCK_KEY_FILE = os.path.expanduser("~/secrets/bedrock_key")
 BEDROCK_MAX_TOKENS = 32000
-BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.00, 3.00)}  # USD per 1M input / output tokens, operator-supplied 2026-12-02
+BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.00, 3.00),  # USD per 1M input / output tokens, operator-supplied 2026-12-02 (not checked against an AWS page)
+    # the five below: AWS Bedrock list price, us-west-2, on-demand standard, read 2026-12-02 (PLAN.md deviation 37)
+    "qwen.qwen3-coder-480b-a35b-v1:0": (0.45, 1.80), "mistral.mistral-large-3-675b-instruct": (0.50, 1.50), "deepseek.v3.2": (0.62, 1.85),
+    "openai.gpt-oss-120b-1:0": (0.15, 0.60), "moonshotai.kimi-k2.5": (0.60, 3.00)}
 BEDROCK_BUDGET_USD = 15.00
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
 
@@ -78,7 +81,10 @@ CONFIGS.update({"neon-low": ("agy", "gemini-4-neon-low", "low"), "carbon-medium"
                 "agy-opus55-medium": ("agy", "claude-opus-5-5-medium", "medium"), "agy-sonnet55-default": ("agy", "claude-sonnet-5-5", "default")})
 CONFIGS["devin16slow-default"] = ("devin", "swe-1-6-slow", "default")  # free tier model (2026-10-28; swe-2-flash-medium also runs on Free, 2026-11-25)
 CONFIGS["devinflash-medium"] = ("devin", "swe-2-flash-medium", "default")  # 2026-11-25, free tier, exploratory; the Devin caller stays retired (216aba0), this run used it restored locally
-CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")  # 2026-12-02, deviation 33: no effort parameter sent
+CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")
+for _c, _m in (("qwen3coder", "qwen.qwen3-coder-480b-a35b-v1:0"), ("mistral-large3", "mistral.mistral-large-3-675b-instruct"), ("deepseek-v32", "deepseek.v3.2"),
+               ("gptoss120b", "openai.gpt-oss-120b-1:0"), ("kimi-k25", "moonshotai.kimi-k2.5")):
+    CONFIGS[_c + "-default"] = ("bedrock", _m, "default")  # 2026-12-02, deviation 37  # 2026-12-02, deviation 33: no effort parameter sent
 # 2026-12-02, operator request (PLAN.md deviation 35): GPT-6.2 Sol and Astra at high, xhigh and ultra, priority tier (Fast mode).
 _G62 = {f"{fam}-{e}-fast": ("codex", mid, e) for fam, mid in (("sol62", "gpt-6.2-sol"), ("astra62", "gpt-6.2-astra")) for e in ("high", "xhigh", "ultra")}
 CONFIGS.update(_G62); TIER.update({c: "priority" for c in _G62})
@@ -296,7 +302,7 @@ def call_bedrock(mid, eff, prompt, cwd):
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": BEDROCK_MAX_TOKENS}).encode()
     req = urllib.request.Request(BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
-               cost_usd=None, cost_kind="list price x tokens (operator-supplied $1/$3 per 1M)", http_status=None, finish_reason=None, max_tokens=BEDROCK_MAX_TOKENS)
+               cost_usd=None, cost_kind="list price x tokens (operator-supplied $1/$3 per 1M)" if mid == "us.amazon.ergo-1.0" else "list price x tokens (AWS Bedrock us-west-2 on-demand standard, read 2026-12-02)", http_status=None, finish_reason=None, max_tokens=BEDROCK_MAX_TOKENS)
     t = time.monotonic(); raw = ""
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
