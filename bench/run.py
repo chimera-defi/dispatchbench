@@ -32,7 +32,7 @@ BEDROCK_BUDGET_USD = 15.00
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
 
 CONFIGS = {}
-for fam, mid in [("haiku", "claude-haiku-5-5"), ("sonnet", "claude-sonnet-5-5")]:
+for fam, mid in [("haiku", "claude-haiku-5-5"), ("sonnet", "claude-sonnet-5-5"), ("opus", "claude-opus-5-5")]:  # opus added 2026-12-02 (price-speed bench); never pass --effort max
     for e in ["low", "medium", "high"]:
         CONFIGS[f"{fam}-{e}"] = ("claude", mid, e)
 for fam, mid in [("luna", "gpt-6-luna"), ("sol61", "gpt-6.1-sol")]:
