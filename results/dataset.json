@@ -217,6 +217,14 @@
    "used": true
   },
   {
+   "path": "results/2026-12-02-astra-function.jsonl",
+   "sha256": "e0c8a79144a1f55d2d8ceac6820f5aff76958686220cd2b01b317439e6cbe320",
+   "rows": 150,
+   "date": "2026-12-02",
+   "lanes": "codex",
+   "used": false
+  },
+  {
    "path": "results/2026-12-02-codex62-function.jsonl",
    "sha256": "5b9b024197dfd962c411690881fed2a26f1776f0827d8b469ec0dc7ee39c893f",
    "rows": 299,
@@ -247,6 +255,14 @@
    "date": "2026-12-02",
    "lanes": "bedrock",
    "used": true
+  },
+  {
+   "path": "results/2026-12-02-neon-hard-function.jsonl",
+   "sha256": "7a165a930d5a7157ae37361ff79845a45e014ae5f5d90330e359b4d17c0fb887",
+   "rows": 41,
+   "date": "2026-12-02",
+   "lanes": "agy",
+   "used": false
   },
   {
    "path": "results/appendix/codex_harness.jsonl",

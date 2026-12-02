@@ -45,10 +45,12 @@ Blank lines, malformed JSON and non-object values are skipped when deriving date
 | 2026-11-26-agy-hard-function | 2026-11-26 | agy | 19 | `f2ab15a62e8c95e77030c0881f23994b0a66142627e3079528d2628a2d379144` | [results/2026-11-26-agy-hard-function.jsonl](../results/2026-11-26-agy-hard-function.jsonl) |
 | 2026-11-26-gemini-r3-function | 2026-11-26 | agy | 113 | `40a38aaba3323f671f179cebf567047f63a66f10f6ea49846a3d1e3ff78b37c8` | [results/2026-11-26-gemini-r3-function.jsonl](../results/2026-11-26-gemini-r3-function.jsonl) |
 | 2026-11-26-neon-function | 2026-11-26 | agy | 72 | `4fcfe42a6c32aded6e2489efde3098a73cd0edfd343267631e397d6f5be35d99` | [results/2026-11-26-neon-function.jsonl](../results/2026-11-26-neon-function.jsonl) |
+| 2026-12-02-astra-function | 2026-12-02 | codex | 150 | `e0c8a79144a1f55d2d8ceac6820f5aff76958686220cd2b01b317439e6cbe320` | [results/2026-12-02-astra-function.jsonl](../results/2026-12-02-astra-function.jsonl) |
 | 2026-12-02-codex62-function | 2026-12-02 | codex | 299 | `5b9b024197dfd962c411690881fed2a26f1776f0827d8b469ec0dc7ee39c893f` | [results/2026-12-02-codex62-function.jsonl](../results/2026-12-02-codex62-function.jsonl) |
 | 2026-12-02-codex62-hard-function | 2026-12-02 | codex | 89 | `1a05fee6703c3f04fd25924903319fcd9cf48e52be0eaea9dfc3abb425d69cf1` | [results/2026-12-02-codex62-hard-function.jsonl](../results/2026-12-02-codex62-hard-function.jsonl) |
 | 2026-12-02-ergo-function | 2026-12-02 | bedrock | 61 | `ccef99365c16d476b10a02e108531305d82252ad28c384e9d0c0bbb0d368bdb5` | [results/2026-12-02-ergo-function.jsonl](../results/2026-12-02-ergo-function.jsonl) |
 | 2026-12-02-ergo-hard-function | 2026-12-02 | bedrock | 15 | `3d6307e2195f6491cbb6e154c600b57b990e97e7e269d2d245efbf7e12d01e0a` | [results/2026-12-02-ergo-hard-function.jsonl](../results/2026-12-02-ergo-hard-function.jsonl) |
+| 2026-12-02-neon-hard-function | 2026-12-02 | agy | 41 | `7a165a930d5a7157ae37361ff79845a45e014ae5f5d90330e359b4d17c0fb887` | [results/2026-12-02-neon-hard-function.jsonl](../results/2026-12-02-neon-hard-function.jsonl) |
 | appendix/codex_harness | 2026-10-24 | claude, codex | 138 | `5bf8288a66bf2efa931316c1834e82ec5fb0ffa8019cf49f816bdf75d9b1752e` | [results/appendix/codex_harness.jsonl](../results/appendix/codex_harness.jsonl) |
 | appendix/harness_bias | 2026-10-24 | claude, codex | 240 | `a61ae36c295a5eb28358163f0f6936591345969aceac52afd3d34bbb6651fcf3` | [results/appendix/harness_bias.jsonl](../results/appendix/harness_bias.jsonl) |
 | appendix/isolation/function | 2026-10-25 | codex | 935 | `57b6721db0d5ef952e314a80f140ae94643e3e7b7dac3371d6603c3f7c134213` | [results/appendix/isolation/function.jsonl](../results/appendix/isolation/function.jsonl) |
@@ -99,9 +101,9 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 
 | Folder | Holds | Files | Aggregate SHA-256 |
 |---|---|---:|---|
-| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3323 | `8e868e6c999dbdadcfe96de9dedbcb80f306c4edad08e94dbade13682c55214d` |
+| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3514 | `60c298b6ce0f7eb87a9f016c17979524962f7403ca833e483a38f58dc8d4ae8b` |
 | [cache/agentic/](../cache/agentic/) | Repo-task verdicts, usage and test summaries | 200 | `e4ad31fced45248e77300c44f5f08ac4abf52dac9b4edd787534cfab052502db` |
-| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3115 | `019ab63a4ed5610be8e844bc90fd61f5e176d39ba80792525a4d613b9ef0367a` |
+| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3284 | `bce75793970a416d27f52f83dddd31852f9bc8f230b556658fe4f56ef7d08caf` |
 | [cache/gated_repair/](../cache/gated_repair/) | Builds, visible-test gates and repair completions | 227 | `1d93ce9b6ddcef8778891e78cbc95ea05d64f7f352c4272a53ef4a1de24afa9f` |
 | [cache/plan_first/](../cache/plan_first/) | Planner and builder completions | 105 | `b1a47b100de26699a3b2eafc7bc10f1659f5541d386fdcb363a369b91564f05a` |
 | [cache/trim/](../cache/trim/) | Harness-trim probe completions and usage | 69 | `9e333cf6e3ac1c367167fd8e3ba6d83cf751e1833e488854d6332b270a8a07aa` |
