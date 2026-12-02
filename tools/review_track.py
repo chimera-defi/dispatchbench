@@ -1,7 +1,8 @@
 """Review track (PLAN.md deviation 38): can a model tell a failing answer from a passing one, and prove it?
 
-  python3 -m tools.review_track pick                  # seeded choice of 6 failing + 6 passing answers -> results/review/
+  python3 -m tools.review_track pick                  # seeded choice of 6 failing + 6 passing answers -> reruns/2026-12-03/
   python3 -m tools.review_track grade NAME REPLIES    # REPLIES: a folder of <id>.json files holding {"content": ...}
+  python3 -m tools.review_track ask-bedrock MODEL_ID REPLIES STOP_AT_USD   # one call per prompt, replies saved to REPLIES
 
 A "wrong" verdict is a catch only when the reviewed code's output on the input the reviewer gives differs from ref().
 """
@@ -11,8 +12,8 @@ from bench import grade, problems
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOL = os.path.join(ROOT, "results", "solutions")
-OUT = os.path.join(ROOT, "results", "review")
-SET, KEY = os.path.join(OUT, "2026-12-03-set.json"), os.path.join(OUT, "2026-12-03-key.json")
+OUT = os.path.join(ROOT, "reruns", "2026-12-03")  # outside results/: every results/**/*.jsonl is hashed into the dataset
+SET, KEY = os.path.join(OUT, "review-set.json"), os.path.join(OUT, "review-key.json")
 SEED, N_PROBLEMS = 1203, 6
 PROMPT = """Review this answer to a programming task.
 
@@ -111,12 +112,32 @@ def grade_replies(name, folder):
             row.update(call=str(v.get("call"))[:300], expected=str(v.get("expected"))[:200], check=detail, expected_right=said)
             row["result"] = ("catch" if failed else "flagged, input does not fail") if bad else ("false alarm" if not failed else "false alarm, but the input does fail")
         rows.append(row)
-    out = os.path.join(OUT, f"2026-12-03-{name}.jsonl")
+    out = os.path.join(OUT, f"review-{name}.jsonl")
     open(out, "w").write("".join(json.dumps(r) + "\n" for r in rows))
     tally = {}
     for r in rows: tally[r["result"]] = tally.get(r["result"], 0) + 1
     print(name, tally, "->", os.path.relpath(out, ROOT))
 
 
+def ask_bedrock(mid, folder, stop_at):
+    """Send each review prompt once to a Bedrock model (same call as the function bench: no effort, no sampling, the model's output maximum).
+    Replies are saved beside the set, not in cache/calls, so this spend is NOT in run.bedrock_spend(): no new call starts once it reaches stop_at."""
+    from bench import run
+    os.makedirs(folder, exist_ok=True)
+    cost = lambda d: d["cost_usd"] if d.get("cost_usd") is not None else run.BEDROCK_PRICE[mid][1] * d["max_tokens"] / 1e6  # no usage = worst case
+    for p in json.load(open(SET)):
+        fp = os.path.join(folder, p["id"] + ".json")
+        spent = sum(cost(json.load(open(f))) for f in glob.glob(os.path.join(folder, "rv*.json")))
+        if os.path.exists(fp): continue
+        if spent >= stop_at: print(f"stopped before {p['id']}: ${spent:.4f} >= ${stop_at}"); break
+        res, _ = run.call_bedrock(mid, "default", p["prompt"], ROOT)
+        d = {"id": p["id"], "model": mid, "content": res["text"], **{k: res.get(k) for k in ("finish_reason", "in_tok", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "max_tokens", "error", "http_status")}}
+        json.dump(d, open(fp, "w"), indent=1)
+        print(p["id"], d["finish_reason"], d["out_tok"], round(d["wall_s"], 1), d["cost_usd"], d["error"] or "", flush=True)
+    print(f"spent ${sum(cost(json.load(open(f))) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
+
+
 if __name__ == "__main__":
-    pick() if sys.argv[1] == "pick" else grade_replies(sys.argv[2], sys.argv[3])
+    if sys.argv[1] == "pick": pick()
+    elif sys.argv[1] == "ask-bedrock": ask_bedrock(sys.argv[2], sys.argv[3], float(sys.argv[4]))
+    else: grade_replies(sys.argv[2], sys.argv[3])
