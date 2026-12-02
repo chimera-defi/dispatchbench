@@ -274,7 +274,20 @@ def test_ergo_page_builds_and_contains_table():
     ergo = (ROOT / 'results/report/ergo.html').read_text()
     assert ergo == report.render_ergo()
     assert '<h1>Amazon Ergo-1.0 on a coding benchmark</h1>' in ergo
-    assert '<table class="sortable">' in ergo and 'ergo10-default' in ergo
+    assert '<table class="sortable">' in ergo and 'Amazon Ergo-1.0' in ergo and 'our pick' in ergo
     assert '<a href="./">DispatchBench: which model should a coding task go to?</a>' in ergo
     assert '<a href="ergo.html">Ergo-1.0 on a coding benchmark</a>' in HTML
     assert '"explorer"' not in ergo and '"any_pair"' not in ergo
+
+
+def test_ergo_chart_has_every_table_row_and_an_axis_switch():
+    import json, re, html
+    ergo = (ROOT / 'results/report/ergo.html').read_text()
+    pts = json.loads(re.search(r'<script type="application/json" id="ergo-chart">(.*?)</script>', ergo, re.S).group(1))
+    body = ergo.split('<tbody>', 1)[1].split('</tbody>', 1)[0]
+    names = [html.unescape(re.sub(r'<[^>]+>', '', r)) for r in re.findall(r'<tr><td>(.*?)</td>', body)]
+    assert len(names) == 10 and names == [p['name'] for p in pts]
+    assert all({'short', 'pass', 'med', 'usd', 'role'} <= set(p) for p in pts)
+    assert sorted(p['role'] for p in pts if p['role']) == ['closest', 'ergo', 'pick']
+    assert 'id="ergo-x"' in ergo and 'id="ergo-y"' in ergo and 'ergo-plot' in ergo
+    assert not re.search(r'<link[^>]+href="(?!https?:)', ergo) and not re.search(r'<script[^>]+src=', ergo)  # self-contained: no relative CSS or JS

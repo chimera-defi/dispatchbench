@@ -226,7 +226,8 @@ def render_ergo(used_facts=None, ds=None, s=None):
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
     block = data_block(ds, s, used_facts, T, tmpl, {}, {}, include_widgets=False)
-    script = ergo_script(open(os.path.join(PAGE_DIR, "sort.js")).read())
+    script = ergo_script(open(os.path.join(PAGE_DIR, "sort.js")).read()) + "\n" + open(os.path.join(PAGE_DIR, "ergo_chart.js")).read().strip()
+    body += "\n<style>" + open(os.path.join(PAGE_DIR, "ergo.css")).read().strip() + "</style>"
     return shell_page(
         body.replace("__DATA__", block),
         title="Amazon Ergo-1.0 on a coding benchmark — DispatchBench",
