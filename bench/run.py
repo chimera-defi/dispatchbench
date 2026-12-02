@@ -77,6 +77,9 @@ CONFIGS.update({"neon-low": ("agy", "gemini-4-neon-low", "low"), "carbon-medium"
 CONFIGS["devin16slow-default"] = ("devin", "swe-1-6-slow", "default")  # free tier model (2026-10-28; swe-2-flash-medium also runs on Free, 2026-11-25)
 CONFIGS["devinflash-medium"] = ("devin", "swe-2-flash-medium", "default")  # 2026-11-25, free tier, exploratory; the Devin caller stays retired (216aba0), this run used it restored locally
 CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")  # 2026-12-02, deviation 33: no effort parameter sent
+# 2026-12-02, operator request (PLAN.md deviation 35): GPT-6.2 Sol and Astra at high, xhigh and ultra, priority tier (Fast mode).
+_G62 = {f"{fam}-{e}-fast": ("codex", mid, e) for fam, mid in (("sol62", "gpt-6.2-sol"), ("astra62", "gpt-6.2-astra")) for e in ("high", "xhigh", "ultra")}
+CONFIGS.update(_G62); TIER.update({c: "priority" for c in _G62})
 CONFIGS["hetzner-qwen36"] = ("hetzner", "Qwen/Qwen3.6-35B-A3B-FP8", "default")
 CONFIGS["hetzner-qwen38"] = ("hetzner", "Qwen/Qwen3.8-27B", "default")
 # 2026-11-22, operator request: local CPU model on llama.cpp b12600 (not comparable on latency); runner results/inkling/runner.py, rows via bench/inkling_export.py

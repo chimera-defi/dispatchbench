@@ -35,6 +35,18 @@
    "output": 5.0,
    "verified": "https://developers.openai.com/api/docs/models/gpt-6.1-terra, 2026-10-28: input $1, cached input $0.05, output $5"
   },
+  "gpt-6.2-sol": {
+   "input": 2.0,
+   "cached_input": 0.1,
+   "output": 10.0,
+   "verified": "https://developers.openai.com/api/docs/models/gpt-6.2-sol, 2026-12-02: input $2, cached input $0.1, output $10; 'Fast mode costs twice the Standard rate'"
+  },
+  "gpt-6.2-astra": {
+   "input": 8.0,
+   "cached_input": 0.4,
+   "output": 40.0,
+   "verified": "https://developers.openai.com/api/docs/models/gpt-6.2-astra, 2026-12-02: input $8, cached input $0.4, output $40; 'Fast mode costs twice the Standard rate'"
+  },
   "gpt-5.6-terra": {
    "input": 2.0,
    "cached_input": 0.2,
