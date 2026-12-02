@@ -34,7 +34,7 @@ def usd(r):
 def stats(rs):
     if not rs: return None
     k = sum(r["passed"] for r in rs); spend = [usd(r) for r in rs]
-    return dict(n=len(rs), k=k, med=statistics.median(r["wall_s"] for r in rs), out=statistics.mean(r["out_tok"] for r in rs),
+    return dict(n=len(rs), k=k, lanes=sorted({r.get("lanes") for r in rs if r.get("lanes")}), med=statistics.median(r["wall_s"] for r in rs), out=statistics.mean(r["out_tok"] for r in rs),
                 usd_pass=sum(spend) / k if k and None not in spend else None, spend=sum(s or 0 for s in spend))
 
 
@@ -56,13 +56,13 @@ def frac(s): return f"{s['k']}/{s['n']}" if s else "–"  # tries shown, so a cu
 
 
 def main():
-    print("| config | L1–L6 | L7 | median s L1–L6 | median s L7 | mean output tokens L1–L6 | $ per pass L1–L6 (list, ⚡ 2×) |")
-    print("|---|---|---|---|---|---|---|")
+    print("| config | L1–L6 | L7 | median s L1–L6 | median s L7 | mean output tokens L1–L6 | $ per pass L1–L6 (list, ⚡ 2×) | in flight |")
+    print("|---|---|---|---|---|---|---|---|")
     dash = lambda v, f: "–" if v is None else f(v)
     for c, m, h in table():
         m, h = m or {}, h or {}
         print(f"| {c} | {frac(m)} | {frac(h)} | {dash(m.get('med'), '{:.1f}'.format)} | {dash(h.get('med'), '{:.1f}'.format)} | "
-              f"{dash(m.get('out'), '{:.0f}'.format)} | {dash(m.get('usd_pass'), '${:.4f}'.format)} |")
+              f"{dash(m.get('out'), '{:.0f}'.format)} | {dash(m.get('usd_pass'), '${:.4f}'.format)} | {'/'.join(map(str, sorted(set(m.get('lanes', [])) | set(h.get('lanes', [])))))} |")
     spend = sum(usd(r) or 0 for r in new_rows())
     print("\nWeekly window, whole login: " + "; ".join(f"{q['read_at'][11:16]}Z {q['label']} {q['primary']['used_percent']}%" for q in quota_reads()))
     print(f"List-price proxy for all {len(new_rows())} GPT-6.2 rows at ⚡ 2×: ${spend:.2f}. Error rows: {sum(bool(r['is_error']) for r in new_rows())}.")
