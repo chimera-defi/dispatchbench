@@ -31,6 +31,11 @@ BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.00, 3.00),  # USD per 1M input / outpu
     # the five below: AWS Bedrock list price, us-west-2, on-demand standard, read 2026-12-02 (PLAN.md deviation 37)
     "qwen.qwen3-coder-480b-a35b-v1:0": (0.45, 1.80), "mistral.mistral-large-3-675b-instruct": (0.50, 1.50), "deepseek.v3.2": (0.62, 1.85),
     "openai.gpt-oss-120b-1:0": (0.15, 0.60), "moonshotai.kimi-k2.5": (0.60, 3.00)}
+# documented max output tokens per model (Bedrock GetFoundationModel converse.maxTokensMaximum, us-west-2, read 2026-12-03; PLAN.md deviation 37).
+# Ergo keeps 32000 (deviation 33). The first 15 calls per model (repeat 1) ran at 32000; none hit it (finish_reason stop), so they stand.
+BEDROCK_MAX_OUT = {"qwen.qwen3-coder-480b-a35b-v1:0": 131072, "mistral.mistral-large-3-675b-instruct": 262144, "deepseek.v3.2": 163840,
+                   "openai.gpt-oss-120b-1:0": 128000, "moonshotai.kimi-k2.5": 262144}
+def bedrock_cap(mid): return BEDROCK_MAX_OUT.get(mid, BEDROCK_MAX_TOKENS)
 BEDROCK_BUDGET_USD = 15.00
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
 
@@ -201,7 +206,7 @@ def bedrock_spend(cache_root=None):
         own = 0.0
         if d.get("cli") == "bedrock":
             own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 500 else
-                  BEDROCK_PRICE[d["model"]][1] * BEDROCK_MAX_TOKENS / 1e6 + 0.01)
+                  BEDROCK_PRICE[d["model"]][1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01)
         return own + amount(d.get("previous_attempt"))
     total = 0.0
     for base, _, files in os.walk(cache_root or CALLS):
@@ -299,10 +304,10 @@ def call_bedrock(mid, eff, prompt, cwd):
         try: text = json.dumps(json.loads(text), ensure_ascii=False)
         except (ValueError, TypeError): pass
         return text.replace(key, "[REDACTED]").replace(json.dumps(key)[1:-1], "[REDACTED]") if key else text
-    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": BEDROCK_MAX_TOKENS}).encode()
+    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": bedrock_cap(mid)}).encode()
     req = urllib.request.Request(BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
-               cost_usd=None, cost_kind="list price x tokens (operator-supplied $1/$3 per 1M)" if mid == "us.amazon.ergo-1.0" else "list price x tokens (AWS Bedrock us-west-2 on-demand standard, read 2026-12-02)", http_status=None, finish_reason=None, max_tokens=BEDROCK_MAX_TOKENS)
+               cost_usd=None, cost_kind="list price x tokens (operator-supplied $1/$3 per 1M)" if mid == "us.amazon.ergo-1.0" else "list price x tokens (AWS Bedrock us-west-2 on-demand standard, read 2026-12-02)", http_status=None, finish_reason=None, max_tokens=bedrock_cap(mid))
     t = time.monotonic(); raw = ""
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
