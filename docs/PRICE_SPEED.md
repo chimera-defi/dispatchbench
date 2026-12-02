@@ -1,6 +1,6 @@
 # Price and speed: Claude 5.5 against the new lanes (2026-12-02)
 
-Set: DispatchBench function track, repeats 1-3. **Main** = p01-p12 (L1-L6, easy to hard), n=36 per model. **L7** = p13-p15 (hardest), n=9 where run. Same prompts, hidden-test grading, tools off. All numbers measured on this host unless marked assumed. Rows from `results/*.jsonl`; regenerate with `python3 tools/price_speed.py`.
+Set: DispatchBench function track, repeats 1-3. **Main** = p01-p12 (L1-L6, easy to hard), n=36 per model. **L7** = p13-p15 (hardest), n=9 where run. Same prompts, hidden-test grading, tools off. All numbers measured on this host unless marked assumed. Rows from `results/*.jsonl`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.
 
 ## Table 1: main ladder (n=36) and L7 (n=9)
 
@@ -35,14 +35,14 @@ Dollar basis per row: Claude Opus 5.5 (medium): API list; CLI-measured $; Claude
 ## Not measured, and why
 
 - **Devin SWE-2.1: not available, not measured.** Re-checked 2026-12-02 with `devin --model swe-2-1-low --permission-mode auto -p ...` from a trusted workspace: `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)`. `devin models` lists it at $2 in / $0.2 cached / $10 out per 1M (SWE-2.1) and $5 / $0.5 / $25 (Ultrafast), but the Free plan cannot call it (same error on 2026-11-25, PLAN.md deviation 28). What runs free is SWE-2 Flash Medium (listed "262K context, Free"), shown above; it says nothing about SWE-2.1.
-- **Grok 4.x:** `grok models` prints `You are not authenticated.`; no new rows. **SubQ:** no key in `~/secrets`, not run. No new accounts or spend.
+- **Grok 4.x:** no model added in the last two weeks (4.7 dates from October; old rows in `docs/REPORT.md`); not rerun. **SubQ:** no key in `~/secrets`, not run. No new accounts or spend.
 - Other recent models already in the repo (Hydrogen, Carbon, GPT-6.2 other efforts, Luna/Terra) are left out to keep the table small; see `docs/REPORT.md`.
 
 ## Read this before comparing
 
 - **Pass rate is near ceiling.** With 36 tries most models sit at 29-36 passes, so the "closest tier" is often a tie or decided by one or two tries; ranges are wide (n=36, n=9 for L7).
-- **Seconds are not equal-footing.** `lanes in flight` is how many calls ran at once; Astra's 12-lane cells ran while the Codex weekly window was closing (PLAN.md deviation 35). Neon runs through a subscription queue. Devin's p90 is one slow tail; the median is steadier.
-- **Dollars.** Claude = CLI-measured `total_cost_usd` (includes the CLI system prompt and caching). Ergo = tokens x operator-supplied $1 / $3 per 1M; its cost is output-heavy (mean ~10.9k output tokens, mostly reasoning), so it lands near Opus per task despite a 20x lower output price than Opus. Codex = list price from `results/prices.json` x2 for Fast, a proxy: on a subscription the effective dollars are $0 and the quota burned is tracked in `results/2026-12-02-codex62-quota.json`. Neon, Argon and Devin Free are $0 effective; their quota burn is in the `results/*quota*.json` files, not per-task.
+- **Seconds are not equal-footing.** `lanes in flight` is how many calls ran at once; Astra's 12-lane cells ran while the Codex weekly window was closing (PLAN.md deviation 35). Neon runs through a subscription queue. Devin has a heavy tail (8 of 36 main calls took over 60 s, up to 328 s). Ergo's time is HTTP wall time with no CLI start-up, so it is not like-for-like with CLI lanes. Sonnet and Haiku rows are from 2026-10-22 (CLI 2.1.308, 4 lanes); Opus rows are 2026-12-02 (CLI 2.1.325, 1 lane).
+- **Dollars.** Claude = CLI-measured `total_cost_usd` (includes the CLI system prompt and caching). Ergo = tokens x operator-supplied $1 / $3 per 1M; its cost is output-heavy (mean ~10.9k output tokens, mostly reasoning), so it lands near Opus per task despite a 6.7x lower output price than Opus ($3 vs $20). Codex = list price from `results/prices.json` x2 for Fast, a proxy: on a subscription the effective dollars are $0 and the quota burned is tracked in `results/2026-12-02-codex62-quota.json`. Neon, Argon and Devin Free are $0 effective; their quota burn is in the `results/*quota*.json` files, not per-task.
 - Claude list prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02 (Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50, up to 100K prompt).
 - New rows in this PR: Opus 5.5 via the Claude CLI, 45 calls, 0 errors, $1.28 measured. No Ergo calls were made (Bedrock spend unchanged); the other models reuse existing graded rows.
 
