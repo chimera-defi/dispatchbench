@@ -12,3 +12,4 @@
 #ergo-plot .ring{fill:none;stroke:var(--frontier);stroke-width:3px}
 .ergo-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:12px var(--body);color:var(--muted)}
 .ergo-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#ergo-plot .front{fill:none;stroke:var(--frontier);stroke-width:2px;stroke-dasharray:6 4}

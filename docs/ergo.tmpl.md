@@ -9,13 +9,26 @@
 <script type="application/json" id="data">__DATA__</script>
 <script type="application/json" id="ergo-chart">{{ergo_chart_json}}</script>
 <div class="chart"><h3>Pick two axes</h3>
-<p class="sub">Each point is one model on the same set as the table. Ringed points are the two highlighted rows; the diamond is Ergo.</p>
+<p class="sub">{{ergo_chart_note}}</p>
 <div class="ergo-ctl"><label>Across <select id="ergo-x"></select></label><label>Up <select id="ergo-y"></select></label></div>
-<div id="ergo-plot" role="img" aria-label="Scatter chart of the models in the table below, with selectable axes"></div>
+<div id="ergo-plot" role="img" aria-label="Scatter chart of the priced models in the table below, with selectable axes and a dashed efficient line"></div>
 <div class="ergo-key" id="ergo-key"></div></div>
 </section>
 <section>
+<h2>Results</h2>
 {{table:ergo_summary}}
+<p class="small muted">A call cut at the output cap is not a miss. It is not measured, and it stays out of the line above.</p>
+</section>
+<section>
+<h2>Dollars per task, by basis</h2>
+{{table:ergo_dollars}}
+<ul class="tight small">
+<li>{{ergo_sources}}</li>
+</ul>
+</section>
+<section>
+<h2>Fit and failure mode</h2>
+{{table:ergo_fit}}
 </section>
 <section>
 <ul class="tight small">
@@ -23,11 +36,11 @@
 <li>{{ergo_result}}</li>
 <li>{{ergo_cost}}</li>
 <li>{{ergo_basis}}</li>
-<li>{{ergo_highlights}}</li>
-<li>{{ergo_caveats}}</li>
+<li>{{ergo_harness}}</li>
+<li>{{ergo_wall}}</li>
 </ul>
 </section>
 <section>
-<p class="small muted">How it was run: {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems, {{repeats}} tries each for Ergo's own runs (the table uses the first three, as stated above), scored against hidden tests with tools off.</p>
+<p class="small muted">How it was run: {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems, {{repeats}} tries each for Ergo's own runs, scored against hidden tests with tools off.</p>
 <p class="small">Part of <a href="./">DispatchBench: which model should a coding task go to?</a></p>
 </section>
