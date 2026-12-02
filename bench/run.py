@@ -51,7 +51,9 @@ CONFIGS.update({"sol56-high": ("codex", "gpt-5.6-sol", "high"), "luna56-low": ("
 CONFIGS.update({"sol61-high-fast": ("codex", "gpt-6.1-sol", "high"), "sol61-xhigh": ("codex", "gpt-6.1-sol", "xhigh")})
 # Exploratory, 2026-10-24, at the operator's request: both trusted Codex builders in fast mode on the main ladder and L7.
 CONFIGS["astra-medium-fast"] = ("codex", "gpt-6-astra", "medium")
-TIER = {"sol61-high-fast": "priority", "astra-medium-fast": "priority", "terra56-high-fast": "priority", "terra61-high-fast": "priority", "terra61-low-fast": "priority"}
+# 2026-12-02, operator question (Astra vs Neon, PLAN.md deviation 33): the other two Astra efforts on the priority tier.
+CONFIGS.update({"astra-low-fast": ("codex", "gpt-6-astra", "low"), "astra-high-fast": ("codex", "gpt-6-astra", "high")})
+TIER = {"sol61-high-fast": "priority", "astra-medium-fast": "priority", "terra56-high-fast": "priority", "terra61-high-fast": "priority", "terra61-low-fast": "priority", "astra-low-fast": "priority", "astra-high-fast": "priority"}
 # Exploratory, 2026-10-28, at the operator's request: Codex Terra (gpt-5.6-terra) on the main ladder, plus high in
 # fast mode (priority tier, same model and effort). See PLAN.md.
 CONFIGS.update({"terra56-low": ("codex", "gpt-5.6-terra", "low"), "terra56-high": ("codex", "gpt-5.6-terra", "high"),
