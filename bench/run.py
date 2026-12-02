@@ -284,6 +284,9 @@ def call_bedrock(mid, eff, prompt, cwd):
     if spent >= BEDROCK_BUDGET_USD: raise SpendLimit(f"refused: Bedrock spend ${spent:.2f} >= ${BEDROCK_BUDGET_USD}")
     key = open(BEDROCK_KEY_FILE).read().strip()
     def scrub(text):
+        # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
+        try: text = json.dumps(json.loads(text), ensure_ascii=False)
+        except (ValueError, TypeError): pass
         return text.replace(key, "[REDACTED]").replace(json.dumps(key)[1:-1], "[REDACTED]") if key else text
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": BEDROCK_MAX_TOKENS}).encode()
     req = urllib.request.Request(BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
@@ -301,13 +304,16 @@ def call_bedrock(mid, eff, prompt, cwd):
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error")
         return res, ""
     res["wall_s"] = time.monotonic() - t
-    raw = scrub(raw)
+    raw = scrub(raw)  # decoded and re-encoded, so the strings parsed below are already redacted
     try:
-        d = json.loads(raw); ch = d["choices"][0]; u = d.get("usage") or {}
+        d = json.loads(raw); ch = d["choices"][0]; u = d.get("usage")
     except (ValueError, KeyError, IndexError, TypeError):
         res["error"] = ("unparseable reply: " + raw)[:300]
         return res, raw
     msg = ch.get("message") or {}
+    if not isinstance(u, dict) or "completion_tokens" not in u:  # no usage: keep the row unpriced so the ledger charges its worst case
+        res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
+        return res, raw
     out = u.get("completion_tokens", 0); rs = (u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
     pin, pout = BEDROCK_PRICE[mid]

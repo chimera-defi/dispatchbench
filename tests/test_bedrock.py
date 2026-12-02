@@ -51,3 +51,27 @@ def test_spend_ledger_worst_case(tmp_path, monkeypatch):
     for i, r in enumerate(rows): (tmp_path / "calls" / f"{i}.json").write_text(json.dumps(r))
     worst = 3.0 * run.BEDROCK_MAX_TOKENS / 1e6 + 0.01
     assert abs(run.bedrock_spend() - (0.5 + 0 + worst + 0.25)) < 1e-9
+
+
+def _reply(monkeypatch, payload):
+    class R(io.BytesIO):
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda req, timeout: R(payload.encode()))
+
+
+def test_escaped_echo_is_scrubbed(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    esc = "\\u%04x" % ord(FAKE[0]) + FAKE[1:]  # JSON escape of the first character
+    _reply(monkeypatch, '{"choices": [{"message": {"content": "echo ' + esc + '"}, "finish_reason": "stop"}], '
+                        '"usage": {"prompt_tokens": 1, "completion_tokens": 1}}')
+    res, raw = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert FAKE not in res["text"] and FAKE not in raw and "[REDACTED]" in res["text"]
+
+
+def test_missing_usage_stays_unpriced(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    _reply(monkeypatch, json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}]}))
+    res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]
