@@ -1911,11 +1911,11 @@ def _ergo(ds, s):
     price = summarize.PRICES[ladder[0]["model"]]
     cap = ladder[0]["max_tokens"]
     need(all(r["max_tokens"] == cap == 32000 for r in raw) and e["cost_kind"] == eh["cost_kind"] == "proxy", "Ergo cap and proxy pricing")
-    F["ergo_lead"] = (f"Bedrock OpenAI-compatible chat/completions API, model {ladder[0]['model']}: one user message, no tools, no effort setting, {cap:,}-token output cap. "
-        f"List price ${price['input']:g} in / ${price['output']:g} out per 1M tokens, operator-supplied and not checked against an AWS page. Reasoning tokens bill as output; mean {statistics.mean(r['reasoning_tok'] for r in ladder):,.0f} per call on L1–L6.")
+    F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}: one user message, no tools, no effort setting, a {cap:,}-token output cap. "
+        f"Price: ${price['input']:g} in / ${price['output']:g} out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean {statistics.mean(r['reasoning_tok'] for r in ladder):,.0f} per call on L1–L6.")
     p11 = sum(r["passed"] for r in ladder if r["problem"].startswith("p11_")); p12 = sum(r["passed"] for r in ladder if r["problem"].startswith("p12_"))
     F["ergo_result"] = (f"L1–L6: {e['passes']}/{e['n']} (L6 {p11+p12}/10: p11 {p11}/5, p12 {p12}/5); L7: {eh['passes']}/{eh['n']}. "
-        f"{sum(r['finish_reason'] == 'length' for r in misses)} of the {len(misses)} misses ran out of the {cap:,}-token cap before finishing (finish_reason length); as pre-registered they count as fails and were not re-run at a higher cap.")
+        f"{sum(r['finish_reason'] == 'length' for r in misses)} of the {len(misses)} misses ran out of the {cap:,}-token cap before finishing. They count as fails and were not re-run at a higher cap.")
     table = []
     for c in ("ergo10-default", "terra61-low", "sonnet-medium", "sol61-high", "haiku-low"):
         a = get(ds, c, "main ladder")
@@ -1928,9 +1928,9 @@ def _ergo(ds, s):
             hv = [f"{sum(r['passed'] for r in fu)}/{len(fu)}", usd(sum(summarize.list_cost(r) for r in fu) / sum(r["passed"] for r in fu), 3), f"{statistics.median(r['wall_s'] for r in fu):.1f}"]
         table.append([DISP(c), *vals, *hv])
     F["ergo_cost"] = (f"Total Ergo spend: {usd(sum(r['cost_usd'] for r in raw))}, warm-up included, from the reply's token counts at list price. "
-        "Ergo latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run (PLAN.md deviation 26).")
+        "Latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run.")
     terra = get(ds, "terra61-low", "main ladder")
-    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier."
+    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass. Most misses came from the token cap, not wrong answers."
     ds["tables"]["ergo_summary"] = md_table(["config", "L1–L6 passed", "$/pass", "median s", "L7 passed", "$/pass", "median s"], table)
 
 

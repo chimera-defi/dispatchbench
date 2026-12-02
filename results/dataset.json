@@ -58431,27 +58431,27 @@
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
   "ergo_lead": {
-   "value": "Bedrock OpenAI-compatible chat/completions API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, 32,000-token output cap. List price $1 in / $3 out per 1M tokens, operator-supplied and not checked against an AWS page. Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
+   "value": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, a 32,000-token output cap. Price: $1 in / $3 out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
    "unit": "text",
-   "display": "Bedrock OpenAI-compatible chat/completions API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, 32,000-token output cap. List price $1 in / $3 out per 1M tokens, operator-supplied and not checked against an AWS page. Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
+   "display": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, a 32,000-token output cap. Price: $1 in / $3 out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_result": {
-   "value": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing (finish_reason length); as pre-registered they count as fails and were not re-run at a higher cap.",
+   "value": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing. They count as fails and were not re-run at a higher cap.",
    "unit": "text",
-   "display": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing (finish_reason length); as pre-registered they count as fails and were not re-run at a higher cap.",
+   "display": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing. They count as fails and were not re-run at a higher cap.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_cost": {
-   "value": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Ergo latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run (PLAN.md deviation 26).",
+   "value": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run.",
    "unit": "text",
-   "display": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Ergo latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run (PLAN.md deviation 26).",
+   "display": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_verdict": {
-   "value": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier.",
+   "value": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. Most misses came from the token cap, not wrong answers.",
    "unit": "text",
-   "display": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier.",
+   "display": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass. Most misses came from the token cap, not wrong answers.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "gpt62_sol62_high_fast_l6_k": {
