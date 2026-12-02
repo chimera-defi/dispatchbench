@@ -51,6 +51,7 @@ Blank lines, malformed JSON and non-object values are skipped when deriving date
 | 2026-12-02-ergo-function | 2026-12-02 | bedrock | 61 | `ccef99365c16d476b10a02e108531305d82252ad28c384e9d0c0bbb0d368bdb5` | [results/2026-12-02-ergo-function.jsonl](../results/2026-12-02-ergo-function.jsonl) |
 | 2026-12-02-ergo-hard-function | 2026-12-02 | bedrock | 15 | `3d6307e2195f6491cbb6e154c600b57b990e97e7e269d2d245efbf7e12d01e0a` | [results/2026-12-02-ergo-hard-function.jsonl](../results/2026-12-02-ergo-hard-function.jsonl) |
 | 2026-12-02-neon-hard-function | 2026-12-02 | agy | 41 | `7a165a930d5a7157ae37361ff79845a45e014ae5f5d90330e359b4d17c0fb887` | [results/2026-12-02-neon-hard-function.jsonl](../results/2026-12-02-neon-hard-function.jsonl) |
+| 2026-12-02-opus-function | 2026-12-02 | claude | 45 | `b0f6c28c7e493bad8ab894cf90ca74cdfc7f6fdb22c769286a70126c40b7a8a7` | [results/2026-12-02-opus-function.jsonl](../results/2026-12-02-opus-function.jsonl) |
 | appendix/codex_harness | 2026-10-24 | claude, codex | 138 | `5bf8288a66bf2efa931316c1834e82ec5fb0ffa8019cf49f816bdf75d9b1752e` | [results/appendix/codex_harness.jsonl](../results/appendix/codex_harness.jsonl) |
 | appendix/harness_bias | 2026-10-24 | claude, codex | 240 | `a61ae36c295a5eb28358163f0f6936591345969aceac52afd3d34bbb6651fcf3` | [results/appendix/harness_bias.jsonl](../results/appendix/harness_bias.jsonl) |
 | appendix/isolation/function | 2026-10-25 | codex | 935 | `57b6721db0d5ef952e314a80f140ae94643e3e7b7dac3371d6603c3f7c134213` | [results/appendix/isolation/function.jsonl](../results/appendix/isolation/function.jsonl) |
@@ -101,9 +102,9 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 
 | Folder | Holds | Files | Aggregate SHA-256 |
 |---|---|---:|---|
-| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3514 | `60c298b6ce0f7eb87a9f016c17979524962f7403ca833e483a38f58dc8d4ae8b` |
+| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3559 | `9b8013d380c278ba023ab84d03d0faa64a453868a681dbd5b2535f7897d27630` |
 | [cache/agentic/](../cache/agentic/) | Repo-task verdicts, usage and test summaries | 200 | `e4ad31fced45248e77300c44f5f08ac4abf52dac9b4edd787534cfab052502db` |
-| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3284 | `bce75793970a416d27f52f83dddd31852f9bc8f230b556658fe4f56ef7d08caf` |
+| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3326 | `067551b2e471dbaf69ee9b23bb6b200d96c1babbf9069921c2b14e0be13e2ce6` |
 | [cache/gated_repair/](../cache/gated_repair/) | Builds, visible-test gates and repair completions | 227 | `1d93ce9b6ddcef8778891e78cbc95ea05d64f7f352c4272a53ef4a1de24afa9f` |
 | [cache/plan_first/](../cache/plan_first/) | Planner and builder completions | 105 | `b1a47b100de26699a3b2eafc7bc10f1659f5541d386fdcb363a369b91564f05a` |
 | [cache/trim/](../cache/trim/) | Harness-trim probe completions and usage | 69 | `9e333cf6e3ac1c367167fd8e3ba6d83cf751e1833e488854d6332b270a8a07aa` |

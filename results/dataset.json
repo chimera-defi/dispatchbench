@@ -265,6 +265,14 @@
    "used": true
   },
   {
+   "path": "results/2026-12-02-opus-function.jsonl",
+   "sha256": "b0f6c28c7e493bad8ab894cf90ca74cdfc7f6fdb22c769286a70126c40b7a8a7",
+   "rows": 45,
+   "date": "2026-12-02",
+   "lanes": "claude",
+   "used": false
+  },
+  {
    "path": "results/appendix/codex_harness.jsonl",
    "sha256": "5bf8288a66bf2efa931316c1834e82ec5fb0ffa8019cf49f816bdf75d9b1752e",
    "rows": 138,
