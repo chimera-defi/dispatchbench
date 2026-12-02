@@ -217,6 +217,48 @@ By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
 | astra-medium ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
 | astra-medium ⚡ | luna-medium | +21.7 pts | +3.3 to +45.0 |
 
+## Exploratory, not pre-registered: astra62-high ⚡ (stock harness, full ladder)
+
+By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| astra62-high ⚡ | 100% (60/60) | ≥78% (all passed) | none ≤ L6 | 24.87 | 65.74 | 16280 | $0.13 | $0.13 | $0.32 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| astra62-high ⚡ | luna-low | +23.3 pts | +5.0 to +45.0 |
+| astra62-high ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
+| astra62-high ⚡ | luna-medium | +21.7 pts | +3.3 to +45.0 |
+
+## Exploratory, not pre-registered: astra62-ultra ⚡ (stock harness, full ladder)
+
+By rung: L1 6/6, L2 6/6, L3 4/4, L4 4/4, L5 4/4, L6 4/4
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| astra62-ultra ⚡ | 100% (28/28) | ≥78% (all passed) | none ≤ L6 | 29.39 | 76.95 | 16317 | $0.16 | $0.16 | $0.36 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| astra62-ultra ⚡ | luna-low | +23.3 pts | +5.0 to +45.0 |
+| astra62-ultra ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
+| astra62-ultra ⚡ | luna-medium | +21.7 pts | +3.3 to +43.3 |
+
+## Exploratory, not pre-registered: astra62-xhigh ⚡ (stock harness, full ladder)
+
+By rung: L1 6/6, L2 6/6, L3 6/6, L4 5/5, L5 4/4, L6 4/4
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| astra62-xhigh ⚡ | 100% (31/31) | ≥78% (all passed) | none ≤ L6 | 27.58 | 71.06 | 16269 | $0.18 | $0.18 | $0.35 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| astra62-xhigh ⚡ | luna-low | +23.3 pts | +5.0 to +45.0 |
+| astra62-xhigh ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
+| astra62-xhigh ⚡ | luna-medium | +21.7 pts | +3.3 to +43.3 |
+
 ## Exploratory, not pre-registered: carbon-medium (stock harness, partial ladder, n per cell in the results table)
 
 By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
@@ -497,6 +539,48 @@ By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
 | sol61-high ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
 | sol61-high ⚡ | luna-medium | +21.7 pts | +3.3 to +45.0 |
 
+## Exploratory, not pre-registered: sol62-high ⚡ (stock harness, full ladder)
+
+By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sol62-high ⚡ | 100% (60/60) | ≥78% (all passed) | none ≤ L6 | 13.82 | 23.04 | 15277 | $0.033 | $0.033 | $0.078 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| sol62-high ⚡ | luna-low | +23.3 pts | +5.0 to +45.0 |
+| sol62-high ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
+| sol62-high ⚡ | luna-medium | +21.7 pts | +3.3 to +45.0 |
+
+## Exploratory, not pre-registered: sol62-ultra ⚡ (stock harness, full ladder)
+
+By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sol62-ultra ⚡ | 100% (60/60) | ≥78% (all passed) | none ≤ L6 | 16.69 | 31.64 | 15324 | $0.032 | $0.032 | $0.085 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| sol62-ultra ⚡ | luna-low | +23.3 pts | +5.0 to +45.0 |
+| sol62-ultra ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
+| sol62-ultra ⚡ | luna-medium | +21.7 pts | +3.3 to +45.0 |
+
+## Exploratory, not pre-registered: sol62-xhigh ⚡ (stock harness, full ladder)
+
+By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sol62-xhigh ⚡ | 100% (60/60) | ≥78% (all passed) | none ≤ L6 | 16.92 | 32.77 | 15277 | $0.036 | $0.036 | $0.084 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| sol62-xhigh ⚡ | luna-low | +23.3 pts | +5.0 to +45.0 |
+| sol62-xhigh ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
+| sol62-xhigh ⚡ | luna-medium | +21.7 pts | +3.3 to +45.0 |
+
 ## Exploratory, not pre-registered: terra56-high (stock harness, one repeat on the full ladder)
 
 By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
@@ -618,6 +702,8 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | argon-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 13.09 | 22.07 | 0 | – | – | unmetered |
 | astra-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 30.63 | 50.43 | 315 | $0.083 | $0.083 | proxy |
 | astra-medium ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 15.44 | 21.34 | 327 | $0.16 | $0.16 | proxy |
+| astra62-high ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 37.22 | 69.5 | 319 | $0.11 | $0.11 | proxy |
+| astra62-xhigh ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 36.45 | 62.3 | 963 | $0.17 | $0.17 | proxy |
 | haiku-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 27.45 | 34.37 | 4483 | $0.0034 | $0.0034 | measured |
 | luna-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 24.03 | 34.99 | 1569 | $0.0015 | $0.0015 | proxy |
 | neon-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 140.5 | 206.07 | 16140 | – | – | unmetered |
@@ -626,7 +712,11 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | sol61-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 52.68 | 78.15 | 1151 | $0.024 | $0.024 | proxy |
 | sol61-high ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 29.45 | 36.23 | 1015 | $0.044 | $0.044 | proxy |
 | sol61-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 35.22 | 48.53 | 482 | $0.017 | $0.017 | proxy |
+| sol62-high ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 18.18 | 22.21 | 445 | $0.032 | $0.032 | proxy |
+| sol62-ultra ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 22.67 | 26.76 | 800 | $0.031 | $0.031 | proxy |
+| sol62-xhigh ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 24.22 | 27.6 | 742 | $0.038 | $0.038 | proxy |
 | sonnet-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 14.97 | 22.64 | 806 | $0.018 | $0.018 | measured |
+| astra62-ultra ⚡ | 100% (14/14) | ≥37% (all passed) | 5/5 | 5/5 | 4/4 | pass 14 | 37.55 | 62.92 | 1003 | $0.20 | $0.20 | proxy |
 | terra61-low ⚡ | 93% (14/15) | 73%–100% | 5/5 | 5/5 | 4/5 | pass 14, wrong 1 | 7.1 | 9.07 | 77 | $0.014 | $0.015 | proxy |
 | haiku-medium | 87% (13/15) | 67%–100% | 5/5 | 4/5 | 4/5 | crash 1, pass 13, timeout 1 | 21.24 | 26.44 | 2916 | $0.0026 | $0.0030 | measured |
 | sol56-high | 87% (13/15) | 53%–100% | 5/5 | 3/5 | 5/5 | crash 2, pass 13 | 41.01 | 54.78 | 1435 | $0.059 | $0.069 | proxy |
@@ -770,5 +860,5 @@ The pilot's Codex ladder records only the levels that were actually tested. Ever
 Auxiliary runs and pilot excluded from the function + agentic totals.
 
 - Claude CLI-reported cost (list basis), function + agentic only: $2.46 (function $1.61, agentic $0.85).
-- Codex token-price estimate, function + agentic only: $39.30.
+- Codex token-price estimate, function + agentic only: $72.05.
 - Pilot repricing: 92 priority rows; 90 newly at 2× (2 already multiplied). Those Codex rows cost $3.73 at the pilot's 1.5× and $4.97 at the published 2×.
