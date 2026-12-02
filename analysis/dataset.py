@@ -432,7 +432,7 @@ def terra_priority_facts():
 def _facts(s, arms):
     F = Facts(); cfg, ex, ag, hard = s["configs"], {**s["exploratory"], **s.get("hetzner", {})}, s["agentic"], s["hard"]
     rows = summarize.function_rows(); agent = summarize.agentic_rows(); main_rows = [r for r in rows if r["phase"] == "main"]
-    every = {**cfg, **{c: v for c, v in ex.items() if c not in configs.ONE_REPEAT + configs.FREE_TIER_CONFIGS}}  # full-repeat comparison only; free-tier lanes have no published dollar price
+    every = {**cfg, **{c: v for c, v in ex.items() if c not in configs.ONE_REPEAT + configs.FREE_TIER_CONFIGS + configs.ERGO_CONFIGS}}  # full-repeat Claude and Codex comparison only; free-tier lanes have no published dollar price; Ergo (raw API) has its own section
     nprob = len(s["problems"]); ntask = len(next(iter(ag.values()))["by_task"])
     F.update(n_ladder_configs=str(len(every)), n_problems=str(nprob), n_tasks=str(ntask), n_configs=str(len(cfg)), n_l7=str(len({p for v in hard.values() for p in v["by_problem"]})),
              repeats=str(cfg["haiku-low"]["n"] // nprob), n_calls=str(cfg["haiku-low"]["n"]), n_all_problems=str(nprob + len({p for v in hard.values() for p in v["by_problem"]})),
@@ -442,7 +442,7 @@ def _facts(s, arms):
     # Models and versions: one CLI version per vendor across the function track.
     by_cli = defaultdict(set)
     for r in rows:
-        if r["config"] not in configs.GROK_CONFIGS and not r["config"].startswith("terra") and r["cli"] not in ("devin", "agy", "hetzner", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
+        if r["config"] not in configs.GROK_CONFIGS and not r["config"].startswith("terra") and r["cli"] not in ("devin", "agy", "hetzner", "bedrock", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
     need(len({cli for cli, _ in by_cli}) == len(by_cli) == 2, "one CLI version per vendor")
     vers = dict(by_cli)
     F["versions_claude"] = next(f"Main bench, Claude Code {v}: {', '.join(sorted(m))}." for (c, v), m in vers.items() if c == "claude")
@@ -849,7 +849,7 @@ def _facts(s, arms):
     need(hard["luna-high"]["passes"] > hard["luna56-high"]["passes"] and ex["luna56-high"]["usd_per_pass"] > ex["luna-high"]["usd_per_pass"], "gpt-6 luna-high beats 5.6 luna-high on L7 and costs less")
     need(hard["astra-medium"]["passes"] == hard["astra-medium"]["n"] > hard["sol56-high"]["passes"], "astra perfect on L7, sol56-high not")
     F["x_sol56_vs_hm"] = f"{ex['sol56-high']['usd_per_pass'] / cfg['haiku-medium']['usd_per_pass']:.0f}×"
-    sm_all = cfg["sonnet-medium"]["usd_per_pass"]; perfect = [c for c in list(cfg) + list(ex) if c not in configs.AGY_CONFIGS and (cfg.get(c) or ex[c])["passes"] == (cfg.get(c) or ex[c])["n"] and c in hard and hard[c]["passes"] == hard[c]["n"]]
+    sm_all = cfg["sonnet-medium"]["usd_per_pass"]; perfect = [c for c in list(cfg) + list(ex) if c not in configs.AGY_CONFIGS + configs.ERGO_CONFIGS and (cfg.get(c) or ex[c])["passes"] == (cfg.get(c) or ex[c])["n"] and c in hard and hard[c]["passes"] == hard[c]["n"]]
     need(sorted(perfect) == ["astra-medium", "astra-medium-fast", "haiku-high", "sol61-high", "sol61-high-fast", "sonnet-medium"] and min(ex[c]["usd_per_pass"] for c in ("astra-medium", "sol61-high")) > sm_all > ex["haiku-high"]["usd_per_pass"],
          "haiku-high is the cheapest config with no miss anywhere, then sonnet-medium; astra-medium and sol61-high the only others (agy rows are unpriced partial ladders, not in this claim)")
     # haiku-high (exploratory, added 2026-10-24): the parity question, the cheapest config with no miss against the others
@@ -1624,7 +1624,7 @@ def explorer_facets(r):
     mode = ("pipeline" if pipeline else "bare" if any(t in c for t in ("bare", "noshell", "nofeat", "mininst", "noctx", "nodoc", "lean"))
             else "fast" if "-fast" in c or "47fast" in c or c.endswith("-prio") or str(r.get("service_tier") or "").startswith("priority") else "normal")
     model_id = r.get("model") or ""
-    model = next((m for m in ("haiku", "sonnet", "luna", "sol", "astra", "terra", "grok", "devin", "hetzner") if m in (model_id + " " + base)), "other")
+    model = next((m for m in ("haiku", "sonnet", "luna", "sol", "astra", "terra", "grok", "devin", "hetzner", "ergo") if m in (model_id + " " + base)), "other")
     if base.startswith("codex"): model = "sol"
     generation = ("5.6" if "56" in base or "5.6" in model_id else "6.1" if "61" in base or "6.1" in model_id
                   else "6.x" if model in ("luna", "sol", "astra", "terra") else model_id or model)
@@ -1655,7 +1655,7 @@ def explorer_frontier(rows, view, quota=False, floor=0):
     spec = EXPLORER_VIEWS[view]; objectives = spec["objectives"]
     eligible = [dict(r, cost=r["quota_usd_per_pass"] if quota else r["usd_per_pass"]) for r in rows
                 if r["pass_rate"] >= max(floor, spec.get("min_pass", 0))
-                and r["config"] not in configs.HETZNER_CONFIGS  # free lanes: off the frontier; Inkling joins it on its estimated box-hour cost
+                and r["config"] not in configs.HETZNER_CONFIGS + configs.ERGO_CONFIGS  # free lanes and raw API: off the frontier; Inkling joins it on its estimated box-hour cost
                 and (not any(k == "cost" for k, _ in objectives) or r["cost_kind"] != "unmetered" and r["usd_per_pass"] is not None)]
     beaten = {r["key"]: [a["key"] for a in eligible if strict_dominates(a, r, objectives)] for r in eligible}
     return {r["key"]: {"eligible": r["key"] in beaten, "on_frontier": r["key"] in beaten and not beaten[r["key"]],
@@ -1839,6 +1839,7 @@ def build(summary=None):
         [[r["display"], r["what"]] for r in catalog_rows(ds) if r["config"] in configs.GROK_CONFIGS])
     _devin(ds, s)
     _hetzner(ds, s)
+    _ergo(ds, s)
     _agy(ds, s)
     _inkling(ds, s)
     _equivalents(ds)
@@ -1884,6 +1885,49 @@ def _devin(ds, s):
         ["rung", "passed", "what happened"],
         [[g, f"{r['passed']}/{r['n']}", ", ".join(f"{pshort(p)} {outcome[p]}" for p in sorted(s["problems"]) if f"L{s['problems'][p]['rung']}" == g and outcome[p] != "pass") or "all passed"]
          for g, r in v["by_rung"].items()])
+
+
+TERRA_L7_FILE = "2026-11-02-terra-followup-function.jsonl"
+
+
+def _ergo(ds, s):
+    F = ds["facts"]
+    raw = [r for r in summarize.function_rows() if r["config"] in configs.ERGO_CONFIGS]
+    ladder = [r for r in raw if r["phase"] == "exploratory"]
+    hard = [r for r in raw if r["phase"] == "hard"]
+    warm = [r for r in raw if r["phase"] == "warmup"]
+    for rows, problems, count in ((ladder, set(s["problems"]), 60), (hard, {r["problem"] for r in hard}, 15)):
+        need(len(rows) == count and len(problems) * REPEATS == count and {(r["problem"], r["repeat"]) for r in rows} == {(p, i) for p in problems for i in range(1, REPEATS + 1)}, "Ergo complete problem and repeat coverage")
+    need(len(warm) == 1 and len(raw) == 76 and all(r["cli"] == "bedrock" and math.isclose(r["cost_usd"], summarize.list_cost(r), abs_tol=1e-10) for r in raw), "Ergo proxy costs match every row including warmup")
+    misses = [r for r in ladder + hard if not r["passed"]]
+    need(sum(r["passed"] for r in ladder) == 51 and sum(r["passed"] for r in hard) == 12 and len(misses) == 12 and sum(r["finish_reason"] == "length" for r in misses) == 10, "Ergo passes and length stops pinned")
+    need([sum(r["passed"] for r in ladder if r["rung"] == i) for i in range(1, 7)] == [9, 10, 8, 10, 10, 4], "Ergo rung results pinned")
+    e = get(ds, "ergo10-default", "main ladder"); eh = get(ds, "ergo10-default", "L7 set")
+    need(round(sum(r["cost_usd"] for r in raw), 2) == 2.64 and round(e["usd_per_pass"], 3) == 0.038 and round(eh["usd_per_pass"], 3) == 0.057 and round(median_seconds(e), 1) == 27.0 and round(median_seconds(eh), 1) == 45.2, "Ergo spend, per-pass costs and medians pinned")
+    price = summarize.PRICES[ladder[0]["model"]]
+    cap = ladder[0]["max_tokens"]
+    need(all(r["max_tokens"] == cap == 32000 for r in raw) and e["cost_kind"] == eh["cost_kind"] == "proxy", "Ergo cap and proxy pricing")
+    F["ergo_lead"] = (f"Bedrock OpenAI-compatible chat/completions API, model {ladder[0]['model']}: one user message, no tools, no effort setting, {cap:,}-token output cap. "
+        f"List price ${price['input']:g} in / ${price['output']:g} out per 1M tokens, operator-supplied and not checked against an AWS page. Reasoning tokens bill as output; mean {statistics.mean(r['reasoning_tok'] for r in ladder):,.0f} per call on L1–L6.")
+    p11 = sum(r["passed"] for r in ladder if r["problem"].startswith("p11_")); p12 = sum(r["passed"] for r in ladder if r["problem"].startswith("p12_"))
+    F["ergo_result"] = (f"L1–L6: {e['passes']}/{e['n']} (L6 {p11+p12}/10: p11 {p11}/5, p12 {p12}/5); L7: {eh['passes']}/{eh['n']}. "
+        f"{sum(r['finish_reason'] == 'length' for r in misses)} of the {len(misses)} misses ran out of the {cap:,}-token cap before finishing (finish_reason length); as pre-registered they count as fails and were not re-run at a higher cap.")
+    table = []
+    for c in ("ergo10-default", "terra61-low", "sonnet-medium", "sol61-high", "haiku-low"):
+        a = get(ds, c, "main ladder")
+        b = next((r for r in ds["rows"] if r["source"] == "main" and r["config"] == c and r["set"] == "L7 set"), None)
+        vals = [f"{a['passes']}/{a['n']}", usd(a["usd_per_pass"], 3), f"{median_seconds(a):.1f}"]
+        if b: hv = [f"{b['passes']}/{b['n']}", usd(b["usd_per_pass"], 3), f"{median_seconds(b):.1f}"]
+        else:  # terra61-low's default-tier L7 rows (PLAN.md deviation 26) sit in a results file the page's sources do not list
+            fu = [r for r in summarize.load(os.path.join(RES, TERRA_L7_FILE)) if r["config"] == c and r["problem"] in {x["problem"] for x in hard}]
+            need(c == "terra61-low" and len(fu) == 15 and sum(r["passed"] for r in fu) == 14, "terra61-low default-tier L7: 14/15 (deviation 26)")
+            hv = [f"{sum(r['passed'] for r in fu)}/{len(fu)}", usd(sum(summarize.list_cost(r) for r in fu) / sum(r["passed"] for r in fu), 3), f"{statistics.median(r['wall_s'] for r in fu):.1f}"]
+        table.append([DISP(c), *vals, *hv])
+    F["ergo_cost"] = (f"Total Ergo spend: {usd(sum(r['cost_usd'] for r in raw))}, warm-up included, from the reply's token counts at list price. "
+        "Ergo latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes. terra61-low's L7 row is its default-tier run (PLAN.md deviation 26).")
+    terra = get(ds, "terra61-low", "main ladder")
+    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier."
+    ds["tables"]["ergo_summary"] = md_table(["config", "L1–L6 passed", "$/pass", "median s", "L7 passed", "$/pass", "median s"], table)
 
 
 def _hetzner(ds, s):
@@ -2160,6 +2204,7 @@ FACT_SOURCES = (
     ("inkling_speedup", "results/2026-11-25-inkling-colab-l4-function.jsonl + results/2026-11-22-inkling-function.jsonl"),
     ("inkling_", "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"),
     ("agy_", "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"),
+    ("ergo_", "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"),
     ("hetzner_gateway_", "results/2026-11-01-hetzner-notes.json (operator observation; first-attempt rows not cached)"),
     ("hetzner_", "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"),
     ("devin_", "results/2026-10-28-devin-function.jsonl"), ("fm_", "rows main/*-fast and their default-tier twins (results/2026-10-22b-function.jsonl)"),
