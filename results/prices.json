@@ -71,6 +71,36 @@
    "cached_input": 1.0,
    "output": 3.0,
    "verified": "operator-supplied list price, launcher brief 2026-12-02; not checked against an AWS page"
+  },
+  "qwen.qwen3-coder-480b-a35b-v1:0": {
+   "input": 0.45,
+   "cached_input": 0.45,
+   "output": 1.8,
+   "verified": "AWS Bedrock list price, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37): $0.45 in / $1.8 out per 1M; AWS price-list JSON https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-west-2/index.json (2026-12-01); the pricing page renders this cell with JavaScript"
+  },
+  "mistral.mistral-large-3-675b-instruct": {
+   "input": 0.5,
+   "cached_input": 0.5,
+   "output": 1.5,
+   "verified": "AWS Bedrock list price, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37): $0.5 in / $1.5 out per 1M; https://aws.amazon.com/bedrock/pricing/ and the price-list JSON"
+  },
+  "deepseek.v3.2": {
+   "input": 0.62,
+   "cached_input": 0.62,
+   "output": 1.85,
+   "verified": "AWS Bedrock list price, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37): $0.62 in / $1.85 out per 1M; https://aws.amazon.com/bedrock/pricing/ and the price-list JSON"
+  },
+  "openai.gpt-oss-120b-1:0": {
+   "input": 0.15,
+   "cached_input": 0.15,
+   "output": 0.6,
+   "verified": "AWS Bedrock list price, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37): $0.15 in / $0.6 out per 1M; AWS price-list JSON https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-west-2/index.json (2026-12-01); the pricing page renders this cell with JavaScript"
+  },
+  "moonshotai.kimi-k2.5": {
+   "input": 0.6,
+   "cached_input": 0.6,
+   "output": 3.0,
+   "verified": "AWS Bedrock list price, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37): $0.6 in / $3.0 out per 1M; https://aws.amazon.com/bedrock/pricing/ and the price-list JSON"
   }
  },
  "claude": "not priced here: Claude rows use the CLI's measured total_cost_usd"

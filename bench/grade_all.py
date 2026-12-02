@@ -73,6 +73,8 @@ def main(entries, output=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Grade cached calls. The default output is history and refuses to change; send new configs to a new file.")
     ap.add_argument("--configs", help="comma-separated configs to grade; default all"); ap.add_argument("--output", help="results file; default the historical one")
+    ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all"); ap.add_argument("--phase", help="only rows of this phase")
     a = ap.parse_args()
     calls = [json.load(open(os.path.join(CALLS, f))) for f in os.listdir(CALLS) if f.endswith(".json")]
-    main([e for e in calls if not a.configs or e["config"] in a.configs.split(",")], a.output)
+    reps = {int(x) for x in a.repeats.split(",")} if a.repeats else None
+    main([e for e in calls if (not a.configs or e["config"] in a.configs.split(",")) and (reps is None or e["repeat"] in reps) and (not a.phase or e.get("phase") == a.phase)], a.output)

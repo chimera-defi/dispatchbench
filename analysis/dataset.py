@@ -1224,7 +1224,7 @@ def _project(ds, summary):
     for block, source, set_ in (("configs", "main", "main ladder"), ("exploratory", "main", "main ladder"),
                                 ("hetzner", "main", "partial ladder"), ("hard", "main", "L7 set"), ("agentic", "agentic", "repo tasks"), ("grok", "main", "partial ladder")):
         for c, v in summary.get(block, {}).items():
-            r = get(ds, c, "partial ladder" if block == "exploratory" and c in configs.ONE_REPEAT + configs.DEVIN_CONFIGS + configs.AGY_CONFIGS + configs.CODEX62_PARTIAL else set_, source)
+            r = get(ds, c, "partial ladder" if block == "exploratory" and c in configs.ONE_REPEAT + configs.ONE_PASS_CONFIGS + configs.DEVIN_CONFIGS + configs.AGY_CONFIGS + configs.CODEX62_PARTIAL else set_, source)
             r.update({k: v[k] for k in ("cli", "model", "effort", "outcomes", "breaking_point") if k in v})
             v.update({"n": r["n"], "passes": r["passes"], "pass_at_1": r["pass_rate"], "misses": r["misses"],
                       "ci95": r["ci95"] or [r["pass_rate"], r["pass_rate"]], "ci95_plot": r["ci95_plot"],
@@ -1921,7 +1921,7 @@ def _ergo_table(ds, F):
     eh, th = out["ergo10-default"][1], out["terra61-low-fast"][1]
     need((e["k"], eh["k"], round(e["med"], 1), round(e["usd"], 4)) == (30, 7, 28.2, 0.0331), "Ergo repeats 1-3 row pinned (PRICE_SPEED.md)")
     need((te["k"], th["k"], round(te["med"], 1), round(te["usd"], 4)) == (36, 8, 6.2, 0.0108), "terra61-low-fast row pinned")
-    priced = {c: v[0]["usd"] for c, v in out.items() if v[0]["usd"] is not None and c != "ergo10-default"}
+    priced = {c: v[0]["usd"] for c, v in out.items() if v[0]["usd"] is not None and c not in configs.RAW_API_CONFIGS}
     need(min(priced, key=lambda c: abs(priced[c] - e["usd"])) == "sol62-high-fast" and so["k"] > e["k"] and so["med"] < e["med"],
          "Sol is the closest priced row to Ergo on $ per task and beats it on pass rate and median seconds")
     f4 = lambda x: f"${x:.4f}"
@@ -1931,23 +1931,36 @@ def _ergo_table(ds, F):
         label = name + (f" ({ERGO_TAGS[role]})" if role in ERGO_TAGS else "")
         usd_cell = f4(m["usd"]) if m["usd"] is not None else "free, subscription"
         rows.append([f"**{label}**" if role else label, f"{m['k']}/{m['n']}", f"{h['k']}/{h['n']}" if h else "not run", f"{m['med']:.1f}", f"{m['p90']:.1f}", usd_cell, basis,
-                     f"{m['n']} + {h['n']}" if h else f"{m['n']}"])
+                     f"{m['n']} + {h['n']}" if h else f"{m['n']}", ps.capc(m)])
         pts.append({"name": label, "short": short, "role": role, "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / m["n"], 4), "med": round(m["med"], 1),
                     "usd": round(m["usd"], 4) if m["usd"] is not None else 0, "usd_label": usd_cell, "p90": round(m["p90"], 1)})
-    ds["tables"]["ergo_summary"] = md_table(["model", "pass main", "pass L7", "median s", "p90 s", "$ per task", "price basis", "n"], rows)
+    ds["tables"]["ergo_summary"] = md_table(["model", "pass main", "pass L7", "median s", "p90 s", "$ per task", "price basis", "n", "max output cap"], rows)
+    one = []
+    for name, cfg, fam, lst, note in ps.ONE_PASS:
+        d = data.get(cfg, {})
+        m = ps.stats([r for (p, _), r in d.items() if int(p[1:3]) <= 12], fam, lst); h = ps.stats([r for (p, _), r in d.items() if int(p[1:3]) > 12], fam, lst)
+        need(m and m["n"] == 12 and h and h["n"] == 3, f"{cfg}: one pass, n=12 main and n=3 L7 (repeat 1 only)")
+        one.append([name, f"{m['k']}/{m['n']}", f"{h['k']}/{h['n']}", f"{m['med']:.1f}", f"{m['p90']:.1f}", f4(m["usd"]), "tokens x AWS list", "one pass: 12 + 3", ps.capc(m)])
+    ds["tables"]["bedrock_one_pass"] = md_table(["model", "pass main (n=12)", "pass L7 (n=3)", "median s", "p90 s", "$ per task", "price basis", "n", "max output cap"], one)
+    F["bedrock_one_pass_title"] = "Five open-weights models on Bedrock: one pass, n=12 + 3"
+    F["bedrock_one_pass_note"] = ("One pass, n=12 + 3: each of these five models ran p01–p15 once (repeat 1), not the n=36 + 9 of the table above, so they are shown apart and not ranked against it; one try moves a pass rate by 8 points here. "
+        "Dollars are tokens times the AWS Bedrock list price (us-west-2 on-demand standard, read 2026-12-02), latency is HTTP wall time. Every call ran at a 32,000-token cap and none hit it (all finish_reason stop).")
     F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
     sub = lambda c, lo, hi: ps.stats([r for (p, _), r in data[c].items() if lo <= int(p[1:3]) <= hi], "gpt-6.1-terra", None)
     d0, d0h = sub("terra61-low", 1, 12), sub("terra61-low", 13, 15)
     lanes = "; ".join(f"{short} {'/'.join(map(str, out[cfg][0]['lanes']))}" for _, cfg, _, short, _, _ in ERGO_ROWS)
     F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n={e['n']} and n={eh['n']} where run, the basis of docs/PRICE_SPEED.md. "
-        "Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5.")
+        "Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5. "
+        "The five Bedrock open-weights models have their own one-pass table below (n=12 + 3; PLAN.md deviation 37c).")
     F["ergo_highlights"] = (f"Sol 6.2 Fast is the row closest to Ergo on dollars per task ({f4(so['usd'])} against {f4(e['usd'])}, both tokens x list price) and beats it: {so['k']}/{so['n']} against {e['k']}/{e['n']} on the main ladder, "
         f"median {so['med']:.1f} s against {e['med']:.1f} s (n={so['n']}). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: {te['k']}/{te['n']} main, "
         f"{th['k']}/{th['n']} on L7 (it misses one L7 try), median {te['med']:.1f} s, {f4(te['usd'])} per task. "
         f"The default-tier terra61-low on the same set: {d0['k']}/{d0['n']} main, {d0h['k']}/{d0h['n']} L7, median {d0['med']:.1f} s, {f4(d0['usd'])} per task.")
     F["ergo_caveats"] = ("Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; "
         "Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): " + lanes + ". "
-        "Ergo's latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes.")
+        "Latency for Ergo and the five Bedrock open-weights rows is HTTP wall time with no CLI start-up, so it is not like-for-like with the CLI lanes. "
+        "Bedrock dollars are tokens times the AWS list price (us-west-2 on-demand standard, read 2026-12-02), not an invoice. "
+        "Output caps differ: Ergo ran at 32,000 tokens (about a quarter of its documented maximum, so most of its misses were length stops); the open-weights rows also ran at 32,000 and none hit it (the column on the right).")
 
 
 def _ergo(ds, s):

@@ -18,6 +18,11 @@
 {{table:ergo_summary}}
 </section>
 <section>
+<h3>{{bedrock_one_pass_title}}</h3>
+<p class="small">{{bedrock_one_pass_note}}</p>
+{{table:bedrock_one_pass}}
+</section>
+<section>
 <ul class="tight small">
 <li>{{ergo_lead}}</li>
 <li>{{ergo_result}}</li>
