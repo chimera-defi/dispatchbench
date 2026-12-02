@@ -1,0 +1,14 @@
+{
+ "id": "rv11",
+ "model": "us.amazon.ergo-1.0",
+ "content": "Yes. The implementation correctly handles interval anchoring, filtering dates before `start`, nonexistent calendar dates, weekday ordering, and all specified recurrence forms.\n\n```json\n{\"verdict\": \"correct\"}\n```",
+ "finish_reason": "stop",
+ "in_tok": 1889,
+ "out_tok": 2188,
+ "reasoning_tok": 2148,
+ "wall_s": 7.184265452902764,
+ "cost_usd": 0.009298,
+ "max_tokens": 131072,
+ "error": null,
+ "http_status": 200
+}
