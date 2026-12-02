@@ -147,10 +147,22 @@
 <li>{{agy_round1}}</li>
 <li>{{agy_round2}}</li>
 <li>{{agy_round3}}</li>
+<li>{{agy_round4}}</li>
 <li>{{agy_quota_note}}</li>
 <li>{{agy_other_pool}}</li>
 </ul>
 </details>
+<h3 id="astra-neon">Codex Astra against Gemini Neon</h3>
+<p class="small">{{astra_neon_for}}</p>
+<p><b>{{astra_neon_answer}}</b></p>
+{{table:astra_neon}}
+<ul class="tight small">
+<li>{{astra_neon_b1}}</li>
+<li>{{astra_neon_b2}}</li>
+<li>{{astra_neon_b3}}</li>
+<li>{{astra_neon_b4}}</li>
+<li>{{astra_neon_note}}</li>
+</ul>
 </section>
 
 <section id="grok">

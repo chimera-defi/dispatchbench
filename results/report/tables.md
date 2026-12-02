@@ -620,6 +620,9 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | astra-medium ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 15.44 | 21.34 | 327 | $0.16 | $0.16 | proxy |
 | haiku-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 27.45 | 34.37 | 4483 | $0.0034 | $0.0034 | measured |
 | luna-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 24.03 | 34.99 | 1569 | $0.0015 | $0.0015 | proxy |
+| neon-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 140.5 | 206.07 | 16140 | – | – | unmetered |
+| neon-low | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 35.85 | 45.96 | 3333 | – | – | unmetered |
+| neon-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 84.45 | 101.37 | 8398 | – | – | unmetered |
 | sol61-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 52.68 | 78.15 | 1151 | $0.024 | $0.024 | proxy |
 | sol61-high ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 29.45 | 36.23 | 1015 | $0.044 | $0.044 | proxy |
 | sol61-medium | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 35.22 | 48.53 | 482 | $0.017 | $0.017 | proxy |
@@ -631,7 +634,6 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
-| neon-low | 100% (4/4) | ≥37% (all passed) | 2/2 | 1/1 | 1/1 | pass 4 | 33.49 | 48.44 | 3378 | – | – | unmetered |
 
 ## Where they fail
 

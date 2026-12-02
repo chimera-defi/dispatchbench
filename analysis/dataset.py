@@ -1844,6 +1844,7 @@ def build(summary=None):
     _ergo(ds, s)
     _gpt62(ds, s)
     _agy(ds, s)
+    _astra_neon(ds, s)
     _inkling(ds, s)
     _equivalents(ds)
     _interesting(ds)
@@ -2181,10 +2182,15 @@ def _agy(ds, s):
     need(all(got[c]["n"] == 5 * nprob for c in five) and nh["n"] == 3 * nprob, "five repeats for completed rows and three for Neon high")
     r2 = [c for c in order if c in configs.ROUND2 and c not in five]
     need(all(got[c]["n"] == nprob for c in r2), "other round-2 rows have one repeat")
-    l7 = {c: hard[c] for c in ("argon-medium", "neon-low")}; nl7 = l7["neon-low"]; al7 = l7["argon-medium"]
-    need(set(c for c in hard if c in configs.AGY_CONFIGS) == set(l7) and al7["n"] == 5 * len(al7["by_problem"]) == 15 and nl7["n"] < al7["n"] and nl7["passes"] == nl7["n"], "Argon completed L7 and Neon passed its partial L7")
-    need(l7_calls == sum(v["n"] for v in l7.values()), "skipped L7 slices match L7 rows")
-    nl_by = ", ".join(f"{p[:3]} {nl7['by_problem'][p]}" for p in sorted(nl7["by_problem"]))
+    l7 = {c: hard[c] for c in ("argon-medium", "neon-low", "neon-medium", "neon-high")}; nl7 = l7["neon-low"]; al7 = l7["argon-medium"]
+    need(set(c for c in hard if c in configs.AGY_CONFIGS) == set(l7) and all(v["n"] == 5 * len(v["by_problem"]) == 15 for v in l7.values())
+         and all(l7[c]["passes"] == 15 for c in ("neon-low", "neon-medium", "neon-high")), "Argon and Neon low, medium and high completed L7; every Neon try passed")
+    r3_l7 = [json.loads(line) for line in open(os.path.join(RES, "2026-11-26-agy-hard-function.jsonl"))]
+    new_l7 = [json.loads(line) for line in open(os.path.join(RES, "2026-12-02-neon-hard-function.jsonl"))]
+    q12 = json.load(open(os.path.join(RES, "2026-12-02-agy-quota-astra-neon.json"))); r12 = q12["readings"]
+    need(l7_calls == len(r3_l7) == al7["n"] + 4 and sum(r["config"] == "neon-low" for r in r3_l7) == 4 and len(new_l7) == 41 and len({r["cli_version"] for r in new_l7}) == 1, "round-3 L7 slices match its L7 rows; 2026-12-02 added Neon's other 41")
+    w12 = r12["03:12Z"]["weekly"] - r12["03:46Z"]["weekly"]; h12 = r12["03:12Z"]["five_hour"] - r12["03:46Z"]["five_hour"]
+    need((w12, h12) == (7, 27) and "41 new Neon L7 calls" in q12["summary"], "2026-12-02 Neon L7 quota readings")
     hh_old = old["hydrogen-high"]; hh_quota = per["hydrogen-high"]
     need(hh_old[2] and hh_quota[0] > 3 * hh_old[0], "Hydrogen high round-3 reading exceeds shared average")
     hh_calls = next(b["calls"] for b in q3["batches"] if "hydrogen-high" in b["configs"] and "L7" not in b["slice"])
@@ -2196,7 +2202,7 @@ def _agy(ds, s):
     F["agy_b_fast"] = f"Argon medium is the quick one: {am['passes']}/{am['n']} at {med(am)} s a call, and {al7['passes']}/{al7['n']} on L7."
     F["agy_b_neon"] = f"Neon at medium and high also passed every try ({nm['passes']}/{nm['n']} and {nh['passes']}/{nh['n']}) but takes {med(nm)} s and {med(nh)} s a call."
     F["agy_b_flash"] = f"Hydrogen low and 3.8 Flash are as quick as haiku-low, about {med(hk)} s a call, but miss more: {hl['passes']}/{hl['n']} and {fl['passes']}/{fl['n']}, against haiku-low's {hk['passes']}/{hk['n']}."
-    F["agy_b_l7"] = f"L7, the three hardest problems: Argon medium passed {al7['passes']}/{al7['n']}. Neon low passed all {nl7['n']} tries it made ({nl_by}) before the run stopped at the 15% five-hour quota floor."
+    F["agy_b_l7"] = f"L7, the three hardest problems: Argon medium passed {al7['passes']}/{al7['n']}, and Neon passed every try at low, medium and high ({nl7['passes']}/{nl7['n']} each). Neon low's first 4 tries ran on 2026-11-26 before the 15% five-hour quota floor stopped that run; the rest ran on 2026-12-02."
     F["agy_lead"] = f"Price: one {plan['name']} subscription, {plan['currency']}{plan['renewal']:.2f} a month in the Canada store ({plan['currency']}{plan['first_month']:.2f} the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches."
     stops = agy_429s(json.load(open(p)) for p in glob.glob(os.path.join(ROOT, "cache", "calls", "*.json")))
     def reset(d):
@@ -2215,9 +2221,85 @@ def _agy(ds, s):
     F["agy_round1"] = f"Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at {nh['n']} tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made {k} tries here and round 3 finished its {hh['n']}."
     F["agy_round2"] = "Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (" + ", ".join(f"{DISP(c)} {got[c]['passes']}/{got[c]['n']}" for c in r2) + '). The orchestrator takes no effort flag, so its "medium" is a label only.'
     F["agy_round3"] = f"Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats ({hh['passes']}/{hh['n']}, {am['passes']}/{am['n']}, {nl['passes']}/{nl['n']}), then the L7 set."
+    F["agy_round4"] = f"Neon L7, 2026-12-02 (agy {new_l7[0]['cli_version']}): the 11 Neon low tries left and all 15 at medium and high, one repeat at a time. The 40 batched calls used {w12} weekly and {h12} five-hour points, upper bounds since other use shared the account (results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34)."
     F["agy_quota_note"] = f'''Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own {hh_calls}-call slice in round 3; round 1's shared batch averaged {hh_old[0]:.1f} weekly and {hh_old[1]:.1f} five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say "not read".'''
     F["agy_other_pool"] = "Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again."
     F["agy_conclusion"] = f"On a Gemini plan, use Neon low ({nl['passes']}/{nl['n']}, {med(nl)} s a call). Argon medium is quicker at {med(am)} s but missed {am['n'] - am['passes']} of {am['n']}."
+
+
+ASTRA_FILE = "2026-12-02-astra-function.jsonl"  # Astra low and high (priority tier), PLAN.md deviation 34; read here only, so they stay off the Winner, frontier and $ charts
+
+
+def _astra_neon(ds, s):
+    """gpt-6-astra (Codex, priority tier) against Gemini 4 Neon (agy) at the same effort label, L1-L6 and L7 (PLAN.md deviation 34).
+    Cells come from the page's own rows; analysis.astra_neon (the PR's table script) must agree with every one."""
+    from analysis import astra_neon as an
+    F, hard = ds["facts"], s["hard"]
+    rows = [r for r in summarize.load(os.path.join(RES, ASTRA_FILE)) if r["phase"] != "warmup"]
+    rows += [r for r in summarize.function_rows() if r["config"] in ("astra-medium-fast", "neon-low", "neon-medium", "neon-high") and r["phase"] != "warmup"]
+    script = an.all_rows()
+    cells = []
+    for eff, a, nn in an.PAIRS:
+        for h in (False, True):
+            reps = {1, 2, 3} if eff == "high" and not h else None  # Neon high has repeats 1-3 on L1-L6: pair on them (deviation 34c)
+            ar, nr = an.cell(rows, a, h, reps), an.cell(rows, nn, h, reps)
+            need(all(sorted(r["key"] for r in x) == sorted(r["key"] for r in an.cell(script, c, h, reps)) for x, c in ((ar, a), (nr, nn))), f"Astra vs Neon {eff} {h}: page rows match analysis.astra_neon")
+            need(len(ar) == len(nr) == (15 if h else 36 if reps else 60) and all(r["passed"] for r in ar + nr), f"Astra vs Neon {eff} {'L7' if h else 'L1-L6'}: full cells, every try passed")
+            ref = hard[nn] if h else get(ds, nn, "partial ladder")
+            need(ref["n"] == (15 if h else 36 if eff == "high" else 60) and ref["passes"] == ref["n"], f"{nn} dataset row agrees")
+            cells.append((eff, h, ar, nr))
+    need(get(ds, "astra-medium-fast", "main ladder")["n"] == 60 and hard["astra-medium-fast"]["n"] == 15, "astra-medium-fast dataset rows agree")
+    med = lambda rr: statistics.median(r["wall_s"] for r in rr)
+    tok = lambda rr: statistics.median(r["out_tok"] for r in rr)  # both CLIs count reasoning inside output_tokens
+    stalled = [r for r in rows if r["config"].startswith("astra") and r["wall_s"] > an.STALL_S]
+    need(len(stalled) == 32 and {r["config"] for r in stalled} == {"astra-low-fast", "astra-high-fast"} and all(r["repeat"] <= 3 and not r["problem"].startswith(an.HARD) for r in stalled)
+         and not any(r["wall_s"] > an.STALL_S for r in rows if r["cli"] == "agy"), "Astra stalls: 32, low and high, L1-L6 repeats 1-3 only; no Neon call over 300 s")
+    l7 = {e: (med(ar), med(nr)) for e, h, ar, nr in cells if h}
+    need(all(x < y for x, y in l7.values()), "Astra quicker on L7 at every effort")
+    mid = next((ar, nr) for e, h, ar, nr in cells if e == "medium" and not h)
+    need(med(mid[0]) < med(mid[1]) and not any(r["wall_s"] > an.STALL_S for r in mid[0]), "Astra medium quicker on L1-L6, no stalls")
+    late = lambda c: [r for r in rows if r["config"] == c and not r["problem"].startswith(an.HARD) and r["repeat"] in (4, 5)]
+    al, nl = late("astra-low-fast"), late("neon-low")
+    need(len(al) == len(nl) == 24 and not any(r["wall_s"] > an.STALL_S for r in al) and med(al) > med(nl), "stall-free repeats 4-5: Neon low quicker than Astra low")
+    e13 = [r for r in rows if r["config"] == "astra-low-fast" and not r["problem"].startswith(an.HARD) and r["repeat"] <= 3 and r["wall_s"] <= an.STALL_S]
+    need(len(e13) == 20 and med(e13) < med(nl) < med(al), "Astra low: stall-free repeats 1-3 quicker than Neon low, repeats 4-5 slower")
+    ah, nh = late("astra-high-fast"), next(nr for e, h, ar, nr in cells if e == "high" and not h)  # Neon high ran no L1-L6 repeats 4-5: compare with its repeats 1-3
+    need(len(ah) == 24 and not late("neon-high") and not any(r["wall_s"] > an.STALL_S for r in ah) and med(ah) < med(nh), "stall-free repeats 4-5: Astra high quicker than Neon high's repeats 1-3")
+    need(all(lo <= 0 <= hi for lo, hi in (an.newcombe(sum(r["passed"] for r in ar), len(ar), sum(r["passed"] for r in nr), len(nr)) for _, _, ar, nr in cells)), "every Astra - Neon Newcombe interval includes zero")
+    ratios = [tok(nr) / tok(ar) for _, _, ar, nr in cells]
+    need(all(r > 3 for r in ratios), "Astra uses fewer output tokens in every cell")
+    need(all(summarize.cost(r) is not None for _, _, ar, _ in cells for r in ar), "every Astra row has a proxy cost")
+    per_call = [statistics.mean(summarize.cost(r) for r in ar) for _, _, ar, _ in cells]
+    ver = {c: sorted({r["cli_version"] for r in rows if r["config"] == c}) for c in ("astra-low-fast", "astra-medium-fast", "astra-high-fast")}
+    need(all(len(v) == 1 for v in ver.values()) and ver["astra-low-fast"] == ver["astra-high-fast"], "one Codex version per Astra config")
+    day = lambda c: sorted({r["ts"][:10] for r in rows if r["config"] == c})
+    need(day("astra-low-fast") == day("astra-high-fast") == ["2026-12-02"] and len(day("astra-medium-fast")) == 1, "Astra run dates")
+    q = json.load(open(os.path.join(RES, "2026-12-02-agy-quota-astra-neon.json")))["readings"]
+    w, h5 = q["03:12Z"]["weekly"] - q["03:46Z"]["weekly"], q["03:12Z"]["five_hour"] - q["03:46Z"]["five_hour"]
+    tot = sum(len(ar) for _, _, ar, _ in cells)
+    st = sorted(r["ts"][11:16] for r in stalled)
+    table = []
+    for eff, h, ar, nr in cells:
+        rung = "L7" if h else "L1–L6, repeats 1–3" if eff == "high" else "L1–L6"
+        k = lambda rr: f"{sum(r['passed'] for r in rr)}/{len(rr)}"
+        ms = lambda rr: f"{med(rr):.1f}" + (f" ({statistics.median(r['wall_s'] for r in rr if r['wall_s'] <= an.STALL_S):.1f}†)" if any(r["wall_s"] > an.STALL_S for r in rr) else "")
+        table.append([eff, rung, k(ar), k(nr), ms(ar), ms(nr), f"{tok(ar):,.0f} / {tok(nr):,.0f}", usd(sum(summarize.cost(r) for r in ar) / sum(r["passed"] for r in ar), 3)])
+    ds["tables"]["astra_neon"] = md_table(["effort", "problems", "Astra passed", "Neon passed", "Astra median s", "Neon median s", "median output tokens, Astra / Neon", "Astra $/pass (proxy)"], table)
+    L = lambda e: f"{l7[e][0]:.0f} s against {l7[e][1]:.0f} s"
+    F["astra_neon_for"] = "For anyone choosing between Codex's gpt-6-astra and Gemini 4 Neon for coding tasks at the same effort setting."
+    F["astra_neon_answer"] = (f"Same level on passes: gpt-6-astra and Gemini 4 Neon each passed every try at low, medium and high, on L1–L6 and on L7 ({tot} paired tries each). "
+        f"Both sit at the bench's ceiling, so it cannot rank them on passes. Astra was quicker on L7 at every effort and used {min(ratios):.0f}–{max(ratios):.0f}× fewer output tokens.")
+    F["astra_neon_b1"] = f"L7 median call time: {L('low')} at low, {L('medium')} at medium and {L('high')} at high (Astra first)."
+    F["astra_neon_b2"] = (f"L1–L6 at medium: Astra {med(mid[0]):.1f} s, Neon {med(mid[1]):.1f} s. At low and high, {len(stalled)} Astra calls on 2026-12-02 ({st[0]}–{st[-1]} UTC) each took "
+        f"{min(r['wall_s'] for r in stalled):.0f}–{max(r['wall_s'] for r in stalled):.0f} s before a normal answer, so those medians are not read as a speed result († marks the median without them). "
+        f"Stall-free repeats point both ways: on repeats 4–5, Astra low took {med(al):.1f} s against Neon low's {med(nl):.1f} s, and Astra high {med(ah):.1f} s against Neon high's {med(nh):.1f} s "
+        f"(Neon high ran repeats 1–3 only). Astra low itself took {med(e13):.1f} s on its stall-free repeats 1–3 against {med(al):.1f} s on repeats 4–5, so its speed changed during the night; speed on L1–L6 at low and high is unresolved.")
+    F["astra_neon_b3"] = (f"Cost: Codex bills a subscription, not per call. At list price ×2 for the priority tier, an Astra call would cost ${min(per_call):.2f}–${max(per_call):.2f} on average by cell, a proxy, not money spent. "
+        f"Neon has no dollar price: 40 of its 41 L7 calls on 2026-12-02 (all but one calibration call) used at most {w} weekly and {h5} five-hour points of a Google AI Pro plan's Gemini allowance.")
+    F["astra_neon_b4"] = "Effort labels are each vendor's own setting, not equal budgets. Every Astra − Neon difference in pass rate has a 95% interval (Newcombe) that includes zero."
+    F["astra_neon_note"] = (f"Exploratory, PLAN.md deviation 34. Astra low and high: Codex {ver['astra-low-fast'][0]}, priority tier, 2026-12-02, 5 repeats on p01–p15. "
+        f"Astra medium: the existing priority-tier rows from {day('astra-medium-fast')[0]} (Codex {ver['astra-medium-fast'][0]}). Neon: the existing L1–L6 rows from 2026-11-25 and 11-26 and the L7 rows above. "
+        f"The 300 s stall cut-off was set after the run.")
 
 
 def _inkling(ds, s):
@@ -2313,7 +2395,8 @@ FACT_SOURCES = (
     ("inkling_colab", "results/2026-11-25-inkling-colab-l4-function.jsonl (Colab L4) + results/2026-11-22-inkling-function.jsonl (CPU primary)"),
     ("inkling_speedup", "results/2026-11-25-inkling-colab-l4-function.jsonl + results/2026-11-22-inkling-function.jsonl"),
     ("inkling_", "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"),
-    ("agy_", "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"),
+    ("agy_", "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"),
+    ("astra_neon_", "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"),
     ("ergo_", "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"),
     ("gpt62_", "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"),
     ("hetzner_gateway_", "results/2026-11-01-hetzner-notes.json (operator observation; first-attempt rows not cached)"),

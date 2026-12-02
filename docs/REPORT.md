@@ -391,12 +391,12 @@ Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model wit
 | agy-gptoss120b-medium | 17/21 (1 full repeat, then 9 of 12) | – | 12.0 | not read | not read |
 | agy-sonnet46-default | 7/9 (p01–p09 only) | – | 14.3 | not read | not read |
 | hydrogen-medium | 59/60 | – | 16.3 | 0.6 (shared batch) | 2.3 (shared batch) |
-| neon-low | 60/60 | 4/4 | 21.7 | 0.8 | 3.2 |
+| neon-low | 60/60 | 15/15 | 21.7 | 0.8 | 3.2 |
 | agy-opus46-default | 6/6 (p01–p06 only) | – | 24.5 | not read | not read |
 | hydrogen-high | 60/60 | – | 26.9 | 3.3 (11 calls) | 13.1 (11 calls) |
-| neon-medium | 60/60 | – | 37.4 | 1.4 | 4.6 |
+| neon-medium | 60/60 | 15/15 | 37.4 | 1.4 | 4.6 |
 | carbon-medium | 12/12 | – | 50.3 | not read | not read |
-| neon-high | 36/36 | – | 61.8 | 1.3 | 7.3 |
+| neon-high | 36/36 | 15/15 | 61.8 | 1.3 | 7.3 |
 | orch-neon-medium | 12/12 | – | 70.5 | not read | not read |
 | haiku-low | 57/60 | 12/15 | 10.0 | – | – |
 | sonnet-medium | 60/60 | 15/15 | 10.1 | – | – |
@@ -411,7 +411,7 @@ Neon at medium and high also passed every try (60/60 and 36/36) but takes 37 s a
 
 Hydrogen low and 3.8 Flash are as quick as haiku-low, about 10 s a call, but miss more: 56/60 and 50/60, against haiku-low's 57/60.
 
-L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.
+L7, the three hardest problems: Argon medium passed 15/15, and Neon passed every try at low, medium and high (15/15 each). Neon low's first 4 tries ran on 2026-11-26 before the 15% five-hour quota floor stopped that run; the rest ran on 2026-12-02.
 
 Price: one Google AI Pro subscription, CA$26.99 a month in the Canada store (CA$30.50 the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches.
 
@@ -557,6 +557,9 @@ Three more problems, written and checked before any model saw them (PLAN.md, dev
 | astra-medium-fast | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 15.4 | 327 | $0.16 | proxy |
 | haiku-high | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 27.5 | 4,483 | $0.0034 | measured |
 | luna-high | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 24.0 | 1,569 | $0.0015 | proxy |
+| neon-high | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 140.5 | 16,140 | – | unmetered |
+| neon-low | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 35.9 | 3,333 | – | unmetered |
+| neon-medium | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 84.5 | 8,398 | – | unmetered |
 | sol61-high | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 52.7 | 1,151 | $0.024 | proxy |
 | sol61-high-fast | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 29.4 | 1,015 | $0.044 | proxy |
 | sol61-medium | 15/15 | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | 35.2 | 482 | $0.017 | proxy |
@@ -568,7 +571,6 @@ Three more problems, written and checked before any model saw them (PLAN.md, dev
 | haiku-low | 12/15 | 40%–100% | 5/5 | 5/5 | 2/5 | 16.5 | 2,506 | $0.0023 | measured |
 | luna56-high | 9/15 | 33%–87% | 4/5 | 2/5 | 3/5 | 20.7 | 2,605 | $0.0078 | proxy |
 | luna56-low | 8/15 | 27%–80% | 3/5 | 2/5 | 3/5 | 11.6 | 761 | $0.0046 | proxy |
-| neon-low | 4/4 | ≥37% (all passed) | 2/2 | 1/1 | 1/1 | 33.5 | 3,378 | – | unmetered |
 
 - **Of the four configs first run on L7, only haiku-low failed, and only on speed.** All 3 misses are timeouts on the same p15 paint_erase case: 50,000 single cells painted with a high colour, then 50,000 paints across the whole strip. The failing solutions keep a sorted list of coloured intervals and visit every interval a paint covers, which is quadratic on that case; the 2 passing attempts used a segment tree. None of haiku-low's answers was wrong.
 - **The other three stayed tied.** With three problems, a perfect score only bounds the pass rate at ≥37% (one-sided 95%; the 3 problems are the clusters), so this says L7 is still not hard enough for them, not that they are equally strong. What does separate them is price and time: luna-high costs $0.0015 per pass (proxy) against $0.017–$0.018 for sol61-medium and sonnet-medium, and sonnet-medium is the fastest at 15 s.
