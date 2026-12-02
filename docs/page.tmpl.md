@@ -1,6 +1,6 @@
 <header class="head">
 <h1>DispatchBench: which model should a coding task go to?</h1>
-<nav class="toc" aria-label="Contents"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#grok">Grok and Devin</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems</a><a href="#tokens">Input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality</a></nav>
+<nav class="toc" aria-label="Contents"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gemini">Gemini</a><a href="#grok">Grok and Devin</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems</a><a href="#tokens">Input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality</a><a href="#credits">Credits</a></nav>
 </header>
 <section class="verdict" id="winner">
 <h2 class="eyebrow"><span class="num"></span>WINNER</h2>
@@ -115,6 +115,34 @@
 <li>{{terra_priority_cost}}</li>
 </ul>
 </section>
+<section id="gemini">
+<h2><span class="num"></span>Gemini</h2>
+<p class="small">{{agy_for}}</p>
+<p><b>{{agy_answer}}</b></p>
+{{w_gemini}}
+<ul class="tight">
+<li>{{agy_b_pick}}</li>
+<li>{{agy_b_fast}}</li>
+<li>{{agy_b_neon}}</li>
+<li>{{agy_b_flash}}</li>
+<li>{{agy_b_l7}}</li>
+</ul>
+{{table:agy_summary}}
+<ul class="tight small">
+<li>{{agy_lead}}</li>
+<li>{{agy_stops}}</li>
+</ul>
+<details class="small"><summary>How the Gemini rows were run</summary>
+<ul class="tight small">
+<li>{{agy_round1}}</li>
+<li>{{agy_round2}}</li>
+<li>{{agy_round3}}</li>
+<li>{{agy_quota_note}}</li>
+<li>{{agy_other_pool}}</li>
+</ul>
+</details>
+</section>
+
 <section id="grok">
 <h2 id="grok-and-devin"><span class="num"></span>Grok and Devin</h2>
 {{w_grok_summary}}
@@ -149,13 +177,7 @@
 <details><summary>Everything we tried</summary>
 {{table:grok_catalog}}
 </details>
-<h3 id="gemini">Gemini through the Antigravity CLI</h3>
-{{table:agy_summary}}
-<ul class="tight small">
-<li>{{agy_lead}}</li>
-<li>{{agy_scope}}</li>
-<li>{{agy_verdict}}</li>
-</ul>
+
 <h3 id="hetzner">Hetzner free tier</h3>
 {{table:hetzner_summary}}
 <ul class="tight small">
@@ -282,6 +304,7 @@
 <ul class="tight">
 <li>The host default is terra61-low ⚡: far cheaper and faster per pass, but it has missed tries (see Terra61 at priority tier). Use sol61-high ⚡ when a miss costs more than the price gap.</li>
 <li>If speed matters most, use sonnet-medium. It takes {{sonnet_medium_med}} s to haiku-high's {{haiku_high_med}} s. sonnet-medium costs {{sm_vs_hh_x}} as much per pass.</li>
+<li>{{agy_conclusion}}</li>
 <li>Don't use luna-low or luna-medium alone: they miss about {{cheap_miss_words}}.</li>
 <li>{{hb_conclusion_copy}}</li>
 </ul>
@@ -552,4 +575,16 @@
 <li>luna-high passed {{esc_k}} on escalation problems, improving substantially over luna-medium.</li>
 </ul>
 </details>
+</section>
+
+<section id="credits">
+<h2><span class="num"></span>Credits</h2>
+<p class="small">The models that built this bench and wrote this page.</p>
+<ul class="tight small">
+<li>Claude Opus 5.5, as Wren: plan, runs, analysis and writing, and independent reviews.</li>
+<li>Claude Sonnet 5.5: code builds.</li>
+<li>Claude Haiku 5.5: scans and claim checks.</li>
+<li>Claude Fable 5.2: page and chart rework, and diff reviews.</li>
+<li>Codex gpt-6.1-terra: code builds. Codex gpt-6.1-sol: independent reviews.</li>
+</ul>
 </section>

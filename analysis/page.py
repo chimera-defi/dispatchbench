@@ -688,6 +688,15 @@ def fast(s):
     return '<div class="compact-bars">' + hatch_phone(charts.bars("Normal and fast mode", rows, str, "", values=values, responsive=True)) + '</div>'
 
 
+
+def gemini(s):
+    entries = [(c, s["exploratory"][c]) for c in configs.GEMINI_CONFIGS if c in s["exploratory"]]
+    entries.sort(key=lambda x: dataset.median_seconds(x[1]))
+    entries += [(c, every(s)[c]) for c in ("haiku-low", "terra61-low", "sol61-high")]
+    rows = [(DISP(c), dataset.median_seconds(v), FAM(c), False) for c, v in entries]
+    values = [f"{dataset.median_seconds(v):.1f} s · {v['passes']}/{v['n']}" for c, v in entries]
+    return '<div class="compact-bars">' + hatch_phone(charts.bars("Median seconds per call: Gemini models through agy, then three references", rows, str, "Bar: median seconds per call. Text: seconds, then passes/tries on the 12-problem ladder.", values=values, responsive=True)) + '</div>'
+
 def any_pair_data(s):
     """The explorer's numbers: a projection of the dataset, embedded in the page's data block. The script reads them from there."""
     points = [{"c": c, "d": DISP(c), "exp": e, "col": FAM(c), "fast": "-fast" in c,
@@ -1365,7 +1374,7 @@ def repo(s):
 def widgets(s, need, ds=None, names=None):
     arms = rescue_arms(ds or s)
     renderers = {"grid": lambda: grid(s, (ds or dataset.read()).get("grok_comparison", {}).get("by_problem")), "floor": lambda: floor(s), "pipes": lambda: pipes(arms),
-            "fast": lambda: fast(s), "any_pair": lambda: any_pair(s), "explorer": lambda: explorer(s), "short_table": lambda: short_table(s, need),
+            "fast": lambda: fast(s), "gemini": lambda: gemini(s), "any_pair": lambda: any_pair(s), "explorer": lambda: explorer(s), "short_table": lambda: short_table(s, need),
             "full_table": lambda: full_table(ds or dataset.read()), "result_notes": lambda: result_notes(s),
             "grok_summary": lambda: grok_summary(s, ds or dataset.read()),
             "winner": lambda: winner_table(ds or dataset.read(), need),
