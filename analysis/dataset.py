@@ -2168,7 +2168,8 @@ def _astra_neon(ds, s):
     for eff, h, ar, nr in cells:
         rung = "L7" if h else "L1–L6, repeats 1–3" if eff == "high" else "L1–L6"
         k = lambda rr: f"{sum(r['passed'] for r in rr)}/{len(rr)}"
-        table.append([eff, rung, k(ar), k(nr), an.med_s(ar), an.med_s(nr), f"{tok(ar):,.0f} / {tok(nr):,.0f}", usd(sum(summarize.cost(r) for r in ar) / sum(r["passed"] for r in ar), 3)])
+        ms = lambda rr: f"{med(rr):.1f}" + (f" ({statistics.median(r['wall_s'] for r in rr if r['wall_s'] <= an.STALL_S):.1f}†)" if any(r["wall_s"] > an.STALL_S for r in rr) else "")
+        table.append([eff, rung, k(ar), k(nr), ms(ar), ms(nr), f"{tok(ar):,.0f} / {tok(nr):,.0f}", usd(sum(summarize.cost(r) for r in ar) / sum(r["passed"] for r in ar), 3)])
     ds["tables"]["astra_neon"] = md_table(["effort", "problems", "Astra passed", "Neon passed", "Astra median s", "Neon median s", "median output tokens, Astra / Neon", "Astra $/pass (proxy)"], table)
     L = lambda e: f"{l7[e][0]:.0f} s against {l7[e][1]:.0f} s"
     F["astra_neon_for"] = "For anyone choosing between Codex's gpt-6-astra and Gemini 4 Neon for coding tasks at the same effort setting."
@@ -2176,7 +2177,7 @@ def _astra_neon(ds, s):
         f"Both sit at the bench's ceiling, so it cannot rank them on passes. Astra was quicker on L7 at every effort and used {min(ratios):.0f}–{max(ratios):.0f}× fewer output tokens.")
     F["astra_neon_b1"] = f"L7 median call time: {L('low')} at low, {L('medium')} at medium and {L('high')} at high (Astra first)."
     F["astra_neon_b2"] = (f"L1–L6 at medium: Astra {med(mid[0]):.1f} s, Neon {med(mid[1]):.1f} s. At low and high, {len(stalled)} Astra calls on 2026-12-02 ({st[0]}–{st[-1]} UTC) each took "
-        f"{min(r['wall_s'] for r in stalled):.0f}–{max(r['wall_s'] for r in stalled):.0f} s before a normal answer, so those medians are not read as a speed result. "
+        f"{min(r['wall_s'] for r in stalled):.0f}–{max(r['wall_s'] for r in stalled):.0f} s before a normal answer, so those medians are not read as a speed result († marks the median without them). "
         f"On the stall-free repeats 4–5, Astra low took {med(al):.1f} s against Neon low's {med(nl):.1f} s, so Neon may be the quicker one at low.")
     F["astra_neon_b3"] = (f"Cost: Codex bills a subscription, not per call. At list price ×2 for the priority tier, an Astra call would cost ${min(per_call):.2f}–${max(per_call):.2f} on average by cell, a proxy, not money spent. "
         f"Neon has no dollar price: its 41 L7 calls on 2026-12-02 used at most {w} weekly and {h5} five-hour points of a Google AI Pro plan's Gemini allowance.")
