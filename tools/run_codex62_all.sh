@@ -1,0 +1,16 @@
+#!/bin/bash
+# PLAN.md deviation 35, second amendment: all six configs at once, before the shared weekly window runs out.
+# Sol: 3 lanes on p01-p12 + 1 on L7; Astra: 1 on p01-p12 (+1 on L7 for high). Lanes go repeat by repeat, so a cut leaves equal repeats.
+cd "$(dirname "$0")/.." || exit 1
+Q=results/2026-12-02-codex62-quota.json
+python3 tools/codex_limits.py "$Q" "before all" >/dev/null
+split() { python3 -c "from bench.problems import MAIN, HARD; ps = $1; n = min($2, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])"; }
+pids=()
+run() { python3 -m bench.run --phase "$1" --configs "$2" --problems "$3" --repeats 1-5 --lanes 12 --retry-limits & pids+=($!); }
+for c in sol62-xhigh-fast sol62-ultra-fast; do for s in $(split MAIN 3); do run exploratory $c $s; done; run hard $c "$(split HARD 1)"; done
+run exploratory astra62-high-fast "$(split MAIN 1)"; run hard astra62-high-fast "$(split HARD 1)"
+for c in astra62-xhigh-fast astra62-ultra-fast; do run exploratory $c "$(split MAIN 1)"; done
+echo "${pids[@]}" > shots/codex62_all.pids
+wait "${pids[@]}"
+python3 tools/codex_limits.py "$Q" "after all" >/dev/null
+echo "== all done =="

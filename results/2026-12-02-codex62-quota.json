@@ -1,0 +1,74 @@
+[
+ {
+  "read_at": "2026-12-02T03:12:36+00:00",
+  "label": "before sol62-high-fast",
+  "plan": "prolite",
+  "primary": {
+   "used_percent": 25,
+   "window_mins": 10080,
+   "resets_at": "2026-12-08T20:49:27+00:00"
+  },
+  "secondary": null,
+  "limit_reached": null
+ },
+ {
+  "read_at": "2026-12-02T03:20:56+00:00",
+  "label": "after sol62-high-fast",
+  "plan": "prolite",
+  "primary": {
+   "used_percent": 34,
+   "window_mins": 10080,
+   "resets_at": "2026-12-08T20:49:27+00:00"
+  },
+  "secondary": null,
+  "limit_reached": null
+ },
+ {
+  "read_at": "2026-12-02T03:20:57+00:00",
+  "label": "before astra62-high-fast",
+  "plan": "prolite",
+  "primary": {
+   "used_percent": 35,
+   "window_mins": 10080,
+   "resets_at": "2026-12-08T20:49:27+00:00"
+  },
+  "secondary": null,
+  "limit_reached": null
+ },
+ {
+  "read_at": "2026-12-02T03:34:30+00:00",
+  "label": "after astra62-high-fast",
+  "plan": "prolite",
+  "primary": {
+   "used_percent": 61,
+   "window_mins": 10080,
+   "resets_at": "2026-12-08T20:49:27+00:00"
+  },
+  "secondary": null,
+  "limit_reached": null
+ },
+ {
+  "read_at": "2026-12-02T03:38:26+00:00",
+  "label": "before all",
+  "plan": "prolite",
+  "primary": {
+   "used_percent": 67,
+   "window_mins": 10080,
+   "resets_at": "2026-12-08T20:49:27+00:00"
+  },
+  "secondary": null,
+  "limit_reached": null
+ },
+ {
+  "read_at": "2026-12-02T03:58:06+00:00",
+  "label": "after all",
+  "plan": "prolite",
+  "primary": {
+   "used_percent": 100,
+   "window_mins": 10080,
+   "resets_at": "2026-12-08T20:49:27+00:00"
+  },
+  "secondary": null,
+  "limit_reached": "rate_limit_reached"
+ }
+]
