@@ -1983,7 +1983,7 @@ def _agy(ds, s):
     for c in ("haiku-low", "sonnet-medium", "terra61-low", "sol61-high"):
         r = got[c]; l = hard.get(c)
         table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "–", "–"])
-    ds["tables"]["agy_summary"] = md_table(["config", "passes/tries", "L7 passes/tries", "median s per call", "weekly quota points per 12 calls", "5-hour quota points per 12 calls"], table)
+    ds["tables"]["agy_summary"] = md_table(["config", "passes/tries", "L7", "median s", "weekly quota points / 12 calls", "5-hour quota points / 12 calls"], table)
     nl, nm, nh, am, hl, hh, fl, hk, tl = (got[c] for c in ("neon-low", "neon-medium", "neon-high", "argon-medium", "hydrogen-low", "hydrogen-high", "gemini38flash-low", "haiku-low", "terra61-low"))
     full = [c for c in configs.GEMINI_CONFIGS if c in got and got[c]["pass_rate"] == 1 and got[c]["n"] == 5 * nprob]
     need("neon-low" in full and median_seconds(nl) == min(median_seconds(got[c]) for c in full) and tl["pass_rate"] == 1 and median_seconds(tl) < median_seconds(nl), "Neon low is the fastest complete perfect Gemini; terra61-low is perfect and faster")
