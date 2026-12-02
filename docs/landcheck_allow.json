@@ -118,7 +118,7 @@
       ]
     },
     "astra-neon": {
-      "reason": "Astra vs Neon (PLAN.md deviation 34) added Neon's L7 rows at low, medium and high: Neon low's all-runs row goes 64/64 -> 75/75, the per-problem grid fills the Neon medium and high L7 cells and Neon low's to 5/5, and the Gemini L7 line now says Neon completed L7 at every effort instead of stopping at 4 tries.",
+      "reason": "Astra vs Neon (PLAN.md deviation 34) added Neon's L7 rows at low, medium and high: Neon low's all-runs row goes 64/64 -> 75/75, the per-problem grid fills the Neon medium and high L7 cells and Neon low's to 5/5, and the Gemini L7 line now says Neon completed L7 at every effort instead of stopping at 4 tries. The all-runs median s for Neon low, medium and high rises because their slower L7 calls now count.",
       "removals": [
         "page text: 64/64",
         "page text: L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.",

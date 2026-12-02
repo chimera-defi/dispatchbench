@@ -2152,6 +2152,11 @@ def _astra_neon(ds, s):
     late = lambda c: [r for r in rows if r["config"] == c and not r["problem"].startswith(an.HARD) and r["repeat"] in (4, 5)]
     al, nl = late("astra-low-fast"), late("neon-low")
     need(len(al) == len(nl) == 24 and not any(r["wall_s"] > an.STALL_S for r in al) and med(al) > med(nl), "stall-free repeats 4-5: Neon low quicker than Astra low")
+    e13 = [r for r in rows if r["config"] == "astra-low-fast" and not r["problem"].startswith(an.HARD) and r["repeat"] <= 3 and r["wall_s"] <= an.STALL_S]
+    need(len(e13) == 20 and med(e13) < med(nl) < med(al), "Astra low: stall-free repeats 1-3 quicker than Neon low, repeats 4-5 slower")
+    ah, nh = late("astra-high-fast"), next(nr for e, h, ar, nr in cells if e == "high" and not h)  # Neon high ran no L1-L6 repeats 4-5: compare with its repeats 1-3
+    need(len(ah) == 24 and not late("neon-high") and not any(r["wall_s"] > an.STALL_S for r in ah) and med(ah) < med(nh), "stall-free repeats 4-5: Astra high quicker than Neon high's repeats 1-3")
+    need(all(lo <= 0 <= hi for lo, hi in (an.newcombe(sum(r["passed"] for r in ar), len(ar), sum(r["passed"] for r in nr), len(nr)) for _, _, ar, nr in cells)), "every Astra - Neon Newcombe interval includes zero")
     ratios = [tok(nr) / tok(ar) for _, _, ar, nr in cells]
     need(all(r > 3 for r in ratios), "Astra uses fewer output tokens in every cell")
     need(all(summarize.cost(r) is not None for _, _, ar, _ in cells for r in ar), "every Astra row has a proxy cost")
@@ -2178,9 +2183,10 @@ def _astra_neon(ds, s):
     F["astra_neon_b1"] = f"L7 median call time: {L('low')} at low, {L('medium')} at medium and {L('high')} at high (Astra first)."
     F["astra_neon_b2"] = (f"L1–L6 at medium: Astra {med(mid[0]):.1f} s, Neon {med(mid[1]):.1f} s. At low and high, {len(stalled)} Astra calls on 2026-12-02 ({st[0]}–{st[-1]} UTC) each took "
         f"{min(r['wall_s'] for r in stalled):.0f}–{max(r['wall_s'] for r in stalled):.0f} s before a normal answer, so those medians are not read as a speed result († marks the median without them). "
-        f"On the stall-free repeats 4–5, Astra low took {med(al):.1f} s against Neon low's {med(nl):.1f} s, so Neon may be the quicker one at low.")
+        f"Stall-free repeats point both ways: on repeats 4–5, Astra low took {med(al):.1f} s against Neon low's {med(nl):.1f} s, and Astra high {med(ah):.1f} s against Neon high's {med(nh):.1f} s "
+        f"(Neon high ran repeats 1–3 only). Astra low itself took {med(e13):.1f} s on its stall-free repeats 1–3 against {med(al):.1f} s on repeats 4–5, so its speed changed during the night; speed on L1–L6 at low and high is unresolved.")
     F["astra_neon_b3"] = (f"Cost: Codex bills a subscription, not per call. At list price ×2 for the priority tier, an Astra call would cost ${min(per_call):.2f}–${max(per_call):.2f} on average by cell, a proxy, not money spent. "
-        f"Neon has no dollar price: its 41 L7 calls on 2026-12-02 used at most {w} weekly and {h5} five-hour points of a Google AI Pro plan's Gemini allowance.")
+        f"Neon has no dollar price: 40 of its 41 L7 calls on 2026-12-02 (all but one calibration call) used at most {w} weekly and {h5} five-hour points of a Google AI Pro plan's Gemini allowance.")
     F["astra_neon_b4"] = "Effort labels are each vendor's own setting, not equal budgets. Every Astra − Neon difference in pass rate has a 95% interval (Newcombe) that includes zero."
     F["astra_neon_note"] = (f"Exploratory, PLAN.md deviation 34. Astra low and high: Codex {ver['astra-low-fast'][0]}, priority tier, 2026-12-02, 5 repeats on p01–p15. "
         f"Astra medium: the existing priority-tier rows from {day('astra-medium-fast')[0]} (Codex {ver['astra-medium-fast'][0]}). Neon: the existing L1–L6 rows from 2026-11-25 and 11-26 and the L7 rows above. "
