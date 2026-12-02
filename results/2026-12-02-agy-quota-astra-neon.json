@@ -1,5 +1,5 @@
 {
-  "source": "agy -p \"/usage\" --model gemini-4-hydrogen-low --output-format json (agy 1.5.21; the gemini-3.8-flash-low ID used in rounds 1-3 is gone): Gemini Models pool, percent remaining, read before, between and after the Neon L7 batches of PLAN.md deviation 33, 2026-12-02.",
+  "source": "agy -p \"/usage\" --model gemini-4-hydrogen-low --output-format json (agy 1.5.21; the gemini-3.8-flash-low ID used in rounds 1-3 is gone): Gemini Models pool, percent remaining, read before, between and after the Neon L7 batches of PLAN.md deviation 34, 2026-12-02.",
   "readings": {
     "00:29Z": {
       "weekly": 85,

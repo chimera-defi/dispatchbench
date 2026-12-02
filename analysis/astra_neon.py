@@ -53,8 +53,8 @@ def med_s(rr):
     return out if len(ok) == len(rr) else f"{out} ({statistics.median(ok):.1f} without {len(rr) - len(ok)} stalled)"
 
 
-def out_tok(rr):  # Codex output_tokens already include reasoning; agy reports thinking_tokens apart, so add them
-    return f"{statistics.median((r.get('out_tok') or 0) + ((r.get('reasoning_tok') or 0) if r['cli'] == 'agy' else 0) for r in rr):,.0f}" if rr else "–"
+def out_tok(rr):  # both CLIs' output_tokens already include reasoning (agy: out_tok >= thinking_tokens on all 600 agy rows; the rest is ~3 chars a token of answer)
+    return f"{statistics.median(r.get('out_tok') or 0 for r in rr):,.0f}" if rr else "–"
 
 
 def proxy(rr):
