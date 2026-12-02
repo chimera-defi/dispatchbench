@@ -171,11 +171,10 @@ def shell_page(body, *, title, og_title, og_desc, og_url, og_image_alt, script):
 
 
 def ergo_script(script):
-    """Keep only table sorting and wide-table scroll fades for the Ergo page."""
-    sort_part = script.split("// Chart hover:", 1)[0].strip()
-    scroll_idx = script.find("// Wide tables scroll")
-    scroll_part = script[scroll_idx:].strip() if scroll_idx != -1 else ""
-    return "\n".join(p for p in (sort_part, scroll_part) if p)
+    """Keep only table sorting and wide-table scroll fades for the Ergo page; fail if the markers in sort.js move."""
+    hover, scroll = "// Chart hover:", "// Wide tables scroll"
+    if hover not in script or scroll not in script: raise SystemExit(f"sort.js lost the {hover!r} or {scroll!r} marker; update ergo_script")
+    return "\n".join((script.split(hover, 1)[0].strip(), script[script.index(scroll):].strip()))
 
 
 def render(used_facts=None):
