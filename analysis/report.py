@@ -232,7 +232,7 @@ def render_ergo(used_facts=None, ds=None, s=None):
         body.replace("__DATA__", block),
         title="Amazon Ergo-1.0 on a coding benchmark — DispatchBench",
         og_title="Amazon Ergo-1.0 on a coding benchmark",
-        og_desc=ds_facts["ergo_verdict"],
+        og_desc=ds_facts["ergo_verdict"] + " " + ds_facts["ergo_verdict_why"],
         og_url="https://chimericlabs.xyz/dispatchbench/ergo.html",
         og_image_alt="DispatchBench coding benchmark comparison including Amazon Ergo-1.0, Claude, and Codex.",
         script=script,

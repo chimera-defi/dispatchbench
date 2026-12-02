@@ -4,6 +4,7 @@
 <section class="verdict">
 <p class="small winner-context">For teams weighing Amazon Ergo-1.0 on Bedrock against Claude and Codex for coding tasks.</p>
 <b>{{ergo_verdict}}</b>
+<p>{{ergo_verdict_why}}</p>
 </section>
 <section>
 <script type="application/json" id="data">__DATA__</script>
@@ -16,29 +17,37 @@
 </section>
 <section>
 <h2>Results</h2>
-{{table:ergo_summary}}
 <p class="small muted">A call cut at the output cap is not a miss. It is not measured, and it stays out of the line above.</p>
+{{table:ergo_summary}}
 </section>
 <section>
 <h2>Dollars per task, by basis</h2>
+<p class="small muted">Two bases, never $0. Subscription figures are assumed; sources and arithmetic are in the notes below.</p>
 {{table:ergo_dollars}}
-<ul class="tight small">
-<li>{{ergo_sources}}</li>
-</ul>
 </section>
 <section>
 <h2>Fit and failure mode</h2>
 {{table:ergo_fit}}
 </section>
 <section>
+<h2>How Ergo was run</h2>
 <ul class="tight small">
 <li>{{ergo_lead}}</li>
 <li>{{ergo_result}}</li>
 <li>{{ergo_cost}}</li>
+</ul>
+<details class="small"><summary>Same-footing notes</summary>
+<ul class="tight">
 <li>{{ergo_basis}}</li>
 <li>{{ergo_harness}}</li>
 <li>{{ergo_wall}}</li>
 </ul>
+</details>
+<details class="small"><summary>Price sources, dates and subscription arithmetic</summary>
+<ul class="tight">
+<li>{{ergo_sources}}</li>
+</ul>
+</details>
 </section>
 <section>
 <p class="small muted">How it was run: {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems, {{repeats}} tries each for Ergo's own runs, scored against hidden tests with tools off.</p>

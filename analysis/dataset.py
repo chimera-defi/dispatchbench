@@ -1917,15 +1917,15 @@ def _ergo_table(ds, F):
     ds["tables"]["ergo_fit"] = md_table(["model", "misses", "fit"], ps.fit_rows(data))
     F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
     elig = [q["short"] for q in pts if q["elig"]]
-    F["ergo_chart_note"] = (f"Dashed line: efficient on this set for the two axes shown, n=36 and n=9, from {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
-        f"Ergo (diamond) is cap-limited, so it is plotted but outside the line. Devin and Inkling have no list price and are not plotted. "
-        f"Efficient on all three of pass rate, dollars and median seconds: {', '.join(q['short'] for q in pts if q['eff'])}.")
+    F["ergo_chart_note"] = (f"Efficient on all three of pass rate, dollars and median seconds: {', '.join(q['short'] for q in pts if q['eff'])}. "
+        f"The dashed line is efficient on this set for the two axes shown (n=36 and n=9). It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
+        f"Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.")
     F["ergo_sources"] = "</li><li>".join(html.escape(x, quote=False) for x in ps.sources() + [ps.gemini_note()])
-    F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is shown beside each cell; it is uneven (Devin has no L7, Inkling one try). "
-        f"Time depends on calls in flight (last column). Ergo time is API time with no CLI start-up. Only Ergo and Inkling set an output cap; "
-        f"the CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
+    F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7, Inkling one try). "
+        f"Time depends on calls in flight (last column). Ergo time is API time, with no CLI start-up. Only Ergo and Inkling set an output cap. "
+        f"The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
     F["ergo_harness"] = "Same model, different harness: results moved by 11 of 60 rows (luna-low 36/60 against 47/60, results/appendix/harness_bias.md). Cross-family gaps carry that."
-    F["ergo_wall"] = "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither lane is on this page."
+    F["ergo_wall"] = "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page."
 
 
 def _ergo(ds, s):
@@ -1947,14 +1947,15 @@ def _ergo(ds, s):
     from tools import price_speed as ps
     pi, po, _ = ps.PUBLIC[ladder[0]["model"]]
     graded = ladder + hard; cut = sum(r["finish_reason"] == "length" for r in graded)
-    F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}: one user message, no tools, no effort setting, a {cap:,}-token output cap "
-        f"(the AWS model card documents a maximum of 131,072, read 2026-12-03). Reasoning tokens bill as output; mean {statistics.mean(r['reasoning_tok'] for r in ladder):,.0f} per call on L1–L6.")
+    F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting, a {cap:,}-token output cap "
+        f"(the AWS model card documents a maximum of 131,072, read 2026-12-03). Reasoning tokens bill as output: mean {statistics.mean(r['reasoning_tok'] for r in ladder):,.0f} per call on L1–L6.")
     p11 = sum(r["passed"] for r in ladder if r["problem"].startswith("p11_")); p12 = sum(r["passed"] for r in ladder if r["problem"].startswith("p12_"))
     F["ergo_result"] = (f"All five tries: {sum(r['passed'] for r in graded)} of {len(graded)} passed; {cut} calls were cut at the cap (p12 {p12} of 5 passed). "
         f"At most {sum(r['passed'] for r in graded) + cut} of {len(graded)} if every cut call had finished and passed. The table below uses the first three tries.")
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
     F["ergo_cost"] = f"All Ergo calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. Not an invoice."
-    F["ergo_verdict"] = f"Ergo-1.0: re-run pending. {cut} of {len(graded)} calls hit the {cap:,}-token cap, so its score is not measured past the cap."
+    F["ergo_verdict"] = "Ergo-1.0: re-run pending."
+    F["ergo_verdict_why"] = f"{cut} of {len(graded)} calls hit the {cap:,}-token cap. Its score is not measured past the cap."
     _ergo_table(ds, F)
 
 

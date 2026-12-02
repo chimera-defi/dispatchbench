@@ -102,14 +102,14 @@ def codex_quota(cfg):
 
 
 def subscription(kind, cfg):
-    if kind == "claude": return "plan price not in repo (operator: about $20 or $100 a month, assumed); no per-task figure"
+    if kind == "claude": return "plan price assumed (see notes); no per-task figure"
     if kind == "devin": return "free tier; tokens not reported"
     if kind == "bedrock": return "pay per token on AWS; no subscription"
     if kind == "inkling": return "own hardware or Colab units; not metered"
     if kind == "gemini":
         ca, _ = gemini_ca(cfg); return f"CA${ca:.4f} per call (assumed; arithmetic below)"
     q = codex_quota(cfg)
-    return "plan price not in repo (operator: about $20 or $100 a month, assumed); " + ("weekly quota burned: %d points over %d calls" % q if q else "quota burn not read")
+    return "plan price assumed (see notes); " + ("weekly quota burned: %d points over %d calls" % q if q else "quota burn not read")
 
 
 def api_basis(kind, model, fam=None):
@@ -123,22 +123,22 @@ def sources():
     import re
     v = lambda m: re.search(r"(https\S+?),\s*(\d{4}-\d\d-\d\d)", PRICES[m]["verified"]).groups()
     return [
-        "Claude: dollars are the CLI's `total_cost_usd`, an API list-price equivalent (we pay a subscription). List prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.",
-        "Ergo: " + PUBLIC["us.amazon.ergo-1.0"][2] + ". Tokens are the stored ones; no new calls.",
-        "Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M at https://ai.google.dev/gemini-api/docs/pricing (redirects to aistudio.google.com/docs/pricing), read 2026-12-03 through a page summarizer. Thinking tokens bill as output. No cached-input discount applied, so these are upper bounds.",
+        "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.",
+        "Ergo: " + PUBLIC["us.amazon.ergo-1.0"][2] + ". Tokens are the stored ones. No new calls.",
+        "Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing (redirects to aistudio.google.com/docs/pricing), read 2026-12-03 through a page summarizer. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.",
         "Codex: `results/prices.json` x2 for Fast, each model's own source and date: " + "; ".join(f"{m} {v(m)[0]} ({v(m)[1]})" for m in ("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.2-astra")) + ".",
-        "Subscription basis is assumed: Google AI Pro CA$26.99 a month (`~/.config/crss/staffing.md`, charged 2026-11-25). Claude and Codex plan prices are not in the repo; the operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.",
+        "Subscription basis is assumed. Google AI Pro is CA$26.99 a month (`~/.config/crss/staffing.md`, charged 2026-11-25). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.",
     ]
 
 
 def gemini_note():
-    return "Gemini subscription arithmetic (rough: one shared account, 1-point quota resolution, so upper bounds): " + "; ".join(f"{n.split(' (')[0]}: {gemini_ca(c)[1]}" for n, c, f, sh, k in MODELS if k == "gemini") + "."
+    return "Gemini subscription arithmetic. It is rough: one shared account, 1-point quota resolution, so upper bounds. " + "; ".join(f"{n.split(' (')[0]}: {gemini_ca(c)[1]}" for n, c, f, sh, k in MODELS if k == "gemini") + "."
 
 
 def cap_text(kind, s):
     if kind == "bedrock": return "32,000 (documented max 131,072)"
     if kind == "inkling": return "12,288 (retries 16,384)"
-    return "none set" + (f" (largest reply {s['maxout']:,})" if s["maxout"] else " (tokens not reported)")
+    return "none set" + (f"; largest reply {s['maxout']:,}" if s["maxout"] else "; tokens not reported")
 
 
 def pareto(pts):
@@ -175,9 +175,9 @@ def tables(data=None):
 
 def fin(s):
     if not s: return "not run"
-    if s["fin"] == 0: return f"none finished; {s['cut']} cut at cap: not measured"
+    if s["fin"] == 0: return f"none finished; {s['cut']} cut at cap, not measured"
     if not s["cut"] and not s["capped"]: return f"{s['k']}/{s['n']}"
-    return f"{s['k']} of {s['fin']} finished" + (f"; {s['cut']} cut at cap: not measured" if s["cut"] else "")
+    return f"{s['k']} of {s['fin']} finished" + (f"; {s['cut']} cut at cap, not measured" if s["cut"] else "")
 
 
 def result_rows(res):
