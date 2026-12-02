@@ -409,7 +409,8 @@ def main():
     a = ap.parse_args()
     global RETRY_LIMITS; RETRY_LIMITS = a.retry_limits
     cfgs = a.configs.split(","); pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems) or a.problems.split(","); reps = parse_reps(a.repeats)
-    assert a.lanes <= 4, "at most 4 lanes (timing hygiene)"
+    # lanes > 4 only records calls in flight across several one-config processes (deviation 35); one process still runs at most 4 threads
+    assert a.lanes <= 4 or len(cfgs) == 1, "at most 4 lanes (timing hygiene)"
     for c in cfgs: assert c in CONFIGS, c
 
     def lane(cfg):  # one config per lane; calls inside a lane are sequential
