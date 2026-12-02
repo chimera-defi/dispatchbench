@@ -1,4 +1,4 @@
-"""Astra vs Neon (exploratory, PLAN.md deviation 33): gpt-6-astra (Codex, priority tier) against Gemini 4 Neon (agy)
+"""Astra vs Neon (exploratory, PLAN.md deviation 34): gpt-6-astra (Codex, priority tier) against Gemini 4 Neon (agy)
 at the same effort label, on L1-L6 (p01-p12) and L7 (p13-p15). Reads results/ only; no model calls.
 Prints markdown. Run: python3 -m analysis.astra_neon"""
 import glob, json, os, statistics
@@ -72,7 +72,7 @@ def main():
     for eff, a, n in PAIRS:
         for hard, label in ((False, "L1–L6"), (True, "L7")):
             ar, nr = cell(rows, a, hard), cell(rows, n, hard)
-            if not hard and eff == "high":  # Neon high has repeats 1-3 on L1-L6; pair on the same repeats (deviation 33c)
+            if not hard and eff == "high":  # Neon high has repeats 1-3 on L1-L6; pair on the same repeats (deviation 34c)
                 ar, nr, label = cell(rows, a, hard, {1, 2, 3}), cell(rows, n, hard, {1, 2, 3}), "L1–L6 (r1–3)"
             d, call = diff(ar, nr); verdicts.append((eff, label, call))
             print(f"| {eff} | {label} | {kn(ar)} | {kn(nr)} | {d} | {call or '–'} | {med_s(ar)} | {med_s(nr)} | {proxy(ar)} | {out_tok(ar)} / {out_tok(nr)} |")
