@@ -62,10 +62,6 @@
 </ul>
 {{w_result_notes}}
 </details>
-<ul class="tight small">
-<li>Retest single-model rows reuse earlier attempts on problems cheap luna configs missed.</li>
-<li>Fast mode keeps model and effort; sol61-high ⚡ and astra-medium ⚡ kept their perfect main-ladder and harder-set scores.</li>
-</ul>
 </section>
 <section id="fail">
 <h2><span class="num"></span>Where they fail</h2>
@@ -95,7 +91,7 @@
 <details class="small"><summary>Scope</summary>
 <ul class="tight small">
 <li>{{fast_pipeline_note}}</li>
-<li>Router: per main-ladder problem, the cheapest config that passed tries {{router_fit}}. Router evaluation tries: {{router_held}}. The router passed {{router_k}}. That cost ~{{router_share}} of haiku-high's $ per pass.</li>
+<li>Router: for each main-ladder problem, the cheapest config that passed on tries {{router_fit}}; scored on tries {{router_held}}.</li>
 </ul>
 </details>
 </section>
@@ -138,12 +134,10 @@
 <li>{{agy_b_l7}}</li>
 </ul>
 {{table:agy_summary}}
-<ul class="tight small">
-<li>{{agy_lead}}</li>
-<li>{{agy_stops}}</li>
-</ul>
+<p class="small">{{agy_lead}}</p>
 <details class="small"><summary>How the Gemini rows were run</summary>
 <ul class="tight small">
+<li>{{agy_stops}}</li>
 <li>{{agy_round1}}</li>
 <li>{{agy_round2}}</li>
 <li>{{agy_round3}}</li>
@@ -216,11 +210,11 @@
 <li>{{inkling_b2}}</li>
 <li>{{inkling_b3}}</li>
 </ul>
-<p>{{inkling_cpu}}</p>
 {{table:inkling_lanes}}
+<details><summary>Cost, Colab and per-task run details</summary>
+<p>{{inkling_cpu}}</p>
 <p>{{inkling_price}} {{inkling_rate}} {{inkling_fx}} {{inkling_price_pp}} {{inkling_hetzner}}</p>
 <p>{{inkling_colab}} {{inkling_colab_quality}}</p>
-<details><summary>Per-task results and run details</summary>
 {{table:inkling_summary}}
 <ul class="tight small">
 <li>{{inkling_model}}</li>
@@ -244,11 +238,10 @@
 <h2><span class="num"></span>Other measures</h2>
 <h3 id="repo-tasks">Repo tasks</h3>
 <ul class="tight small">
-<li>Repo tasks: task complete counts visible and hidden tests together.</li>
 <li>luna-low completed {{ag_hidden_luna_iso_k}} on hidden tests alone.</li>
 <li>Its task-complete headline also requires visible tests: {{ag_tc_luna_iso_k}}.</li>
 <li>All other configs completed every run.</li>
-<li>luna-low failed tests it added itself. Failure classification remains under audit.</li>
+<li>luna-low failed tests it added itself.</li>
 <li>A stricter discount test caught boolean input acceptance. Earlier hidden tests missed that bug.</li>
 </ul>
 <div class="chart floor">{{w_repo}}</div>
@@ -274,7 +267,7 @@
 <li>haiku-low led on both benches; routing picks stay unchanged.</li>
 <li>The gap moved {{hb_diff_points}} points, below the {{hb_bar_points}}-point bias threshold.</li>
 </ul>
-<details class="small"><summary>How to read this data</summary>
+<details class="small"><summary>How the two benches differ</summary>
 <h4>The benches</h4>
 <ul class="tight small">
 <li>{{bench_authorship}}</li>
@@ -335,17 +328,11 @@
 <section class="method" id="method">
 <h2><span class="num"></span>How it was run</h2>
 <ul class="tight small">
-<li>Each config receives identical problems and hidden tests; tool settings disable tool use.</li>
-<li>Terra's logs cannot rule out tool use.</li>
 <li>Main ladder: {{n_problems}} problems, {{repeats}} tries each.</li>
 <li>L7: {{n_l7}} harder problems, scored separately.</li>
 <li>{{set_label_title}}: {{n_rescue_problems}} problems cheap luna configs missed.</li>
 <li>Repo tasks: {{n_tasks}} edits, {{agent_repeats}} tries each.</li>
 <li>Hidden tests combine fixed cases, random reference checks, and large inputs.</li>
-<li>Spend includes auxiliary runs; costs use each vendor's stated kind.</li>
-<li>Claude: {{claude_total_usd}} CLI-reported.</li>
-<li>Codex: {{codex_total_usd}} estimated at list price.</li>
-<li>Grok: {{grok_cli_usd}} CLI-reported.</li>
 </ul>
 <details><summary>Models and versions</summary>
 <ul class="tight small"><li>{{versions_claude}}</li><li>{{versions_codex}}</li><li>{{versions_extra}}</li></ul>
@@ -395,14 +382,10 @@
 <p class="small">Sources: <a href="https://github.com/chimera-defi/dispatchbench">code, problems, raw results, and full report</a>.</p>
 <details class="small"><summary>What could mislead</summary>
 <ul class="tight">
-<li>Most have a LeetCode analogue, and LeetCode code is widely public.</li>
-<li>The problems ship with this repo, so later models can read them.</li>
-<li>The {{ci_level}} range resamples whole problems, since tries on the same problem are related.</li>
 <li>Repo tasks: luna-low: {{ag_mark_luna_iso}} in the clean-home rerun and every other config completes every run. With {{n_tasks}} tasks × {{agent_repeats}} repeats = {{ag_n}} runs per config they cannot rule out skill differences.</li>
 <li>Paired gaps of {{nosep_gap}} points or less showed no separation; {{sep_gap}}-point gaps did.</li>
 <li><code>PLAN.md</code> was committed before the main run; a same-day pilot came first.</li>
 <li>{{n_exploratory}} configs were added after seeing the main-run results (†). These include the haiku-high and sol61-high picks:<ul>{{exploratory_items}}</ul></li>
-<li>We ran up to {{lanes}} calls at once on one host.</li>
 <li>Codex needed our help to build its bench: <a href="#fair">see Whose bench?</a></li>
 </ul>
 </details>
@@ -429,7 +412,7 @@
 <p class="small">The blind read covered {{bl_n}} solutions. A code-only reviewer would refuse to merge {{bl_blocks}}, all sonnet-medium. It scored {{bl_sonnet_score}}. Other configs scored {{bl_other_scores}} with none blocked. One reviewer and one solution per cell: a sign of bad code, not a ranking.</p>
 <p class="small">{{blind_caption}}</p>
 </details>
-<details class="small"><summary>How to read this data</summary>
+<details class="small"><summary>Code quality columns and scope</summary>
 <h4>Code quality columns</h4>
 <ul class="tight small">
 <li>Complexity = cyclomatic complexity (branch count) of the most complex function, via radon.</li>
@@ -509,93 +492,6 @@
 <li>The rerun from committed code passed {{r_luna_low_haiku_review_all_k}}.</li>
 <li>Both use the {{set_label}}, with {{rescue_n}} attempts per row.</li>
 </ul></li>
-</ul>
-</details>
-<details class="small" id="earlier"><summary>Earlier concise findings</summary>
-<h4>Winner</h4>
-<ul class="tight small">
-<li>Against haiku-high, sol61-high costs more and runs slower, even with fast mode.</li>
-</ul>
-<h4>Where they fail</h4>
-<ul class="tight small">
-<li>On taller_within, luna-low, luna-medium, and luna-low-bare each passed {{p04_passes}} of {{repeats}} attempts.</li>
-</ul>
-<h4>Pipelines</h4>
-<ul class="tight small">
-<li>Fast-mode pipelines matched their builders because every sample check passed without Haiku repairs.</li>
-<li>Router choices used early repeats; later repeats independently measured their passes and cost.</li>
-</ul>
-<h4>Codex vs Claude</h4>
-<ul class="tight small">
-<li>Claude usually offers cheaper pass-rate matches; only luna undercuts its match, with more misses.</li>
-</ul>
-<h4>Grok and Devin</h4>
-<ul class="tight small">
-<li>Devin missed the {{devin_stage2_min}}-pass continuation threshold, so additional repeats stopped.</li>
-<li>Devin passed {{devin_k}} of {{devin_n}} problems, with timeouts, wrong answers, and a crash.</li>
-<li>Grok's catalog covers low, medium, high, and fast-low efforts; medium has partial coverage.</li>
-<li>Grok's closest matches, haiku-low and older Luna configs, run faster and cost less.</li>
-<li>Isolated Devin CLI calls bypassed wrapper context, caching, fallback, and fixed model selection.</li>
-<li>On repo tasks, grok47-low undercuts astra-medium and outruns sol61-high; Claude remains faster and cheaper.</li>
-<li>Only {{devin_model}} runs free; other Devin-native models require Pro.</li>
-</ul>
-<h4>Other measures</h4>
-<ul class="tight small">
-<li>Stricter discount regrading reduced only luna-low's hidden passes; headline counts retain their original suite.</li>
-<li>{{rung_breaks}}; luna-low-bare breaks at {{bare_rung_break}}.</li>
-</ul>
-<h4>Whose bench?</h4>
-<ul class="tight small">
-<li>Codex's bench increased luna-low's cost and time per pass; Haiku's changes were smaller.</li>
-<li>Each vendor's cheapest model ran through its own agent CLI.</li>
-<li>Edge-case-first prompts helped luna-low; adding detailed reasoning hurt, despite removing shell context in both.</li>
-<li>Harness-gap interval: {{hb_range_points}} points; movement remained below the bias threshold.</li>
-<li>Time per pass divides summed call seconds by passing attempts.</li>
-<li>With code execution, luna-low produced fewer wrong answers and crashes.</li>
-<li>sol61-high was excluded from the harness comparison because it already passed every attempt.</li>
-</ul>
-<h4>How it was run</h4>
-<ul class="tight small">
-<li>Auxiliary spend: Claude {{claude_aux_usd}}, Codex {{codex_aux_usd}}, covering pilot, appendix, and trim runs.</li>
-<li>Hidden tests reject planted wrong answers; sample tests are the examples shown to models.</li>
-<li>Intervals use {{n_boot}} bootstrap resamples to estimate rerun variation.</li>
-<li>Logs confirmed {{codex_tool_free}} tool-free Codex calls; Terra's item types remain uncertain.</li>
-<li>Retest configs made {{rescue_n}} calls each, using problems selected after cheap luna misses.</li>
-<li>Wren, a {{orchestrator}} orchestrator, ran the benchmark.</li>
-</ul>
-<h4>Problems</h4>
-<ul class="tight small">
-<li>Difficulty badges are estimates and can disagree with LeetCode's labels.</li>
-</ul>
-<h4>Limitations</h4>
-<ul class="tight small">
-<li>Code, problems, and raw results are MIT-licensed on GitHub.</li>
-<li>Paired gaps through {{nosep_gap}} points showed no separation; {{sep_gap}}-point gaps did.</li>
-<li>Published repository problems can enter later models' training data.</li>
-<li>The dataset builds report numbers from stored JSONL runs.</li>
-</ul>
-<h4>Code quality and evidence</h4>
-<ul class="tight small">
-<li>All {{n_solutions}} solutions are available in results/solutions.</li>
-<li>Blind review blocked only sonnet-medium solutions, scoring them below every other config.</li>
-<li>Blind review shuffled passing solutions anonymously and scored readability and maintainability.</li>
-<li>Codex's main CLI ignored personal settings and disabled tools.</li>
-<li>Escalation retested taller_within, best_average, and sheet.</li>
-<li>Fast mode accelerates unchanged passes; xhigh costs more, runs slower, and improves no code.</li>
-<li>Fast-mode control used a separate {{fm_n}}-attempt default-tier run, distinct from the Results row.</li>
-<li>Haiku planning costs more than checking answers afterward.</li>
-<li>Haiku plans improved luna-low's passes but left luna-high-bare unchanged.</li>
-<li>Harder-set passes: haiku-low {{l7_hl_k}}; sonnet-medium passed all, at higher cost per pass.</li>
-<li>Matched pass rates cost {{r_luna_high_bare_haiku_on_fail_upp}} with conditional Haiku repair versus {{r_luna_high_bare_retry_on_fail_upp}} with same-model retries.</li>
-<li>On {{q_worst_problem}}, {{q_slow_cfgs}} configs exceed reference runtime, reaching {{q_worst_x}}.</li>
-<li>Quality scoring covers {{q_rows}} passing main-ladder solutions.</li>
-<li>Radon measures complexity, ruff measures lint; reference ratios below {{ref_unit}} improve; growth-exponent tolerance: {{growth_margin}}.</li>
-<li>Repo tasks used a clean Codex home.</li>
-<li>Sample checks caught {{g_hi_fixed}} bad answers, all repaired by Haiku, but missed {{g_hi_missed}}.</li>
-<li>The harder set contains xor_ring, bounce_board, and paint_erase.</li>
-<li>The unchecked luna-high-bare run produced {{r_luna_high_bare_miss}} bad answers.</li>
-<li>Too slow means exceeding the grader's per-case time limit.</li>
-<li>luna-high passed {{esc_k}} on escalation problems, improving substantially over luna-medium.</li>
 </ul>
 </details>
 </section>
