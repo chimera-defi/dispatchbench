@@ -110,7 +110,7 @@ Even stripped, luna's input is larger than Claude's with tools off: haiku-low's 
 
 {{chart:pass_by_rung.svg|Pass rate by difficulty rung, {{rung_attempts}} attempts per rung per config.}}
 
-{{chart:heatmap.svg|Passes out of {{repeats}} per problem and config. The Gemini and Antigravity columns are a first round: each cell is passes over the tries made so far.}}
+{{chart:heatmap.svg|Passes out of {{repeats}} per problem and config. The Gemini and Antigravity columns are partial ladders: each cell is passes over the tries made so far.}}
 
 {{chart:token_floor.svg|Minimum input tokens over all calls, cached share shaded.}}
 
@@ -125,15 +125,35 @@ Each trim level adds Codex CLI 0.163.0 config knobs to the one before. The probe
 
 gpt-5.6-terra at the smallest prompt costs {{terra_call}} per call on the pilot problems, about {{terra_x}} haiku-low, so it was not run on the full ladder.
 
-## Gemini through the Antigravity CLI (exploratory, first round)
+## Gemini through the Antigravity CLI (exploratory, three rounds)
 
-{{agy_lead}}
+{{agy_answer}}
 
 {{table:agy_summary}}
 
-{{agy_scope}}
+{{agy_b_pick}}
 
-{{agy_verdict}}
+{{agy_b_fast}}
+
+{{agy_b_neon}}
+
+{{agy_b_flash}}
+
+{{agy_b_l7}}
+
+{{agy_lead}}
+
+{{agy_stops}}
+
+{{agy_round1}}
+
+{{agy_round2}}
+
+{{agy_round3}}
+
+{{agy_quota_note}}
+
+{{agy_other_pool}}
 
 ## Hetzner free tier (exploratory calibration)
 

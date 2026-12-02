@@ -4220,7 +4220,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -4360,7 +4360,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -8315,7 +8315,7 @@
    "display": "hydrogen-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -8554,7 +8554,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -8564,7 +8564,7 @@
    "display": "hydrogen-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -8803,7 +8803,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -8813,7 +8813,7 @@
    "display": "hydrogen-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -9048,7 +9048,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9058,7 +9058,7 @@
    "display": "gemini38flash-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -9299,7 +9299,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9309,7 +9309,7 @@
    "display": "neon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -9543,7 +9543,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -9553,7 +9553,7 @@
    "display": "neon-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -9787,7 +9787,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10032,7 +10032,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10276,7 +10276,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10528,7 +10528,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10772,7 +10772,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -10782,7 +10782,7 @@
    "display": "agy-sonnet46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -11001,7 +11001,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11011,7 +11011,7 @@
    "display": "agy-opus46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -11197,7 +11197,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11207,7 +11207,7 @@
    "display": "agy-gptoss120b-medium",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -11446,7 +11446,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11690,7 +11690,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -11934,7 +11934,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -14688,7 +14688,7 @@
    "display": "hydrogen-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -14796,7 +14796,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -14806,7 +14806,7 @@
    "display": "hydrogen-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -14911,7 +14911,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -14921,7 +14921,7 @@
    "display": "hydrogen-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15027,7 +15027,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15037,7 +15037,7 @@
    "display": "gemini38flash-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15145,7 +15145,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15155,7 +15155,7 @@
    "display": "neon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15260,7 +15260,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15270,7 +15270,7 @@
    "display": "neon-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15375,7 +15375,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15491,7 +15491,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15606,7 +15606,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15725,7 +15725,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15840,7 +15840,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15850,7 +15850,7 @@
    "display": "agy-sonnet46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -15942,7 +15942,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -15952,7 +15952,7 @@
    "display": "agy-opus46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -16025,7 +16025,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16035,7 +16035,7 @@
    "display": "agy-gptoss120b-medium",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -16143,7 +16143,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16258,7 +16258,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -16373,7 +16373,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -28231,7 +28231,7 @@
    "display": "hydrogen-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -28367,7 +28367,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -28377,7 +28377,7 @@
    "display": "hydrogen-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -28513,7 +28513,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -28523,7 +28523,7 @@
    "display": "hydrogen-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
+   "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -28657,7 +28657,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -28667,7 +28667,7 @@
    "display": "gemini38flash-low",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -28803,7 +28803,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -28813,7 +28813,7 @@
    "display": "neon-medium",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -28946,7 +28946,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -28956,7 +28956,7 @@
    "display": "neon-high",
    "family": "Gemini",
    "category": "exploratory",
-   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -29089,7 +29089,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29250,7 +29250,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29393,7 +29393,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29557,7 +29557,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29700,7 +29700,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29710,7 +29710,7 @@
    "display": "agy-sonnet46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -29830,7 +29830,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29840,7 +29840,7 @@
    "display": "agy-opus46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -29937,7 +29937,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -29947,7 +29947,7 @@
    "display": "agy-gptoss120b-medium",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -30083,7 +30083,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30226,7 +30226,7 @@
    "winner_pricing": null,
    "panel": "other",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -30369,7 +30369,7 @@
    "winner_pricing": null,
    "panel": "sonnet",
    "gate": null,
-   "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+   "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
    "complete_marker": null
   },
   {
@@ -51411,22 +51411,94 @@
    "display": "Verdict: usable but slow, below the Claude and Codex sol61 middle tiers. Qwen3.8's nearest main-grid pass-rate comparison is luna-low (77%). Not recommended for the dispatch route. Off dollar charts, the Winner and the frontier.",
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
+  "agy_for": {
+   "value": "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy).",
+   "unit": "text",
+   "display": "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy).",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_answer": {
+   "value": "Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed 60/60 at 10 s.",
+   "unit": "text",
+   "display": "Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed 60/60 at 10 s.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_b_pick": {
+   "value": "Neon low also used the least quota of those models: 0.8 weekly and 3.2 five-hour points per 12 calls.",
+   "unit": "text",
+   "display": "Neon low also used the least quota of those models: 0.8 weekly and 3.2 five-hour points per 12 calls.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_b_fast": {
+   "value": "Argon medium is the quick one: 58/60 at 12 s a call, and 15/15 on L7.",
+   "unit": "text",
+   "display": "Argon medium is the quick one: 58/60 at 12 s a call, and 15/15 on L7.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_b_neon": {
+   "value": "Neon at medium and high also passed every try (60/60 and 36/36) but takes 37 s and 62 s a call.",
+   "unit": "text",
+   "display": "Neon at medium and high also passed every try (60/60 and 36/36) but takes 37 s and 62 s a call.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_b_flash": {
+   "value": "Hydrogen low and 3.8 Flash are as quick as haiku-low, about 10 s a call, but miss more: 56/60 and 50/60, against haiku-low's 57/60.",
+   "unit": "text",
+   "display": "Hydrogen low and 3.8 Flash are as quick as haiku-low, about 10 s a call, but miss more: 56/60 and 50/60, against haiku-low's 57/60.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_b_l7": {
+   "value": "L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.",
+   "unit": "text",
+   "display": "L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
   "agy_lead": {
-   "value": "Google Gemini through the Antigravity CLI (agy) on one Google AI Pro subscription, billed in the Canada store: CA$26.99 a month, CA$30.50 for the first month. agy reports tokens and no dollars, so these rows have no price per pass; the cost shown is the share of the account's Gemini quota each 12 calls used, from the /usage screen read between batches (the 100% start before the first batch was assumed, not read); rows with no reading say 'not read', and the Claude 5.5 rows draw on the plan's separate third-party model pool.",
+   "value": "Price: one Google AI Pro subscription, CA$26.99 a month in the Canada store (CA$30.50 the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches.",
    "unit": "text",
-   "display": "Google Gemini through the Antigravity CLI (agy) on one Google AI Pro subscription, billed in the Canada store: CA$26.99 a month, CA$30.50 for the first month. agy reports tokens and no dollars, so these rows have no price per pass; the cost shown is the share of the account's Gemini quota each 12 calls used, from the /usage screen read between batches (the 100% start before the first batch was assumed, not read); rows with no reading say 'not read', and the Claude 5.5 rows draw on the plan's separate third-party model pool.",
+   "display": "Price: one Google AI Pro subscription, CA$26.99 a month in the Canada store (CA$30.50 the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches.",
    "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
-  "agy_scope": {
-   "value": "First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere (60 tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 36 for Neon high). Quota figures come from /usage readings on 2026-11-25 and 2026-11-26 that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. The three Hydrogen rows and 3.8 Flash ran in one round-1 batch, so Hydrogen low, Hydrogen medium and 3.8 Flash show the batch average. Round 1 rows mix agy 1.5.16 (before the plan change) and 1.5.17; Hydrogen high's round-3 rows ran on 1.5.18. The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. Round 2 (2026-11-26, agy 1.5.18): carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12; one repeat each, quota points not read for these rows. Round 3 (2026-11-26, agy 1.5.18; six Hydrogen high calls at 19:37-19:42Z, the rest 22:10-22:59Z) took Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then ran the L7 set: Argon medium 15/15, Neon low 4/4 (p13 2, p14 1, p15 1) before the five-hour quota fell under the 15% stop rule. Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json). Hydrogen high's are from its own round-3 slice of 11 calls, so they are noisier than the rest; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour across the four rows.",
+  "agy_stops": {
+   "value": "Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before the plan moved to AI Pro, 8 tasks stopped on \"Individual quota reached\" (10 attempts, counting retries), with a reset 167 hours away. On 2026-11-26, 2 Gemini calls hit the same message with a reset under 8 minutes, and 2 Claude 5.5 calls hit \"Third-party quota reached\" with a reset 4 h 42 min away; all 4 passed on retry. Round 3 had no 429.",
    "unit": "text",
-   "display": "First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere (60 tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 36 for Neon high). Quota figures come from /usage readings on 2026-11-25 and 2026-11-26 that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. The three Hydrogen rows and 3.8 Flash ran in one round-1 batch, so Hydrogen low, Hydrogen medium and 3.8 Flash show the batch average. Round 1 rows mix agy 1.5.16 (before the plan change) and 1.5.17; Hydrogen high's round-3 rows ran on 1.5.18. The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. Round 2 (2026-11-26, agy 1.5.18): carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12; one repeat each, quota points not read for these rows. Round 3 (2026-11-26, agy 1.5.18; six Hydrogen high calls at 19:37-19:42Z, the rest 22:10-22:59Z) took Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then ran the L7 set: Argon medium 15/15, Neon low 4/4 (p13 2, p14 1, p15 1) before the five-hour quota fell under the 15% stop rule. Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json). Hydrogen high's are from its own round-3 slice of 11 calls, so they are noisier than the rest; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour across the four rows.",
+   "display": "Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before the plan moved to AI Pro, 8 tasks stopped on \"Individual quota reached\" (10 attempts, counting retries), with a reset 167 hours away. On 2026-11-26, 2 Gemini calls hit the same message with a reset under 8 minutes, and 2 Claude 5.5 calls hit \"Third-party quota reached\" with a reset 4 h 42 min away; all 4 passed on retry. Round 3 had no 429.",
    "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
-  "agy_verdict": {
-   "value": "Neon passed every try (60/60 at medium, 36/36 at high) but takes 37 s and 62 s a call, against 10 s for terra61-low, which passed 60/60. Hydrogen low and 3.8 Flash take about 10 and 9 s a call, like haiku-low and terra61-low; 3.8 Flash misses more than both, Hydrogen low about the same as haiku-low (56/60 and 50/60). Argon medium sits between Hydrogen low and medium: 58/60 at 12 s a call, and 15/15 on L7; Neon low passed 60/60 at 22 s, and Hydrogen high 60/60 at 27 s.",
+  "agy_round1": {
+   "value": "Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at 36 tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made 43 tries here and round 3 finished its 60.",
    "unit": "text",
-   "display": "Neon passed every try (60/60 at medium, 36/36 at high) but takes 37 s and 62 s a call, against 10 s for terra61-low, which passed 60/60. Hydrogen low and 3.8 Flash take about 10 and 9 s a call, like haiku-low and terra61-low; 3.8 Flash misses more than both, Hydrogen low about the same as haiku-low (56/60 and 50/60). Argon medium sits between Hydrogen low and medium: 58/60 at 12 s a call, and 15/15 on L7; Neon low passed 60/60 at 22 s, and Hydrogen high 60/60 at 27 s.",
+   "display": "Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at 36 tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made 43 tries here and round 3 finished its 60.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_round2": {
+   "value": "Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12). The orchestrator takes no effort flag, so its \"medium\" is a label only.",
+   "unit": "text",
+   "display": "Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12). The orchestrator takes no effort flag, so its \"medium\" is a label only.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_round3": {
+   "value": "Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then the L7 set.",
+   "unit": "text",
+   "display": "Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then the L7 set.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_quota_note": {
+   "value": "Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own 11-call slice in round 3; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say \"not read\".",
+   "unit": "text",
+   "display": "Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own 11-call slice in round 3; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say \"not read\".",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_other_pool": {
+   "value": "Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again.",
+   "unit": "text",
+   "display": "Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again.",
+   "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
+  },
+  "agy_conclusion": {
+   "value": "On a Gemini plan, use Neon low (60/60, 22 s a call). Argon medium is quicker at 12 s but missed 2 of 60.",
+   "unit": "text",
+   "display": "On a Gemini plan, use Neon low (60/60, 22 s a call). Argon medium is quicker at 12 s but missed 2 of 60.",
    "source": "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"
   },
   "inkling_name": {
@@ -54925,139 +54997,163 @@
    "head": [
     "config",
     "passes/tries (function tests)",
-    "median s per call",
-    "weekly quota points per 12 calls",
-    "5-hour quota points per 12 calls",
-    "price"
+    "L7",
+    "median s",
+    "weekly quota points / 12 calls",
+    "5-hour quota points / 12 calls"
    ],
    "rows": [
     [
+     "agy-sonnet55-default",
+     "12/12",
+     "–",
+     "7.3",
+     "not read",
+     "not read"
+    ],
+    [
      "gemini38flash-low",
      "50/60",
+     "–",
      "9.3",
      "0.6 (shared batch)",
-     "2.3 (shared batch)",
-     "plan, CA$26.99 a month"
+     "2.3 (shared batch)"
     ],
     [
      "hydrogen-low",
      "56/60",
+     "–",
      "9.7",
      "0.6 (shared batch)",
-     "2.3 (shared batch)",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "hydrogen-medium",
-     "59/60",
-     "16.3",
-     "0.6 (shared batch)",
-     "2.3 (shared batch)",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "hydrogen-high",
-     "60/60",
-     "26.9",
-     "3.3 (11 calls)",
-     "13.1 (11 calls)",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "neon-medium",
-     "60/60",
-     "37.4",
-     "1.4",
-     "4.6",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "neon-high",
-     "36/36",
-     "61.8",
-     "1.3",
-     "7.3",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "neon-low",
-     "60/60",
-     "21.7",
-     "0.8",
-     "3.2",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "carbon-medium",
-     "12/12",
-     "50.3",
-     "not read",
-     "not read",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "argon-medium",
-     "58/60",
-     "12.0",
-     "1.8",
-     "5.5",
-     "plan, CA$26.99 a month"
-    ],
-    [
-     "orch-neon-medium",
-     "12/12",
-     "70.5",
-     "not read",
-     "not read",
-     "plan, CA$26.99 a month"
+     "2.3 (shared batch)"
     ],
     [
      "agy-opus55-medium",
      "12/12",
+     "–",
      "11.2",
      "not read",
-     "not read",
-     "plan, CA$26.99 a month (third-party model pool)"
+     "not read"
     ],
     [
-     "agy-sonnet55-default",
+     "argon-medium",
+     "58/60",
+     "15/15",
+     "12.0",
+     "1.8",
+     "5.5"
+    ],
+    [
+     "agy-gptoss120b-medium",
+     "17/21 (1 full repeat, then 9 of 12)",
+     "–",
+     "12.0",
+     "not read",
+     "not read"
+    ],
+    [
+     "agy-sonnet46-default",
+     "7/9 (p01–p09 only)",
+     "–",
+     "14.3",
+     "not read",
+     "not read"
+    ],
+    [
+     "hydrogen-medium",
+     "59/60",
+     "–",
+     "16.3",
+     "0.6 (shared batch)",
+     "2.3 (shared batch)"
+    ],
+    [
+     "neon-low",
+     "60/60",
+     "4/4",
+     "21.7",
+     "0.8",
+     "3.2"
+    ],
+    [
+     "agy-opus46-default",
+     "6/6 (p01–p06 only)",
+     "–",
+     "24.5",
+     "not read",
+     "not read"
+    ],
+    [
+     "hydrogen-high",
+     "60/60",
+     "–",
+     "26.9",
+     "3.3 (11 calls)",
+     "13.1 (11 calls)"
+    ],
+    [
+     "neon-medium",
+     "60/60",
+     "–",
+     "37.4",
+     "1.4",
+     "4.6"
+    ],
+    [
+     "carbon-medium",
      "12/12",
-     "7.3",
+     "–",
+     "50.3",
      "not read",
+     "not read"
+    ],
+    [
+     "neon-high",
+     "36/36",
+     "–",
+     "61.8",
+     "1.3",
+     "7.3"
+    ],
+    [
+     "orch-neon-medium",
+     "12/12",
+     "–",
+     "70.5",
      "not read",
-     "plan, CA$26.99 a month (third-party model pool)"
+     "not read"
     ],
     [
      "haiku-low",
      "57/60",
+     "12/15",
      "10.0",
      "–",
-     "–",
-     "US$0.0011 per pass (measured)"
+     "–"
     ],
     [
      "sonnet-medium",
      "60/60",
+     "15/15",
      "10.1",
      "–",
-     "–",
-     "US$0.012 per pass (measured)"
+     "–"
     ],
     [
      "terra61-low",
      "60/60",
+     "–",
      "10.3",
      "–",
-     "–",
-     "US$0.010 per pass (token estimate)"
+     "–"
     ],
     [
      "sol61-high",
      "60/60",
+     "15/15",
      "27.4",
      "–",
-     "–",
-     "US$0.019 per pass (token estimate)"
+     "–"
     ]
    ]
   },
@@ -60852,7 +60948,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@L7 set"
    },
@@ -60993,7 +61089,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@L7 set"
    },
@@ -64967,7 +65063,7 @@
     "display": "hydrogen-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -65206,7 +65302,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@partial ladder"
    },
@@ -65217,7 +65313,7 @@
     "display": "hydrogen-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -65456,7 +65552,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@partial ladder"
    },
@@ -65467,7 +65563,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -65702,7 +65798,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@partial ladder"
    },
@@ -65713,7 +65809,7 @@
     "display": "gemini38flash-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -65954,7 +66050,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@partial ladder"
    },
@@ -65965,7 +66061,7 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -66199,7 +66295,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@partial ladder"
    },
@@ -66210,7 +66306,7 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -66444,7 +66540,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@partial ladder"
    },
@@ -66690,7 +66786,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@partial ladder"
    },
@@ -66935,7 +67031,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@partial ladder"
    },
@@ -67188,7 +67284,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@partial ladder"
    },
@@ -67433,7 +67529,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@partial ladder"
    },
@@ -67444,7 +67540,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -67663,7 +67759,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@partial ladder"
    },
@@ -67674,7 +67770,7 @@
     "display": "agy-opus46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -67860,7 +67956,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@partial ladder"
    },
@@ -67871,7 +67967,7 @@
     "display": "agy-gptoss120b-medium",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -68110,7 +68206,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@partial ladder"
    },
@@ -68355,7 +68451,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@partial ladder"
    },
@@ -68600,7 +68696,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@partial ladder"
    },
@@ -71089,7 +71185,7 @@
     "display": "hydrogen-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -71197,7 +71293,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@rescue set"
    },
@@ -71208,7 +71304,7 @@
     "display": "hydrogen-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -71313,7 +71409,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@rescue set"
    },
@@ -71324,7 +71420,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -71430,7 +71526,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@rescue set"
    },
@@ -71441,7 +71537,7 @@
     "display": "gemini38flash-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -71549,7 +71645,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@rescue set"
    },
@@ -71560,7 +71656,7 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -71665,7 +71761,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@rescue set"
    },
@@ -71676,7 +71772,7 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -71781,7 +71877,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@rescue set"
    },
@@ -71898,7 +71994,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@rescue set"
    },
@@ -72014,7 +72110,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@rescue set"
    },
@@ -72134,7 +72230,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@rescue set"
    },
@@ -72250,7 +72346,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@rescue set"
    },
@@ -72261,7 +72357,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -72353,7 +72449,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@rescue set"
    },
@@ -72364,7 +72460,7 @@
     "display": "agy-opus46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -72437,7 +72533,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@rescue set"
    },
@@ -72448,7 +72544,7 @@
     "display": "agy-gptoss120b-medium",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -72556,7 +72652,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@rescue set"
    },
@@ -72672,7 +72768,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@rescue set"
    },
@@ -72788,7 +72884,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@rescue set"
    },
@@ -84746,7 +84842,7 @@
     "display": "hydrogen-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -84882,7 +84978,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@all runs"
    },
@@ -84893,7 +84989,7 @@
     "display": "hydrogen-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -85029,7 +85125,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@all runs"
    },
@@ -85040,7 +85136,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -85174,7 +85270,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@all runs"
    },
@@ -85185,7 +85281,7 @@
     "display": "gemini38flash-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -85321,7 +85417,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@all runs"
    },
@@ -85332,7 +85428,7 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -85465,7 +85561,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@all runs"
    },
@@ -85476,7 +85572,7 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -85609,7 +85705,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@all runs"
    },
@@ -85771,7 +85867,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@all runs"
    },
@@ -85915,7 +86011,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@all runs"
    },
@@ -86080,7 +86176,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@all runs"
    },
@@ -86224,7 +86320,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@all runs"
    },
@@ -86235,7 +86331,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -86355,7 +86451,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@all runs"
    },
@@ -86366,7 +86462,7 @@
     "display": "agy-opus46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -86463,7 +86559,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@all runs"
    },
@@ -86474,7 +86570,7 @@
     "display": "agy-gptoss120b-medium",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -86610,7 +86706,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@all runs"
    },
@@ -86754,7 +86850,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@all runs"
    },
@@ -86898,7 +86994,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@all runs"
    },
@@ -93561,7 +93657,7 @@
     "display": "gemini38flash-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 3.8 Flash, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -93697,7 +93793,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/gemini38flash-low@everything pooled"
    },
@@ -93708,7 +93804,7 @@
     "display": "hydrogen-low",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, low setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -93844,7 +93940,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-low@everything pooled"
    },
@@ -93855,7 +93951,7 @@
     "display": "hydrogen-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Hydrogen, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -93991,7 +94087,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-medium@everything pooled"
    },
@@ -94002,7 +94098,7 @@
     "display": "hydrogen-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
+    "what": "Google Gemini 4 Hydrogen, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29); round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -94136,7 +94232,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/hydrogen-high@everything pooled"
    },
@@ -94147,7 +94243,7 @@
     "display": "agy-gptoss120b-medium",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "GPT-OSS 120B, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -94283,7 +94379,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-gptoss120b-medium@everything pooled"
    },
@@ -94294,7 +94390,7 @@
     "display": "agy-opus46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Opus 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -94391,7 +94487,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus46-default@everything pooled"
    },
@@ -94402,7 +94498,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -94522,7 +94618,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet46-default@everything pooled"
    },
@@ -94533,7 +94629,7 @@
     "display": "neon-medium",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, medium setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -94666,7 +94762,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-medium@everything pooled"
    },
@@ -94677,7 +94773,7 @@
     "display": "neon-high",
     "family": "Gemini",
     "category": "exploratory",
-    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, first round, extend later: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Google Gemini 4 Neon, high setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -94810,7 +94906,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-high@everything pooled"
    },
@@ -94972,7 +95068,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/neon-low@everything pooled"
    },
@@ -95116,7 +95212,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/carbon-medium@everything pooled"
    },
@@ -95281,7 +95377,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/argon-medium@everything pooled"
    },
@@ -95425,7 +95521,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-opus55-medium@everything pooled"
    },
@@ -95569,7 +95665,7 @@
     "winner_pricing": null,
     "panel": "sonnet",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/agy-sonnet55-default@everything pooled"
    },
@@ -95713,7 +95809,7 @@
     "winner_pricing": null,
     "panel": "other",
     "gate": null,
-    "coverage_note": "first round, extend later: n per cell shown; tokens reported, no dollars",
+    "coverage_note": "three rounds, 2026-11-25 to 2026-11-26: n per cell shown; tokens reported, no dollars",
     "complete_marker": null,
     "key": "main/orch-neon-medium@everything pooled"
    },

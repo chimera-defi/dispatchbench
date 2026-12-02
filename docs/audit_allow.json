@@ -23,5 +23,10 @@
   "name": "metric name",
   "regex": "pass@1",
   "reason": "the name of the metric"
+ },
+ {
+  "name": "model name",
+  "regex": "(?:Opus|Sonnet|Haiku) 5\\.5|Fable 5\\.2|gpt-6\\.1-(?:terra|sol)",
+  "reason": "a model's name, not a result"
  }
 ]

@@ -357,7 +357,7 @@ Even stripped, luna's input is larger than Claude's with tools off: haiku-low's 
 
 ![Pass rate by difficulty rung, 10 attempts per rung per config.](../results/report/charts/pass_by_rung.svg)
 
-![Passes out of 5 per problem and config. The Gemini and Antigravity columns are a first round: each cell is passes over the tries made so far.](../results/report/charts/heatmap.svg)
+![Passes out of 5 per problem and config. The Gemini and Antigravity columns are partial ladders: each cell is passes over the tries made so far.](../results/report/charts/heatmap.svg)
 
 ![Minimum input tokens over all calls, cached share shaded.](../results/report/charts/token_floor.svg)
 
@@ -375,32 +375,55 @@ Each trim level adds Codex CLI 0.163.0 config knobs to the one before. The probe
 
 gpt-5.6-terra at the smallest prompt costs $0.0080 per call on the pilot problems, about 29× haiku-low, so it was not run on the full ladder.
 
-## Gemini through the Antigravity CLI (exploratory, first round)
+## Gemini through the Antigravity CLI (exploratory, three rounds)
 
-Google Gemini through the Antigravity CLI (agy) on one Google AI Pro subscription, billed in the Canada store: CA$26.99 a month, CA$30.50 for the first month. agy reports tokens and no dollars, so these rows have no price per pass; the cost shown is the share of the account's Gemini quota each 12 calls used, from the /usage screen read between batches (the 100% start before the first batch was assumed, not read); rows with no reading say 'not read', and the Claude 5.5 rows draw on the plan's separate third-party model pool.
+Neon low is the Gemini pick: 60/60 at 22 s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed 60/60 at 10 s.
 
-| config | passes/tries (function tests) | median s per call | weekly quota points per 12 calls | 5-hour quota points per 12 calls | price |
+| config | passes/tries (function tests) | L7 | median s | weekly quota points / 12 calls | 5-hour quota points / 12 calls |
 |---|---|---|---|---|---|
-| gemini38flash-low | 50/60 | 9.3 | 0.6 (shared batch) | 2.3 (shared batch) | plan, CA$26.99 a month |
-| hydrogen-low | 56/60 | 9.7 | 0.6 (shared batch) | 2.3 (shared batch) | plan, CA$26.99 a month |
-| hydrogen-medium | 59/60 | 16.3 | 0.6 (shared batch) | 2.3 (shared batch) | plan, CA$26.99 a month |
-| hydrogen-high | 60/60 | 26.9 | 3.3 (11 calls) | 13.1 (11 calls) | plan, CA$26.99 a month |
-| neon-medium | 60/60 | 37.4 | 1.4 | 4.6 | plan, CA$26.99 a month |
-| neon-high | 36/36 | 61.8 | 1.3 | 7.3 | plan, CA$26.99 a month |
-| neon-low | 60/60 | 21.7 | 0.8 | 3.2 | plan, CA$26.99 a month |
-| carbon-medium | 12/12 | 50.3 | not read | not read | plan, CA$26.99 a month |
-| argon-medium | 58/60 | 12.0 | 1.8 | 5.5 | plan, CA$26.99 a month |
-| orch-neon-medium | 12/12 | 70.5 | not read | not read | plan, CA$26.99 a month |
-| agy-opus55-medium | 12/12 | 11.2 | not read | not read | plan, CA$26.99 a month (third-party model pool) |
-| agy-sonnet55-default | 12/12 | 7.3 | not read | not read | plan, CA$26.99 a month (third-party model pool) |
-| haiku-low | 57/60 | 10.0 | – | – | US$0.0011 per pass (measured) |
-| sonnet-medium | 60/60 | 10.1 | – | – | US$0.012 per pass (measured) |
-| terra61-low | 60/60 | 10.3 | – | – | US$0.010 per pass (token estimate) |
-| sol61-high | 60/60 | 27.4 | – | – | US$0.019 per pass (token estimate) |
+| agy-sonnet55-default | 12/12 | – | 7.3 | not read | not read |
+| gemini38flash-low | 50/60 | – | 9.3 | 0.6 (shared batch) | 2.3 (shared batch) |
+| hydrogen-low | 56/60 | – | 9.7 | 0.6 (shared batch) | 2.3 (shared batch) |
+| agy-opus55-medium | 12/12 | – | 11.2 | not read | not read |
+| argon-medium | 58/60 | 15/15 | 12.0 | 1.8 | 5.5 |
+| agy-gptoss120b-medium | 17/21 (1 full repeat, then 9 of 12) | – | 12.0 | not read | not read |
+| agy-sonnet46-default | 7/9 (p01–p09 only) | – | 14.3 | not read | not read |
+| hydrogen-medium | 59/60 | – | 16.3 | 0.6 (shared batch) | 2.3 (shared batch) |
+| neon-low | 60/60 | 4/4 | 21.7 | 0.8 | 3.2 |
+| agy-opus46-default | 6/6 (p01–p06 only) | – | 24.5 | not read | not read |
+| hydrogen-high | 60/60 | – | 26.9 | 3.3 (11 calls) | 13.1 (11 calls) |
+| neon-medium | 60/60 | – | 37.4 | 1.4 | 4.6 |
+| carbon-medium | 12/12 | – | 50.3 | not read | not read |
+| neon-high | 36/36 | – | 61.8 | 1.3 | 7.3 |
+| orch-neon-medium | 12/12 | – | 70.5 | not read | not read |
+| haiku-low | 57/60 | 12/15 | 10.0 | – | – |
+| sonnet-medium | 60/60 | 15/15 | 10.1 | – | – |
+| terra61-low | 60/60 | – | 10.3 | – | – |
+| sol61-high | 60/60 | 15/15 | 27.4 | – | – |
 
-First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere (60 tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 36 for Neon high). Quota figures come from /usage readings on 2026-11-25 and 2026-11-26 that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. The three Hydrogen rows and 3.8 Flash ran in one round-1 batch, so Hydrogen low, Hydrogen medium and 3.8 Flash show the batch average. Round 1 rows mix agy 1.5.16 (before the plan change) and 1.5.17; Hydrogen high's round-3 rows ran on 1.5.18. The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. Round 2 (2026-11-26, agy 1.5.18): carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12; one repeat each, quota points not read for these rows. Round 3 (2026-11-26, agy 1.5.18; six Hydrogen high calls at 19:37-19:42Z, the rest 22:10-22:59Z) took Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then ran the L7 set: Argon medium 15/15, Neon low 4/4 (p13 2, p14 1, p15 1) before the five-hour quota fell under the 15% stop rule. Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json). Hydrogen high's are from its own round-3 slice of 11 calls, so they are noisier than the rest; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour across the four rows.
+Neon low also used the least quota of those models: 0.8 weekly and 3.2 five-hour points per 12 calls.
 
-Neon passed every try (60/60 at medium, 36/36 at high) but takes 37 s and 62 s a call, against 10 s for terra61-low, which passed 60/60. Hydrogen low and 3.8 Flash take about 10 and 9 s a call, like haiku-low and terra61-low; 3.8 Flash misses more than both, Hydrogen low about the same as haiku-low (56/60 and 50/60). Argon medium sits between Hydrogen low and medium: 58/60 at 12 s a call, and 15/15 on L7; Neon low passed 60/60 at 22 s, and Hydrogen high 60/60 at 27 s.
+Argon medium is the quick one: 58/60 at 12 s a call, and 15/15 on L7.
+
+Neon at medium and high also passed every try (60/60 and 36/36) but takes 37 s and 62 s a call.
+
+Hydrogen low and 3.8 Flash are as quick as haiku-low, about 10 s a call, but miss more: 56/60 and 50/60, against haiku-low's 57/60.
+
+L7, the three hardest problems: Argon medium passed 15/15. Neon low passed all 4 tries it made (p13 2, p14 1, p15 1) before the run stopped at the 15% five-hour quota floor.
+
+Price: one Google AI Pro subscription, CA$26.99 a month in the Canada store (CA$30.50 the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches.
+
+Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before the plan moved to AI Pro, 8 tasks stopped on "Individual quota reached" (10 attempts, counting retries), with a reset 167 hours away. On 2026-11-26, 2 Gemini calls hit the same message with a reset under 8 minutes, and 2 Claude 5.5 calls hit "Third-party quota reached" with a reset 4 h 42 min away; all 4 passed on retry. Round 3 had no 429.
+
+Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at 36 tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made 43 tries here and round 3 finished its 60.
+
+Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12). The orchestrator takes no effort flag, so its "medium" is a label only.
+
+Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then the L7 set.
+
+Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own 11-call slice in round 3; round 1's shared batch averaged 0.6 weekly and 2.3 five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say "not read".
+
+Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again.
 
 ## Hetzner free tier (exploratory calibration)
 

@@ -14,7 +14,7 @@ Sets (mutually exclusive; every row lands in exactly one, or this module raises)
 A set in DERIVED (rescue set: a main-run config restricted to the 7 rescue problems, repeats 1-5) repeats rows already in another set, is flagged\nderived: true and is excluded from "all runs".\nColumns: id, derived, source, config, display, family, category, what, set, passes, n, pass_rate, ci95, usd_per_pass, claude_usd_per_pass,
 codex_usd_per_pass, usd_per_call, spend, spend_claude, spend_codex, unknown_usd, median_s, median_s_raw (unrounded presentation evidence), p25_s, p75_s, tokens_in_mean, tokens_out_mean,
 cost_kind, by_rung ({L1: [passed, n]}), groups (problems or tasks). No model calls. Run: python3 -m analysis.dataset"""
-import json, os, statistics
+import glob, json, os, statistics
 from collections import defaultdict
 
 from analysis import configs, grok, stats
@@ -1952,8 +1952,34 @@ def _hetzner(ds, s):
     ds["tables"]["hetzner_summary"] = md_table(["config", "model", f"pass n/{len(s['problems'])}", "median wall s", "output tokens (total)"], table)
 
 
+AGY_REVIEWED_UNTIL = "2026-11-27"  # rounds 1-3; later agy runs report their own quota stops
+
+
+def agy_429s(calls, until=AGY_REVIEWED_UNTIL):
+    """HTTP 429 attempts, retries included, in agy calls made before `until`."""
+    out = []
+    for d in calls:
+        if d.get("cli") != "agy": continue
+        while d:
+            if d.get("is_error") and "code 429" in d.get("error", "") and d.get("ts", until) < until: out.append(d)
+            d = d.get("previous_attempt")
+    return out
+
+
+def coverage(rows, nprob):
+    """'' when the rows are whole repeats of the ladder, else a label saying which tries they cover."""
+    by = defaultdict(set)
+    for r in rows: by[r["repeat"]].add(r["problem"][:3])
+    if all(len(p) == nprob for p in by.values()): return ""
+    if len(by) == 1:
+        p = sorted(next(iter(by.values())))
+        return f" ({p[0]}–{p[-1]} only)" if [int(x[1:]) for x in p] == list(range(1, len(p) + 1)) else f" ({len(p)} of {nprob} problems)"
+    full = sum(len(p) == nprob for p in by.values()); part = sorted(len(p) for p in by.values() if len(p) < nprob)
+    return f" ({full} full repeat{'s' * (full != 1)}, then {', '.join(map(str, part))} of {nprob})"
+
+
 def _agy(ds, s):
-    """Gemini through the Antigravity CLI, first round: pass rate, seconds per call and quota points per 12 calls beside the Codex and Claude rows."""
+    """Gemini through the Antigravity CLI, rounds 1-3: pass rate, seconds per call and quota points per 12 calls beside the Codex and Claude rows."""
     F = ds["facts"]
     q = json.load(open(os.path.join(RES, "2026-11-25-agy-quota.json")))
     rd = q["readings"]; per = {}
@@ -1970,52 +1996,74 @@ def _agy(ds, s):
         h = (rd3[b["before"]]["five_hour"] - rd3[b["after"]]["five_hour"]) * 12 / b["calls"]
         for c in b["configs"]: per[c] = (w, h, f" ({b['calls']} calls)" if b["calls"] < 12 else "")
     need(rd3[list(rd3)[-1]]["five_hour"] < 15, "round 3's last /usage reading is under the 15% five-hour stop rule")
-    order = ["gemini38flash-low", "hydrogen-low", "hydrogen-medium", "hydrogen-high", "neon-medium", "neon-high"] + [c for c in ("neon-low", "carbon-medium", "argon-medium", "orch-neon-medium", "agy-opus55-medium", "agy-sonnet55-default") if c in s["exploratory"]]
-    plan = q["plan"]; price = f"plan, {plan['currency']}{plan['renewal']:.2f} a month"
-    table, got = [], {}
-    for c in order:
-        r = get(ds, c, "partial ladder"); got[c] = r; w, h, tag = per.get(c, (None, None, ""))
-        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{median_seconds(r):.1f}", ("not read" if w is None else f"{w:.1f}{tag}"), ("not read" if h is None else f"{h:.1f}{tag}"), price if "agy-" not in c else f"plan, {plan['currency']}{plan['renewal']:.2f} a month (third-party model pool)"])
+    order = [c for c in configs.AGY_CONFIGS if c in s["exploratory"]]
+    got = {c: get(ds, c, "partial ladder") for c in order}
     for c in ("haiku-low", "sonnet-medium", "terra61-low", "sol61-high"):
-        r = get(ds, c, "main ladder"); got[c] = r
-        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{median_seconds(r):.1f}", "–", "–", f"US{usd(r['usd_per_pass'])} per pass ({'measured' if r['cost_kind'] == 'measured' else 'token estimate'})"])
-    ds["tables"]["agy_summary"] = md_table(["config", "passes/tries", "median s per call", "weekly quota points per 12 calls", "5-hour quota points per 12 calls", "price"], table)
-    nm, nh = got["neon-medium"], got["neon-high"]
-    need(nm["pass_rate"] == 1 and nh["pass_rate"] == 1 and median_seconds(nm) > 3 * median_seconds(got["terra61-low"]),
-         "both Neon rows pass every try and Neon medium is more than three times slower than terra61-low")
-    need(all(abs(median_seconds(got[c]) - median_seconds(got["terra61-low"])) < 2 for c in ("hydrogen-low", "gemini38flash-low", "haiku-low")), "Hydrogen low, 3.8 Flash, haiku-low and terra61-low all take about the same time per call")
-    F["agy_lead"] = (f"Google Gemini through the Antigravity CLI (agy) on one {plan['name']} subscription, billed in the Canada store: {plan['currency']}{plan['renewal']:.2f} a month, {plan['currency']}{plan['first_month']:.2f} for the first month. "
-                     "agy reports tokens and no dollars, so these rows have no price per pass; the cost shown is the share of the account's Gemini quota each 12 calls used, from the /usage screen read between batches (the 100% start before the first batch was assumed, not read); rows with no reading say 'not read', and the Claude 5.5 rows draw on the plan's separate third-party model pool.")
-    tries = {c: got[c]["n"] for c in order}; nprob = len(s["problems"])
+        got[c] = get(ds, c, "main ladder")
+    hard = s["hard"]; plan = q["plan"]; nprob = len(s["problems"])
+    med = lambda r: f"{median_seconds(r):.0f}"
+    table = []; tries = defaultdict(list)
+    for r in summarize.function_rows():
+        if r["config"] in got and r["phase"] == "exploratory": tries[r["config"]].append(r)
+    need(all(len(tries[c]) == got[c]["n"] for c in order), "agy tries match their summary rows")
+    for c in sorted(order, key=lambda c: median_seconds(got[c])):
+        r = got[c]; w, h, tag = per.get(c, (None, None, "")); l = hard.get(c)
+        table.append([DISP(c), f"{r['passes']}/{r['n']}{coverage(tries[c], nprob)}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "not read" if w is None else f"{w:.1f}{tag}", "not read" if h is None else f"{h:.1f}{tag}"])
+    for c in ("haiku-low", "sonnet-medium", "terra61-low", "sol61-high"):
+        r = got[c]; l = hard.get(c)
+        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "–", "–"])
+    ds["tables"]["agy_summary"] = md_table(["config", "passes/tries", "L7", "median s", "weekly quota points / 12 calls", "5-hour quota points / 12 calls"], table)
+    nl, nm, nh, am, hl, hh, fl, hk, tl = (got[c] for c in ("neon-low", "neon-medium", "neon-high", "argon-medium", "hydrogen-low", "hydrogen-high", "gemini38flash-low", "haiku-low", "terra61-low"))
+    full = [c for c in configs.GEMINI_CONFIGS if c in got and got[c]["pass_rate"] == 1 and got[c]["n"] == 5 * nprob]
+    need("neon-low" in full and median_seconds(nl) == min(median_seconds(got[c]) for c in full) and tl["pass_rate"] == 1 and median_seconds(tl) < median_seconds(nl), "Neon low is the fastest complete perfect Gemini; terra61-low is perfect and faster")
+    need(nm["pass_rate"] == nh["pass_rate"] == 1 and median_seconds(nm) > 3 * median_seconds(tl), "Neon medium and high pass every try; medium is over three times slower than terra61")
+    need(all(abs(median_seconds(got[c]) - median_seconds(tl)) < 2 for c in ("hydrogen-low", "gemini38flash-low", "haiku-low")) and hl["passes"] < hk["passes"] and fl["passes"] < hk["passes"], "Hydrogen low and Flash have similar time but fewer passes than haiku")
+    w, h, _ = per["neon-low"]; measured = [c for c in full if c in per]
+    need(all(w <= per[c][0] and h <= per[c][1] for c in measured), "Neon low uses the least measured quota among full perfect Gemini rows")
+    hm = got["hydrogen-medium"]
+    need(median_seconds(hl) < median_seconds(am) < median_seconds(hm) and hl["passes"] <= am["passes"] <= hm["passes"], "Argon medium lies between Hydrogen low and medium in time and passes")
+    need(median_seconds(am) < median_seconds(nl) and am["passes"] < am["n"], "Argon medium is faster than Neon low and has misses")
     five = ("gemini38flash-low", "hydrogen-low", "hydrogen-medium", "hydrogen-high", "neon-medium", "argon-medium", "neon-low")
-    need(all(tries[c] == 5 * nprob for c in five) and tries["neon-high"] == 3 * nprob, "5 repeats for every Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; 3 for Neon high")
-    r2 = [c for c in order[6:] if c not in five]
-    need(all(tries[c] == nprob for c in r2), "the other round-2 rows have one repeat")
-    hard = s["hard"]; l7 = {c: hard[c] for c in ("argon-medium", "neon-low")}; full = 5 * len(l7["argon-medium"]["by_problem"])
-    need(set(c for c in hard if c in configs.AGY_CONFIGS) == set(l7) and full == 15 and l7["argon-medium"]["n"] == full and l7["neon-low"]["n"] < full,
-         "Argon medium ran the whole L7 set (3 problems x 5 repeats); Neon low stopped part way; no other agy row ran L7")
-    need(l7_calls == sum(v["n"] for v in l7.values()), "the skipped L7 quota slices hold exactly the L7 rows")
-    hh, hh_old = per["hydrogen-high"], old["hydrogen-high"]
-    need(hh_old[2] and hh[0] > 3 * hh_old[0], "Hydrogen high's own round-3 slice reads well above its round-1 shared-batch average")
-    nl = l7["neon-low"]; need(nl["passes"] == nl["n"], "Neon low passed every L7 try it made")
-    nl_by = ", ".join(f"{p[:3]} {nl['by_problem'][p]}" for p in sorted(nl["by_problem"]))  # all passed, so passes per problem = tries per problem
-    F["agy_scope"] = ("First round, extend later. This is rough: one pass of 12 problems per repeat, and not the same number of repeats everywhere "
-                      f"({tries['hydrogen-high']} tries for each Hydrogen row, 3.8 Flash, Neon medium, Argon medium and Neon low; {tries['neon-high']} for Neon high). "
-                      "Quota figures come from /usage readings on 2026-11-25 and 2026-11-26 that move by about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. "
-                      "The three Hydrogen rows and 3.8 Flash ran in one round-1 batch, so Hydrogen low, Hydrogen medium and 3.8 Flash show the batch average. Round 1 rows mix agy 1.5.16 (before the plan change) and 1.5.17; Hydrogen high's round-3 rows ran on 1.5.18. "
-                      "The Claude and GPT-OSS models on the same login have their own limit pool; Sonnet 4.6, Opus 4.6 and GPT-OSS were not run again. "
-                      + "Round 2 (2026-11-26, agy 1.5.18): " + ", ".join(f"{DISP(c)} {got[c]['passes']}/{got[c]['n']}" for c in r2) + "; one repeat each, quota points not read for these rows. "
-                      + f"Round 3 (2026-11-26, agy 1.5.18; six Hydrogen high calls at 19:37-19:42Z, the rest 22:10-22:59Z) took Hydrogen high, Argon medium and Neon low to 5 repeats ({got['hydrogen-high']['passes']}/{tries['hydrogen-high']}, {got['argon-medium']['passes']}/{tries['argon-medium']}, {got['neon-low']['passes']}/{tries['neon-low']}), "
-                      + f"then ran the L7 set: Argon medium {l7['argon-medium']['passes']}/{l7['argon-medium']['n']}, Neon low {nl['passes']}/{nl['n']} ({nl_by}) before the five-hour quota fell under the 15% stop rule. "
-                      + "Argon medium and Neon low quota points are from round 3's readings (results/2026-11-26-agy-quota-r3.json). "
-                      + f"Hydrogen high's are from its own round-3 slice of 11 calls, so they are noisier than the rest; round 1's shared batch averaged {hh_old[0]:.1f} weekly and {hh_old[1]:.1f} five-hour across the four rows.")
-    am, hl, hm = (got[c] for c in ("argon-medium", "hydrogen-low", "hydrogen-medium"))
-    need(median_seconds(hl) < median_seconds(am) < median_seconds(hm) and hl["passes"] <= am["passes"] <= hm["passes"], "Argon medium is between Hydrogen low and medium in time and passes")
-    F["agy_verdict"] = (f"Neon passed every try ({nm['passes']}/{nm['n']} at medium, {nh['passes']}/{nh['n']} at high) but takes {median_seconds(nm):.0f} s and {median_seconds(nh):.0f} s a call, "
-                        f"against {median_seconds(got['terra61-low']):.0f} s for terra61-low, which passed {got['terra61-low']['passes']}/{got['terra61-low']['n']}. "
-                        f"Hydrogen low and 3.8 Flash take about {median_seconds(got['hydrogen-low']):.0f} and {median_seconds(got['gemini38flash-low']):.0f} s a call, like haiku-low and terra61-low; 3.8 Flash misses more than both, Hydrogen low about the same as haiku-low ({got['hydrogen-low']['passes']}/{got['hydrogen-low']['n']} and {got['gemini38flash-low']['passes']}/{got['gemini38flash-low']['n']}). "
-                        f"Argon medium sits between Hydrogen low and medium: {got['argon-medium']['passes']}/{got['argon-medium']['n']} at {median_seconds(got['argon-medium']):.0f} s a call, and {l7['argon-medium']['passes']}/{l7['argon-medium']['n']} on L7; "
-                        f"Neon low passed {got['neon-low']['passes']}/{got['neon-low']['n']} at {median_seconds(got['neon-low']):.0f} s, and Hydrogen high {got['hydrogen-high']['passes']}/{got['hydrogen-high']['n']} at {median_seconds(got['hydrogen-high']):.0f} s.")
+    need(all(got[c]["n"] == 5 * nprob for c in five) and nh["n"] == 3 * nprob, "five repeats for completed rows and three for Neon high")
+    r2 = [c for c in order if c in configs.ROUND2 and c not in five]
+    need(all(got[c]["n"] == nprob for c in r2), "other round-2 rows have one repeat")
+    l7 = {c: hard[c] for c in ("argon-medium", "neon-low")}; nl7 = l7["neon-low"]; al7 = l7["argon-medium"]
+    need(set(c for c in hard if c in configs.AGY_CONFIGS) == set(l7) and al7["n"] == 5 * len(al7["by_problem"]) == 15 and nl7["n"] < al7["n"] and nl7["passes"] == nl7["n"], "Argon completed L7 and Neon passed its partial L7")
+    need(l7_calls == sum(v["n"] for v in l7.values()), "skipped L7 slices match L7 rows")
+    nl_by = ", ".join(f"{p[:3]} {nl7['by_problem'][p]}" for p in sorted(nl7["by_problem"]))
+    hh_old = old["hydrogen-high"]; hh_quota = per["hydrogen-high"]
+    need(hh_old[2] and hh_quota[0] > 3 * hh_old[0], "Hydrogen high round-3 reading exceeds shared average")
+    hh_calls = next(b["calls"] for b in q3["batches"] if "hydrogen-high" in b["configs"] and "L7" not in b["slice"])
+    k = sum(json.loads(line)["config"] == "hydrogen-high" for line in open(os.path.join(RES, "2026-11-25-agy-function.jsonl")))
+    need(k < hh["n"], "round 3 finished Hydrogen high")
+    F["agy_for"] = "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy)."
+    F["agy_answer"] = f"Neon low is the Gemini pick: {nl['passes']}/{nl['n']} at {med(nl)} s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed {tl['passes']}/{tl['n']} at {med(tl)} s."
+    F["agy_b_pick"] = f"Neon low also used the least quota of those models: {w:.1f} weekly and {h:.1f} five-hour points per 12 calls."
+    F["agy_b_fast"] = f"Argon medium is the quick one: {am['passes']}/{am['n']} at {med(am)} s a call, and {al7['passes']}/{al7['n']} on L7."
+    F["agy_b_neon"] = f"Neon at medium and high also passed every try ({nm['passes']}/{nm['n']} and {nh['passes']}/{nh['n']}) but takes {med(nm)} s and {med(nh)} s a call."
+    F["agy_b_flash"] = f"Hydrogen low and 3.8 Flash are as quick as haiku-low, about {med(hk)} s a call, but miss more: {hl['passes']}/{hl['n']} and {fl['passes']}/{fl['n']}, against haiku-low's {hk['passes']}/{hk['n']}."
+    F["agy_b_l7"] = f"L7, the three hardest problems: Argon medium passed {al7['passes']}/{al7['n']}. Neon low passed all {nl7['n']} tries it made ({nl_by}) before the run stopped at the 15% five-hour quota floor."
+    F["agy_lead"] = f"Price: one {plan['name']} subscription, {plan['currency']}{plan['renewal']:.2f} a month in the Canada store ({plan['currency']}{plan['first_month']:.2f} the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches."
+    stops = agy_429s(json.load(open(p)) for p in glob.glob(os.path.join(ROOT, "cache", "calls", "*.json")))
+    def reset(d):
+        m = re.search(r"Resets in (?:(\d+)h)?(\d+)m(\d+)s", d["error"]); need(m is not None, "429 reset parses")
+        return tuple(int(x or 0) for x in m.groups())
+    A = [d for d in stops if d["ts"].startswith("2026-11-25") and "Individual quota reached" in d["error"]]
+    B = [d for d in stops if d["ts"].startswith("2026-11-26") and "Individual quota reached" in d["error"]]
+    C = [d for d in stops if "Third-party quota reached" in d["error"]]
+    key = lambda d: (d["config"], d["problem"], d["repeat"])
+    need(len(A)+len(B)+len(C) == len(stops) and all(d["ts"] < "2026-11-26T19:30" for d in stops), "all 429s classified before round 3")
+    need(A and B and C and len({reset(d)[0] for d in A}) == 1 and all(sum(x*y for x,y in zip(reset(d),(3600,60,1))) < 600 for d in B) and len({reset(d)[:2] for d in C}) == 1, "quota reset times agree")
+    graded = {(r["config"], r["problem"], r["repeat"]): r for r in summarize.function_rows()}
+    need(all(key(d) in graded and graded[key(d)]["passed"] for d in B+C), "round-2 stopped cells passed on retry")
+    hA = reset(A[0])[0]; mB = math.ceil(max(sum(x*y for x,y in zip(reset(d),(3600,60,1))) for d in B)/60); hC, mC, _ = reset(C[0]); nA, nB, nC = (len({key(d) for d in group}) for group in (A,B,C))
+    F["agy_stops"] = f'Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before the plan moved to AI Pro, {nA} tasks stopped on "Individual quota reached" ({len(A)} attempts, counting retries), with a reset {hA} hours away. On 2026-11-26, {nB} Gemini calls hit the same message with a reset under {mB} minutes, and {nC} Claude 5.5 calls hit "Third-party quota reached" with a reset {hC} h {mC} min away; all {nB+nC} passed on retry. Round 3 had no 429.'
+    F["agy_round1"] = f"Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at {nh['n']} tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made {k} tries here and round 3 finished its {hh['n']}."
+    F["agy_round2"] = "Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (" + ", ".join(f"{DISP(c)} {got[c]['passes']}/{got[c]['n']}" for c in r2) + '). The orchestrator takes no effort flag, so its "medium" is a label only.'
+    F["agy_round3"] = f"Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats ({hh['passes']}/{hh['n']}, {am['passes']}/{am['n']}, {nl['passes']}/{nl['n']}), then the L7 set."
+    F["agy_quota_note"] = f'''Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own {hh_calls}-call slice in round 3; round 1's shared batch averaged {hh_old[0]:.1f} weekly and {hh_old[1]:.1f} five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say "not read".'''
+    F["agy_other_pool"] = "Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again."
+    F["agy_conclusion"] = f"On a Gemini plan, use Neon low ({nl['passes']}/{nl['n']}, {med(nl)} s a call). Argon medium is quicker at {med(am)} s but missed {am['n'] - am['passes']} of {am['n']}."
 
 
 def _inkling(ds, s):
