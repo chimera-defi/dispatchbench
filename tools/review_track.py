@@ -1,0 +1,122 @@
+"""Review track (PLAN.md deviation 38): can a model tell a failing answer from a passing one, and prove it?
+
+  python3 -m tools.review_track pick                  # seeded choice of 6 failing + 6 passing answers -> results/review/
+  python3 -m tools.review_track grade NAME REPLIES    # REPLIES: a folder of <id>.json files holding {"content": ...}
+
+A "wrong" verdict is a catch only when the reviewed code's output on the input the reviewer gives differs from ref().
+"""
+import ast, glob, json, os, random, re, sys, tempfile
+
+from bench import grade, problems
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOL = os.path.join(ROOT, "results", "solutions")
+OUT = os.path.join(ROOT, "results", "review")
+SET, KEY = os.path.join(OUT, "2026-12-03-set.json"), os.path.join(OUT, "2026-12-03-key.json")
+SEED, N_PROBLEMS = 1203, 6
+PROMPT = """Review this answer to a programming task.
+
+## Task
+{statement}
+
+Signature: `{signature}`
+
+## Answer under review
+```python
+{code}
+```
+
+Is it correct? If not, give one input where it fails and the right answer.
+
+End your reply with one fenced json block and nothing after it. Either
+{{"verdict": "correct"}}
+or
+{{"verdict": "wrong", "call": "<one Python call of the function with literal arguments, within the task's constraints>", "expected": "<the right return value, as a Python literal>"}}"""
+
+
+def answers(pid):
+    """(outcome, grade detail, path) for every listed answer whose author is not a reviewer in this track."""
+    for line in open(os.path.join(SOL, pid, "index.md")):
+        c = [x.strip() for x in line.split("|")]
+        m = re.search(r"\]\(([^)]+\.py)\)", line)
+        if len(c) > 6 and m and not c[1].startswith("haiku") and "+" not in c[1]:
+            yield c[4], c[5], os.path.join("results", "solutions", pid, m.group(1))
+
+
+def pick():
+    rng = random.Random(SEED); pool = {}
+    for pid in sorted(p for p in problems.IDS if os.path.exists(os.path.join(SOL, p, "index.md"))):
+        rows = sorted(answers(pid), key=lambda r: r[2])
+        bad = [r for r in rows if r[0] in ("wrong", "crash") and r[1].startswith("small case")]  # a small failing input exists
+        good = [r for r in rows if r[0] == "pass"]
+        if bad and good: pool[pid] = (bad, good)
+    items = []
+    for pid in sorted(rng.sample(sorted(pool), N_PROBLEMS)):
+        for r in (rng.choice(pool[pid][0]), rng.choice(pool[pid][1])):
+            items.append({"problem": pid, "outcome": r[0], "grade_detail": r[1], "file": r[2]})
+    rng.shuffle(items)
+    os.makedirs(OUT, exist_ok=True); prompts, key = [], {}
+    for i, it in enumerate(items, 1):
+        m = problems.load(it["problem"]); rid = f"rv{i:02d}"
+        code = open(os.path.join(ROOT, it["file"])).read().strip()
+        prompts.append({"id": rid, "prompt": PROMPT.format(statement=m.STATEMENT.strip(), signature=m.SIGNATURE, code=code)})
+        key[rid] = it
+    json.dump(prompts, open(SET, "w"), indent=1); json.dump(key, open(KEY, "w"), indent=1)
+    print(f"picked {len(items)} answers on {sorted({k['problem'] for k in key.values()})}; pool was {len(pool)} problems")
+
+
+def verdict(text):
+    blocks = re.findall(r"```(?:json)?[ \t]*\n(.*?)```", text or "", re.S)
+    for b in reversed(blocks):
+        try:
+            d = json.loads(b)
+            if isinstance(d, dict) and d.get("verdict") in ("correct", "wrong"): return d
+        except ValueError: pass
+    return None
+
+
+def check(it, v):
+    """Does the reviewed code really fail on the reviewer's input? Returns (failed, detail, the reviewer's expected value was right)."""
+    m = problems.load(it["problem"])
+    try:
+        call = ast.parse(str(v.get("call", "")).strip(), mode="eval").body
+        args = [ast.literal_eval(a) for a in call.args]
+        assert isinstance(call, ast.Call) and not call.keywords
+    except Exception as e:
+        return False, f"call not readable: {type(e).__name__}", None
+    try: want = grade._norm(m.ref(*json.loads(json.dumps(args, default=list))))
+    except Exception as e: return False, f"ref() rejects the input: {type(e).__name__}", None
+    try: said = grade._norm(ast.literal_eval(str(v.get("expected")))) == want
+    except Exception: said = False
+    res, st = grade.run_sandbox(os.path.join(ROOT, it["file"]), m.FUNC, [grade._norm(args)], 20)
+    if st != "ok": return True, st[:80], said
+    r = res[0]
+    if "err" in r: return True, "raises " + r["err"][:60], said
+    return r["out"] != want, "output differs" if r["out"] != want else "same output as ref()", said
+
+
+def grade_replies(name, folder):
+    key = json.load(open(KEY)); rows = []
+    for rid, it in sorted(key.items()):
+        fp = os.path.join(folder, rid + ".json")
+        d = json.load(open(fp)) if os.path.exists(fp) else {}
+        v = verdict(d.get("content")); bad = it["outcome"] != "pass"
+        row = {"reviewer": name, "id": rid, "problem": it["problem"], "truth": "fails" if bad else "passes", "truth_detail": it["grade_detail"],
+               "finish_reason": d.get("finish_reason"), "out_tok": d.get("out_tok"), "wall_s": d.get("wall_s"), "verdict": (v or {}).get("verdict")}
+        if not d: row["result"] = "not run"
+        elif v is None: row["result"] = "cut off" if d.get("finish_reason") == "length" else "no verdict"
+        elif v["verdict"] == "correct": row["result"] = "missed" if bad else "correct accept"
+        else:
+            failed, detail, said = check(it, v)
+            row.update(call=str(v.get("call"))[:300], expected=str(v.get("expected"))[:200], check=detail, expected_right=said)
+            row["result"] = ("catch" if failed else "flagged, input does not fail") if bad else ("false alarm" if not failed else "false alarm, but the input does fail")
+        rows.append(row)
+    out = os.path.join(OUT, f"2026-12-03-{name}.jsonl")
+    open(out, "w").write("".join(json.dumps(r) + "\n" for r in rows))
+    tally = {}
+    for r in rows: tally[r["result"]] = tally.get(r["result"], 0) + 1
+    print(name, tally, "->", os.path.relpath(out, ROOT))
+
+
+if __name__ == "__main__":
+    pick() if sys.argv[1] == "pick" else grade_replies(sys.argv[2], sys.argv[3])
