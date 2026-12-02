@@ -43,7 +43,14 @@ def diff(a, b):
     return f"{100 * (ka / na - kb / nb):+.0f} pts ({100 * lo:+.0f} to {100 * hi:+.0f})", call
 
 
-def med_s(rr): return f"{statistics.median(r['wall_s'] for r in rr):.1f}" if rr else "–"
+STALL_S = 300  # post hoc: 32 Astra calls on 2026-12-02 00:42-03:02Z took 430-615 s with a normal one-turn answer (a host or service stall)
+
+
+def med_s(rr):
+    if not rr: return "–"
+    ok = [r["wall_s"] for r in rr if r["wall_s"] <= STALL_S]
+    out = f"{statistics.median(r['wall_s'] for r in rr):.1f}"
+    return out if len(ok) == len(rr) else f"{out} ({statistics.median(ok):.1f} without {len(rr) - len(ok)} stalled)"
 
 
 def out_tok(rr):  # Codex output_tokens already include reasoning; agy reports thinking_tokens apart, so add them
@@ -72,7 +79,7 @@ def main():
     print()
     print("Astra: gpt-6-astra on the Codex priority tier; $ is a proxy (list price × tokens × 2 for priority), not money spent: Codex bills the subscription. "
           "Neon: gemini-4-neon via agy on the Google AI Pro subscription; no dollar price, so its cost shows as output tokens and quota points below. "
-          "Effort labels are vendor settings, not equal budgets. Medium Astra rows are from 2026-10-24 (Codex 0.163.0); low and high from 2026-12-02 (Codex 0.167.0).")
+          "Effort labels are vendor settings, not equal budgets. Stalled = a call over 300 s (post hoc, not pre-registered): 32 Astra low/high calls on L1–L6 repeats 1–3 between 00:42 and 03:02Z took 430–615 s yet returned a normal one-turn answer; no Neon call and no later Astra call did. Medium Astra rows are from 2026-10-24 (Codex 0.163.0); low and high from 2026-12-02 (Codex 0.167.0).")
     if os.path.exists(QUOTA):
         q = json.load(open(QUOTA))
         print("\nNeon quota (Gemini pool, percent remaining, read with agy /usage):\n")
