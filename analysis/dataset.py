@@ -2024,7 +2024,7 @@ def _gpt62(ds, s):
     )
     F["gpt62_vs_sol61"] = (
         f"Compared with sol61-high ⚡ ({median_seconds(s61f):.1f} s median, ~{usd(s61f['usd_per_pass'], 3)} per pass at 2× list price), "
-        f"sol62-high ⚡ is quicker ({median_seconds(s62h):.1f} s) and costs less per pass (~{usd(s62h['usd_per_pass'], 3)}; "
+        f"sol62-high ⚡ ran quicker here ({median_seconds(s62h):.1f} s) and costs less per pass (~{usd(s62h['usd_per_pass'], 3)}; "
         f"~{usd(min(r['usd_per_pass'] for r in sols), 3)}–{usd(max(r['usd_per_pass'] for r in sols), 3)} across all three sol62 levels); "
         f"against default-tier sol61-high ({median_seconds(s61):.1f} s, ~{usd(s61['usd_per_pass'], 3)}), sol62-high ⚡ roughly halves latency at {s62h['usd_per_pass'] / s61['usd_per_pass']:.1f}× the list-price cost per pass."
     )
@@ -2035,7 +2035,7 @@ def _gpt62(ds, s):
         f"(except the first {a62h_early} astra62-high ⚡ calls, which ran at 4), so latency is not like-for-like; total list-price proxy spend is {F['gpt62_total_spend']}."
     )
     F["gpt62_verdict"] = (
-        f"Conclusion: sol62-high ⚡ is a little quicker and cheaper per pass than sol61-high ⚡, with no misses on either set; "
+        f"Conclusion: sol62-high ⚡ ran a little quicker and cheaper per pass than sol61-high ⚡ here (a different day and concurrency, so a rough comparison), with no misses on either set; "
         f"astra62 pays roughly {a62h['usd_per_pass'] / s62h['usd_per_pass']:.0f}× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons."
     )
     ds["tables"]["gpt62_summary"] = md_table(["config", "passed L1–L6", "passed L7", "median s", "$ per pass", "in flight"], table)
