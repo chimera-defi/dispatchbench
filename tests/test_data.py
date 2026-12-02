@@ -139,3 +139,18 @@ def test_raw_medians_retain_source_precision():
 def test_tooltip_rounds_once(raw, expected):
     v = dict(passes=1, n=1, usd_per_pass=.001, cost_kind='measured', latency_s=dict(median=39.45, median_raw=raw))
     assert f'median {expected} s' in page.tip('haiku-low', v)
+
+
+def test_agy_429_scan_ignores_later_runs():
+    """The Gemini quota-stop facts cover rounds 1-3 only; a later agy run's 429 must not change or break them."""
+    old = {'cli': 'agy', 'is_error': True, 'error': 'code 429 a', 'ts': '2026-11-26T10:00:00Z'}
+    later = {'cli': 'agy', 'is_error': True, 'error': 'code 429 b', 'ts': '2026-12-02T10:00:00Z', 'previous_attempt': dict(old)}
+    other = {'cli': 'codex', 'is_error': True, 'error': 'code 429 c', 'ts': '2026-11-25T10:00:00Z'}
+    assert dataset.agy_429s([later, other]) == [old]
+
+
+def test_partial_ladder_coverage_label():
+    rows = lambda spec: [{'repeat': r, 'problem': f'p{i:02d}-x'} for r, k in spec for i in range(1, k + 1)]
+    assert dataset.coverage(rows([(1, 12), (2, 12)]), 12) == ''
+    assert dataset.coverage(rows([(1, 6)]), 12) == ' (p01–p06 only)'
+    assert dataset.coverage(rows([(1, 12), (2, 9)]), 12) == ' (1 full repeat, then 9 of 12)'

@@ -1952,6 +1952,32 @@ def _hetzner(ds, s):
     ds["tables"]["hetzner_summary"] = md_table(["config", "model", f"pass n/{len(s['problems'])}", "median wall s", "output tokens (total)"], table)
 
 
+AGY_REVIEWED_UNTIL = "2026-11-27"  # rounds 1-3; later agy runs report their own quota stops
+
+
+def agy_429s(calls, until=AGY_REVIEWED_UNTIL):
+    """HTTP 429 attempts, retries included, in agy calls made before `until`."""
+    out = []
+    for d in calls:
+        if d.get("cli") != "agy": continue
+        while d:
+            if d.get("is_error") and "code 429" in d.get("error", "") and d.get("ts", until) < until: out.append(d)
+            d = d.get("previous_attempt")
+    return out
+
+
+def coverage(rows, nprob):
+    """'' when the rows are whole repeats of the ladder, else a label saying which tries they cover."""
+    by = defaultdict(set)
+    for r in rows: by[r["repeat"]].add(r["problem"][:3])
+    if all(len(p) == nprob for p in by.values()): return ""
+    if len(by) == 1:
+        p = sorted(next(iter(by.values())))
+        return f" ({p[0]}–{p[-1]} only)" if [int(x[1:]) for x in p] == list(range(1, len(p) + 1)) else f" ({len(p)} of {nprob} problems)"
+    full = sum(len(p) == nprob for p in by.values()); part = sorted(len(p) for p in by.values() if len(p) < nprob)
+    return f" ({full} full repeat{'s' * (full != 1)}, then {', '.join(map(str, part))} of {nprob})"
+
+
 def _agy(ds, s):
     """Gemini through the Antigravity CLI, rounds 1-3: pass rate, seconds per call and quota points per 12 calls beside the Codex and Claude rows."""
     F = ds["facts"]
@@ -1976,10 +2002,13 @@ def _agy(ds, s):
         got[c] = get(ds, c, "main ladder")
     hard = s["hard"]; plan = q["plan"]; nprob = len(s["problems"])
     med = lambda r: f"{median_seconds(r):.0f}"
-    table = []
+    table = []; tries = defaultdict(list)
+    for r in summarize.function_rows():
+        if r["config"] in got and r["phase"] == "exploratory": tries[r["config"]].append(r)
+    need(all(len(tries[c]) == got[c]["n"] for c in order), "agy tries match their summary rows")
     for c in sorted(order, key=lambda c: median_seconds(got[c])):
         r = got[c]; w, h, tag = per.get(c, (None, None, "")); l = hard.get(c)
-        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "not read" if w is None else f"{w:.1f}{tag}", "not read" if h is None else f"{h:.1f}{tag}"])
+        table.append([DISP(c), f"{r['passes']}/{r['n']}{coverage(tries[c], nprob)}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "not read" if w is None else f"{w:.1f}{tag}", "not read" if h is None else f"{h:.1f}{tag}"])
     for c in ("haiku-low", "sonnet-medium", "terra61-low", "sol61-high"):
         r = got[c]; l = hard.get(c)
         table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "–", "–"])
@@ -2015,13 +2044,7 @@ def _agy(ds, s):
     F["agy_b_flash"] = f"Hydrogen low and 3.8 Flash are as quick as haiku-low, about {med(hk)} s a call, but miss more: {hl['passes']}/{hl['n']} and {fl['passes']}/{fl['n']}, against haiku-low's {hk['passes']}/{hk['n']}."
     F["agy_b_l7"] = f"L7, the three hardest problems: Argon medium passed {al7['passes']}/{al7['n']}. Neon low passed all {nl7['n']} tries it made ({nl_by}) before the run stopped at the 15% five-hour quota floor."
     F["agy_lead"] = f"Price: one {plan['name']} subscription, {plan['currency']}{plan['renewal']:.2f} a month in the Canada store ({plan['currency']}{plan['first_month']:.2f} the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches."
-    stops = []
-    for path in glob.glob(os.path.join(ROOT, "cache", "calls", "*.json")):
-        d = json.load(open(path))
-        if d.get("cli") != "agy": continue
-        while d:
-            if d.get("is_error") and "code 429" in d.get("error", ""): stops.append(d)
-            d = d.get("previous_attempt")
+    stops = agy_429s(json.load(open(p)) for p in glob.glob(os.path.join(ROOT, "cache", "calls", "*.json")))
     def reset(d):
         m = re.search(r"Resets in (?:(\d+)h)?(\d+)m(\d+)s", d["error"]); need(m is not None, "429 reset parses")
         return tuple(int(x or 0) for x in m.groups())
