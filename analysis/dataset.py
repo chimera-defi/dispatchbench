@@ -433,7 +433,7 @@ def terra_priority_facts():
 def _facts(s, arms):
     F = Facts(); cfg, ex, ag, hard = s["configs"], {**s["exploratory"], **s.get("hetzner", {})}, s["agentic"], s["hard"]
     rows = summarize.function_rows(); agent = summarize.agentic_rows(); main_rows = [r for r in rows if r["phase"] == "main"]
-    every = {**cfg, **{c: v for c, v in ex.items() if c not in configs.ONE_REPEAT + configs.FREE_TIER_CONFIGS + configs.ERGO_CONFIGS}}  # full-repeat Claude and Codex comparison only; free-tier lanes have no published dollar price; Ergo (raw API) has its own section
+    every = {**cfg, **{c: v for c, v in ex.items() if c not in configs.ONE_REPEAT + configs.FREE_TIER_CONFIGS + configs.ERGO_CONFIGS + configs.CODEX62_CONFIGS}}  # full-repeat Claude and Codex comparison only; free-tier lanes have no published dollar price; Ergo and GPT-6.2 have their own sections
     nprob = len(s["problems"]); ntask = len(next(iter(ag.values()))["by_task"])
     F.update(n_ladder_configs=str(len(every)), n_problems=str(nprob), n_tasks=str(ntask), n_configs=str(len(cfg)), n_l7=str(len({p for v in hard.values() for p in v["by_problem"]})),
              repeats=str(cfg["haiku-low"]["n"] // nprob), n_calls=str(cfg["haiku-low"]["n"]), n_all_problems=str(nprob + len({p for v in hard.values() for p in v["by_problem"]})),
@@ -443,7 +443,7 @@ def _facts(s, arms):
     # Models and versions: one CLI version per vendor across the function track.
     by_cli = defaultdict(set)
     for r in rows:
-        if r["config"] not in configs.GROK_CONFIGS and not r["config"].startswith("terra") and r["cli"] not in ("devin", "agy", "hetzner", "bedrock", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
+        if r["config"] not in configs.GROK_CONFIGS + configs.CODEX62_CONFIGS and not r["config"].startswith("terra") and r["cli"] not in ("devin", "agy", "hetzner", "bedrock", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
     need(len({cli for cli, _ in by_cli}) == len(by_cli) == 2, "one CLI version per vendor")
     vers = dict(by_cli)
     F["versions_claude"] = next(f"Main bench, Claude Code {v}: {', '.join(sorted(m))}." for (c, v), m in vers.items() if c == "claude")
@@ -850,7 +850,7 @@ def _facts(s, arms):
     need(hard["luna-high"]["passes"] > hard["luna56-high"]["passes"] and ex["luna56-high"]["usd_per_pass"] > ex["luna-high"]["usd_per_pass"], "gpt-6 luna-high beats 5.6 luna-high on L7 and costs less")
     need(hard["astra-medium"]["passes"] == hard["astra-medium"]["n"] > hard["sol56-high"]["passes"], "astra perfect on L7, sol56-high not")
     F["x_sol56_vs_hm"] = f"{ex['sol56-high']['usd_per_pass'] / cfg['haiku-medium']['usd_per_pass']:.0f}×"
-    sm_all = cfg["sonnet-medium"]["usd_per_pass"]; perfect = [c for c in list(cfg) + list(ex) if c not in configs.AGY_CONFIGS + configs.ERGO_CONFIGS and (cfg.get(c) or ex[c])["passes"] == (cfg.get(c) or ex[c])["n"] and c in hard and hard[c]["passes"] == hard[c]["n"]]
+    sm_all = cfg["sonnet-medium"]["usd_per_pass"]; perfect = [c for c in list(cfg) + list(ex) if c not in configs.AGY_CONFIGS + configs.ERGO_CONFIGS + configs.CODEX62_CONFIGS and (cfg.get(c) or ex[c])["passes"] == (cfg.get(c) or ex[c])["n"] and c in hard and hard[c]["passes"] == hard[c]["n"]]
     need(sorted(perfect) == ["astra-medium", "astra-medium-fast", "haiku-high", "sol61-high", "sol61-high-fast", "sonnet-medium"] and min(ex[c]["usd_per_pass"] for c in ("astra-medium", "sol61-high")) > sm_all > ex["haiku-high"]["usd_per_pass"],
          "haiku-high is the cheapest config with no miss anywhere, then sonnet-medium; astra-medium and sol61-high the only others (agy rows are unpriced partial ladders, not in this claim)")
     # haiku-high (exploratory, added 2026-10-24): the parity question, the cheapest config with no miss against the others
@@ -1224,7 +1224,7 @@ def _project(ds, summary):
     for block, source, set_ in (("configs", "main", "main ladder"), ("exploratory", "main", "main ladder"),
                                 ("hetzner", "main", "partial ladder"), ("hard", "main", "L7 set"), ("agentic", "agentic", "repo tasks"), ("grok", "main", "partial ladder")):
         for c, v in summary.get(block, {}).items():
-            r = get(ds, c, "partial ladder" if block == "exploratory" and c in configs.ONE_REPEAT + configs.DEVIN_CONFIGS + configs.AGY_CONFIGS else set_, source)
+            r = get(ds, c, "partial ladder" if block == "exploratory" and c in configs.ONE_REPEAT + configs.DEVIN_CONFIGS + configs.AGY_CONFIGS + configs.CODEX62_PARTIAL else set_, source)
             r.update({k: v[k] for k in ("cli", "model", "effort", "outcomes", "breaking_point") if k in v})
             v.update({"n": r["n"], "passes": r["passes"], "pass_at_1": r["pass_rate"], "misses": r["misses"],
                       "ci95": r["ci95"] or [r["pass_rate"], r["pass_rate"]], "ci95_plot": r["ci95_plot"],
@@ -1628,6 +1628,7 @@ def explorer_facets(r):
     model = next((m for m in ("haiku", "sonnet", "luna", "sol", "astra", "terra", "grok", "devin", "hetzner", "ergo") if m in (model_id + " " + base)), "other")
     if base.startswith("codex"): model = "sol"
     generation = ("5.6" if "56" in base or "5.6" in model_id else "6.1" if "61" in base or "6.1" in model_id
+                  else "6.2" if "62" in base or "6.2" in model_id
                   else "6.x" if model in ("luna", "sol", "astra", "terra") else model_id or model)
     effort = r.get("effort") or next((e for e in ("xhigh", "high", "medium", "low", "default") if re.search(r"(?:^|[-/])" + e + r"(?:$|[- /+])", base)), "low" if r["source"] == "trim" or base == "codex-bare" else "default")
     twin = c.removesuffix("-fast") if c.endswith("-fast") else c.replace("-prio", "-defa") if c.endswith("-prio") else "grok47-low" if c == "grok47fast-low" else None
@@ -1656,7 +1657,7 @@ def explorer_frontier(rows, view, quota=False, floor=0):
     spec = EXPLORER_VIEWS[view]; objectives = spec["objectives"]
     eligible = [dict(r, cost=r["quota_usd_per_pass"] if quota else r["usd_per_pass"]) for r in rows
                 if r["pass_rate"] >= max(floor, spec.get("min_pass", 0))
-                and r["config"] not in configs.HETZNER_CONFIGS + configs.ERGO_CONFIGS  # free lanes and raw API: off the frontier; Inkling joins it on its estimated box-hour cost
+                and r["config"] not in configs.HETZNER_CONFIGS + configs.ERGO_CONFIGS + configs.CODEX62_CONFIGS  # free lanes, raw API and GPT-6.2: off the frontier; Inkling joins it on its estimated box-hour cost
                 and (not any(k == "cost" for k, _ in objectives) or r["cost_kind"] != "unmetered" and r["usd_per_pass"] is not None)]
     beaten = {r["key"]: [a["key"] for a in eligible if strict_dominates(a, r, objectives)] for r in eligible}
     return {r["key"]: {"eligible": r["key"] in beaten, "on_frontier": r["key"] in beaten and not beaten[r["key"]],
@@ -1841,6 +1842,7 @@ def build(summary=None):
     _devin(ds, s)
     _hetzner(ds, s)
     _ergo(ds, s)
+    _gpt62(ds, s)
     _agy(ds, s)
     _inkling(ds, s)
     _equivalents(ds)
@@ -1929,6 +1931,113 @@ def _ergo(ds, s):
     terra = get(ds, "terra61-low", "main ladder")
     F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass. The cap, not wrong answers, caused most misses. Off the Winner and the frontier."
     ds["tables"]["ergo_summary"] = md_table(["config", "L1–L6 passed", "$/pass", "median s", "L7 passed", "$/pass", "median s"], table)
+
+
+def _gpt62(ds, s):
+    """GPT-6.2 Sol and Astra at high, xhigh and ultra on priority tier (PLAN.md deviation 35), pinned to codex62."""
+    from analysis import codex62
+    from bench import problems
+
+    F = ds["facts"]
+    all_func = summarize.function_rows()
+    raw = [r for r in all_func if r["config"] in configs.CODEX62_CONFIGS]
+    need(len(raw) == 388 and sum(bool(r["is_error"]) for r in raw) == 0 and round(sum(cost(r) for r in raw), 2) == 32.75,
+         "GPT-6.2 has 388 graded rows, 0 error rows, and $32.75 list-price proxy spend at 2x fast")
+    quota = codex62.quota_reads()
+    need(quota and quota[-1]["primary"]["used_percent"] == 100 and quota[-1]["limit_reached"] == "rate_limit_reached",
+         "Codex weekly quota window closed at 100%")
+    close_utc = quota[-1]["read_at"][11:16] + "Z"
+    need(close_utc == "03:58Z", "Codex weekly window closed at 03:58Z")
+
+    ref_table = {c: (m, h) for c, m, h in codex62.table()}
+    nprob = len(s["problems"])
+    nhard = len({p for v in s["hard"].values() for p in v["by_problem"]})
+    main_pids = set(problems.MAIN)
+    hard_pids = set(problems.HARD)
+    rows_by = {}
+    table = []
+
+    for c in (*configs.CODEX62_CONFIGS, "sol61-high-fast", "sol61-high"):
+        src = raw if c in configs.CODEX62_CONFIGS else all_func
+        m_raw = [r for r in src if r["config"] == c and r["problem"] in main_pids and r["repeat"] in range(1, REPEATS + 1)]
+        h_raw = [r for r in src if r["config"] == c and r["problem"] in hard_pids and r["repeat"] in range(1, REPEATS + 1)]
+        m_set = "partial ladder" if c in configs.CODEX62_PARTIAL else "main ladder"
+        m_row = get(ds, c, m_set)
+        h_row = get(ds, c, "L7 set")
+        exp_m, exp_h = ref_table[c]
+        for label, row, raw_list, exp in (("L1-L6", m_row, m_raw, exp_m), ("L7", h_row, h_raw, exp_h)):
+            need(row["n"] == len(raw_list) == exp["n"] and row["passes"] == sum(r["passed"] for r in raw_list) == exp["k"],
+                 f"{c} {label} passes and n match codex62")
+            need(math.isclose(median_seconds(row), exp["med"], abs_tol=1e-9), f"{c} {label} median s matches codex62")
+            need(row["tokens_out_mean"] == round(exp["out"]), f"{c} {label} mean output tokens match codex62")
+            need(math.isclose(row["usd_per_pass"], exp["usd_pass"], abs_tol=1e-6), f"{c} {label} $ per pass matches codex62")
+        lanes_list = sorted({r.get("lanes") for r in m_raw + h_raw if r.get("lanes")})
+        lanes_str = "/".join(map(str, lanes_list))
+        need(lanes_list == sorted(set(exp_m["lanes"]) | set(exp_h["lanes"])), f"{c} in-flight lanes match codex62")
+        rows_by[c] = (m_row, h_row, m_raw, h_raw, lanes_str)
+
+        tag = c.replace("-", "_")
+        F[f"gpt62_{tag}_l6_k"] = f"{m_row['passes']}/{m_row['n']}"
+        F[f"gpt62_{tag}_l7_k"] = f"{h_row['passes']}/{h_row['n']}"
+        F[f"gpt62_{tag}_med"] = f"{median_seconds(m_row):.1f}"
+        F[f"gpt62_{tag}_l7_med"] = f"{median_seconds(h_row):.1f}"
+        F[f"gpt62_{tag}_out"] = n(m_row["tokens_out_mean"])
+        F[f"gpt62_{tag}_upp"] = usd(m_row["usd_per_pass"], 3)
+        table.append([
+            DISP(c),
+            f"{m_row['passes']}/{m_row['n']}{coverage(m_raw, nprob)}",
+            f"{h_row['passes']}/{h_row['n']}{coverage(h_raw, nhard)}",
+            f"{median_seconds(m_row):.1f}",
+            usd(m_row["usd_per_pass"], 3),
+            lanes_str,
+        ])
+
+    sols = [rows_by[c][0] for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")]
+    need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] == 60 and rows_by[c][1]["passes"] == rows_by[c][1]["n"] == 15
+             for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")), "sol62 passed 60/60 L1-L6 and 15/15 L7 at all three effort levels")
+    need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] and rows_by[c][1]["passes"] == rows_by[c][1]["n"]
+             for c in configs.CODEX62_CONFIGS if c.startswith("astra62-")), "astra62 passed every attempt before the quota cut")
+    s62h, _, s62h_m, s62h_h, _ = rows_by["sol62-high-fast"]
+    s62x = rows_by["sol62-xhigh-fast"][0]
+    s62u = rows_by["sol62-ultra-fast"][0]
+    a62h, _, a62h_m, a62h_h, _ = rows_by["astra62-high-fast"]
+    a62x = rows_by["astra62-xhigh-fast"][0]
+    a62u = rows_by["astra62-ultra-fast"][0]
+    s61f = rows_by["sol61-high-fast"][0]
+    s61 = rows_by["sol61-high"][0]
+    need(median_seconds(s62h) < median_seconds(s61f) and s62h["usd_per_pass"] < s61f["usd_per_pass"],
+         "sol62-high-fast is faster and cheaper per pass than sol61-high-fast on L1-L6")
+    need(round(a62h["usd_per_pass"] / s62h["usd_per_pass"]) == 4, "astra62-high-fast costs about 4x sol62-high-fast per pass")
+
+    sol_high_l6_lanes = sorted({r["lanes"] for r in s62h_m})
+    other_l6_lanes = sorted({r["lanes"] for c in configs.CODEX62_CONFIGS if c != "sol62-high-fast" for r in rows_by[c][2]})
+    need(sol_high_l6_lanes == [4] and other_l6_lanes == [4, 12], "sol62-high ran 4 in flight on L1-L6; others ran 12 (plus 16 early astra62-high calls at 4)")
+    a62h_early = sum(r.get("lanes") == 4 for r in a62h_m + a62h_h)
+    need(a62h_early == 16, "astra62-high had 16 early calls at 4 in flight before switching to 12")
+
+    F["gpt62_close_utc"] = close_utc
+    F["gpt62_total_spend"] = usd(sum(cost(r) for r in raw))
+    F["gpt62_lead"] = (
+        f"sol62 passed every try across high, xhigh and ultra on both L1–L6 and L7 (mean {min(r['tokens_out_mean'] for r in sols):,}–{max(r['tokens_out_mean'] for r in sols):,} "
+        f"output tokens on L1–L6). astra62 also passed every attempt it made before the shared Codex weekly window closed at {close_utc}, leaving astra62-xhigh and astra62-ultra partial."
+    )
+    F["gpt62_vs_sol61"] = (
+        f"Compared with sol61-high ⚡ ({median_seconds(s61f):.1f} s median, ~{usd(s61f['usd_per_pass'], 3)} per pass at 2× list price), "
+        f"sol62-high ⚡ is quicker ({median_seconds(s62h):.1f} s) and costs less per pass (~{usd(s62h['usd_per_pass'], 3)}; "
+        f"~{usd(min(r['usd_per_pass'] for r in sols), 3)}–{usd(max(r['usd_per_pass'] for r in sols), 3)} across all three sol62 levels); "
+        f"against default-tier sol61-high ({median_seconds(s61):.1f} s, ~{usd(s61['usd_per_pass'], 3)}), sol62-high ⚡ roughly halves latency at {s62h['usd_per_pass'] / s61['usd_per_pass']:.1f}× the list-price cost per pass."
+    )
+    F["gpt62_astra_cost"] = (
+        f"astra62 costs about {a62h['usd_per_pass'] / s62h['usd_per_pass']:.0f}× as much per pass at high (~{usd(a62h['usd_per_pass'], 3)}; "
+        f"~{usd(a62u['usd_per_pass'], 3)}–{usd(a62x['usd_per_pass'], 3)} at ultra/xhigh) for the same pass rate and slower median responses ({median_seconds(a62h):.1f}–{median_seconds(a62u):.1f} s). "
+        f"Concurrency was {sol_high_l6_lanes[0]} calls in flight for sol62-high ⚡ on L1–L6 ({rows_by['sol62-high-fast'][3][0]['lanes']} on L7) and 12 for the other five "
+        f"(except the first {a62h_early} astra62-high ⚡ calls, which ran at 4), so latency is not like-for-like; total list-price proxy spend is {F['gpt62_total_spend']}."
+    )
+    F["gpt62_verdict"] = (
+        f"Conclusion: sol62-high ⚡ is a little quicker and cheaper per pass than sol61-high ⚡, with no misses on either set; "
+        f"astra62 pays roughly {a62h['usd_per_pass'] / s62h['usd_per_pass']:.0f}× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons."
+    )
+    ds["tables"]["gpt62_summary"] = md_table(["config", "passed L1–L6", "passed L7", "median s", "$ per pass", "in flight"], table)
 
 
 def _hetzner(ds, s):
@@ -2206,6 +2315,7 @@ FACT_SOURCES = (
     ("inkling_", "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"),
     ("agy_", "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json and results/2026-11-26-agy-quota-r3.json (/usage readings); references: results/2026-10-22b-function.jsonl"),
     ("ergo_", "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"),
+    ("gpt62_", "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"),
     ("hetzner_gateway_", "results/2026-11-01-hetzner-notes.json (operator observation; first-attempt rows not cached)"),
     ("hetzner_", "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"),
     ("devin_", "results/2026-10-28-devin-function.jsonl"), ("fm_", "rows main/*-fast and their default-tier twins (results/2026-10-22b-function.jsonl)"),

@@ -1,6 +1,6 @@
 <header class="head">
 <h1>DispatchBench: which model should a coding task go to?</h1>
-<nav class="toc" aria-label="Contents"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gemini">Gemini</a><a href="#grok">Grok and Devin</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems</a><a href="#tokens">Input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality</a><a href="#credits">Credits</a></nav>
+<nav class="toc" aria-label="Contents"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Grok and Devin</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems</a><a href="#tokens">Input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality</a><a href="#credits">Credits</a></nav>
 </header>
 <section class="verdict" id="winner">
 <h2 class="eyebrow"><span class="num"></span>WINNER</h2>
@@ -113,6 +113,16 @@
 <li>{{terra_priority_repo}}</li>
 <li>{{terra_priority_p04}}</li>
 <li>{{terra_priority_cost}}</li>
+</ul>
+</section>
+<section id="gpt62">
+<h2><span class="num"></span>GPT-6.2</h2>
+{{table:gpt62_summary}}
+<ul class="tight small">
+<li>{{gpt62_lead}}</li>
+<li>{{gpt62_vs_sol61}}</li>
+<li>{{gpt62_astra_cost}}</li>
+<li>{{gpt62_verdict}}</li>
 </ul>
 </section>
 <section id="gemini">

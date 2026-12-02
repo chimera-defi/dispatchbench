@@ -43,7 +43,7 @@ def build(ds, summary, key="grok", first=False):
     grouped = defaultdict(list)
     for r in summarize.function_rows():
         if r["phase"] in ("main", "exploratory") and r["problem"] in problems:
-            if r["config"] in configs.DEVIN_CONFIGS + configs.DEVIN_FLASH + configs.AGY_CONFIGS + configs.ERGO_CONFIGS:  # Devin and Gemini: free-tier lanes with no $; Ergo: raw API, HTTP latency (not an equivalent for Grok)
+            if r["config"] in configs.DEVIN_CONFIGS + configs.DEVIN_FLASH + configs.AGY_CONFIGS + configs.ERGO_CONFIGS + configs.CODEX62_CONFIGS:  # Devin and Gemini: free-tier lanes with no $; Ergo: raw API, HTTP latency; GPT-6.2: separate section (not an equivalent for Grok)
                 continue
             grok_row = r["config"] in configs.GROK_CONFIGS
             if first and (r["config"].startswith("terra") or (grok_row and r.get("_file", configs.FIRST_GROK_FILE) != configs.FIRST_GROK_FILE)):

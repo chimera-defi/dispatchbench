@@ -45,7 +45,7 @@ NOTATION = {
 SOURCES = {  # source id -> files under results/ that hold its rows
     "main": ["2026-10-22b-function.jsonl", "2026-10-26-grok-function.jsonl", "2026-10-28-grok-spectrum-function.jsonl",
              "2026-10-28-terra-function.jsonl", "2026-10-28-devin-function.jsonl", "2026-11-01-hetzner-function.jsonl", "2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl",
-             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl", "2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
+             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl", "2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl", "2026-12-02-codex62-function.jsonl", "2026-12-02-codex62-hard-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
     "rescue": ["appendix/luna_rescue.jsonl"], "pilot": ["2026-10-22-pilot.jsonl"], "pilot-agentic": ["2026-10-22-pilot-agentic.jsonl"],
     "harness-bias": ["appendix/harness_bias.jsonl", "appendix/codex_harness.jsonl"]}  # the last two land with the codex-own-harness branch
 CATEGORIES = ["main ladder", "exploratory", "fast mode and xhigh", "rescue pipeline", "repo tasks", "trim", "pilot", "harness-bias", "low context"]
@@ -159,6 +159,13 @@ add("main", "fast mode and xhigh",
     ("astra-medium-fast", "astra-medium on the Codex priority tier (fast mode)"),
     ("terra61-low-fast", "terra61-low on the Codex priority tier (fast mode); exploratory, main ladder and L7"),
     ("terra61-high-fast", "terra61-high on the Codex priority tier (fast mode); exploratory, main ladder only"), ("sol61-xhigh", "gpt-6.1-sol at xhigh effort"))
+CODEX62_CONFIGS = ("sol62-high-fast", "astra62-high-fast", "sol62-xhigh-fast", "astra62-xhigh-fast", "sol62-ultra-fast", "astra62-ultra-fast")
+CODEX62_PARTIAL = ("astra62-xhigh-fast", "astra62-ultra-fast")  # cut by the 03:58Z weekly limit: in tables and explorer, not 60-call charts
+CHART_HIDDEN = CHART_HIDDEN + CODEX62_PARTIAL
+add("main", "fast mode and xhigh", *((c,
+    f"gpt-6.2-{c.split('-', 1)[0].removesuffix('62')} on Codex priority tier (fast mode), {c.split('-')[1]} effort. "
+    f"{'Partial ladder (cut at 03:58Z weekly limit); ' if c in CODEX62_PARTIAL else 'Main ladder and L7; '}exploratory, added 2026-12-02 (PLAN.md deviation 35).")
+    for c in CODEX62_CONFIGS))
 add("rescue", "rescue pipeline",
     ("luna-low-noshell-B1", "Arm B1: luna-low without shell, nudged to list edge cases and trace the sample tests first"),
     ("luna-low-noshell-B2", "Arm B2: B1 plus a detailed reasoning summary"), ("luna-low-selftest", "Arm C: luna-low with shell on, told to test its code first"),

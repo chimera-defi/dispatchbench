@@ -12,7 +12,7 @@ from analysis import configs, dataset, labels, page
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / 'results/report/page.html').read_text()
-SECTIONS = ['winner', 'pareto', 'results', 'fail', 'pipes', 'equiv', 'gemini', 'grok', 'extras', 'fair', 'interesting', 'conclusion',
+SECTIONS = ['winner', 'pareto', 'results', 'fail', 'pipes', 'equiv', 'gpt62', 'gemini', 'grok', 'extras', 'fair', 'interesting', 'conclusion',
             'method', 'problems', 'tokens', 'limits', 'notes', 'credits']
 TOPBAR = ('<div class="ds-topbar"><div><a href="https://chimericlabs.xyz/">← Chimeric Labs</a>'
           '<a href="https://github.com/chimera-defi/dispatchbench">Source on GitHub</a></div></div>')
