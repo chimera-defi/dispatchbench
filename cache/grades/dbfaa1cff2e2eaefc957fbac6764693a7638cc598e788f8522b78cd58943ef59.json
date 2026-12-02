@@ -1,0 +1,1 @@
+{"outcome": "crash", "detail": "small case 1: AttributeError: 'float' object has no attribute 'numerator'", "case": 1}

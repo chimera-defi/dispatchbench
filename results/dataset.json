@@ -217,6 +217,22 @@
    "used": true
   },
   {
+   "path": "results/2026-12-02-ergo-function.jsonl",
+   "sha256": "ccef99365c16d476b10a02e108531305d82252ad28c384e9d0c0bbb0d368bdb5",
+   "rows": 61,
+   "date": "2026-12-02",
+   "lanes": "bedrock",
+   "used": false
+  },
+  {
+   "path": "results/2026-12-02-ergo-hard-function.jsonl",
+   "sha256": "3d6307e2195f6491cbb6e154c600b57b990e97e7e269d2d245efbf7e12d01e0a",
+   "rows": 15,
+   "date": "2026-12-02",
+   "lanes": "bedrock",
+   "used": false
+  },
+  {
    "path": "results/appendix/codex_harness.jsonl",
    "sha256": "5bf8288a66bf2efa931316c1834e82ec5fb0ffa8019cf49f816bdf75d9b1752e",
    "rows": 138,

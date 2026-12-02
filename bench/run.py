@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time
+import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import problems
@@ -23,6 +23,13 @@ AGY = os.environ.get("AGY_BIN", "agy")
 AGY_KEY_VERSION = "1.5.16"
 HETZNER_BASE_URL = "https://inference.hetzner.com/api/v1"
 CLAUDE_BUDGET_USD = 8.00
+# 2026-12-02 (PLAN.md deviation 33): Amazon Ergo-1.0 over Bedrock's OpenAI-compatible endpoint; key read at call time, never logged.
+BEDROCK_URL = "https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1/chat/completions"
+BEDROCK_KEY_FILE = os.path.expanduser("~/secrets/bedrock_key")
+BEDROCK_MAX_TOKENS = 32000
+BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.00, 3.00)}  # USD per 1M input / output tokens, operator-supplied 2026-12-02
+BEDROCK_BUDGET_USD = 15.00
+BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
 
 CONFIGS = {}
 for fam, mid in [("haiku", "claude-haiku-5-5"), ("sonnet", "claude-sonnet-5-5")]:
@@ -69,6 +76,7 @@ CONFIGS.update({"neon-low": ("agy", "gemini-4-neon-low", "low"), "carbon-medium"
                 "agy-opus55-medium": ("agy", "claude-opus-5-5-medium", "medium"), "agy-sonnet55-default": ("agy", "claude-sonnet-5-5", "default")})
 CONFIGS["devin16slow-default"] = ("devin", "swe-1-6-slow", "default")  # free tier model (2026-10-28; swe-2-flash-medium also runs on Free, 2026-11-25)
 CONFIGS["devinflash-medium"] = ("devin", "swe-2-flash-medium", "default")  # 2026-11-25, free tier, exploratory; the Devin caller stays retired (216aba0), this run used it restored locally
+CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")  # 2026-12-02, deviation 33: no effort parameter sent
 CONFIGS["hetzner-qwen36"] = ("hetzner", "Qwen/Qwen3.6-35B-A3B-FP8", "default")
 CONFIGS["hetzner-qwen38"] = ("hetzner", "Qwen/Qwen3.8-27B", "default")
 # 2026-11-22, operator request: local CPU model on llama.cpp b12600 (not comparable on latency); runner results/inkling/runner.py, rows via bench/inkling_export.py
@@ -123,6 +131,7 @@ def write_rows(path, lines):
 
 def cli_version(cli):
     if cli == "hetzner": return "chat/completions-v1"
+    if cli == "bedrock": return "openai/v1/chat/completions"
     if cli not in _versions:
         exe = {"claude": CLAUDE, "codex": CODEX, "grok": GROK, "devin": DEVIN, "agy": AGY}[cli]
         if cli == "codex":
@@ -146,6 +155,7 @@ def prompt_for(pid):
 def key_for(config, pid, rep, prompt):
     cli, mid, eff = CONFIGS[config]
     flags = (["--base-url", HETZNER_BASE_URL, "--model", mid, "--stream", "--include-usage"] if cli == "hetzner" else
+             ["--url", BEDROCK_URL, "--model", mid, "--max-tokens", str(BEDROCK_MAX_TOKENS)] if cli == "bedrock" else
              CLAUDE_FLAGS if cli == "claude" else ["--output-format", "json"] if cli == "agy" else GROK_FLAGS if cli == "grok" else codex_flags(config, portable=True))
     # agy self-updates (1.5.16 -> 1.5.17 mid-run); its cache key pins the version the cells were first made with, the row still stores the real one
     identity = {"config": config, "model": mid, "effort": eff, "cli": cli, "cli_version": AGY_KEY_VERSION if cli == "agy" else cli_version(cli),
@@ -171,6 +181,23 @@ def claude_spend(cache_root=None):
 
 
 class SpendLimit(RuntimeError): pass
+
+
+def bedrock_spend(cache_root=None):
+    """Bedrock $ across every cache row and retained retry receipt; a call that may have billed but has no usage counts at its worst case."""
+    def amount(d):
+        if not isinstance(d, dict): return 0.0
+        own = 0.0
+        if d.get("cli") == "bedrock":
+            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 500 else
+                  BEDROCK_PRICE[d["model"]][1] * BEDROCK_MAX_TOKENS / 1e6 + 0.01)
+        return own + amount(d.get("previous_attempt"))
+    total = 0.0
+    for base, _, files in os.walk(cache_root or CALLS):
+        for f in files:
+            if f.endswith(".json"):
+                with open(os.path.join(base, f)) as src: total += amount(json.load(src))
+    return total
 
 
 RETRY_LIMITS = False  # --retry-limits: call again the cells whose cached row stopped on a quota/rate limit or ended in an error; the old row stays as previous_attempt
@@ -251,6 +278,52 @@ def call_agy(mid, eff, prompt, cwd):
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
 
 
+def call_bedrock(mid, eff, prompt, cwd):
+    """One non-streaming chat completion; no tools, no system prompt, no effort parameter. Every error string is scrubbed of the key."""
+    spent = bedrock_spend()
+    if spent >= BEDROCK_BUDGET_USD: raise SpendLimit(f"refused: Bedrock spend ${spent:.2f} >= ${BEDROCK_BUDGET_USD}")
+    key = open(BEDROCK_KEY_FILE).read().strip()
+    def scrub(text):
+        # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
+        try: text = json.dumps(json.loads(text), ensure_ascii=False)
+        except (ValueError, TypeError): pass
+        return text.replace(key, "[REDACTED]").replace(json.dumps(key)[1:-1], "[REDACTED]") if key else text
+    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": BEDROCK_MAX_TOKENS}).encode()
+    req = urllib.request.Request(BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
+               cost_usd=None, cost_kind="list price x tokens (operator-supplied $1/$3 per 1M)", http_status=None, finish_reason=None, max_tokens=BEDROCK_MAX_TOKENS)
+    t = time.monotonic(); raw = ""
+    try:
+        with urllib.request.urlopen(req, timeout=1200) as r:
+            res["http_status"] = r.status; raw = r.read().decode(errors="replace")
+    except urllib.error.HTTPError as exc:
+        res["http_status"] = exc.code; raw = scrub(exc.read().decode(errors="replace"))
+        res.update(wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300])
+        return res, raw
+    except (urllib.error.URLError, OSError) as exc:  # timeouts land here; charged worst case by bedrock_spend
+        res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error")
+        return res, ""
+    res["wall_s"] = time.monotonic() - t
+    raw = scrub(raw)  # decoded and re-encoded, so the strings parsed below are already redacted
+    try:
+        d = json.loads(raw); ch = d["choices"][0]; u = d.get("usage")
+    except (ValueError, KeyError, IndexError, TypeError):
+        res["error"] = ("unparseable reply: " + raw)[:300]
+        return res, raw
+    msg = ch.get("message") or {}
+    if not isinstance(u, dict) or "completion_tokens" not in u:  # no usage: keep the row unpriced so the ledger charges its worst case
+        res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
+        return res, raw
+    out = u.get("completion_tokens", 0); rs = (u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
+    billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
+    pin, pout = BEDROCK_PRICE[mid]
+    res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
+               in_tok=u.get("prompt_tokens", 0), cached_tok=(u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0,
+               out_tok=billed_out, reasoning_tok=rs, cost_usd=round((u.get("prompt_tokens", 0) * pin + billed_out * pout) / 1e6, 6),
+               reasoning_chars=len(msg.get("reasoning_content") or msg.get("reasoning") or ""))
+    return res, raw
+
+
 def parse_codex(stdout):
     i = c = o = rs = 0; tools = 0; err = None; text = ""
     for line in stdout.splitlines():
@@ -291,6 +364,7 @@ def one(config, pid, rep, phase, lanes):
     try:
         if cli == "claude": res, raw = call_claude(mid, eff, prompt, cwd)
         elif cli == "agy": res, raw = call_agy(mid, eff, prompt, cwd)
+        elif cli == "bedrock": res, raw = call_bedrock(mid, eff, prompt, cwd)
         elif cli in ("grok", "devin", "hetzner"):
             raise SystemExit("the grok/devin/hetzner callers were removed; use the runner at commit 7e946a6")
         else: res, raw = call_codex(mid, eff, prompt, cwd, codex_flags(config))
