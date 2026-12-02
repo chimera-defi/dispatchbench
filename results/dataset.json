@@ -4389,11 +4389,11 @@
    "groups": 3,
    "usd_per_pass": 0.057087,
    "claude_usd_per_pass": 0.0,
-   "codex_usd_per_pass": 0.057087,
+   "codex_usd_per_pass": 0.0,
    "usd_per_call": 0.045669,
    "spend": 0.685042,
    "spend_claude": 0.0,
-   "spend_codex": 0.685042,
+   "spend_codex": 0.0,
    "unknown_usd": 0,
    "median_s_raw": 45.15645178500563,
    "median_s": 45.16,
@@ -4428,7 +4428,7 @@
     0.5333,
     1.0
    ],
-   "usd_saved_per_pass": 0.057087,
+   "usd_saved_per_pass": 0.0,
    "usd_per_1k_tokens": 0.00293408287825249,
    "rule": "function tests (reference + brute force)",
    "by_rung": {
@@ -4487,7 +4487,7 @@
     ],
     "usd_text": "$0.057",
     "claude_usd_per_pass": 0.0,
-    "usd_saved_per_pass": 0.057087,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.00293408287825249
    },
    "mode": "normal",
@@ -4497,7 +4497,7 @@
    "bare_of": null,
    "prereg": false,
    "provenance": "later exploration",
-   "quota_usd_per_pass": 0.0,
+   "quota_usd_per_pass": 0.057087,
    "winner_pick": null,
    "winner_pricing": null,
    "panel": "ergo",
@@ -6983,11 +6983,11 @@
    "groups": 12,
    "usd_per_pass": 0.03821,
    "claude_usd_per_pass": 0.0,
-   "codex_usd_per_pass": 0.03821,
+   "codex_usd_per_pass": 0.0,
    "usd_per_call": 0.032479,
    "spend": 1.948713,
    "spend_claude": 0.0,
-   "spend_codex": 1.948713,
+   "spend_codex": 0.0,
    "unknown_usd": 0,
    "median_s_raw": 26.9963806180167,
    "median_s": 27.0,
@@ -7058,7 +7058,7 @@
     0.6833,
     0.9833
    ],
-   "usd_saved_per_pass": 0.03821,
+   "usd_saved_per_pass": 0.0,
    "usd_per_1k_tokens": 0.0029019835596854897,
    "rule": "function tests (reference + brute force)",
    "by_rung": {
@@ -7178,7 +7178,7 @@
     ],
     "usd_text": "$0.038",
     "claude_usd_per_pass": 0.0,
-    "usd_saved_per_pass": 0.03821,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.0029019835596854897
    },
    "mode": "normal",
@@ -7188,7 +7188,7 @@
    "bare_of": null,
    "prereg": false,
    "provenance": "later exploration",
-   "quota_usd_per_pass": 0.0,
+   "quota_usd_per_pass": 0.03821,
    "winner_pick": null,
    "winner_pricing": null,
    "panel": "ergo",
@@ -16783,11 +16783,11 @@
    "groups": 7,
    "usd_per_pass": 0.048265,
    "claude_usd_per_pass": 0.0,
-   "codex_usd_per_pass": 0.048265,
+   "codex_usd_per_pass": 0.0,
    "usd_per_call": 0.039991,
    "spend": 1.399679,
    "spend_claude": 0.0,
-   "spend_codex": 1.399679,
+   "spend_codex": 0.0,
    "unknown_usd": 0,
    "median_s_raw": 33.57632094598375,
    "median_s": 33.58,
@@ -16838,7 +16838,7 @@
     0.5714,
     1.0
    ],
-   "usd_saved_per_pass": 0.048265,
+   "usd_saved_per_pass": 0.0,
    "usd_per_1k_tokens": 0.002912036699919901,
    "rule": "function tests (reference + brute force)",
    "by_rung": {
@@ -16867,7 +16867,7 @@
    "bare_of": null,
    "prereg": false,
    "provenance": "later exploration",
-   "quota_usd_per_pass": 0.0,
+   "quota_usd_per_pass": 0.048265,
    "winner_pick": null,
    "winner_pricing": null,
    "panel": "ergo",
@@ -30898,11 +30898,11 @@
    "groups": 15,
    "usd_per_pass": 0.041806,
    "claude_usd_per_pass": 0.0,
-   "codex_usd_per_pass": 0.041806,
+   "codex_usd_per_pass": 0.0,
    "usd_per_call": 0.035117,
    "spend": 2.633755,
    "spend_claude": 0.0,
-   "spend_codex": 2.633755,
+   "spend_codex": 0.0,
    "unknown_usd": 0,
    "median_s_raw": 29.39732739003375,
    "median_s": 29.4,
@@ -30985,7 +30985,7 @@
     0.6933,
     0.96
    ],
-   "usd_saved_per_pass": 0.041806,
+   "usd_saved_per_pass": 0.0,
    "usd_per_1k_tokens": 0.0029104094148848006,
    "rule": "function tests (reference + brute force)",
    "by_rung": {
@@ -31026,7 +31026,7 @@
    "bare_of": null,
    "prereg": false,
    "provenance": "later exploration",
-   "quota_usd_per_pass": 0.0,
+   "quota_usd_per_pass": 0.041806,
    "winner_pick": null,
    "winner_pricing": null,
    "panel": "ergo",
@@ -38370,7 +38370,7 @@
     ],
     "usd_text": "$0.038",
     "claude_usd_per_pass": 0.0,
-    "usd_saved_per_pass": 0.03821,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.0029019835596854897,
     "by_group": {
      "p01_overlap_minutes": {
@@ -44080,7 +44080,7 @@
     ],
     "usd_text": "$0.057",
     "claude_usd_per_pass": 0.0,
-    "usd_saved_per_pass": 0.057087,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.00293408287825249,
     "by_group": {
      "p13_xor_ring": {
@@ -62203,11 +62203,11 @@
     "groups": 3,
     "usd_per_pass": 0.057087,
     "claude_usd_per_pass": 0.0,
-    "codex_usd_per_pass": 0.057087,
+    "codex_usd_per_pass": 0.0,
     "usd_per_call": 0.045669,
     "spend": 0.685042,
     "spend_claude": 0.0,
-    "spend_codex": 0.685042,
+    "spend_codex": 0.0,
     "unknown_usd": 0,
     "median_s_raw": 45.15645178500563,
     "median_s": 45.16,
@@ -62242,7 +62242,7 @@
      0.5333,
      1.0
     ],
-    "usd_saved_per_pass": 0.057087,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.00293408287825249,
     "rule": "function tests (reference + brute force)",
     "by_rung": {
@@ -62301,7 +62301,7 @@
      ],
      "usd_text": "$0.057",
      "claude_usd_per_pass": 0.0,
-     "usd_saved_per_pass": 0.057087,
+     "usd_saved_per_pass": 0.0,
      "usd_per_1k_tokens": 0.00293408287825249
     },
     "mode": "normal",
@@ -62311,7 +62311,7 @@
     "bare_of": null,
     "prereg": false,
     "provenance": "later exploration",
-    "quota_usd_per_pass": 0.0,
+    "quota_usd_per_pass": 0.057087,
     "winner_pick": null,
     "winner_pricing": null,
     "panel": "ergo",
@@ -64809,11 +64809,11 @@
     "groups": 12,
     "usd_per_pass": 0.03821,
     "claude_usd_per_pass": 0.0,
-    "codex_usd_per_pass": 0.03821,
+    "codex_usd_per_pass": 0.0,
     "usd_per_call": 0.032479,
     "spend": 1.948713,
     "spend_claude": 0.0,
-    "spend_codex": 1.948713,
+    "spend_codex": 0.0,
     "unknown_usd": 0,
     "median_s_raw": 26.9963806180167,
     "median_s": 27.0,
@@ -64884,7 +64884,7 @@
      0.6833,
      0.9833
     ],
-    "usd_saved_per_pass": 0.03821,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.0029019835596854897,
     "rule": "function tests (reference + brute force)",
     "by_rung": {
@@ -65004,7 +65004,7 @@
      ],
      "usd_text": "$0.038",
      "claude_usd_per_pass": 0.0,
-     "usd_saved_per_pass": 0.03821,
+     "usd_saved_per_pass": 0.0,
      "usd_per_1k_tokens": 0.0029019835596854897
     },
     "mode": "normal",
@@ -65014,7 +65014,7 @@
     "bare_of": null,
     "prereg": false,
     "provenance": "later exploration",
-    "quota_usd_per_pass": 0.0,
+    "quota_usd_per_pass": 0.03821,
     "winner_pick": null,
     "winner_pricing": null,
     "panel": "ergo",
@@ -74381,11 +74381,11 @@
     "groups": 7,
     "usd_per_pass": 0.048265,
     "claude_usd_per_pass": 0.0,
-    "codex_usd_per_pass": 0.048265,
+    "codex_usd_per_pass": 0.0,
     "usd_per_call": 0.039991,
     "spend": 1.399679,
     "spend_claude": 0.0,
-    "spend_codex": 1.399679,
+    "spend_codex": 0.0,
     "unknown_usd": 0,
     "median_s_raw": 33.57632094598375,
     "median_s": 33.58,
@@ -74436,7 +74436,7 @@
      0.5714,
      1.0
     ],
-    "usd_saved_per_pass": 0.048265,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.002912036699919901,
     "rule": "function tests (reference + brute force)",
     "by_rung": {
@@ -74465,7 +74465,7 @@
     "bare_of": null,
     "prereg": false,
     "provenance": "later exploration",
-    "quota_usd_per_pass": 0.0,
+    "quota_usd_per_pass": 0.048265,
     "winner_pick": null,
     "winner_pricing": null,
     "panel": "ergo",
@@ -88611,11 +88611,11 @@
     "groups": 15,
     "usd_per_pass": 0.041806,
     "claude_usd_per_pass": 0.0,
-    "codex_usd_per_pass": 0.041806,
+    "codex_usd_per_pass": 0.0,
     "usd_per_call": 0.035117,
     "spend": 2.633755,
     "spend_claude": 0.0,
-    "spend_codex": 2.633755,
+    "spend_codex": 0.0,
     "unknown_usd": 0,
     "median_s_raw": 29.39732739003375,
     "median_s": 29.4,
@@ -88698,7 +88698,7 @@
      0.6933,
      0.96
     ],
-    "usd_saved_per_pass": 0.041806,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.0029104094148848006,
     "rule": "function tests (reference + brute force)",
     "by_rung": {
@@ -88739,7 +88739,7 @@
     "bare_of": null,
     "prereg": false,
     "provenance": "later exploration",
-    "quota_usd_per_pass": 0.0,
+    "quota_usd_per_pass": 0.041806,
     "winner_pick": null,
     "winner_pricing": null,
     "panel": "ergo",
@@ -97737,11 +97737,11 @@
     "groups": 15,
     "usd_per_pass": 0.041806,
     "claude_usd_per_pass": 0.0,
-    "codex_usd_per_pass": 0.041806,
+    "codex_usd_per_pass": 0.0,
     "usd_per_call": 0.035117,
     "spend": 2.633755,
     "spend_claude": 0.0,
-    "spend_codex": 2.633755,
+    "spend_codex": 0.0,
     "unknown_usd": 0,
     "median_s_raw": 29.39732739003375,
     "median_s": 29.4,
@@ -97824,7 +97824,7 @@
      0.6933,
      0.96
     ],
-    "usd_saved_per_pass": 0.041806,
+    "usd_saved_per_pass": 0.0,
     "usd_per_1k_tokens": 0.0029104094148848006,
     "rule": "function tests (reference + brute force)",
     "by_rung": {
@@ -97865,7 +97865,7 @@
     "bare_of": null,
     "prereg": false,
     "provenance": "later exploration",
-    "quota_usd_per_pass": 0.0,
+    "quota_usd_per_pass": 0.041806,
     "winner_pick": null,
     "winner_pricing": null,
     "panel": "ergo",
@@ -110853,8 +110853,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -112068,8 +112071,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -113302,8 +113308,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -114160,8 +114169,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -115018,8 +115030,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -122415,7 +122430,7 @@
       "extents": {
        "cost": [
         0.00020333333333333333,
-        0.0229575
+        0.0723975
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -123501,8 +123516,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -125275,8 +125293,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -126762,8 +126783,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -127761,8 +127785,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -128760,8 +128787,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -131775,7 +131805,7 @@
       "extents": {
        "cost": [
         0.0015346666666666666,
-        0.026928
+        0.0856305
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -132029,8 +132059,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5033,
            1.03
@@ -132599,8 +132632,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5033,
            1.03
@@ -133030,8 +133066,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5033,
            1.03
@@ -133468,8 +133507,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5033,
            1.03
@@ -133946,8 +133988,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.038058,
+           0.0856305
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5033,
            1.03
@@ -141385,8 +141430,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -142473,8 +142521,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -143680,8 +143731,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -144593,8 +144647,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -145506,8 +145563,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -168903,8 +168963,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -175176,8 +175239,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -180361,8 +180427,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -183977,8 +184046,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -187593,8 +187665,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.02787066666666667,
+           0.062709
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6633,
            1.03
@@ -193566,7 +193641,7 @@
       "extents": {
        "cost": [
         0.000748,
-        0.018657
+        0.057315000000000005
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -193983,8 +194058,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -194661,8 +194739,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -195137,8 +195218,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -195581,8 +195665,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -196025,8 +196112,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.025473333333333334,
+           0.057315000000000005
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.6533,
            1.03
@@ -217201,7 +217291,7 @@
       "extents": {
        "cost": [
         0.0010453333333333332,
-        0.0229575
+        0.0723975
        ],
        "zero_lane": true,
        "pass_rate": [
@@ -217859,8 +217949,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -219064,8 +219157,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -220088,8 +220184,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -220770,8 +220869,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
@@ -221452,8 +221554,11 @@
           ]
          ],
          "extents": {
-          "cost": null,
-          "zero_lane": true,
+          "cost": [
+           0.032176666666666666,
+           0.0723975
+          ],
+          "zero_lane": false,
           "pass_rate": [
            0.5414,
            1.03
