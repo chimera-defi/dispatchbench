@@ -58761,9 +58761,9 @@
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_vs_sol61": {
-   "value": "Compared with sol61-high ⚡ (17.4 s median, ~$0.0359 per pass at 2× list price), sol62-high ⚡ is quicker (13.8 s) and costs less per pass (~$0.0332; ~$0.0320–$0.0364 across all three sol62 levels); against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ roughly halves latency at 1.8× the list-price cost per pass.",
+   "value": "Compared with sol61-high ⚡ (17.4 s median, ~$0.0359 per pass at 2× list price), sol62-high ⚡ ran quicker here (13.8 s) and costs less per pass (~$0.0332; ~$0.0320–$0.0364 across all three sol62 levels); against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ roughly halves latency at 1.8× the list-price cost per pass.",
    "unit": "text",
-   "display": "Compared with sol61-high ⚡ (17.4 s median, ~$0.0359 per pass at 2× list price), sol62-high ⚡ is quicker (13.8 s) and costs less per pass (~$0.0332; ~$0.0320–$0.0364 across all three sol62 levels); against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ roughly halves latency at 1.8× the list-price cost per pass.",
+   "display": "Compared with sol61-high ⚡ (17.4 s median, ~$0.0359 per pass at 2× list price), sol62-high ⚡ ran quicker here (13.8 s) and costs less per pass (~$0.0332; ~$0.0320–$0.0364 across all three sol62 levels); against default-tier sol61-high (27.4 s, ~$0.0186), sol62-high ⚡ roughly halves latency at 1.8× the list-price cost per pass.",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_astra_cost": {
@@ -58773,9 +58773,9 @@
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_verdict": {
-   "value": "Conclusion: sol62-high ⚡ is a little quicker and cheaper per pass than sol61-high ⚡, with no misses on either set; astra62 pays roughly 4× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons.",
+   "value": "Conclusion: sol62-high ⚡ ran a little quicker and cheaper per pass than sol61-high ⚡ here (a different day and concurrency, so a rough comparison), with no misses on either set; astra62 pays roughly 4× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons.",
    "unit": "text",
-   "display": "Conclusion: sol62-high ⚡ is a little quicker and cheaper per pass than sol61-high ⚡, with no misses on either set; astra62 pays roughly 4× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons.",
+   "display": "Conclusion: sol62-high ⚡ ran a little quicker and cheaper per pass than sol61-high ⚡ here (a different day and concurrency, so a rough comparison), with no misses on either set; astra62 pays roughly 4× per pass for the same pass rate here. Kept off the Winner, frontier and Grok comparisons.",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "agy_for": {
