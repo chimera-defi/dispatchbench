@@ -1,4 +1,4 @@
-// Ergo page scatter: axes picked from the select boxes, every model labelled, rows with a role emphasised. Data: #ergo-chart (same rows as the table).
+// Ergo page scatter: axes picked from the select boxes, every model labelled, the dashed line joins the rows nothing beats on both axes. Data: #ergo-chart (same rows as the table).
 (function(){
 var el=document.getElementById("ergo-plot"),raw=document.getElementById("ergo-chart");if(!el||!raw)return;
 var pts=JSON.parse(raw.textContent),NS="http://www.w3.org/2000/svg",css=getComputedStyle(document.documentElement);
@@ -45,8 +45,7 @@ function draw(){
  pts.forEach(function(p){var x=X(p),y=Y(p),c="var("+(FAM[p.family]||"--muted")+")",g=mk("g",{},svg);
   mk("title",{},g).textContent=p.name+": pass "+Math.round(p.pass*100)+"%, median "+p.med+" s, "+p.usd_label+" per task";
   if(p.role==="ergo")mk("path",{d:"M"+x+" "+(y-10)+"L"+(x+10)+" "+y+"L"+x+" "+(y+10)+"L"+(x-10)+" "+y+"Z",fill:"none",stroke:c,"stroke-width":3},g);
-  else mk("circle",{cx:x,cy:y,r:em(p)?7:5.5,fill:c,stroke:"var(--panel)","stroke-width":1.5},g);
-  if(p.eff)mk("circle",{cx:x,cy:y,r:12,class:"ring"},g)})}
+  else mk("circle",{cx:x,cy:y,r:em(p)?7:5.5,fill:c,stroke:"var(--panel)","stroke-width":1.5},g);})}
 var key=document.getElementById("ergo-key");
 [["Claude","--data-claude"],["Codex","--data-codex"],["Ergo","--accent"],["Gemini","--gemini"]].forEach(function(k){var s=document.createElement("span"),i=document.createElement("i");i.style.background="var("+k[1]+")";s.appendChild(i);s.appendChild(document.createTextNode(k[0]));key.appendChild(s)});
 xs.onchange=ys.onchange=draw;var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,120)});draw();

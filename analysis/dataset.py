@@ -1913,18 +1913,17 @@ def _ergo_table(ds, F):
     eff = ps.pareto(pts)
     for q in pts: q["eff"] = q["name"] in eff
     ds["tables"]["ergo_summary"] = md_table(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], ps.result_rows(res))
-    ds["tables"]["ergo_dollars"] = md_table(["model", "API list-price equivalent per task", "basis", "subscription basis (assumed)"], ps.dollar_rows(res))
-    ds["tables"]["ergo_fit"] = md_table(["model", "misses", "fit"], ps.fit_rows(data))
+    ds["tables"]["ergo_dollars"] = md_table(["model", "API list-price equivalent per task, main ladder only", "basis", "subscription basis (assumed)"], ps.dollar_rows(res))
+    ds["tables"]["ergo_fit"] = md_table(["model", "misses", "cut at cap", "fit"], ps.fit_rows(data))
     F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
     elig = [q["short"] for q in pts if q["elig"]]
-    F["ergo_chart_note"] = (f"Efficient on all three of pass rate, dollars and median seconds: {', '.join(q['short'] for q in pts if q['eff'])}. "
-        f"The dashed line is efficient on this set for the two axes shown (n=36 and n=9). It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
+    F["ergo_chart_note"] = (f"Main ladder only, n=36 per row. The dashed line joins the rows that no other row beats on both axes shown. It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
         f"Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.")
-    F["ergo_sources"] = "</li><li>".join(html.escape(x, quote=False) for x in ps.sources() + [ps.gemini_note()])
+    F["ergo_sources"] = "</li><li>".join(html.escape(x, quote=False) for x in ps.sources() + ps.gemini_note())
     F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7, Inkling one try). "
         f"Time depends on calls in flight (last column). Ergo time is API time, with no CLI start-up. Only Ergo and Inkling set an output cap. "
         f"The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
-    F["ergo_harness"] = "Same model, different harness: results moved by 11 of 60 rows (luna-low 36/60 against 47/60, results/appendix/harness_bias.md). Cross-family gaps carry that."
+    F["ergo_harness"] = "Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md)."
     F["ergo_wall"] = "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page."
 
 

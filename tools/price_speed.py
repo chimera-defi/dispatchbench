@@ -12,12 +12,12 @@ PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
 PUBLIC = {
     "us.amazon.ergo-1.0": (1.10, 3.30, "AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00)"),
-    "gemini-4-neon": (3.0, 15.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied"),
-    "gemini-4-argon-medium": (4.0, 20.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied"),
+    "gemini-4-neon": (3.0, 15.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
+    "gemini-4-argon-medium": (4.0, 20.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
 }
 CLAUDE_SRC = "Claude CLI total_cost_usd (API list-price equivalent; we pay a subscription), prices https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02"
 OPERATOR_PLAN = "plan price not in repo; operator said about $20 or $100 a month (assumed, 2026-12-03)"
-GOOGLE_PLAN, GOOGLE_PLAN_SRC = 26.99, "Google AI Pro CA$26.99 a month (~/.config/crss/staffing.md, charged 2026-11-25; assumed plan)"
+GOOGLE_PLAN, GOOGLE_PLAN_SRC = 26.99, "Google AI Pro CA$26.99 a month (renewal price; CA$30.50 was charged 2026-11-25 with tax; both in results/2026-11-25-agy-quota.json; assumed plan)"
 # (display, config, price family, chart label, kind, output cap text key, Pareto-eligible if uncapped and priced)
 MODELS = [
     ("Claude Opus 5.5 (medium)", "opus-medium", "claude-opus-5-5", "Opus 5.5", "claude"),
@@ -94,7 +94,7 @@ def gemini_ca(cfg):
 def codex_quota(cfg):
     """(points, calls) for the Codex weekly window, from the before/after reads; None where none was read."""
     q = _json("2026-12-02-codex62-quota.json")
-    for key, calls in (("sol62-high-fast", 75), ("astra62-high-fast", 75)):
+    for key, calls in (("sol62-high-fast", 75),):
         if cfg == key:
             b = next(x for x in q if x["label"] == "before " + key); a = next(x for x in q if x["label"] == "after " + key)
             return a["primary"]["used_percent"] - b["primary"]["used_percent"], calls
@@ -107,14 +107,14 @@ def subscription(kind, cfg):
     if kind == "bedrock": return "pay per token on AWS; no subscription"
     if kind == "inkling": return "own hardware or Colab units; not metered"
     if kind == "gemini":
-        ca, _ = gemini_ca(cfg); return f"CA${ca:.4f} per call (assumed; arithmetic below)"
+        ca, _ = gemini_ca(cfg); return f"CA${ca:.4f} per call (assumed; arithmetic in notes)"
     q = codex_quota(cfg)
-    return "plan price assumed (see notes); " + ("weekly quota burned: %d points over %d calls" % q if q else "quota burn not read")
+    return "plan price assumed (see notes); " + ("weekly quota burned: %d points over %d calls (rough, shared login)" % q if q else "quota burn not separable: shared window, PLAN.md deviation 35")
 
 
 def api_basis(kind, model, fam=None):
     if kind == "claude": return "CLI total_cost_usd"
-    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else "")
+    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
     if kind == "codex": p = PRICES[model]; return f"tokens x ${2 * p['input']:g} in / ${2 * p['output']:g} out per 1M (list x2 Fast)"
     return "none: tokens not reported" if kind == "devin" else "none: no list price"
 
@@ -125,19 +125,20 @@ def sources():
     return [
         "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.",
         "Ergo: " + PUBLIC["us.amazon.ergo-1.0"][2] + ". Tokens are the stored ones. No new calls.",
-        "Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing (redirects to aistudio.google.com/docs/pricing), read 2026-12-03 through a page summarizer. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.",
+        "Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.",
         "Codex: `results/prices.json` x2 for Fast, each model's own source and date: " + "; ".join(f"{m} {v(m)[0]} ({v(m)[1]})" for m in ("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.2-astra")) + ".",
-        "Subscription basis is assumed. Google AI Pro is CA$26.99 a month (`~/.config/crss/staffing.md`, charged 2026-11-25). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.",
+        "Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.",
     ]
 
 
 def gemini_note():
-    return "Gemini subscription arithmetic. It is rough: one shared account, 1-point quota resolution, so upper bounds. " + "; ".join(f"{n.split(' (')[0]}: {gemini_ca(c)[1]}" for n, c, f, sh, k in MODELS if k == "gemini") + "."
+    """Lines: one rough-basis sentence, then one per model."""
+    return ["Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up."] + [f"{n.split(' (')[0]}: {gemini_ca(c)[1]}." for n, c, f, sh, k in MODELS if k == "gemini"]
 
 
 def cap_text(kind, s):
     if kind == "bedrock": return "32,000 (documented max 131,072)"
-    if kind == "inkling": return "12,288 (retries 16,384)"
+    if kind == "inkling": return "12,288 (16,384 on retries)"
     return "none set" + (f"; largest reply {s['maxout']:,}" if s["maxout"] else "; tokens not reported")
 
 
@@ -159,7 +160,7 @@ NOTES = """## Not measured, and why
 
 - **Output caps.** Only Ergo and Inkling set one. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
 - **Unequal footing.** Time depends on calls in flight (last column). Astra ran 12 at once as the Codex weekly window closed (PLAN.md deviation 35). Ergo time is HTTP time with no CLI start-up. n differs per row (shown).
-- **Same model, different harness: results moved by 11 of 60 rows** (luna-low 36/60 against 47/60, `results/appendix/harness_bias.md`). Cross-family gaps carry that.
+- **Same model, different harness.** luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (`results/appendix/harness_bias.md`).
 - **Dollars are on two bases, never $0.** API list-price equivalent is the common basis. Claude is the CLI's own figure; Ergo, Gemini and Codex are stored tokens x list price. Subscription basis is assumed, per row. Codex plan price is not in the repo.
 """
 
@@ -177,7 +178,7 @@ def fin(s):
     if not s: return "not run"
     if s["fin"] == 0: return f"none finished; {s['cut']} cut at cap, not measured"
     if not s["cut"] and not s["capped"]: return f"{s['k']}/{s['n']}"
-    return f"{s['k']} of {s['fin']} finished" + (f"; {s['cut']} cut at cap, not measured" if s["cut"] else "")
+    return f"{s['fin']} finished, {s['k']} passed" + (f"; {s['cut']} cut at cap, not measured" if s["cut"] else "")
 
 
 def result_rows(res):
@@ -200,26 +201,24 @@ def dollar_rows(res):
 
 
 FIT = {  # only where the repo supports it (audit section D, BENCH_FAIRNESS_AUDIT_1203); everything else is "not measured"
-    "bedrock": "fast and cheap on short tasks; runs out of 32,000 tokens on the hardest. Reviewer fit: not tested",
-    "inkling": "finishes easy tasks, cut off on the rest within the cap. Fit: not measured, lane stopped",
+    "bedrock": "cut at the 32,000-token cap on the hardest tasks. Reviewer fit: not tested",
+    "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
 }
-FIT_CFG = {
-    "neon-medium": "thinks long, passed every try here. Delegate fit: candidate when uncapped (audit view)",
-    "devinflash-medium": "small edits; real code errors on some tries (audit view). Reviewer fit: not measured",
-}
+FIT_CFG = {}
 WORDS = {"wrong": "wrong answer", "crash": "crashed", "timeout": "timed out", "no_code": "no code"}
 
 
 def fit_rows(data):
     out = []
     for name, cfg, fam, short, kind in MODELS:
-        c = {}
+        c = {}; cut = 0
         for r in data[cfg].values():
             if not r["passed"]:
-                w = "cut off at cap" if r.get("finish_reason") == "length" else WORDS.get(r["outcome"], r["outcome"])
+                if r.get("finish_reason") == "length": cut += 1; continue
+                w = WORDS.get(r["outcome"], r["outcome"])
                 c[w] = c.get(w, 0) + 1
         miss = ", ".join(f"{v} {k}" for k, v in sorted(c.items())) or "no misses on this set"
-        out.append([name, miss, FIT_CFG.get(cfg) or FIT.get(kind) or "not measured"])
+        out.append([name, miss, f"{cut} cut at cap, not measured" if cut else "none", FIT_CFG.get(cfg) or FIT.get(kind) or "not measured"])
     return out
 
 
@@ -232,9 +231,9 @@ def main():
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
          "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
          "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], result_rows(res)), "",
-         "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
-         "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "fit"], fit_rows(rows())), "",
-         "Sources and dates:", "", *["- " + x for x in sources()], "- " + gemini_note(), "", "Dollar means include capped calls for the capped rows.", "", NOTES]
+         "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
+         "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",
+         "Sources and dates:", "", *["- " + x for x in sources()], *["- " + x for x in gemini_note()], "", "Dollar means include capped calls for the capped rows.", "", NOTES]
     print("\n".join(L))
 
 

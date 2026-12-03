@@ -2,7 +2,7 @@
 <h1>Amazon Ergo-1.0 on a coding benchmark</h1>
 </header>
 <section class="verdict">
-<p class="small winner-context">For teams weighing Amazon Ergo-1.0 on Bedrock against Claude and Codex for coding tasks.</p>
+<p class="small winner-context">Amazon Ergo-1.0 on Bedrock, next to Claude and Codex, on coding tasks.</p>
 <b>{{ergo_verdict}}</b>
 <p>{{ergo_verdict_why}}</p>
 </section>
@@ -22,7 +22,7 @@
 </section>
 <section>
 <h2>Dollars per task, by basis</h2>
-<p class="small muted">Two bases, never $0. Subscription figures are assumed; sources and arithmetic are in the notes below.</p>
+<p class="small muted">Two bases: API list-price equivalent and subscription. Subscription figures are assumed; sources and arithmetic are in the notes below.</p>
 {{table:ergo_dollars}}
 </section>
 <section>
