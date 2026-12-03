@@ -1,0 +1,14 @@
+{
+ "id": "rv10",
+ "model": "us.amazon.ergo-1.0",
+ "content": "Yes, the solution is correct. It properly resolves jump chains, constructs the exact Markov-chain transitions, detects reachable states from which termination is impossible, and solves the expected-value equations using exact rational arithmetic. States that cannot reach cell `n` are correctly pruned when unreachable from cell `0`.\n\n```json\n{\"verdict\": \"correct\"}\n```",
+ "finish_reason": "stop",
+ "in_tok": 1320,
+ "out_tok": 10627,
+ "reasoning_tok": 10555,
+ "wall_s": 29.53595354198478,
+ "cost_usd": 0.036521,
+ "max_tokens": 131072,
+ "error": null,
+ "http_status": 200
+}

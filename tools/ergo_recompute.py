@@ -1,0 +1,67 @@
+"""Ergo-1.0 old vs corrected (PLAN.md deviation 38). Reads graded rows only; writes reruns/2026-12-03/ergo-corrected.json and prints a table.
+
+  python3 -m tools.ergo_recompute
+
+Old = the first run (max_tokens 32,000). Corrected = the same rows with each cut-off cell replaced by its rerun at 131,072.
+Seconds, tokens and dollars are over p01-p12 (the convention of docs/PRICE_SPEED.md), with L7 beside them. Dollars are shown twice: as stored
+in the rows (old rows at $1 / $3 per 1M, rerun rows at $1.10 / $3.30) and all at the price of the profile that was called ($1.10 / $3.30)."""
+import json, os, statistics as st
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OLD = ["results/2026-12-02-ergo-function.jsonl", "results/2026-12-02-ergo-hard-function.jsonl"]
+NEW = "reruns/2026-12-03/ergo-caprerun-function.jsonl"
+PRICE = (1.10, 3.30)  # US cross-Region profile, per 1M input / output
+
+
+def load(p):
+    return [json.loads(l) for l in open(os.path.join(ROOT, p)) if l.strip()]
+
+
+def p90(v):
+    v = sorted(v); return v[min(len(v) - 1, int(round(0.9 * (len(v) - 1))))]  # same rule as tools/price_speed.py
+
+
+def usd(r):
+    return (r["in_tok"] * PRICE[0] + r["out_tok"] * PRICE[1]) / 1e6
+
+
+def stats(rows):
+    """Seconds, tokens and dollars are over p01-p12 only, as on docs/PRICE_SPEED.md; the L7 set gets its own figures."""
+    main = [r for r in rows if r["rung"] <= 6]; hard = [r for r in rows if r["rung"] == 7]
+    cut = [r for r in rows if r.get("finish_reason") == "length"]
+
+    def part(rs):
+        return {"median_s": round(st.median(r["wall_s"] for r in rs), 1), "p90_s": round(p90([r["wall_s"] for r in rs]), 1),
+                "mean_out_tok": round(st.mean(r["out_tok"] for r in rs)), "max_out_tok": max(r["out_tok"] for r in rs),
+                "usd_per_task_stored": round(st.mean(r["cost_usd"] for r in rs), 4), "usd_per_task_us_price": round(st.mean(usd(r) for r in rs), 4)}
+    return {"n_main": len(main), "pass_main": sum(r["passed"] for r in main), "n_l7": len(hard), "pass_l7": sum(r["passed"] for r in hard),
+            "cut_off": len(cut), "wrong_or_crash": sum(not r["passed"] for r in rows) - len(cut), **part(main), "l7": part(hard),
+            "usd_total_us_price": round(sum(usd(r) for r in rows), 4)}
+
+
+def main():
+    old = [r for p in OLD for r in load(p) if r["phase"] != "warmup" and r["repeat"] >= 1]
+    new = {(r["problem"], r["repeat"]): r for r in load(NEW)}
+    assert all(r["previous_attempt"]["finish_reason"] == "length" and r["previous_attempt"]["max_tokens"] == 32000 for r in new.values())
+    corrected = [new.get((r["problem"], r["repeat"]), r) for r in old]
+    assert len(old) == 75 and len({(r["problem"], r["repeat"]) for r in old}) == 75 and sum((r["problem"], r["repeat"]) in new for r in old) == len(new)
+    out = {"cells_rerun": [{"problem": p, "repeat": k, "old": "cut off at 32,000", "new_outcome": r["outcome"], "new_finish": r["finish_reason"], "new_out_tok": r["out_tok"],
+                            "new_wall_s": round(r["wall_s"], 1), "new_usd": round(usd(r), 4)} for (p, k), r in sorted(new.items())],
+           "rerun_usd": round(sum(usd(r) for r in new.values()), 4), "price_per_1m": PRICE}
+    print("| set | run | pass p01-p12 | pass L7 | cut off | wrong or crash | p01-p12 median s | p90 s | mean out tok | $ per task (as stored) | $ per task ($1.10/$3.30) "
+          "| L7 median s | L7 mean out tok | L7 $ per task ($1.10/$3.30) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for label, reps in (("repeats 1-3 (the page's set)", (1, 2, 3)), ("repeats 1-5 (all rows)", (1, 2, 3, 4, 5))):
+        for name, rows in (("old, cap 32,000", old), ("corrected, cap 131,072", corrected)):
+            s = stats([r for r in rows if r["repeat"] in reps]); out.setdefault(label, {})[name] = s
+            print(f"| {label} | {name} | {s['pass_main']}/{s['n_main']} | {s['pass_l7']}/{s['n_l7']} | {s['cut_off']} | {s['wrong_or_crash']} | {s['median_s']} | {s['p90_s']} | "
+                  f"{s['mean_out_tok']} | ${s['usd_per_task_stored']:.4f} | ${s['usd_per_task_us_price']:.4f} | "
+                  f"{s['l7']['median_s']} | {s['l7']['mean_out_tok']} | ${s['l7']['usd_per_task_us_price']:.4f} |")
+    print(f"\nrerun: {len(new)} cells, ${out['rerun_usd']:.4f} at $1.10/$3.30")
+    for c in out["cells_rerun"]:
+        print(f"- {c['problem']} r{c['repeat']}: {c['new_outcome']} ({c['new_finish']}, {c['new_out_tok']} tok, {c['new_wall_s']} s, ${c['new_usd']:.4f})")
+    json.dump(out, open(os.path.join(ROOT, "reruns/2026-12-03/ergo-corrected.json"), "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

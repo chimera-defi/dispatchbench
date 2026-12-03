@@ -1,0 +1,14 @@
+{
+ "id": "rv12",
+ "model": "us.amazon.ergo-1.0",
+ "content": "The implementation is correct for ordinary expression sizes, but not for all permitted inputs. Each repeated unary minus adds a recursive `parse_unary` call, and `RecursionError` is not caught. Thus the valid expression `\"-\" * 2000 + \"1\"` fails under CPython\u2019s standard recursion limit, even though its correct value is `1`.\n\n```json\n{\"verdict\": \"wrong\", \"call\": \"calc(\\\"-\\\" * 2000 + \\\"1\\\")\", \"expected\": 1}\n```",
+ "finish_reason": "stop",
+ "in_tok": 1379,
+ "out_tok": 43264,
+ "reasoning_tok": 43151,
+ "wall_s": 114.63575436198153,
+ "cost_usd": 0.144288,
+ "max_tokens": 131072,
+ "error": null,
+ "http_status": 200
+}

@@ -1,0 +1,14 @@
+{
+ "id": "rv07",
+ "model": "us.amazon.ergo-1.0",
+ "content": "No. When `zone == -1`, the expression `layer == zone + 1` becomes `layer == 0`. Thus, a traveller with no pass incorrectly rides every unzoned edge for free.\n\nThe supplied example fails: the algorithm returns `0` by taking the unzoned `0 -> 3` ride for free, instead of returning `35`.\n\n```json\n{\"verdict\": \"wrong\", \"call\": \"pass_route(4, [[0, 1, 5, -1], [1, 2, 100, 0], [2, 3, 100, 0], [0, 3, 250, -1]], [[1, 0]], [30])\", \"expected\": 35}\n```",
+ "finish_reason": "stop",
+ "in_tok": 1029,
+ "out_tok": 1984,
+ "reasoning_tok": 1812,
+ "wall_s": 6.416503343032673,
+ "cost_usd": 0.007679,
+ "max_tokens": 131072,
+ "error": null,
+ "http_status": 200
+}
