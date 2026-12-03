@@ -1,6 +1,6 @@
 # Price and speed: Claude 5.5 against the new lanes (2026-12-03)
 
-Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.
+Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those six n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.
 
 ## Results
 
@@ -10,11 +10,11 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | Claude Sonnet 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.1 | 22.5 | none set; largest reply 3,106 | 4 |
 | Claude Haiku 5.5 (medium) | 36 + 9 | 35/36 | 7/9 | 12.9 | 26.8 | none set; largest reply 12,166 | 4 |
 | Amazon Ergo-1.0 | 36 + 9 | 35 finished, 35 passed; 1 cut at cap, not measured | 9 finished, 8 passed | 28.2 | 104.9 | 131,072, the documented max (first run 32,000; its cut cells were rerun once) | 1,4 |
-| Qwen3 Coder 480B A35B | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 5.5 | 13.5 | documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut) | 1 |
-| Mistral Large 3 (675B) | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 3.5 | 6.6 | documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut) | 1 |
-| DeepSeek V3.2 | 12 + 3 | 12 finished, 7 passed | 3 finished, 0 passed | 28.4 | 135.0 | documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut) | 1 |
-| gpt-oss-120b | 12 + 3 | 12 finished, 10 passed | 3 finished, 1 passed | 23.2 | 50.9 | documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut) | 1 |
-| Kimi K2.5 | 12 + 3 | 12 finished, 9 passed | 3 finished, 1 passed | 10.6 | 185.1 | documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut) | 1 |
+| Qwen3 Coder 480B A35B | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 5.5 | 13.5 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| Mistral Large 3 (675B) | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 3.5 | 6.6 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| DeepSeek V3.2 | 12 + 3 | 12 finished, 7 passed | 3 finished, 0 passed | 28.4 | 135.0 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| gpt-oss-120b | 12 + 3 | 12 finished, 10 passed | 3 finished, 1 passed | 23.2 | 50.9 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| Kimi K2.5 | 12 + 3 | 12 finished, 9 passed | 3 finished, 1 passed | 10.6 | 185.1 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
 | Gemini 4 Neon (medium) | 36 + 9 | 36/36 | 9/9 | 37.2 | 79.5 | none set; largest reply 21,486 | 2 |
 | Gemini 4 Argon (medium) | 36 + 9 | 35/36 | 9/9 | 12.1 | 23.4 | none set; largest reply 2,344 | 2,3,4 |
 | Devin SWE-2 Flash (medium, free tier) | 36 | 29/36 | not run | 17.4 | 222.2 | none set; tokens not reported | 1 |

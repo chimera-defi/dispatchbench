@@ -92,7 +92,7 @@ CONFIGS["devinflash-medium"] = ("devin", "swe-2-flash-medium", "default")  # 202
 CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")
 for _c, _m in (("qwen3coder", "qwen.qwen3-coder-480b-a35b-v1:0"), ("mistral-large3", "mistral.mistral-large-3-675b-instruct"), ("deepseek-v32", "deepseek.v3.2"),
                ("gptoss120b", "openai.gpt-oss-120b-1:0"), ("kimi-k25", "moonshotai.kimi-k2.5")):
-    CONFIGS[_c + "-default"] = ("bedrock", _m, "default")  # 2026-12-02, deviation 37  # 2026-12-02, deviation 33: no effort parameter sent
+    CONFIGS[_c + "-default"] = ("bedrock", _m, "default")  # 2026-12-02, deviation 37; no effort parameter sent
 # 2026-12-02, operator request (PLAN.md deviation 35): GPT-6.2 Sol and Astra at high, xhigh and ultra, priority tier (Fast mode).
 _G62 = {f"{fam}-{e}-fast": ("codex", mid, e) for fam, mid in (("sol62", "gpt-6.2-sol"), ("astra62", "gpt-6.2-astra")) for e in ("high", "xhigh", "ultra")}
 CONFIGS.update(_G62); TIER.update({c: "priority" for c in _G62})

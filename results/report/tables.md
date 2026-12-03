@@ -794,11 +794,11 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
-| gptoss120b-default | 33% (1/3) | 0%–100% | 1/5 | 0/5 | 0/5 | crash 1, pass 1, timeout 1 | 56.9 | 66.64 | 0 | $0.0030 | $0.0091 | proxy |
-| kimi-k25-default | 33% (1/3) | 0%–100% | 0/5 | 1/5 | 0/5 | pass 1, timeout 2 | 71.25 | 164.9 | 0 | $0.035 | $0.10 | proxy |
-| deepseek-v32-default | 0% (0/3) | 0%–0% | 0/5 | 0/5 | 0/5 | crash 1, wrong 2 | 47.29 | 48.83 | 0 | $0.0038 | no pass | proxy |
-| mistral-large3-default | 0% (0/3) | 0%–0% | 0/5 | 0/5 | 0/5 | crash 1, wrong 2 | 3.81 | 6.21 | 0 | $0.0015 | no pass | proxy |
-| qwen3coder-default | 0% (0/3) | 0%–0% | 0/5 | 0/5 | 0/5 | wrong 3 | 4.67 | 8.19 | 0 | $0.0015 | no pass | proxy |
+| gptoss120b-default | 33% (1/3) | 0%–100% | 1/1 | 0/1 | 0/1 | crash 1, pass 1, timeout 1 | 56.9 | 66.64 | 0 | $0.0030 | $0.0091 | proxy |
+| kimi-k25-default | 33% (1/3) | 0%–100% | 0/1 | 1/1 | 0/1 | pass 1, timeout 2 | 71.25 | 164.9 | 0 | $0.035 | $0.10 | proxy |
+| deepseek-v32-default | 0% (0/3) | 0%–0% | 0/1 | 0/1 | 0/1 | crash 1, wrong 2 | 47.29 | 48.83 | 0 | $0.0038 | no pass | proxy |
+| mistral-large3-default | 0% (0/3) | 0%–0% | 0/1 | 0/1 | 0/1 | crash 1, wrong 2 | 3.81 | 6.21 | 0 | $0.0015 | no pass | proxy |
+| qwen3coder-default | 0% (0/3) | 0%–0% | 0/1 | 0/1 | 0/1 | wrong 3 | 4.67 | 8.19 | 0 | $0.0015 | no pass | proxy |
 
 ## Where they fail
 

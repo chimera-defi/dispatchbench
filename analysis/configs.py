@@ -169,7 +169,7 @@ add("main", "fast mode and xhigh",
 CODEX62_CONFIGS = ("sol62-high-fast", "astra62-high-fast", "sol62-xhigh-fast", "astra62-xhigh-fast", "sol62-ultra-fast", "astra62-ultra-fast")
 CODEX62_PARTIAL = ("astra62-xhigh-fast", "astra62-ultra-fast")  # cut by the 03:58Z weekly limit: in tables and explorer, not 60-call charts
 CHART_HIDDEN = CHART_HIDDEN + CODEX62_PARTIAL
-CHART_HIDDEN = CHART_HIDDEN + ONE_PASS_CONFIGS  # n=12 + 3 one-pass rows: tables only, never charted (PLAN.md deviation 37c)
+CHART_HIDDEN = CHART_HIDDEN + ONE_PASS_CONFIGS  # n=12 + 3 one-pass rows: kept out of the main report charts; the Ergo page plots them outside the frontier (PLAN.md deviation 37c)
 add("main", "fast mode and xhigh", *((c,
     f"gpt-6.2-{c.split('-', 1)[0].removesuffix('62')} on Codex priority tier (fast mode), {c.split('-')[1]} effort. "
     f"{'Partial ladder (cut at 03:58Z weekly limit); ' if c in CODEX62_PARTIAL else 'Main ladder and L7; '}exploratory, added 2026-12-02 (PLAN.md deviation 35).")

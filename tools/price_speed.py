@@ -155,7 +155,7 @@ def gemini_note():
 
 def cap_text(kind, s):
     if kind == "bedrock": return "131,072, the documented max (first run 32,000; its cut cells were rerun once)"
-    if kind == "bopen": return "documented max minus 2,048 (about %s; the first calls ran at 32,000 and none was cut)" % ("{:,}".format(max(s["caps"])) if s.get("caps") else "?")
+    if kind == "bopen": return "%s on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b)" % ("{:,}".format(max(s["caps"])) if s.get("caps") else "?")
     if kind == "inkling": return "12,288"
     return "none set" + (f"; largest reply {s['maxout']:,}" if s["maxout"] else "; tokens not reported")
 
@@ -249,7 +249,7 @@ def md(head, rows):
 def main():
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
-         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
+         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those six n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
          "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], result_rows(res)), "",
          "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
          "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",

@@ -599,11 +599,11 @@ Three more problems, written and checked before any model saw them (PLAN.md, dev
 | haiku-low | 12/15 | 40%–100% | 5/5 | 5/5 | 2/5 | 16.5 | 2,506 | $0.0023 | measured |
 | luna56-high | 9/15 | 33%–87% | 4/5 | 2/5 | 3/5 | 20.7 | 2,605 | $0.0078 | proxy |
 | luna56-low | 8/15 | 27%–80% | 3/5 | 2/5 | 3/5 | 11.6 | 761 | $0.0046 | proxy |
-| gptoss120b-default | 1/3 | 0%–100% | 1/5 | 0/5 | 0/5 | 56.9 | 0 | $0.0091 | proxy |
-| kimi-k25-default | 1/3 | 0%–100% | 0/5 | 1/5 | 0/5 | 71.2 | 0 | $0.10 | proxy |
-| deepseek-v32-default | 0/3 | 0%–0% | 0/5 | 0/5 | 0/5 | 47.3 | 0 | – | proxy |
-| mistral-large3-default | 0/3 | 0%–0% | 0/5 | 0/5 | 0/5 | 3.8 | 0 | – | proxy |
-| qwen3coder-default | 0/3 | 0%–0% | 0/5 | 0/5 | 0/5 | 4.7 | 0 | – | proxy |
+| gptoss120b-default | 1/3 | 0%–100% | 1/1 | 0/1 | 0/1 | 56.9 | 0 | $0.0091 | proxy |
+| kimi-k25-default | 1/3 | 0%–100% | 0/1 | 1/1 | 0/1 | 71.2 | 0 | $0.10 | proxy |
+| deepseek-v32-default | 0/3 | 0%–0% | 0/1 | 0/1 | 0/1 | 47.3 | 0 | – | proxy |
+| mistral-large3-default | 0/3 | 0%–0% | 0/1 | 0/1 | 0/1 | 3.8 | 0 | – | proxy |
+| qwen3coder-default | 0/3 | 0%–0% | 0/1 | 0/1 | 0/1 | 4.7 | 0 | – | proxy |
 
 - **Of the four configs first run on L7, only haiku-low failed, and only on speed.** All 3 misses are timeouts on the same p15 paint_erase case: 50,000 single cells painted with a high colour, then 50,000 paints across the whole strip. The failing solutions keep a sorted list of coloured intervals and visit every interval a paint covers, which is quadratic on that case; the 2 passing attempts used a segment tree. None of haiku-low's answers was wrong.
 - **The other three stayed tied.** With three problems, a perfect score only bounds the pass rate at ≥37% (one-sided 95%; the 3 problems are the clusters), so this says L7 is still not hard enough for them, not that they are equally strong. What does separate them is price and time: luna-high costs $0.0015 per pass (proxy) against $0.017–$0.018 for sol61-medium and sonnet-medium, and sonnet-medium is the fastest at 15 s.
