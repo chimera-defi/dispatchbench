@@ -1,0 +1,14 @@
+{
+ "id": "rv02",
+ "model": "us.amazon.ergo-1.0",
+ "content": "The code mishandles `MONTHLY K N WD` when `N` is positive: `parts[2].isdigit()` causes it to be treated as a day-of-month rule instead of an Nth-weekday rule.\n\n```json\n{\n  \"verdict\": \"wrong\",\n  \"call\": \"recur(\\\"2026-10-22\\\", \\\"MONTHLY 1 1 FR\\\", 2)\",\n  \"expected\": \"[\\\"2026-11-06\\\", \\\"2026-12-04\\\"]\"\n}\n```",
+ "finish_reason": "stop",
+ "in_tok": 1734,
+ "out_tok": 2386,
+ "reasoning_tok": 2259,
+ "wall_s": 6.773488039150834,
+ "cost_usd": 0.009781,
+ "max_tokens": 131072,
+ "error": null,
+ "http_status": 200
+}

@@ -1,0 +1,14 @@
+{
+ "id": "rv08",
+ "model": "us.amazon.ergo-1.0",
+ "content": "The answer is incorrect. `parse_mul` treats `right == 0` as an error before checking the operator, so it wrongly rejects multiplication by zero. For example, `calc(\"2 * 0\")` returns `\"error\"` instead of `0`.\n\n```json\n{\"verdict\": \"wrong\", \"call\": \"calc(\\\"2 * 0\\\")\", \"expected\": \"0\"}\n```",
+ "finish_reason": "stop",
+ "in_tok": 1403,
+ "out_tok": 2856,
+ "reasoning_tok": 2773,
+ "wall_s": 8.854746825061738,
+ "cost_usd": 0.010968,
+ "max_tokens": 131072,
+ "error": null,
+ "http_status": 200
+}

@@ -33,11 +33,24 @@ def test_usage_maps_to_cost(tmp_path, monkeypatch):
         status = 200
         def __enter__(self): return self
         def __exit__(self, *a): return False
-    monkeypatch.setattr(run.urllib.request, "urlopen", lambda req, timeout: R(json.dumps(reply).encode()))
+    sent = {}
+    def ok(req, timeout):
+        sent.update(json.loads(req.data)); return R(json.dumps(reply).encode())
+    monkeypatch.setattr(run.urllib.request, "urlopen", ok)
     res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
     assert not res["is_error"] and res["finish_reason"] == "stop"
     assert (res["in_tok"], res["out_tok"], res["reasoning_tok"]) == (369, 2312, 2163)
-    assert abs(res["cost_usd"] - (369 * 1 + 2312 * 3) / 1e6) < 1e-9
+    assert abs(res["cost_usd"] - (369 * 1.10 + 2312 * 3.30) / 1e6) < 1e-6  # rounded to 6 places; US cross-Region profile price (deviation 38)
+    assert sent["max_tokens"] == res["max_tokens"] == 131072  # the documented maximum output, not the first run's 32000
+    assert set(sent) == {"model", "messages", "max_tokens"}  # nothing else is sent: effort and sampling stay the server's defaults
+
+
+def test_recap_picks_only_rows_cut_by_a_lower_cap():
+    base = {"cli": "bedrock", "model": "us.amazon.ergo-1.0"}
+    assert run.cut_by_old_cap({**base, "finish_reason": "length", "max_tokens": 32000})
+    assert not run.cut_by_old_cap({**base, "finish_reason": "stop", "max_tokens": 32000})  # a wrong answer is not a cap fault
+    assert not run.cut_by_old_cap({**base, "finish_reason": "length", "max_tokens": 131072})  # already at the maximum: no second rerun
+    assert not run.cut_by_old_cap({"cli": "agy", "model": "x", "finish_reason": "length"}) and not run.cut_by_old_cap(None)
 
 
 def test_spend_ledger_worst_case(tmp_path, monkeypatch):
@@ -49,7 +62,7 @@ def test_spend_ledger_worst_case(tmp_path, monkeypatch):
              "previous_attempt": {"cli": "bedrock", "model": "us.amazon.ergo-1.0", "cost_usd": 0.25}},
             {"cli": "claude", "cost_usd": 9.0}]
     for i, r in enumerate(rows): (tmp_path / "calls" / f"{i}.json").write_text(json.dumps(r))
-    worst = 3.0 * run.BEDROCK_MAX_TOKENS / 1e6 + 0.01
+    worst = 3.30 * run.BEDROCK_MAX_TOKENS / 1e6 + 0.01  # a row with no max_tokens falls back to the first run's cap
     assert abs(run.bedrock_spend() - (0.5 + 0 + worst + 0.25)) < 1e-9
 
 

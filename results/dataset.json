@@ -63182,63 +63182,69 @@
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
   "ergo_lead": {
-   "value": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, a 32,000-token output cap. Price: $1 in / $3 out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
+   "value": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting. The first run used a 32,000-token output cap; the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.",
    "unit": "text",
-   "display": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0: one user message, no tools, no effort setting, a 32,000-token output cap. Price: $1 in / $3 out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean 10,147 per call on L1–L6.",
+   "display": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting. The first run used a 32,000-token output cap; the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_result": {
-   "value": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing. They count as fails and were not re-run at a higher cap.",
+   "value": "First run, all five tries, cap 32,000: 63 of 75 passed and 10 calls were cut at the cap. Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
    "unit": "text",
-   "display": "L1–L6: 51/60 (L6 4/10: p11 3/5, p12 1/5); L7: 12/15. 10 of the 12 misses ran out of the 32,000-token cap before finishing. They count as fails and were not re-run at a higher cap.",
+   "display": "First run, all five tries, cap 32,000: 63 of 75 passed and 10 calls were cut at the cap. Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_cost": {
-   "value": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up.",
+   "value": "First-run calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds $1.81. Not an invoice.",
    "unit": "text",
-   "display": "Total Ergo spend: $2.64, warm-up included, from the reply's token counts at list price. Latency is API time with no CLI start-up.",
+   "display": "First-run calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds $1.81. Not an invoice.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_verdict": {
-   "value": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers.",
+   "value": "Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured).",
    "unit": "text",
-   "display": "Not a dispatch pick: more misses than terra61-low and about 3.7× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers.",
+   "display": "Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured).",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
-  "bedrock_one_pass_title": {
-   "value": "Five open-weights models on Bedrock: one pass, n=12 + 3",
+  "ergo_verdict_why": {
+   "value": "Most of the first run's misses were the 32,000-token cap. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).",
    "unit": "text",
-   "display": "Five open-weights models on Bedrock: one pass, n=12 + 3",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "bedrock_one_pass_note": {
-   "value": "One pass, n=12 + 3: each of these five models ran p01–p15 once (repeat 1), not the n=36 + 9 of the table above, so they are shown apart and not ranked against it; one try moves a pass rate by 8 points here. Dollars are tokens times the AWS Bedrock list price (us-west-2 on-demand standard, read 2026-12-02), latency is HTTP wall time. Every call ran at a 32,000-token cap and none hit it (all finish_reason stop).",
-   "unit": "text",
-   "display": "One pass, n=12 + 3: each of these five models ran p01–p15 once (repeat 1), not the n=36 + 9 of the table above, so they are shown apart and not ranked against it; one try moves a pass rate by 8 points here. Dollars are tokens times the AWS Bedrock list price (us-west-2 on-demand standard, read 2026-12-02), latency is HTTP wall time. Every call ran at a 32,000-token cap and none hit it (all finish_reason stop).",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
+   "display": "Most of the first run's misses were the 32,000-token cap. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_chart_json": {
-   "value": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275\",\"p90\":16.4},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126\",\"p90\":22.5},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015\",\"p90\":26.8},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":0.8333,\"med\":28.2,\"usd\":0.0331,\"usd_label\":\"$0.0331\",\"p90\":78.3},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":79.5},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":23.4},{\"name\":\"Devin SWE-2 Flash (medium, free tier)\",\"short\":\"Devin Flash\",\"role\":\"\",\"family\":\"devinflash\",\"pass\":0.8056,\"med\":17.4,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":222.2},{\"name\":\"GPT-6.2 Sol (high, Fast) (closest to Ergo, faster and better)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"closest\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338\",\"p90\":30.2},{\"name\":\"GPT-6.1 Terra (low, Fast) (our pick)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"pick\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108\",\"p90\":8.7},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432\",\"p90\":69.3}]",
+   "value": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":1.0,\"med\":28.2,\"usd\":0.0506,\"usd_label\":\"$0.0506 list-price equivalent\",\"p90\":104.9,\"elig\":false,\"eff\":false},{\"name\":\"Qwen3 Coder 480B A35B\",\"short\":\"Qwen3 Coder\",\"role\":\"\",\"family\":\"qwen3coder\",\"pass\":0.3333,\"med\":5.5,\"usd\":0.0022,\"usd_label\":\"$0.0022 list-price equivalent\",\"p90\":13.5,\"elig\":false,\"eff\":false},{\"name\":\"Mistral Large 3 (675B)\",\"short\":\"Mistral L3\",\"role\":\"\",\"family\":\"mistral\",\"pass\":0.3333,\"med\":3.5,\"usd\":0.0012,\"usd_label\":\"$0.0012 list-price equivalent\",\"p90\":6.6,\"elig\":false,\"eff\":false},{\"name\":\"DeepSeek V3.2\",\"short\":\"DeepSeek V3.2\",\"role\":\"\",\"family\":\"deepseek\",\"pass\":0.5833,\"med\":28.4,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":135.0,\"elig\":false,\"eff\":false},{\"name\":\"gpt-oss-120b\",\"short\":\"gpt-oss-120b\",\"role\":\"\",\"family\":\"gptoss120b\",\"pass\":0.8333,\"med\":23.2,\"usd\":0.0016,\"usd_label\":\"$0.0016 list-price equivalent\",\"p90\":50.9,\"elig\":false,\"eff\":false},{\"name\":\"Kimi K2.5\",\"short\":\"Kimi K2.5\",\"role\":\"\",\"family\":\"kimi\",\"pass\":0.75,\"med\":10.6,\"usd\":0.0167,\"usd_label\":\"$0.0167 list-price equivalent\",\"p90\":185.1,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]",
    "unit": "text",
-   "display": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275\",\"p90\":16.4},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126\",\"p90\":22.5},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015\",\"p90\":26.8},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":0.8333,\"med\":28.2,\"usd\":0.0331,\"usd_label\":\"$0.0331\",\"p90\":78.3},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":79.5},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":23.4},{\"name\":\"Devin SWE-2 Flash (medium, free tier)\",\"short\":\"Devin Flash\",\"role\":\"\",\"family\":\"devinflash\",\"pass\":0.8056,\"med\":17.4,\"usd\":0,\"usd_label\":\"free, subscription\",\"p90\":222.2},{\"name\":\"GPT-6.2 Sol (high, Fast) (closest to Ergo, faster and better)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"closest\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338\",\"p90\":30.2},{\"name\":\"GPT-6.1 Terra (low, Fast) (our pick)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"pick\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108\",\"p90\":8.7},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432\",\"p90\":69.3}]",
+   "display": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":1.0,\"med\":28.2,\"usd\":0.0506,\"usd_label\":\"$0.0506 list-price equivalent\",\"p90\":104.9,\"elig\":false,\"eff\":false},{\"name\":\"Qwen3 Coder 480B A35B\",\"short\":\"Qwen3 Coder\",\"role\":\"\",\"family\":\"qwen3coder\",\"pass\":0.3333,\"med\":5.5,\"usd\":0.0022,\"usd_label\":\"$0.0022 list-price equivalent\",\"p90\":13.5,\"elig\":false,\"eff\":false},{\"name\":\"Mistral Large 3 (675B)\",\"short\":\"Mistral L3\",\"role\":\"\",\"family\":\"mistral\",\"pass\":0.3333,\"med\":3.5,\"usd\":0.0012,\"usd_label\":\"$0.0012 list-price equivalent\",\"p90\":6.6,\"elig\":false,\"eff\":false},{\"name\":\"DeepSeek V3.2\",\"short\":\"DeepSeek V3.2\",\"role\":\"\",\"family\":\"deepseek\",\"pass\":0.5833,\"med\":28.4,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":135.0,\"elig\":false,\"eff\":false},{\"name\":\"gpt-oss-120b\",\"short\":\"gpt-oss-120b\",\"role\":\"\",\"family\":\"gptoss120b\",\"pass\":0.8333,\"med\":23.2,\"usd\":0.0016,\"usd_label\":\"$0.0016 list-price equivalent\",\"p90\":50.9,\"elig\":false,\"eff\":false},{\"name\":\"Kimi K2.5\",\"short\":\"Kimi K2.5\",\"role\":\"\",\"family\":\"kimi\",\"pass\":0.75,\"med\":10.6,\"usd\":0.0167,\"usd_label\":\"$0.0167 list-price equivalent\",\"p90\":185.1,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
+  "ergo_chart_note": {
+   "value": "Main ladder only, n=36 per row (n=12 for the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.",
+   "unit": "text",
+   "display": "Main ladder only, n=36 per row (n=12 for the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
+  "ergo_sources": {
+   "value": "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.</li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.</li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.</li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).</li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.</li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.</li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.</li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.",
+   "unit": "text",
+   "display": "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.</li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.</li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.</li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).</li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.</li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.</li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.</li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_basis": {
-   "value": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n=36 and n=9 where run, the basis of docs/PRICE_SPEED.md. Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5. The five Bedrock open-weights models have their own one-pass table below (n=12 + 3; PLAN.md deviation 37c).",
+   "value": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling and the five open-weights models one try). Time depends on calls in flight (last column). Ergo time is API time, with no CLI start-up. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
    "unit": "text",
-   "display": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n=36 and n=9 where run, the basis of docs/PRICE_SPEED.md. Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5. The five Bedrock open-weights models have their own one-pass table below (n=12 + 3; PLAN.md deviation 37c).",
+   "display": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling and the five open-weights models one try). Time depends on calls in flight (last column). Ergo time is API time, with no CLI start-up. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
-  "ergo_highlights": {
-   "value": "Sol 6.2 Fast is the row closest to Ergo on dollars per task ($0.0338 against $0.0331, both tokens x list price) and beats it: 36/36 against 30/36 on the main ladder, median 13.6 s against 28.2 s (n=36). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: 36/36 main, 8/9 on L7 (it misses one L7 try), median 6.2 s, $0.0108 per task. The default-tier terra61-low on the same set: 36/36 main, 8/9 L7, median 9.3 s, $0.0138 per task.",
+  "ergo_harness": {
+   "value": "Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md).",
    "unit": "text",
-   "display": "Sol 6.2 Fast is the row closest to Ergo on dollars per task ($0.0338 against $0.0331, both tokens x list price) and beats it: 36/36 against 30/36 on the main ladder, median 13.6 s against 28.2 s (n=36). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: 36/36 main, 8/9 on L7 (it misses one L7 try), median 6.2 s, $0.0108 per task. The default-tier terra61-low on the same set: 36/36 main, 8/9 L7, median 9.3 s, $0.0138 per task.",
+   "display": "Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md).",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
-  "ergo_caveats": {
-   "value": "Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): Opus 5.5 1; Sonnet 5.5 4; Haiku 5.5 4; Ergo-1.0 1/4; Neon 2; Argon 2/3/4; Devin Flash 1; Sol 6.2 Fast 4; Terra 6.1 low Fast 2; Astra 6.2 Fast 4/12. Latency for Ergo and the five Bedrock open-weights rows is HTTP wall time with no CLI start-up, so it is not like-for-like with the CLI lanes. Bedrock dollars are tokens times the AWS list price (us-west-2 on-demand standard, read 2026-12-02), not an invoice. Output caps differ: Ergo ran at 32,000 tokens (about a quarter of its documented maximum, so most of its misses were length stops); the open-weights rows also ran at 32,000 and none hit it (the column on the right).",
+  "ergo_wall": {
+   "value": "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page.",
    "unit": "text",
-   "display": "Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): Opus 5.5 1; Sonnet 5.5 4; Haiku 5.5 4; Ergo-1.0 1/4; Neon 2; Argon 2/3/4; Devin Flash 1; Sol 6.2 Fast 4; Terra 6.1 low Fast 2; Astra 6.2 Fast 4/12. Latency for Ergo and the five Bedrock open-weights rows is HTTP wall time with no CLI start-up, so it is not like-for-like with the CLI lanes. Bedrock dollars are tokens times the AWS list price (us-west-2 on-demand standard, read 2026-12-02), not an invoice. Output caps differ: Ergo ran at 32,000 tokens (about a quarter of its documented maximum, so most of its misses were length stops); the open-weights rows also ran at 32,000 and none hit it (the column on the right).",
+   "display": "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "gpt62_sol62_high_fast_l6_k": {
@@ -67654,195 +67660,408 @@
   "ergo_summary": {
    "head": [
     "model",
-    "pass main",
-    "pass L7",
+    "n main + L7",
+    "main",
+    "L7",
     "median s",
     "p90 s",
-    "$ per task",
-    "price basis",
-    "n",
-    "max output cap"
+    "max output cap",
+    "lanes in flight"
    ],
    "rows": [
     [
      "Claude Opus 5.5 (medium)",
+     "36 + 9",
      "36/36",
      "9/9",
      "10.4",
      "16.4",
-     "$0.0275",
-     "measured",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 3,262",
+     "1"
     ],
     [
      "Claude Sonnet 5.5 (medium)",
+     "36 + 9",
      "36/36",
      "9/9",
      "10.1",
      "22.5",
-     "$0.0126",
-     "measured",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 3,106",
+     "4"
     ],
     [
      "Claude Haiku 5.5 (medium)",
+     "36 + 9",
      "35/36",
      "7/9",
      "12.9",
      "26.8",
-     "$0.0015",
-     "measured",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 12,166",
+     "4"
     ],
     [
-     "**Amazon Ergo-1.0**",
-     "30/36",
-     "7/9",
-     "28.2",
-     "78.3",
-     "$0.0331",
-     "tokens x list",
+     "Amazon Ergo-1.0",
      "36 + 9",
-     "32,000"
+     "35 finished, 35 passed; 1 cut at cap, not measured",
+     "9 finished, 8 passed",
+     "28.2",
+     "104.9",
+     "131,072, the documented max (first run 32,000; its cut cells were rerun once)",
+     "1,4"
+    ],
+    [
+     "Qwen3 Coder 480B A35B",
+     "12 + 3",
+     "12 finished, 4 passed",
+     "3 finished, 0 passed",
+     "5.5",
+     "13.5",
+     "documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut)",
+     "1"
+    ],
+    [
+     "Mistral Large 3 (675B)",
+     "12 + 3",
+     "12 finished, 4 passed",
+     "3 finished, 0 passed",
+     "3.5",
+     "6.6",
+     "documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut)",
+     "1"
+    ],
+    [
+     "DeepSeek V3.2",
+     "12 + 3",
+     "12 finished, 7 passed",
+     "3 finished, 0 passed",
+     "28.4",
+     "135.0",
+     "documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut)",
+     "1"
+    ],
+    [
+     "gpt-oss-120b",
+     "12 + 3",
+     "12 finished, 10 passed",
+     "3 finished, 1 passed",
+     "23.2",
+     "50.9",
+     "documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut)",
+     "1"
+    ],
+    [
+     "Kimi K2.5",
+     "12 + 3",
+     "12 finished, 9 passed",
+     "3 finished, 1 passed",
+     "10.6",
+     "185.1",
+     "documented max minus 2,048 (about 32,000; the first calls ran at 32,000 and none was cut)",
+     "1"
     ],
     [
      "Gemini 4 Neon (medium)",
+     "36 + 9",
      "36/36",
      "9/9",
      "37.2",
      "79.5",
-     "free, subscription",
-     "subscription",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 21,486",
+     "2"
     ],
     [
      "Gemini 4 Argon (medium)",
+     "36 + 9",
      "35/36",
      "9/9",
      "12.1",
      "23.4",
-     "free, subscription",
-     "subscription",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 2,344",
+     "2,3,4"
     ],
     [
      "Devin SWE-2 Flash (medium, free tier)",
+     "36",
      "29/36",
      "not run",
      "17.4",
      "222.2",
-     "free, subscription",
-     "subscription",
-     "36",
-     "CLI, not set"
+     "none set; tokens not reported",
+     "1"
     ],
     [
-     "**GPT-6.2 Sol (high, Fast) (closest to Ergo, faster and better)**",
+     "GPT-6.2 Sol (high, Fast)",
+     "36 + 9",
      "36/36",
      "9/9",
      "13.6",
      "30.2",
-     "$0.0338",
-     "proxy, x2 Fast",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 3,217",
+     "4"
     ],
     [
-     "**GPT-6.1 Terra (low, Fast) (our pick)**",
+     "GPT-6.1 Terra (low, Fast)",
+     "36 + 9",
      "36/36",
      "8/9",
      "6.2",
      "8.7",
-     "$0.0108",
-     "proxy, x2 Fast",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 2,061",
+     "2"
     ],
     [
      "GPT-6.2 Astra (high, Fast)",
+     "36 + 9",
      "36/36",
      "9/9",
      "41.8",
      "69.3",
-     "$0.1432",
-     "proxy, x2 Fast",
-     "36 + 9",
-     "CLI, not set"
+     "none set; largest reply 3,814",
+     "4,12"
+    ],
+    [
+     "Inkling 2 Mini, local CPU (cap-limited, not comparable)",
+     "12 + 3",
+     "7 finished, 7 passed; 5 cut at cap, not measured",
+     "none finished; 3 cut at cap, not measured",
+     "1935.1",
+     "3005.3",
+     "12,288",
+     "1"
+    ],
+    [
+     "Inkling 2 Mini, Colab L4 (cap-limited, not comparable)",
+     "12 + 3",
+     "9 finished, 9 passed; 3 cut at cap, not measured",
+     "none finished; 3 cut at cap, not measured",
+     "319.5",
+     "385.8",
+     "12,288",
+     "1"
     ]
    ]
   },
-  "bedrock_one_pass": {
+  "ergo_dollars": {
    "head": [
     "model",
-    "pass main (n=12)",
-    "pass L7 (n=3)",
-    "median s",
-    "p90 s",
-    "$ per task",
-    "price basis",
-    "n",
-    "max output cap"
+    "API list-price equivalent per task, main ladder only",
+    "basis",
+    "subscription basis (assumed)"
    ],
    "rows": [
     [
+     "Claude Opus 5.5 (medium)",
+     "$0.0275",
+     "CLI total_cost_usd",
+     "plan price assumed (see notes); no per-task figure"
+    ],
+    [
+     "Claude Sonnet 5.5 (medium)",
+     "$0.0126",
+     "CLI total_cost_usd",
+     "plan price assumed (see notes); no per-task figure"
+    ],
+    [
+     "Claude Haiku 5.5 (medium)",
+     "$0.0015",
+     "CLI total_cost_usd",
+     "plan price assumed (see notes); no per-task figure"
+    ],
+    [
+     "Amazon Ergo-1.0",
+     "$0.0506 (cap-limited)",
+     "tokens x $1.1 in / $3.3 out per 1M (US CRIS)",
+     "pay per token on AWS; no subscription"
+    ],
+    [
      "Qwen3 Coder 480B A35B",
-     "4/12",
-     "0/3",
-     "5.5",
-     "13.5",
      "$0.0022",
-     "tokens x AWS list",
-     "one pass: 12 + 3",
-     "32,000"
+     "tokens x $0.45 in / $1.8 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "Mistral Large 3 (675B)",
-     "4/12",
-     "0/3",
-     "3.5",
-     "6.6",
      "$0.0012",
-     "tokens x AWS list",
-     "one pass: 12 + 3",
-     "32,000"
+     "tokens x $0.5 in / $1.5 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "DeepSeek V3.2",
-     "7/12",
-     "0/3",
-     "28.4",
-     "135.0",
      "$0.0043",
-     "tokens x AWS list",
-     "one pass: 12 + 3",
-     "32,000"
+     "tokens x $0.62 in / $1.85 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "gpt-oss-120b",
-     "10/12",
-     "1/3",
-     "23.2",
-     "50.9",
      "$0.0016",
-     "tokens x AWS list",
-     "one pass: 12 + 3",
-     "32,000"
+     "tokens x $0.15 in / $0.6 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "Kimi K2.5",
-     "9/12",
-     "1/3",
-     "10.6",
-     "185.1",
      "$0.0167",
-     "tokens x AWS list",
-     "one pass: 12 + 3",
-     "32,000"
+     "tokens x $0.6 in / $3 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
+    ],
+    [
+     "Gemini 4 Neon (medium)",
+     "$0.1206",
+     "tokens x $3 in / $15 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy)",
+     "CA$0.0073 per call (assumed; arithmetic in notes)"
+    ],
+    [
+     "Gemini 4 Argon (medium)",
+     "$0.0867",
+     "tokens x $4 in / $20 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy)",
+     "CA$0.0091 per call (assumed; arithmetic in notes)"
+    ],
+    [
+     "Devin SWE-2 Flash (medium, free tier)",
+     "no price",
+     "none: tokens not reported",
+     "free tier; tokens not reported"
+    ],
+    [
+     "GPT-6.2 Sol (high, Fast)",
+     "$0.0338",
+     "tokens x $4 in / $20 out per 1M (list x2 Fast)",
+     "plan price assumed (see notes); weekly quota burned: 9 points over 75 calls (rough, shared login)"
+    ],
+    [
+     "GPT-6.1 Terra (low, Fast)",
+     "$0.0108",
+     "tokens x $2 in / $10 out per 1M (list x2 Fast)",
+     "plan price assumed (see notes); quota burn not read"
+    ],
+    [
+     "GPT-6.2 Astra (high, Fast)",
+     "$0.1432",
+     "tokens x $16 in / $80 out per 1M (list x2 Fast)",
+     "plan price assumed (see notes); quota burn not separable: shared window, PLAN.md deviation 35"
+    ],
+    [
+     "Inkling 2 Mini, local CPU",
+     "no price (cap-limited)",
+     "none: no list price",
+     "own hardware or Colab units; not metered"
+    ],
+    [
+     "Inkling 2 Mini, Colab L4",
+     "no price (cap-limited)",
+     "none: no list price",
+     "own hardware or Colab units; not metered"
+    ]
+   ]
+  },
+  "ergo_fit": {
+   "head": [
+    "model",
+    "misses",
+    "cut at cap",
+    "fit"
+   ],
+   "rows": [
+    [
+     "Claude Opus 5.5 (medium)",
+     "no misses on this set",
+     "none",
+     "not measured"
+    ],
+    [
+     "Claude Sonnet 5.5 (medium)",
+     "no misses on this set",
+     "none",
+     "not measured"
+    ],
+    [
+     "Claude Haiku 5.5 (medium)",
+     "1 crashed, 1 timed out, 1 wrong answer",
+     "none",
+     "not measured"
+    ],
+    [
+     "Amazon Ergo-1.0",
+     "1 crashed",
+     "1 cut at cap, not measured",
+     "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested"
+    ],
+    [
+     "Qwen3 Coder 480B A35B",
+     "1 crashed, 3 timed out, 7 wrong answer",
+     "none",
+     "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability"
+    ],
+    [
+     "Mistral Large 3 (675B)",
+     "2 crashed, 1 timed out, 8 wrong answer",
+     "none",
+     "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability"
+    ],
+    [
+     "DeepSeek V3.2",
+     "2 crashed, 1 timed out, 5 wrong answer",
+     "none",
+     "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability"
+    ],
+    [
+     "gpt-oss-120b",
+     "3 crashed, 1 timed out",
+     "none",
+     "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability"
+    ],
+    [
+     "Kimi K2.5",
+     "2 timed out, 3 wrong answer",
+     "none",
+     "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability"
+    ],
+    [
+     "Gemini 4 Neon (medium)",
+     "no misses on this set",
+     "none",
+     "not measured"
+    ],
+    [
+     "Gemini 4 Argon (medium)",
+     "1 crashed",
+     "none",
+     "not measured"
+    ],
+    [
+     "Devin SWE-2 Flash (medium, free tier)",
+     "3 crashed, 1 timed out, 3 wrong answer",
+     "none",
+     "not measured"
+    ],
+    [
+     "GPT-6.2 Sol (high, Fast)",
+     "no misses on this set",
+     "none",
+     "not measured"
+    ],
+    [
+     "GPT-6.1 Terra (low, Fast)",
+     "1 wrong answer",
+     "none",
+     "not measured"
+    ],
+    [
+     "GPT-6.2 Astra (high, Fast)",
+     "no misses on this set",
+     "none",
+     "not measured"
+    ],
+    [
+     "Inkling 2 Mini, local CPU",
+     "no misses on this set",
+     "8 cut at cap, not measured",
+     "finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured"
+    ],
+    [
+     "Inkling 2 Mini, Colab L4",
+     "no misses on this set",
+     "6 cut at cap, not measured",
+     "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured"
     ]
    ]
   },

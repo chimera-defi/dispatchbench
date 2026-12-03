@@ -1,0 +1,14 @@
+{
+ "id": "rv01",
+ "model": "us.amazon.ergo-1.0",
+ "content": "The answer is incorrect because `result[0]` uses each node\u2019s index in `order` as its depth. Those indices generally differ from depths in a branching tree.\n\nFor the call below, the code returns `[6, 8, 8, 8]`. The center has distance sum `3`, while each leaf has distance sum `1 + 2 + 2 = 5`.\n\n```json\n{\n  \"verdict\": \"wrong\",\n  \"call\": \"weighted_distance_sums(4, [[0, 1], [0, 2], [0, 3]], [1, 1, 1, 1])\",\n  \"expected\": \"[3, 5, 5, 5]\"\n}\n```",
+ "finish_reason": "stop",
+ "in_tok": 678,
+ "out_tok": 2678,
+ "reasoning_tok": 2517,
+ "wall_s": 8.057579037966207,
+ "cost_usd": 0.009583,
+ "max_tokens": 131072,
+ "error": null,
+ "http_status": 200
+}

@@ -63,6 +63,9 @@ def main(entries, output=None):
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
         row.update({k: e[k] for k in ("finish_reason", "max_tokens", "http_status") if k in e})  # Bedrock rows only; older rows keep their exact shape
+        prev = e.get("previous_attempt")
+        if e.get("cli") == "bedrock" and prev:  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
+            row["previous_attempt"] = {k: prev.get(k) for k in ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
         rows.append(row)
     output = output or OUT
@@ -73,8 +76,9 @@ def main(entries, output=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Grade cached calls. The default output is history and refuses to change; send new configs to a new file.")
     ap.add_argument("--configs", help="comma-separated configs to grade; default all"); ap.add_argument("--output", help="results file; default the historical one")
-    ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all"); ap.add_argument("--phase", help="only rows of this phase")
+    ap.add_argument("--phases", help="comma-separated phases to grade; default all (a rerun's rows go to their own file)")
+    ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all")
     a = ap.parse_args()
-    calls = [json.load(open(os.path.join(CALLS, f))) for f in os.listdir(CALLS) if f.endswith(".json")]
     reps = {int(x) for x in a.repeats.split(",")} if a.repeats else None
-    main([e for e in calls if (not a.configs or e["config"] in a.configs.split(",")) and (reps is None or e["repeat"] in reps) and (not a.phase or e.get("phase") == a.phase)], a.output)
+    calls = [json.load(open(os.path.join(CALLS, f))) for f in os.listdir(CALLS) if f.endswith(".json")]
+    main([e for e in calls if (not a.configs or e["config"] in a.configs.split(",")) and (not a.phases or e["phase"] in a.phases.split(",")) and (reps is None or e["repeat"] in reps)], a.output)
