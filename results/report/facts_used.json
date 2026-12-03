@@ -69,6 +69,7 @@
 "ergo_result",
 "ergo_sources",
 "ergo_verdict",
+"ergo_verdict_why",
 "ergo_wall",
 "esc_base",
 "esc_k",
