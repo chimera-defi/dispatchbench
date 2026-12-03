@@ -15,6 +15,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling and the fiv
 | DeepSeek V3.2 | 12 + 3 | 12 finished, 7 passed | 3 finished, 0 passed | 28.4 | 135.0 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
 | gpt-oss-120b | 12 + 3 | 12 finished, 10 passed | 3 finished, 1 passed | 23.2 | 50.9 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
 | Kimi K2.5 | 12 + 3 | 12 finished, 9 passed | 3 finished, 1 passed | 10.6 | 185.1 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| SubQ Savant 1.4 | 12 + 3 | 12/12 | 3/3 | 150.2 | 446.4 | none sent: SubQ documents no maximum (4M window shared with input) | 1 |
 | Gemini 4 Neon (medium) | 36 + 9 | 36/36 | 9/9 | 37.2 | 79.5 | none set; largest reply 21,486 | 2 |
 | Gemini 4 Argon (medium) | 36 + 9 | 35/36 | 9/9 | 12.1 | 23.4 | none set; largest reply 2,344 | 2,3,4 |
 | Devin SWE-2 Flash (medium, free tier) | 36 | 29/36 | not run | 17.4 | 222.2 | none set; tokens not reported | 1 |
@@ -31,12 +32,13 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling and the fiv
 | Claude Opus 5.5 (medium) | $0.0275 | CLI total_cost_usd | plan price assumed (see notes); no per-task figure |
 | Claude Sonnet 5.5 (medium) | $0.0126 | CLI total_cost_usd | plan price assumed (see notes); no per-task figure |
 | Claude Haiku 5.5 (medium) | $0.0015 | CLI total_cost_usd | plan price assumed (see notes); no per-task figure |
-| Amazon Ergo-1.0 | $0.0506 (cap-limited) | tokens x $1.1 in / $3.3 out per 1M (US CRIS) | pay per token on AWS; no subscription |
-| Qwen3 Coder 480B A35B | $0.0022 | tokens x $0.45 in / $1.8 out per 1M (AWS list) | pay per token on AWS; no subscription |
-| Mistral Large 3 (675B) | $0.0012 | tokens x $0.5 in / $1.5 out per 1M (AWS list) | pay per token on AWS; no subscription |
-| DeepSeek V3.2 | $0.0043 | tokens x $0.62 in / $1.85 out per 1M (AWS list) | pay per token on AWS; no subscription |
-| gpt-oss-120b | $0.0016 | tokens x $0.15 in / $0.6 out per 1M (AWS list) | pay per token on AWS; no subscription |
-| Kimi K2.5 | $0.0167 | tokens x $0.6 in / $3 out per 1M (AWS list) | pay per token on AWS; no subscription |
+| Amazon Ergo-1.0 | $0.0506 (cap-limited) | tokens x $1.1 in / $3.3 out per 1M (US CRIS) | pay per token; no subscription |
+| Qwen3 Coder 480B A35B | $0.0022 | tokens x $0.45 in / $1.8 out per 1M (provider list) | pay per token; no subscription |
+| Mistral Large 3 (675B) | $0.0012 | tokens x $0.5 in / $1.5 out per 1M (provider list) | pay per token; no subscription |
+| DeepSeek V3.2 | $0.0043 | tokens x $0.62 in / $1.85 out per 1M (provider list) | pay per token; no subscription |
+| gpt-oss-120b | $0.0016 | tokens x $0.15 in / $0.6 out per 1M (provider list) | pay per token; no subscription |
+| Kimi K2.5 | $0.0167 | tokens x $0.6 in / $3 out per 1M (provider list) | pay per token; no subscription |
+| SubQ Savant 1.4 | $0.0043 | tokens x $0.1 in / $0.5 out per 1M (provider list) | pay per token; no subscription |
 | Gemini 4 Neon (medium) | $0.1206 | tokens x $3 in / $15 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy) | CA$0.0073 per call (assumed; arithmetic in notes) |
 | Gemini 4 Argon (medium) | $0.0867 | tokens x $4 in / $20 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy) | CA$0.0091 per call (assumed; arithmetic in notes) |
 | Devin SWE-2 Flash (medium, free tier) | no price | none: tokens not reported | free tier; tokens not reported |
@@ -59,6 +61,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling and the fiv
 | DeepSeek V3.2 | 2 crashed, 1 timed out, 5 wrong answer | none | one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability |
 | gpt-oss-120b | 3 crashed, 1 timed out | none | one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability |
 | Kimi K2.5 | 2 timed out, 3 wrong answer | none | one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability |
+| SubQ Savant 1.4 | no misses on this set | none | one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability |
 | Gemini 4 Neon (medium) | no misses on this set | none | not measured |
 | Gemini 4 Argon (medium) | 1 crashed | none | not measured |
 | Devin SWE-2 Flash (medium, free tier) | 3 crashed, 1 timed out, 3 wrong answer | none | not measured |
@@ -86,7 +89,8 @@ Dollar means include capped calls for the capped rows.
 - **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling's rerun is not on this page yet.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
-- **Grok 4.x, SubQ:** not rerun, not in this table. Other recent models (Hydrogen, Carbon, other GPT-6.2 efforts, Luna) are left out to keep it small; see `docs/REPORT.md`.
+- **SubQ Savant 1.4 transport:** non-streaming calls that reasoned past about 340 s were dropped by the gateway (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
+- **Grok 4.x:** not rerun, not in this table. Other recent models (Hydrogen, Carbon, other GPT-6.2 efforts, Luna) are left out to keep it small; see `docs/REPORT.md`.
 
 ## Read this before comparing
 

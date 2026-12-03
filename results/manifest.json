@@ -14,7 +14,8 @@
   "devin 3000.11.228",
   "devin 3000.14.30821",
   "grok 1.0.70",
-  "hetzner chat/completions-v1"
+  "hetzner chat/completions-v1",
+  "subq openai/v1/chat/completions"
  ],
  "configs": {
   "haiku-low": {
@@ -237,6 +238,11 @@
    "model": "swe-2-flash-medium",
    "effort": "default"
   },
+  "subq-savant14-default": {
+   "cli": "subq",
+   "model": "subq-savant-1.4",
+   "effort": "default"
+  },
   "ergo10-default": {
    "cli": "bedrock",
    "model": "us.amazon.ergo-1.0",
@@ -369,13 +375,13 @@
   12
  ],
  "first_call_utc": "2026-10-22T08:32:54+00:00",
- "last_call_utc": "2026-12-02T23:04:52+00:00",
+ "last_call_utc": "2026-12-03T06:15:28+00:00",
  "rows_by_phase": {
   "calibration": 54,
   "escalation": 15,
-  "exploratory": 1845,
+  "exploratory": 1857,
   "fastmode": 105,
-  "hard": 389,
+  "hard": 392,
   "main": 561,
   "warmup": 7
  },
@@ -388,7 +394,7 @@
   "codex_proxy_usd": 72.0456,
   "codex_fastmode_usd": 3.4069,
   "calls": {
-   "function": 2976,
+   "function": 2991,
    "agentic": 84
   },
   "grok_measured_usd": 22.3741
@@ -433,7 +439,8 @@
   "results/2026-12-02-codex62-hard-function.jsonl",
   "results/2026-12-02-ergo-function.jsonl",
   "results/2026-12-02-ergo-hard-function.jsonl",
-  "results/2026-12-02-neon-hard-function.jsonl"
+  "results/2026-12-02-neon-hard-function.jsonl",
+  "results/2026-12-03-subq-function.jsonl"
  ],
  "exploratory": {
   "results/2026-10-22b-trim.jsonl": {
@@ -648,6 +655,7 @@
   "moonshotai.kimi-k2.5",
   "openai.gpt-oss-120b-1:0",
   "qwen.qwen3-coder-480b-a35b-v1:0",
+  "subq-savant-1.4",
   "swe-1-6-slow",
   "swe-2-flash-medium",
   "us.amazon.ergo-1.0"

@@ -161,7 +161,7 @@ def _row(src, name, st, rr):
     p25, p75 = _quart(secs)
     spend = sum(known); sc = sum(cl)
     sg = sum(x["usd"] for x in rr if x["cli"] == "grok" and x["usd"] is not None)
-    sb = sum(x["usd"] for x in rr if x["cli"] == "bedrock" and x["usd"] is not None)  # Ergo API spend is not Codex spend, so the quota view keeps it
+    sb = sum(x["usd"] for x in rr if x["cli"] in ("bedrock", "subq") and x["usd"] is not None)  # Ergo API spend is not Codex spend, so the quota view keeps it
     return {"id": e["id"], "source": src, "config": name, "display": e["display"], "family": e["family"], "category": e["category"], "what": e["what"], "set": st, "derived": st in DERIVED, "files": sorted({x["file"] for x in rr if x["file"]}) or e["files"],
             "model": next((x["model"] for x in rr if x.get("model")), None),
             "effort": next((x["effort"] for x in rr if x.get("effort")), None),
@@ -443,7 +443,7 @@ def _facts(s, arms):
     # Models and versions: one CLI version per vendor across the function track.
     by_cli = defaultdict(set)
     for r in rows:
-        if r["config"] not in configs.GROK_CONFIGS + configs.CODEX62_CONFIGS and not r["config"].startswith("terra") and r["cli"] not in ("devin", "agy", "hetzner", "bedrock", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
+        if r["config"] not in configs.GROK_CONFIGS + configs.CODEX62_CONFIGS and not r["config"].startswith("terra") and r["cli"] not in ("devin", "agy", "hetzner", "bedrock", "subq", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
     need(len({cli for cli, _ in by_cli}) == len(by_cli) == 2, "one CLI version per vendor")
     vers = dict(by_cli)
     F["versions_claude"] = next(f"Main bench, Claude Code {v}: {', '.join(sorted(m))}." for (c, v), m in vers.items() if c == "claude")

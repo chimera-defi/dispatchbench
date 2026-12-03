@@ -18,6 +18,7 @@ PUBLIC = {
     "deepseek.v3.2": (0.62, 1.85, "DeepSeek V3.2: "+SRC),
     "openai.gpt-oss-120b-1:0": (0.15, 0.60, "gpt-oss-120b: "+SRC),
     "moonshotai.kimi-k2.5": (0.60, 3.00, "Kimi K2.5: "+SRC),
+    "subq-savant-1.4": (0.10, 0.50, "SubQ Savant 1.4: https://docs.subq.ai/using-the-api/models/ and https://subq.ai/pricing, read 2026-12-03 (cached input $0.01; reasoning bills as output)"),
     "gemini-4-neon": (3.0, 15.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
     "gemini-4-argon-medium": (4.0, 20.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
 }
@@ -35,6 +36,7 @@ MODELS = [
     ("DeepSeek V3.2", "deepseek-v32-default", "deepseek.v3.2", "DeepSeek V3.2", "bopen"),
     ("gpt-oss-120b", "gptoss120b-default", "openai.gpt-oss-120b-1:0", "gpt-oss-120b", "bopen"),
     ("Kimi K2.5", "kimi-k25-default", "moonshotai.kimi-k2.5", "Kimi K2.5", "bopen"),
+    ("SubQ Savant 1.4", "subq-savant14-default", "subq-savant-1.4", "SubQ Savant", "bopen"),
     ("Gemini 4 Neon (medium)", "neon-medium", None, "Neon", "gemini"),
     ("Gemini 4 Argon (medium)", "argon-medium", None, "Argon", "gemini"),
     ("Devin SWE-2 Flash (medium, free tier)", "devinflash-medium", None, "Devin Flash", "devin"),
@@ -121,7 +123,7 @@ def codex_quota(cfg):
 def subscription(kind, cfg):
     if kind == "claude": return "plan price assumed (see notes); no per-task figure"
     if kind == "devin": return "free tier; tokens not reported"
-    if kind in ("bedrock", "bopen"): return "pay per token on AWS; no subscription"
+    if kind in ("bedrock", "bopen"): return "pay per token; no subscription"
     if kind == "inkling": return "own hardware or Colab units; not metered"
     if kind == "gemini":
         ca, _ = gemini_ca(cfg); return f"CA${ca:.4f} per call (assumed; arithmetic in notes)"
@@ -131,7 +133,7 @@ def subscription(kind, cfg):
 
 def api_basis(kind, model, fam=None):
     if kind == "claude": return "CLI total_cost_usd"
-    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else " (AWS list)" if kind == "bopen" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
+    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else " (provider list)" if kind == "bopen" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
     if kind == "codex": p = PRICES[model]; return f"tokens x ${2 * p['input']:g} in / ${2 * p['output']:g} out per 1M (list x2 Fast)"
     return "none: tokens not reported" if kind == "devin" else "none: no list price"
 
@@ -155,6 +157,7 @@ def gemini_note():
 
 def cap_text(kind, s):
     if kind == "bedrock": return "131,072, the documented max (first run 32,000; its cut cells were rerun once)"
+    if kind == "bopen" and not s["caps"]: return "none sent: SubQ documents no maximum (4M window shared with input)"
     if kind == "bopen": return "%s on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b)" % ("{:,}".format(max(s["caps"])) if s.get("caps") else "?")
     if kind == "inkling": return "12,288"
     return "none set" + (f"; largest reply {s['maxout']:,}" if s["maxout"] else "; tokens not reported")
@@ -172,7 +175,8 @@ NOTES = """## Not measured, and why
 - **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling's rerun is not on this page yet.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
-- **Grok 4.x, SubQ:** not rerun, not in this table. Other recent models (Hydrogen, Carbon, other GPT-6.2 efforts, Luna) are left out to keep it small; see `docs/REPORT.md`.
+- **SubQ Savant 1.4 transport:** non-streaming calls that reasoned past about 340 s were dropped by the gateway (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
+- **Grok 4.x:** not rerun, not in this table. Other recent models (Hydrogen, Carbon, other GPT-6.2 efforts, Luna) are left out to keep it small; see `docs/REPORT.md`.
 
 ## Read this before comparing
 
