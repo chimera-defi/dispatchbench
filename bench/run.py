@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import http.client, argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import problems
@@ -39,6 +39,9 @@ def bedrock_cap(mid): return BEDROCK_MAX_OUT.get(mid, BEDROCK_MAX_TOKENS)
 BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.10, 3.30),
     "qwen.qwen3-coder-480b-a35b-v1:0": (0.45, 1.80), "mistral.mistral-large-3-675b-instruct": (0.50, 1.50), "deepseek.v3.2": (0.62, 1.85),
     "openai.gpt-oss-120b-1:0": (0.15, 0.60), "moonshotai.kimi-k2.5": (0.60, 3.00)}
+SUBQ_URL = "https://api.subq.ai/v1/chat/completions"; SUBQ_KEY_FILE = os.path.expanduser("~/secrets/subq.env")  # SUBQ_API_KEY=...
+SUBQ_PRICE = {"subq-savant-1.4": (0.10, 0.50)}  # USD per 1M in / out; docs.subq.ai models page and subq.ai/pricing, read 2026-12-03 (PLAN.md deviation 40)
+SUBQ_BUDGET_USD = float(os.environ.get("SUBQ_BUDGET_USD", "2.00"))  # stop for the SubQ ledger
 BEDROCK_BUDGET_USD = float(os.environ.get("BEDROCK_BUDGET_USD", "15.00"))
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
 
@@ -89,6 +92,7 @@ CONFIGS.update({"neon-low": ("agy", "gemini-4-neon-low", "low"), "carbon-medium"
                 "agy-opus55-medium": ("agy", "claude-opus-5-5-medium", "medium"), "agy-sonnet55-default": ("agy", "claude-sonnet-5-5", "default")})
 CONFIGS["devin16slow-default"] = ("devin", "swe-1-6-slow", "default")  # free tier model (2026-10-28; swe-2-flash-medium also runs on Free, 2026-11-25)
 CONFIGS["devinflash-medium"] = ("devin", "swe-2-flash-medium", "default")  # 2026-11-25, free tier, exploratory; the Devin caller stays retired (216aba0), this run used it restored locally
+CONFIGS["subq-savant14-default"] = ("subq", "subq-savant-1.4", "default")  # 2026-12-03, deviation 40
 CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")
 for _c, _m in (("qwen3coder", "qwen.qwen3-coder-480b-a35b-v1:0"), ("mistral-large3", "mistral.mistral-large-3-675b-instruct"), ("deepseek-v32", "deepseek.v3.2"),
                ("gptoss120b", "openai.gpt-oss-120b-1:0"), ("kimi-k25", "moonshotai.kimi-k2.5")):
@@ -150,7 +154,7 @@ def write_rows(path, lines):
 
 def cli_version(cli):
     if cli == "hetzner": return "chat/completions-v1"
-    if cli == "bedrock": return "openai/v1/chat/completions"
+    if cli in ("bedrock", "subq"): return "openai/v1/chat/completions"
     if cli not in _versions:
         exe = {"claude": CLAUDE, "codex": CODEX, "grok": GROK, "devin": DEVIN, "agy": AGY}[cli]
         if cli == "codex":
@@ -175,6 +179,7 @@ def key_for(config, pid, rep, prompt):
     cli, mid, eff = CONFIGS[config]
     flags = (["--base-url", HETZNER_BASE_URL, "--model", mid, "--stream", "--include-usage"] if cli == "hetzner" else
              ["--url", BEDROCK_URL, "--model", mid, "--max-tokens", str(BEDROCK_MAX_TOKENS)] if cli == "bedrock" else
+             ["--url", SUBQ_URL, "--model", mid, "--no-max-tokens"] if cli == "subq" else
              CLAUDE_FLAGS if cli == "claude" else ["--output-format", "json"] if cli == "agy" else GROK_FLAGS if cli == "grok" else codex_flags(config, portable=True))
     # agy self-updates (1.5.16 -> 1.5.17 mid-run); its cache key pins the version the cells were first made with, the row still stores the real one
     identity = {"config": config, "model": mid, "effort": eff, "cli": cli, "cli_version": AGY_KEY_VERSION if cli == "agy" else cli_version(cli),
@@ -200,6 +205,18 @@ def claude_spend(cache_root=None):
 
 
 class SpendLimit(RuntimeError): pass
+
+
+def subq_spend(cache_root=None):
+    """SubQ $ across every cache row; a call with no usage counts at 200,000 output tokens."""
+    total = 0.0
+    for base, _, files in os.walk(cache_root or CALLS):
+        for f in files:
+            if f.endswith(".json"):
+                with open(os.path.join(base, f)) as src: d = json.load(src)
+                if isinstance(d, dict) and d.get("cli") == "subq":
+                    total += d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
+    return total
 
 
 def bedrock_spend(cache_root=None):
@@ -302,19 +319,20 @@ def call_agy(mid, eff, prompt, cwd):
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
 
 
-def call_bedrock(mid, eff, prompt, cwd):
+def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     """One non-streaming chat completion; no tools, no system prompt, no effort parameter. Every error string is scrubbed of the key."""
-    spent = bedrock_spend()
-    if spent >= BEDROCK_BUDGET_USD: raise SpendLimit(f"refused: Bedrock spend ${spent:.2f} >= ${BEDROCK_BUDGET_USD}")
-    key = open(BEDROCK_KEY_FILE).read().strip()
+    subq = cli == "subq"
+    spent = subq_spend() if subq else bedrock_spend(); limit = SUBQ_BUDGET_USD if subq else BEDROCK_BUDGET_USD
+    if spent >= limit: raise SpendLimit(f"refused: {cli} spend ${spent:.2f} >= ${limit}")
+    key = open(SUBQ_KEY_FILE).read().split("SUBQ_API_KEY=", 1)[1].split()[0].strip("'\"") if subq else open(BEDROCK_KEY_FILE).read().strip()
     def scrub(text):
         # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
         try: text = json.dumps(json.loads(text), ensure_ascii=False)
         except (ValueError, TypeError): pass
         return text.replace(key, "[REDACTED]").replace(json.dumps(key)[1:-1], "[REDACTED]") if key else text
-    cap = bedrock_cap(mid); pin, pout = BEDROCK_PRICE[mid]
-    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": cap}).encode()
-    req = urllib.request.Request(BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
+    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
+    req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
                cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
     t = time.monotonic(); raw = ""
@@ -346,6 +364,45 @@ def call_bedrock(mid, eff, prompt, cwd):
                out_tok=billed_out, reasoning_tok=rs, cost_usd=round((u.get("prompt_tokens", 0) * pin + billed_out * pout) / 1e6, 6),
                reasoning_chars=len(msg.get("reasoning_content") or msg.get("reasoning") or ""))
     return res, raw
+
+
+def call_subq_stream(mid, prompt):
+    """SubQ chat completion over SSE. The non-streaming calls were dropped by the gateway after about 340 s (6 of 15 cells, PLAN.md deviation 40 outcome);
+    streaming keeps the connection alive. Same request otherwise: one user message, no cap, no effort. Errors are scrubbed of the key."""
+    spent = subq_spend()
+    if spent >= SUBQ_BUDGET_USD: raise SpendLimit(f"refused: subq spend ${spent:.2f} >= ${SUBQ_BUDGET_USD}")
+    key = open(SUBQ_KEY_FILE).read().split("SUBQ_API_KEY=", 1)[1].split()[0].strip("'\"")
+    pin, pout = SUBQ_PRICE[mid]
+    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "stream": True, "stream_options": {"include_usage": True}}).encode()
+    req = urllib.request.Request(SUBQ_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
+               cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
+    t = time.monotonic(); parts = []; usage = None; fin = None
+    scrub = lambda s: s.replace(key, "[REDACTED]")
+    try:
+        with urllib.request.urlopen(req, timeout=1200) as r:
+            res["http_status"] = r.status
+            for line in r:
+                line = line.decode(errors="replace").strip()
+                if not line.startswith("data:") or line.endswith("[DONE]"): continue
+                try: d = json.loads(line[5:])
+                except ValueError: continue
+                if d.get("usage"): usage = d["usage"]
+                for ch in d.get("choices") or []:
+                    parts.append((ch.get("delta") or {}).get("content") or ""); fin = ch.get("finish_reason") or fin
+    except urllib.error.HTTPError as exc:
+        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=scrub(f"HTTP {exc.code}: " + exc.read().decode(errors="replace"))[:300]); return res, ""
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
+        res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
+    res["wall_s"] = time.monotonic() - t
+    res.update(text="".join(parts), finish_reason=fin)
+    if not usage or "completion_tokens" not in usage:
+        res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
+    out = usage["completion_tokens"]; rs = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
+    billed = out if rs <= out else out + rs
+    res.update(is_error=False, error=None, error_type="model", in_tok=usage.get("prompt_tokens", 0), cached_tok=(usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0,
+               out_tok=billed, reasoning_tok=rs, cost_usd=round((usage.get("prompt_tokens", 0) * pin + billed * pout) / 1e6, 6))
+    return res, json.dumps({"usage": usage, "finish_reason": fin})
 
 
 def parse_codex(stdout):
@@ -389,7 +446,8 @@ def one(config, pid, rep, phase, lanes):
     try:
         if cli == "claude": res, raw = call_claude(mid, eff, prompt, cwd)
         elif cli == "agy": res, raw = call_agy(mid, eff, prompt, cwd)
-        elif cli == "bedrock": res, raw = call_bedrock(mid, eff, prompt, cwd)
+        elif cli == "subq" and RETRY_LIMITS: res, raw = call_subq_stream(mid, prompt)  # deviation 40 outcome: the infra-faulted cells rerun once over SSE
+        elif cli in ("bedrock", "subq"): res, raw = call_bedrock(mid, eff, prompt, cwd, cli)
         elif cli in ("grok", "devin", "hetzner"):
             raise SystemExit("the grok/devin/hetzner callers were removed; use the runner at commit 7e946a6")
         else: res, raw = call_codex(mid, eff, prompt, cwd, codex_flags(config))

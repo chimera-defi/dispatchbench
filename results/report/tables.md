@@ -651,6 +651,20 @@ By rung: L1 10/10, L2 10/10, L3 10/10, L4 10/10, L5 10/10, L6 10/10
 | sol62-xhigh ⚡ | haiku-low | +5.0 pts | +0.0 to +15.0 |
 | sol62-xhigh ⚡ | luna-medium | +21.7 pts | +3.3 to +45.0 |
 
+## Exploratory, not pre-registered: subq-savant14-default (stock harness, full ladder)
+
+By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| subq-savant14-default | 100% (12/12) | ≥78% (all passed) | none ≤ L6 | 150.21 | 440.52 | 560 | $0.0043 | $0.0043 | $0.0043 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| subq-savant14-default | luna-low | +23.3 pts | +5.0 to +45.0 |
+| subq-savant14-default | haiku-low | +5.0 pts | +0.0 to +15.0 |
+| subq-savant14-default | luna-medium | +21.7 pts | +3.3 to +43.3 |
+
 ## Exploratory, not pre-registered: terra56-high (stock harness, one repeat on the full ladder)
 
 By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
@@ -794,6 +808,7 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
+| subq-savant14-default | 100% (3/3) | ≥37% (all passed) | 1/1 | 1/1 | 1/1 | pass 3 | 106.28 | 273.93 | 13459 | $0.0071 | $0.0071 | proxy |
 | gptoss120b-default | 33% (1/3) | 0%–100% | 1/1 | 0/1 | 0/1 | crash 1, pass 1, timeout 1 | 56.9 | 66.64 | 0 | $0.0030 | $0.0091 | proxy |
 | kimi-k25-default | 33% (1/3) | 0%–100% | 0/1 | 1/1 | 0/1 | pass 1, timeout 2 | 71.25 | 164.9 | 0 | $0.035 | $0.10 | proxy |
 | deepseek-v32-default | 0% (0/3) | 0%–0% | 0/1 | 0/1 | 0/1 | crash 1, wrong 2 | 47.29 | 48.83 | 0 | $0.0038 | no pass | proxy |

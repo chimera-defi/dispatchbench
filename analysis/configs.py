@@ -45,7 +45,7 @@ NOTATION = {
 SOURCES = {  # source id -> files under results/ that hold its rows
     "main": ["2026-10-22b-function.jsonl", "2026-10-26-grok-function.jsonl", "2026-10-28-grok-spectrum-function.jsonl",
              "2026-10-28-terra-function.jsonl", "2026-10-28-devin-function.jsonl", "2026-11-01-hetzner-function.jsonl", "2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl",
-             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl", "2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl", "2026-12-02-bedrock-open-function.jsonl", "2026-12-02-bedrock-open-hard-function.jsonl", "2026-12-02-neon-hard-function.jsonl", "2026-12-02-codex62-function.jsonl", "2026-12-02-codex62-hard-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
+             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl", "2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl", "2026-12-02-bedrock-open-function.jsonl", "2026-12-02-bedrock-open-hard-function.jsonl", "2026-12-03-subq-function.jsonl", "2026-12-02-neon-hard-function.jsonl", "2026-12-02-codex62-function.jsonl", "2026-12-02-codex62-hard-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
     "rescue": ["appendix/luna_rescue.jsonl"], "pilot": ["2026-10-22-pilot.jsonl"], "pilot-agentic": ["2026-10-22-pilot-agentic.jsonl"],
     "harness-bias": ["appendix/harness_bias.jsonl", "appendix/codex_harness.jsonl"]}  # the last two land with the codex-own-harness branch
 CATEGORIES = ["main ladder", "exploratory", "fast mode and xhigh", "rescue pipeline", "repo tasks", "trim", "pilot", "harness-bias", "low context"]
@@ -97,12 +97,14 @@ add("main", "exploratory", *((c, f"{AGY_NAMES[c.rsplit('-', 1)[0]]}, {c.rsplit('
     "signed-in subscription: reports tokens, no dollars; exploratory, added " + ("2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31)" + ({"argon-medium": "; round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)", "neon-low": "; round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)"}.get(c, "")) if c in ROUND2 else "2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)" + ("; round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)" if c == "hydrogen-high" else "")) + NEON_L7.get(c, "")) for c in AGY_CONFIGS))
 BEDROCK_OPEN_CONFIGS = ("qwen3coder-default", "mistral-large3-default", "deepseek-v32-default", "gptoss120b-default", "kimi-k25-default")  # deviation 37
 ERGO_CONFIGS = ("ergo10-default",)
-ONE_PASS_CONFIGS = BEDROCK_OPEN_CONFIGS  # repeat 1 only (operator rule 2026-12-03, PLAN.md 37c)
-RAW_API_CONFIGS = ERGO_CONFIGS + BEDROCK_OPEN_CONFIGS  # every raw Bedrock lane: the off-frontier exclusions apply to all of them
+SUBQ_CONFIGS = ("subq-savant14-default",)  # deviation 40
+ONE_PASS_CONFIGS = BEDROCK_OPEN_CONFIGS + SUBQ_CONFIGS  # repeat 1 only (operator rule 2026-12-03, PLAN.md 37c)
+RAW_API_CONFIGS = ERGO_CONFIGS + BEDROCK_OPEN_CONFIGS + SUBQ_CONFIGS  # every raw Bedrock lane: the off-frontier exclusions apply to all of them
 add("main", "exploratory", ("ergo10-default", "Amazon Ergo-1.0 (us.amazon.ergo-1.0) via Bedrock's OpenAI-compatible API, default setting, 32000-token cap; raw API, no CLI; list price operator-supplied; exploratory, added 2026-12-02 at operator request; p01-p12 x5 and L7 x5 (PLAN.md deviation 33)"))
 add("main", "exploratory", *((c, f"{m} via Bedrock's OpenAI-compatible API, default setting; raw API, no CLI; AWS list price (us-west-2 on-demand standard, read 2026-12-02); one pass, p01-p15 repeat 1 only; exploratory, added 2026-12-02 (PLAN.md deviations 37, 37a, 37b, 37c)") for c, m in (
     ("qwen3coder-default", "Qwen3 Coder 480B A35B"), ("mistral-large3-default", "Mistral Large 3 (675B)"), ("deepseek-v32-default", "DeepSeek V3.2"),
     ("gptoss120b-default", "gpt-oss-120b"), ("kimi-k25-default", "Kimi K2.5"))))
+add("main", "exploratory", ("subq-savant14-default", "SubQ Savant 1.4 via the SubQ OpenAI-style API (api.subq.ai/v1), default setting (reasoning always on), no output cap sent (none documented); raw API, no CLI; list price $0.10 / $0.50 per 1M (docs.subq.ai, read 2026-12-03); one pass, p01-p15 repeat 1 (PLAN.md deviation 40); 6 cells reran once over streaming after gateway drops"))
 HETZNER_CONFIGS = ("hetzner-qwen36", "hetzner-qwen38")
 add("main", "exploratory", *((c,
     "Hetzner " + model + "; OpenAI-compatible streaming API, measured input/output tokens; free experimental tier, no published list price; "
@@ -271,6 +273,8 @@ def family(name):
     if name.startswith("devin"): return "Devin"
     if name.startswith("hetzner"): return "Hetzner"
     if name.startswith("ergo"): return "Amazon"
+    if name.startswith("subq"): return "SubQ"
+    if name in BEDROCK_OPEN_CONFIGS: return "Open weights"
     if name.startswith(("hydrogen", "gemini", "neon", "carbon", "argon", "orch-neon")): return "Gemini"
     if name.startswith("agy-"): return "Antigravity"
     if name.startswith("inkling"): return "Inkling"

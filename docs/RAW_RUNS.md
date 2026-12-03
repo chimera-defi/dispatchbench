@@ -54,6 +54,7 @@ Blank lines, malformed JSON and non-object values are skipped when deriving date
 | 2026-12-02-ergo-hard-function | 2026-12-02 | bedrock | 15 | `3d6307e2195f6491cbb6e154c600b57b990e97e7e269d2d245efbf7e12d01e0a` | [results/2026-12-02-ergo-hard-function.jsonl](../results/2026-12-02-ergo-hard-function.jsonl) |
 | 2026-12-02-neon-hard-function | 2026-12-02 | agy | 41 | `7a165a930d5a7157ae37361ff79845a45e014ae5f5d90330e359b4d17c0fb887` | [results/2026-12-02-neon-hard-function.jsonl](../results/2026-12-02-neon-hard-function.jsonl) |
 | 2026-12-02-opus-function | 2026-12-02 | claude | 45 | `b0f6c28c7e493bad8ab894cf90ca74cdfc7f6fdb22c769286a70126c40b7a8a7` | [results/2026-12-02-opus-function.jsonl](../results/2026-12-02-opus-function.jsonl) |
+| 2026-12-03-subq-function | 2026-12-03 | subq | 15 | `e3fa2d098471c1155dbdbf07e995842cc453af64c069d7b9a3e396a232871813` | [results/2026-12-03-subq-function.jsonl](../results/2026-12-03-subq-function.jsonl) |
 | appendix/codex_harness | 2026-10-24 | claude, codex | 138 | `5bf8288a66bf2efa931316c1834e82ec5fb0ffa8019cf49f816bdf75d9b1752e` | [results/appendix/codex_harness.jsonl](../results/appendix/codex_harness.jsonl) |
 | appendix/harness_bias | 2026-10-24 | claude, codex | 240 | `a61ae36c295a5eb28358163f0f6936591345969aceac52afd3d34bbb6651fcf3` | [results/appendix/harness_bias.jsonl](../results/appendix/harness_bias.jsonl) |
 | appendix/isolation/function | 2026-10-25 | codex | 935 | `57b6721db0d5ef952e314a80f140ae94643e3e7b7dac3371d6603c3f7c134213` | [results/appendix/isolation/function.jsonl](../results/appendix/isolation/function.jsonl) |
@@ -93,8 +94,8 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 
 | File | SHA-256 |
 |---|---|
-| [results/manifest.json](../results/manifest.json) | `40cc0ecb9f2db575078060fb1cfacc061ea5045d06824313fc6839ad967b2b86` |
-| [results/prices.json](../results/prices.json) | `1f270bdaae6a52bcf93d887d83f47fc0f6189573620ed0f9c8ef304201a6d903` |
+| [results/manifest.json](../results/manifest.json) | `4855fda03e2b33967189781fbc46202244643d1cf8bea3d6a56026d3c3c65ce3` |
+| [results/prices.json](../results/prices.json) | `3d37a1cc874249e31f827419998878cc6cf78a54854a455fe0511aaf6f333055` |
 | [results/agentic_tests.json](../results/agentic_tests.json) | `bbf0dda405ca67a8da3139325b59fdd780073888359b54382adb739bddada3b5` |
 | [results/quality.jsonl](../results/quality.jsonl) | `67a5f24651a2366f5f37ead0250d9eb59131ab37c76c85e533b5e76eec8ea747` |
 | [results/quality_meta.json](../results/quality_meta.json) | `c67ed4da24b626581c7c785eba9c82495c02a8d06253c17effa0845778027a55` |
@@ -104,9 +105,9 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 
 | Folder | Holds | Files | Aggregate SHA-256 |
 |---|---|---:|---|
-| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3760 | `ab5578b8af2c2350aedec75255e1e1c849773341e747bea299264fec78dbb237` |
+| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3775 | `3c970afacb4b9636ec6fb02be6e0e0f9592fed3b5eea995951df171910b0e938` |
 | [cache/agentic/](../cache/agentic/) | Repo-task verdicts, usage and test summaries | 200 | `e4ad31fced45248e77300c44f5f08ac4abf52dac9b4edd787534cfab052502db` |
-| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3410 | `339c47240d66c755613af85f393a3a416993b0a6ced0da9562281fd221490143` |
+| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3425 | `8b35918bf05f3bd18454097fec84c9de4fba434f1fe1517669393bf72091b8c9` |
 | [cache/gated_repair/](../cache/gated_repair/) | Builds, visible-test gates and repair completions | 227 | `1d93ce9b6ddcef8778891e78cbc95ea05d64f7f352c4272a53ef4a1de24afa9f` |
 | [cache/plan_first/](../cache/plan_first/) | Planner and builder completions | 105 | `b1a47b100de26699a3b2eafc7bc10f1659f5541d386fdcb363a369b91564f05a` |
 | [cache/trim/](../cache/trim/) | Harness-trim probe completions and usage | 69 | `9e333cf6e3ac1c367167fd8e3ba6d83cf751e1833e488854d6332b270a8a07aa` |
