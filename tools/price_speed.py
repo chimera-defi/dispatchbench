@@ -123,7 +123,7 @@ def codex_quota(cfg):
 def subscription(kind, cfg):
     if kind == "claude": return "plan price assumed (see notes); no per-task figure"
     if kind == "devin": return "free tier; tokens not reported"
-    if kind in ("bedrock", "bopen"): return "pay per token; no subscription"
+    if kind in ("bedrock", "bopen"): return "pay per token; no subscription" if cfg.startswith("subq") else "pay per token on AWS; no subscription"
     if kind == "inkling": return "own hardware or Colab units; not metered"
     if kind == "gemini":
         ca, _ = gemini_ca(cfg); return f"CA${ca:.4f} per call (assumed; arithmetic in notes)"
@@ -133,7 +133,7 @@ def subscription(kind, cfg):
 
 def api_basis(kind, model, fam=None):
     if kind == "claude": return "CLI total_cost_usd"
-    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else " (provider list)" if kind == "bopen" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
+    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else (" (provider list)" if model.startswith("subq") else " (AWS list)") if kind == "bopen" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
     if kind == "codex": p = PRICES[model]; return f"tokens x ${2 * p['input']:g} in / ${2 * p['output']:g} out per 1M (list x2 Fast)"
     return "none: tokens not reported" if kind == "devin" else "none: no list price"
 
@@ -175,12 +175,12 @@ NOTES = """## Not measured, and why
 - **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling's rerun is not on this page yet.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
-- **SubQ Savant 1.4 transport:** non-streaming calls that reasoned past about 340 s were dropped by the gateway (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
+- **SubQ Savant 1.4 transport:** 5 non-streaming first attempts were dropped by the gateway at exactly 340.0 s (the cause is not shown; the reruns took 34 to 316 s) (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
 - **Grok 4.x:** not rerun, not in this table. Other recent models (Hydrogen, Carbon, other GPT-6.2 efforts, Luna) are left out to keep it small; see `docs/REPORT.md`.
 
 ## Read this before comparing
 
-- **Output caps.** Ergo, Inkling and the five open-weights models set one; the CLI lanes none. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
+- **Output caps.** Ergo, Inkling and the five open-weights models set one; SubQ sends none (none documented); the CLI lanes none. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
 - **Unequal footing.** Time depends on calls in flight (last column). Astra ran 12 at once as the Codex weekly window closed (PLAN.md deviation 35). Ergo time is HTTP time with no CLI start-up. n differs per row (shown).
 - **Same model, different harness.** luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (`results/appendix/harness_bias.md`).
 - **Dollars are on two bases.** API list-price equivalent is the common basis. Claude is the CLI's own figure; Ergo, Gemini and Codex are stored tokens x list price. Subscription basis is assumed, per row. Codex plan price is not in the repo.
@@ -253,7 +253,7 @@ def md(head, rows):
 def main():
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
-         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those six n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
+         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those seven n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
          "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], result_rows(res)), "",
          "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
          "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",

@@ -64223,9 +64223,9 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_chart_note": {
-   "value": "Main ladder only, n=36 per row (n=12 for the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.",
+   "value": "Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.",
    "unit": "text",
-   "display": "Main ladder only, n=36 per row (n=12 for the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.",
+   "display": "Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_sources": {
@@ -64235,9 +64235,9 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_basis": {
-   "value": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling and the five open-weights models one try). Time depends on calls in flight (last column). Ergo and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
+   "value": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
    "unit": "text",
-   "display": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling and the five open-weights models one try). Time depends on calls in flight (last column). Ergo and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
+   "display": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_harness": {
@@ -68922,37 +68922,37 @@
      "Amazon Ergo-1.0",
      "$0.0506 (cap-limited)",
      "tokens x $1.1 in / $3.3 out per 1M (US CRIS)",
-     "pay per token; no subscription"
+     "pay per token on AWS; no subscription"
     ],
     [
      "Qwen3 Coder 480B A35B",
      "$0.0022",
-     "tokens x $0.45 in / $1.8 out per 1M (provider list)",
-     "pay per token; no subscription"
+     "tokens x $0.45 in / $1.8 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "Mistral Large 3 (675B)",
      "$0.0012",
-     "tokens x $0.5 in / $1.5 out per 1M (provider list)",
-     "pay per token; no subscription"
+     "tokens x $0.5 in / $1.5 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "DeepSeek V3.2",
      "$0.0043",
-     "tokens x $0.62 in / $1.85 out per 1M (provider list)",
-     "pay per token; no subscription"
+     "tokens x $0.62 in / $1.85 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "gpt-oss-120b",
      "$0.0016",
-     "tokens x $0.15 in / $0.6 out per 1M (provider list)",
-     "pay per token; no subscription"
+     "tokens x $0.15 in / $0.6 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "Kimi K2.5",
      "$0.0167",
-     "tokens x $0.6 in / $3 out per 1M (provider list)",
-     "pay per token; no subscription"
+     "tokens x $0.6 in / $3 out per 1M (AWS list)",
+     "pay per token on AWS; no subscription"
     ],
     [
      "SubQ Savant 1.4",
