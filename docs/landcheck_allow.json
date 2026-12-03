@@ -332,6 +332,6 @@
     "devin_model": "Only rendered in the deleted \"Earlier concise findings\" block; devin_lead and devin_stage2 still state the result, model and threshold.",
     "devin_stage2_min": "Only rendered in the deleted \"Earlier concise findings\" block; devin_lead and devin_stage2 still state the result, model and threshold.",
     "ergo_caveats": "Operator 12-03 (false $0 labels): replaced by ergo_sources, ergo_harness, ergo_wall and ergo_basis, with each dollar basis, date and source stated; the lanes-in-flight list is kept in the table notes; no measured number dropped.",
-    "ergo_highlights": "Operator 12-03: the 'closest to Ergo, faster and better' and 'our pick' verdict sentences were unsupported rankings and are removed on purpose; the Sol and Terra numbers remain in the table (PLAN 38)."
+    "ergo_highlights": "Operator 12-03: the 'closest to Ergo, faster and better' and 'our pick' verdict sentences were unsupported rankings and are removed on purpose; the Sol and Terra numbers remain in the table (PLAN 39)."
   }
 }

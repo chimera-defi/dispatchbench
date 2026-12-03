@@ -1908,7 +1908,7 @@ def _ergo_table(ds, F):
     for name, cfg, fam, short, kind in ps.MODELS:
         m, h = res[cfg]
         if m["usd"] is None: continue  # no list price: not plotted
-        pts.append({"name": name, "short": short, "role": "ergo" if kind == "bedrock" else "", "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / m["n"], 4),
+        pts.append({"name": name, "short": short, "role": "ergo" if kind == "bedrock" else "", "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / (m["n"] - m["cut"]), 4),
                     "med": round(m["med"], 1), "usd": round(m["usd"], 4), "usd_label": f"${m['usd']:.4f} list-price equivalent", "p90": round(m["p90"], 1), "elig": m["cut"] == 0})
     eff = ps.pareto(pts)
     for q in pts: q["eff"] = q["name"] in eff
@@ -1917,7 +1917,7 @@ def _ergo_table(ds, F):
     ds["tables"]["ergo_fit"] = md_table(["model", "misses", "cut at cap", "fit"], ps.fit_rows(data))
     F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
     elig = [q["short"] for q in pts if q["elig"]]
-    F["ergo_chart_note"] = (f"Main ladder only, n=36 per row. The dashed line joins the rows that no other row beats on both axes shown. It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
+    F["ergo_chart_note"] = (f"Main ladder only, n=36 per row; the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
         f"Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.")
     F["ergo_sources"] = "</li><li>".join(html.escape(x, quote=False) for x in ps.sources() + ps.gemini_note())
     F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7, Inkling one try). "
@@ -1953,8 +1953,8 @@ def _ergo(ds, s):
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
     rr = sum(json.loads(l)["in_tok"] * pi / 1e6 + json.loads(l)["out_tok"] * po / 1e6 for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
     F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds {usd(rr)}. Not an invoice."
-    F["ergo_verdict"] = "Ergo-1.0: 35 of 36 on the main ladder and 8 of 9 on L7 once the cap was lifted."
-    F["ergo_verdict_why"] = "The first run's misses were mostly the 32,000-token cap. The price is higher than the first run showed because the replies are longer."
+    F["ergo_verdict"] = "Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured)."
+    F["ergo_verdict_why"] = "Most of the first run's misses were the 32,000-token cap. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned)."
     _ergo_table(ds, F)
 
 

@@ -128,7 +128,7 @@ def sources():
     v = lambda m: re.search(r"(https\S+?),\s*(\d{4}-\d\d-\d\d)", PRICES[m]["verified"]).groups()
     return [
         "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.",
-        "Ergo: " + PUBLIC["us.amazon.ergo-1.0"][2] + ". Tokens are the stored ones. No new calls.",
+        "Ergo: " + PUBLIC["us.amazon.ergo-1.0"][2] + ". Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.",
         "Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.",
         "Codex: `results/prices.json` x2 for Fast, each model's own source and date: " + "; ".join(f"{m} {v(m)[0]} ({v(m)[1]})" for m in ("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.2-astra")) + ".",
         "Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.",
@@ -142,7 +142,7 @@ def gemini_note():
 
 def cap_text(kind, s):
     if kind == "bedrock": return "131,072, the documented max (first run 32,000; its cut cells were rerun once)"
-    if kind == "inkling": return "12,288 (16,384 on retries)"
+    if kind == "inkling": return "12,288"
     return "none set" + (f"; largest reply {s['maxout']:,}" if s["maxout"] else "; tokens not reported")
 
 
@@ -207,7 +207,7 @@ def dollar_rows(res):
 FIT = {  # only where the repo supports it; everything else is "not measured"
     "bedrock": "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested",
     "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured",
-    "inkling-cpu": "finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 on this local CPU lane (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
+    "inkling-cpu": "finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
 }
 FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"]}
 WORDS = {"wrong": "wrong answer", "crash": "crashed", "timeout": "timed out", "no_code": "no code"}
@@ -234,7 +234,7 @@ def md(head, rows):
 def main():
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
-         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
+         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
          "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], result_rows(res)), "",
          "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
          "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",

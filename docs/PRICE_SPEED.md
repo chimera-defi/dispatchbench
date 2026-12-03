@@ -1,6 +1,6 @@
 # Price and speed: Claude 5.5 against the new lanes (2026-12-03)
 
-Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.
+Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.
 
 ## Results
 
@@ -16,8 +16,8 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | GPT-6.2 Sol (high, Fast) | 36 + 9 | 36/36 | 9/9 | 13.6 | 30.2 | none set; largest reply 3,217 | 4 |
 | GPT-6.1 Terra (low, Fast) | 36 + 9 | 36/36 | 8/9 | 6.2 | 8.7 | none set; largest reply 2,061 | 2 |
 | GPT-6.2 Astra (high, Fast) | 36 + 9 | 36/36 | 9/9 | 41.8 | 69.3 | none set; largest reply 3,814 | 4,12 |
-| Inkling 2 Mini, local CPU (cap-limited, not comparable) | 12 + 3 | 7 finished, 7 passed; 5 cut at cap, not measured | none finished; 3 cut at cap, not measured | 1935.1 | 3005.3 | 12,288 (16,384 on retries) | 1 |
-| Inkling 2 Mini, Colab L4 (cap-limited, not comparable) | 12 + 3 | 9 finished, 9 passed; 3 cut at cap, not measured | none finished; 3 cut at cap, not measured | 319.5 | 385.8 | 12,288 (16,384 on retries) | 1 |
+| Inkling 2 Mini, local CPU (cap-limited, not comparable) | 12 + 3 | 7 finished, 7 passed; 5 cut at cap, not measured | none finished; 3 cut at cap, not measured | 1935.1 | 3005.3 | 12,288 | 1 |
+| Inkling 2 Mini, Colab L4 (cap-limited, not comparable) | 12 + 3 | 9 finished, 9 passed; 3 cut at cap, not measured | none finished; 3 cut at cap, not measured | 319.5 | 385.8 | 12,288 | 1 |
 
 ## Dollars per task, by basis
 
@@ -50,13 +50,13 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | GPT-6.2 Sol (high, Fast) | no misses on this set | none | not measured |
 | GPT-6.1 Terra (low, Fast) | 1 wrong answer | none | not measured |
 | GPT-6.2 Astra (high, Fast) | no misses on this set | none | not measured |
-| Inkling 2 Mini, local CPU | no misses on this set | 8 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 on this local CPU lane (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured |
+| Inkling 2 Mini, local CPU | no misses on this set | 8 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured |
 | Inkling 2 Mini, Colab L4 | no misses on this set | 6 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured |
 
 Sources and dates:
 
 - Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.
-- Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones. No new calls.
+- Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.
 - Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.
 - Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).
 - Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.

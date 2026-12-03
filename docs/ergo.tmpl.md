@@ -24,6 +24,7 @@
 <h2>Dollars per task, by basis</h2>
 <p class="small muted">Two bases: API list-price equivalent and subscription. Subscription figures are assumed; sources and arithmetic are in the notes below.</p>
 {{table:ergo_dollars}}
+<p class="small muted">Dollars include any cut calls (capped rows are marked).</p>
 </section>
 <section>
 <h2>Fit and failure mode</h2>
