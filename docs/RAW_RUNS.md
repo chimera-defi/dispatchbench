@@ -102,9 +102,9 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 
 | Folder | Holds | Files | Aggregate SHA-256 |
 |---|---|---:|---|
-| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3559 | `9b8013d380c278ba023ab84d03d0faa64a453868a681dbd5b2535f7897d27630` |
+| [cache/calls/](../cache/calls/) | Function completions, usage and call metadata | 3559 | `b50e4c1c389882d0b810242cfd16fcaf978341b1c557875cfb8adb02a99f148d` |
 | [cache/agentic/](../cache/agentic/) | Repo-task verdicts, usage and test summaries | 200 | `e4ad31fced45248e77300c44f5f08ac4abf52dac9b4edd787534cfab052502db` |
-| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3326 | `067551b2e471dbaf69ee9b23bb6b200d96c1babbf9069921c2b14e0be13e2ce6` |
+| [cache/grades/](../cache/grades/) | Function verdicts and timing fractions | 3335 | `e8e4b0e09191740962b62809d5e55be1ead203b9357978b0129d6ae8d4d63d47` |
 | [cache/gated_repair/](../cache/gated_repair/) | Builds, visible-test gates and repair completions | 227 | `1d93ce9b6ddcef8778891e78cbc95ea05d64f7f352c4272a53ef4a1de24afa9f` |
 | [cache/plan_first/](../cache/plan_first/) | Planner and builder completions | 105 | `b1a47b100de26699a3b2eafc7bc10f1659f5541d386fdcb363a369b91564f05a` |
 | [cache/trim/](../cache/trim/) | Harness-trim probe completions and usage | 69 | `9e333cf6e3ac1c367167fd8e3ba6d83cf751e1833e488854d6332b270a8a07aa` |

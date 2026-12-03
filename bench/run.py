@@ -26,9 +26,14 @@ CLAUDE_BUDGET_USD = 8.00
 # 2026-12-02 (PLAN.md deviation 33): Amazon Ergo-1.0 over Bedrock's OpenAI-compatible endpoint; key read at call time, never logged.
 BEDROCK_URL = "https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1/chat/completions"
 BEDROCK_KEY_FILE = os.path.expanduser("~/secrets/bedrock_key")
-BEDROCK_MAX_TOKENS = 32000
-BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.00, 3.00)}  # USD per 1M input / output tokens, operator-supplied 2026-12-02
-BEDROCK_BUDGET_USD = 15.00
+BEDROCK_MAX_TOKENS = 32000  # the first run's cap (deviation 33). Since deviation 38 it only keeps old cache keys stable and is the fallback; the cap sent is bedrock_cap(mid)
+# One output policy (PLAN.md deviation 38): max_tokens = the model's documented maximum output. Ergo-1.0: 131,072 (AWS model card, read 2026-12-03); its context is 1M, so no prompt headroom is needed.
+BEDROCK_MAX_OUT = {"us.amazon.ergo-1.0": 131072}
+def bedrock_cap(mid): return BEDROCK_MAX_OUT.get(mid, BEDROCK_MAX_TOKENS)
+# USD per 1M input / output tokens. us.amazon.ergo-1.0 is the US cross-Region profile: $1.10 / $3.30 (AWS model card and price list, read 2026-12-03).
+# Rows made before deviation 38 stored the operator-supplied $1 / $3, which is the Global profile's price.
+BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.10, 3.30)}
+BEDROCK_BUDGET_USD = float(os.environ.get("BEDROCK_BUDGET_USD", "15.00"))  # stop for the whole ledger; a small rerun sets a lower one
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
 
 CONFIGS = {}
@@ -195,7 +200,7 @@ def bedrock_spend(cache_root=None):
         own = 0.0
         if d.get("cli") == "bedrock":
             own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 500 else
-                  BEDROCK_PRICE[d["model"]][1] * BEDROCK_MAX_TOKENS / 1e6 + 0.01)
+                  BEDROCK_PRICE[d["model"]][1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01)
         return own + amount(d.get("previous_attempt"))
     total = 0.0
     for base, _, files in os.walk(cache_root or CALLS):
@@ -206,6 +211,11 @@ def bedrock_spend(cache_root=None):
 
 
 RETRY_LIMITS = False  # --retry-limits: call again the cells whose cached row stopped on a quota/rate limit or ended in an error; the old row stays as previous_attempt
+RECAP = False  # --recap: call again the cells whose cached row ran out of an output cap lower than today's (deviation 38); the old row stays as previous_attempt
+
+
+def cut_by_old_cap(prior):
+    return bool(prior) and prior.get("cli") == "bedrock" and prior.get("finish_reason") == "length" and (prior.get("max_tokens") or 0) < bedrock_cap(prior["model"])
 
 
 def check_claude_budget():
@@ -293,10 +303,11 @@ def call_bedrock(mid, eff, prompt, cwd):
         try: text = json.dumps(json.loads(text), ensure_ascii=False)
         except (ValueError, TypeError): pass
         return text.replace(key, "[REDACTED]").replace(json.dumps(key)[1:-1], "[REDACTED]") if key else text
-    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": BEDROCK_MAX_TOKENS}).encode()
+    cap = bedrock_cap(mid); pin, pout = BEDROCK_PRICE[mid]
+    body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "max_tokens": cap}).encode()
     req = urllib.request.Request(BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
-               cost_usd=None, cost_kind="list price x tokens (operator-supplied $1/$3 per 1M)", http_status=None, finish_reason=None, max_tokens=BEDROCK_MAX_TOKENS)
+               cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
     t = time.monotonic(); raw = ""
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
@@ -321,7 +332,6 @@ def call_bedrock(mid, eff, prompt, cwd):
         return res, raw
     out = u.get("completion_tokens", 0); rs = (u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
-    pin, pout = BEDROCK_PRICE[mid]
     res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
                in_tok=u.get("prompt_tokens", 0), cached_tok=(u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0,
                out_tok=billed_out, reasoning_tok=rs, cost_usd=round((u.get("prompt_tokens", 0) * pin + billed_out * pout) / 1e6, 6),
@@ -362,6 +372,7 @@ def one(config, pid, rep, phase, lanes):
     prompt = prompt_for(pid); key = key_for(config, pid, rep, prompt); fp = os.path.join(CALLS, key + ".json")
     status, prior = cache_state(fp)
     if status and RETRY_LIMITS and (status.startswith("stopped") or (prior or {}).get("is_error")): status = None  # resume: limit stops and error cells are called again
+    if status == "cached" and RECAP and cut_by_old_cap(prior): status = None
     if status: return status
     cli, mid, eff = CONFIGS[config]
     cwd = tempfile.mkdtemp(prefix="mrb-")
@@ -408,8 +419,9 @@ def main():
     ap.add_argument("--phase", required=True); ap.add_argument("--configs", required=True)
     ap.add_argument("--problems", default="all"); ap.add_argument("--repeats", default="1-5"); ap.add_argument("--lanes", type=int, default=4)
     ap.add_argument("--retry-limits", action="store_true", help="retry cells that stopped on a quota/rate limit (resume after the reset)")
+    ap.add_argument("--recap", action="store_true", help="call again the Bedrock cells that ran out of an output cap lower than the model's documented maximum (deviation 38)")
     a = ap.parse_args()
-    global RETRY_LIMITS; RETRY_LIMITS = a.retry_limits
+    global RETRY_LIMITS, RECAP; RETRY_LIMITS = a.retry_limits; RECAP = a.recap
     cfgs = a.configs.split(","); pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems) or a.problems.split(","); reps = parse_reps(a.repeats)
     # lanes > 4 only records calls in flight across several one-config processes (deviation 35); one process still runs at most 4 threads
     assert a.lanes <= 4 or len(cfgs) == 1, "at most 4 lanes (timing hygiene)"

@@ -9,6 +9,8 @@
 #ergo-plot .nm{fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
 #ergo-plot .nm.em{font-weight:700;font-size:13px}
 #ergo-plot .axt{fill:var(--fg);font-weight:600}
-#ergo-plot .ring{fill:none;stroke:var(--frontier);stroke-width:3px}
 .ergo-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:12px var(--body);color:var(--muted)}
 .ergo-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#ergo-plot .front{fill:none;stroke:var(--frontier);stroke-width:2px;stroke-dasharray:6 4}
+.tablewrap td,.tablewrap th{white-space:normal;text-align:left;vertical-align:top;overflow-wrap:anywhere;font-size:12px;line-height:1.35}
+.tablewrap td{font-family:var(--body)}

@@ -14,7 +14,7 @@ Sets (mutually exclusive; every row lands in exactly one, or this module raises)
 A set in DERIVED (rescue set: a main-run config restricted to the 7 rescue problems, repeats 1-5) repeats rows already in another set, is flagged\nderived: true and is excluded from "all runs".\nColumns: id, derived, source, config, display, family, category, what, set, passes, n, pass_rate, ci95, usd_per_pass, claude_usd_per_pass,
 codex_usd_per_pass, usd_per_call, spend, spend_claude, spend_codex, unknown_usd, median_s, median_s_raw (unrounded presentation evidence), p25_s, p75_s, tokens_in_mean, tokens_out_mean,
 cost_kind, by_rung ({L1: [passed, n]}), groups (problems or tasks). No model calls. Run: python3 -m analysis.dataset"""
-import glob, json, os, statistics
+import glob, html, json, os, statistics
 from collections import defaultdict
 
 from analysis import configs, grok, stats
@@ -1891,63 +1891,40 @@ def _devin(ds, s):
          for g, r in v["by_rung"].items()])
 
 
-# display, config, price family, chart label, dollar basis, role ("ergo", "closest", "pick" are the emphasised rows)
-ERGO_ROWS = [
-    ("Claude Opus 5.5 (medium)", "opus-medium", "claude-opus-5-5", "Opus 5.5", "measured", ""),
-    ("Claude Sonnet 5.5 (medium)", "sonnet-medium", "claude-sonnet-5-5", "Sonnet 5.5", "measured", ""),
-    ("Claude Haiku 5.5 (medium)", "haiku-medium", "claude-haiku-5-5", "Haiku 5.5", "measured", ""),
-    ("Amazon Ergo-1.0", "ergo10-default", "us.amazon.ergo-1.0", "Ergo-1.0", "tokens x list", "ergo"),
-    ("Gemini 4 Neon (medium)", "neon-medium", None, "Neon", "subscription", ""),
-    ("Gemini 4 Argon (medium)", "argon-medium", None, "Argon", "subscription", ""),
-    ("Devin SWE-2 Flash (medium, free tier)", "devinflash-medium", None, "Devin Flash", "subscription", ""),
-    ("GPT-6.2 Sol (high, Fast)", "sol62-high-fast", "gpt-6.2-sol", "Sol 6.2 Fast", "proxy, x2 Fast", "closest"),
-    ("GPT-6.1 Terra (low, Fast)", "terra61-low-fast", "gpt-6.1-terra", "Terra 6.1 low Fast", "proxy, x2 Fast", "pick"),
-    ("GPT-6.2 Astra (high, Fast)", "astra62-high-fast", "gpt-6.2-astra", "Astra 6.2 Fast", "proxy, x2 Fast", ""),
-]
-ERGO_TAGS = {"closest": "closest to Ergo, faster and better", "pick": "our pick"}
-
-
 def _ergo_table(ds, F):
-    """The Ergo page table and chart points: the basis, filter, cost and stats of docs/PRICE_SPEED.md (tools/price_speed.py)."""
+    """The Ergo page tables and chart points: the rows, bases and notes of docs/PRICE_SPEED.md (tools/price_speed.py)."""
     from tools import price_speed as ps
-    data = ps.rows(); out = {}
-    for name, cfg, fam, short, basis, role in ERGO_ROWS:
-        d = data.get(cfg, {})
-        m = ps.stats([r for (p, _), r in d.items() if int(p[1:3]) <= 12], fam, None)
-        h = ps.stats([r for (p, _), r in d.items() if int(p[1:3]) > 12], fam, None)
-        need(m and m["n"] == 36 and (h is None or h["n"] == 9), f"{cfg}: main n=36 and L7 n=9 (or not run) on repeats 1-3")
-        out[cfg] = (m, h)
-    e, so, te = (out[c][0] for c in ("ergo10-default", "sol62-high-fast", "terra61-low-fast"))
-    eh, th = out["ergo10-default"][1], out["terra61-low-fast"][1]
-    need((e["k"], eh["k"], round(e["med"], 1), round(e["usd"], 4)) == (30, 7, 28.2, 0.0331), "Ergo repeats 1-3 row pinned (PRICE_SPEED.md)")
-    need((te["k"], th["k"], round(te["med"], 1), round(te["usd"], 4)) == (36, 8, 6.2, 0.0108), "terra61-low-fast row pinned")
-    priced = {c: v[0]["usd"] for c, v in out.items() if v[0]["usd"] is not None and c != "ergo10-default"}
-    need(min(priced, key=lambda c: abs(priced[c] - e["usd"])) == "sol62-high-fast" and so["k"] > e["k"] and so["med"] < e["med"],
-         "Sol is the closest priced row to Ergo on $ per task and beats it on pass rate and median seconds")
-    f4 = lambda x: f"${x:.4f}"
-    rows, pts = [], []
-    for name, cfg, fam, short, basis, role in ERGO_ROWS:
-        m, h = out[cfg]
-        label = name + (f" ({ERGO_TAGS[role]})" if role in ERGO_TAGS else "")
-        usd_cell = f4(m["usd"]) if m["usd"] is not None else "free, subscription"
-        rows.append([f"**{label}**" if role else label, f"{m['k']}/{m['n']}", f"{h['k']}/{h['n']}" if h else "not run", f"{m['med']:.1f}", f"{m['p90']:.1f}", usd_cell, basis,
-                     f"{m['n']} + {h['n']}" if h else f"{m['n']}"])
-        pts.append({"name": label, "short": short, "role": role, "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / m["n"], 4), "med": round(m["med"], 1),
-                    "usd": round(m["usd"], 4) if m["usd"] is not None else 0, "usd_label": usd_cell, "p90": round(m["p90"], 1)})
-    ds["tables"]["ergo_summary"] = md_table(["model", "pass main", "pass L7", "median s", "p90 s", "$ per task", "price basis", "n"], rows)
+    data = ps.rows(); res = ps.tables(data)
+    for name, cfg, fam, short, kind in ps.MODELS:
+        m, h = res[cfg]
+        want = (36, 9) if kind != "inkling" and kind != "devin" else ((36, None) if kind == "devin" else (12, 3))
+        need(m and m["n"] == want[0] and (h["n"] if h else None) == want[1], f"{cfg}: n={want} on repeats 1-3 (or not run)")
+    e, eh = res["ergo10-default"]
+    need((e["k"], e["cut"], eh["k"], eh["cut"], round(e["med"], 1), round(e["usd"], 4)) == (35, 1, 8, 0, 28.2, 0.0506), "Ergo repeats 1-3 row pinned after the cap rerun (PRICE_SPEED.md, US CRIS price)")
+    need(sum(res[c][i]["cut"] for c in ("inkling2mini-default", "inkling2mini-colab-l4") for i in (0, 1)) == 14
+         and all(not any(r.get("finish_reason") == "length" for r in data[c].values()) for _, c, _, _, k in ps.MODELS if k not in ("bedrock", "inkling")),
+         "only Ergo and Inkling have length-stopped calls on this set")
+    pts = []
+    for name, cfg, fam, short, kind in ps.MODELS:
+        m, h = res[cfg]
+        if m["usd"] is None: continue  # no list price: not plotted
+        pts.append({"name": name, "short": short, "role": "ergo" if kind == "bedrock" else "", "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / (m["n"] - m["cut"]), 4),
+                    "med": round(m["med"], 1), "usd": round(m["usd"], 4), "usd_label": f"${m['usd']:.4f} list-price equivalent", "p90": round(m["p90"], 1), "elig": m["cut"] == 0})
+    eff = ps.pareto(pts)
+    for q in pts: q["eff"] = q["name"] in eff
+    ds["tables"]["ergo_summary"] = md_table(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], ps.result_rows(res))
+    ds["tables"]["ergo_dollars"] = md_table(["model", "API list-price equivalent per task, main ladder only", "basis", "subscription basis (assumed)"], ps.dollar_rows(res))
+    ds["tables"]["ergo_fit"] = md_table(["model", "misses", "cut at cap", "fit"], ps.fit_rows(data))
     F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
-    sub = lambda c, lo, hi: ps.stats([r for (p, _), r in data[c].items() if lo <= int(p[1:3]) <= hi], "gpt-6.1-terra", None)
-    d0, d0h = sub("terra61-low", 1, 12), sub("terra61-low", 13, 15)
-    lanes = "; ".join(f"{short} {'/'.join(map(str, out[cfg][0]['lanes']))}" for _, cfg, _, short, _, _ in ERGO_ROWS)
-    F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3, so n={e['n']} and n={eh['n']} where run, the basis of docs/PRICE_SPEED.md. "
-        "Ergo's own five-repeat figures are in the bullets above; they differ because they use repeats 1–5.")
-    F["ergo_highlights"] = (f"Sol 6.2 Fast is the row closest to Ergo on dollars per task ({f4(so['usd'])} against {f4(e['usd'])}, both tokens x list price) and beats it: {so['k']}/{so['n']} against {e['k']}/{e['n']} on the main ladder, "
-        f"median {so['med']:.1f} s against {e['med']:.1f} s (n={so['n']}). Terra 6.1 low Fast (terra61-low-fast, priority tier, the same Fast basis as Sol and Astra) is our pick: {te['k']}/{te['n']} main, "
-        f"{th['k']}/{th['n']} on L7 (it misses one L7 try), median {te['med']:.1f} s, {f4(te['usd'])} per task. "
-        f"The default-tier terra61-low on the same set: {d0['k']}/{d0['n']} main, {d0h['k']}/{d0h['n']} L7, median {d0['med']:.1f} s, {f4(d0['usd'])} per task.")
-    F["ergo_caveats"] = ("Dollars: Claude rows are measured (CLI total cost); Ergo is tokens times the operator-supplied list price; Codex rows are list price times 2 for Fast times tokens, a proxy, since a subscription costs nothing extra per task; "
-        "Neon, Argon and Devin free tier cost nothing extra. Pass rates sit near the ceiling, so most gaps are one or two tries. Seconds depend on the lanes in flight (calls at once): " + lanes + ". "
-        "Ergo's latency is API time with no CLI start-up, so it is not like-for-like with the CLI lanes.")
+    elig = [q["short"] for q in pts if q["elig"]]
+    F["ergo_chart_note"] = (f"Main ladder only, n=36 per row; the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
+        f"Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.")
+    F["ergo_sources"] = "</li><li>".join(html.escape(x, quote=False) for x in ps.sources() + ps.gemini_note())
+    F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7, Inkling one try). "
+        f"Time depends on calls in flight (last column). Ergo time is API time, with no CLI start-up. Only Ergo and Inkling set an output cap. "
+        f"The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
+    F["ergo_harness"] = "Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md)."
+    F["ergo_wall"] = "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page."
 
 
 def _ergo(ds, s):
@@ -1964,18 +1941,20 @@ def _ergo(ds, s):
     need([sum(r["passed"] for r in ladder if r["rung"] == i) for i in range(1, 7)] == [9, 10, 8, 10, 10, 4], "Ergo rung results pinned")
     e = get(ds, "ergo10-default", "main ladder"); eh = get(ds, "ergo10-default", "L7 set")
     need(round(sum(r["cost_usd"] for r in raw), 2) == 2.64 and round(e["usd_per_pass"], 3) == 0.038 and round(eh["usd_per_pass"], 3) == 0.057 and round(median_seconds(e), 1) == 27.0 and round(median_seconds(eh), 1) == 45.2, "Ergo spend, per-pass costs and medians pinned")
-    price = summarize.PRICES[ladder[0]["model"]]
     cap = ladder[0]["max_tokens"]
     need(all(r["max_tokens"] == cap == 32000 for r in raw) and e["cost_kind"] == eh["cost_kind"] == "proxy", "Ergo cap and proxy pricing")
-    F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}: one user message, no tools, no effort setting, a {cap:,}-token output cap. "
-        f"Price: ${price['input']:g} in / ${price['output']:g} out per 1M tokens (operator-supplied). Reasoning tokens bill as output; mean {statistics.mean(r['reasoning_tok'] for r in ladder):,.0f} per call on L1–L6.")
-    p11 = sum(r["passed"] for r in ladder if r["problem"].startswith("p11_")); p12 = sum(r["passed"] for r in ladder if r["problem"].startswith("p12_"))
-    F["ergo_result"] = (f"L1–L6: {e['passes']}/{e['n']} (L6 {p11+p12}/10: p11 {p11}/5, p12 {p12}/5); L7: {eh['passes']}/{eh['n']}. "
-        f"{sum(r['finish_reason'] == 'length' for r in misses)} of the {len(misses)} misses ran out of the {cap:,}-token cap before finishing. They count as fails and were not re-run at a higher cap.")
-    F["ergo_cost"] = (f"Total Ergo spend: {usd(sum(r['cost_usd'] for r in raw))}, warm-up included, from the reply's token counts at list price. "
-        "Latency is API time with no CLI start-up.")
-    terra = get(ds, "terra61-low", "main ladder")
-    F["ergo_verdict"] = f"Not a dispatch pick: more misses than terra61-low and about {e['usd_per_pass'] / terra['usd_per_pass']:.1f}× its cost per pass (five-repeat runs). Most misses came from the token cap, not wrong answers."
+    from tools import price_speed as ps
+    pi, po, _ = ps.PUBLIC[ladder[0]["model"]]
+    graded = ladder + hard; cut = sum(r["finish_reason"] == "length" for r in graded)
+    F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting. The first run used a {cap:,}-token output cap; "
+        f"the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.")
+    F["ergo_result"] = (f"First run, all five tries, cap {cap:,}: {sum(r['passed'] for r in graded)} of {len(graded)} passed and {cut} calls were cut at the cap. "
+        f"Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.")
+    spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
+    rr = sum(json.loads(l)["in_tok"] * pi / 1e6 + json.loads(l)["out_tok"] * po / 1e6 for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
+    F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds {usd(rr)}. Not an invoice."
+    F["ergo_verdict"] = "Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured)."
+    F["ergo_verdict_why"] = "Most of the first run's misses were the 32,000-token cap. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned)."
     _ergo_table(ds, F)
 
 

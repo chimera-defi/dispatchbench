@@ -1,0 +1,74 @@
+{
+ "rv01": {
+  "problem": "p07_weighted_distance_sums",
+  "outcome": "wrong",
+  "grade_detail": "small case 5",
+  "file": "results/solutions/p07_weighted_distance_sums/luna56-low/exploratory-r4.py"
+ },
+ "rv02": {
+  "problem": "p08_recur",
+  "outcome": "wrong",
+  "grade_detail": "small case 2",
+  "file": "results/solutions/p08_recur/luna-low/main-r4.py"
+ },
+ "rv03": {
+  "problem": "p10_avoid_count",
+  "outcome": "pass",
+  "grade_detail": "",
+  "file": "results/solutions/p10_avoid_count/luna-low/main-r1.py"
+ },
+ "rv04": {
+  "problem": "p05_pass_route",
+  "outcome": "pass",
+  "grade_detail": "",
+  "file": "results/solutions/p05_pass_route/sol56-high/exploratory-r3.py"
+ },
+ "rv05": {
+  "problem": "p14_bounce_board",
+  "outcome": "crash",
+  "grade_detail": "small case 0: AttributeError: 'float' object has no attribute 'nume...",
+  "file": "results/solutions/p14_bounce_board/sol56-high/hard-r4.py"
+ },
+ "rv06": {
+  "problem": "p07_weighted_distance_sums",
+  "outcome": "pass",
+  "grade_detail": "",
+  "file": "results/solutions/p07_weighted_distance_sums/sol56-high/exploratory-r3.py"
+ },
+ "rv07": {
+  "problem": "p05_pass_route",
+  "outcome": "wrong",
+  "grade_detail": "small case 0",
+  "file": "results/solutions/p05_pass_route/luna-high/exploratory-r1.py"
+ },
+ "rv08": {
+  "problem": "p06_calc",
+  "outcome": "wrong",
+  "grade_detail": "small case 28",
+  "file": "results/solutions/p06_calc/luna56-low/exploratory-r3.py"
+ },
+ "rv09": {
+  "problem": "p10_avoid_count",
+  "outcome": "wrong",
+  "grade_detail": "small case 1",
+  "file": "results/solutions/p10_avoid_count/luna56-low/exploratory-r3.py"
+ },
+ "rv10": {
+  "problem": "p14_bounce_board",
+  "outcome": "pass",
+  "grade_detail": "",
+  "file": "results/solutions/p14_bounce_board/sonnet-medium/hard-r4.py"
+ },
+ "rv11": {
+  "problem": "p08_recur",
+  "outcome": "pass",
+  "grade_detail": "",
+  "file": "results/solutions/p08_recur/luna-high/exploratory-r4.py"
+ },
+ "rv12": {
+  "problem": "p06_calc",
+  "outcome": "pass",
+  "grade_detail": "",
+  "file": "results/solutions/p06_calc/luna-low-bare/exploratory-r4.py"
+ }
+}
