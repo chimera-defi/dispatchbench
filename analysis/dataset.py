@@ -1899,6 +1899,9 @@ def _ergo_table(ds, F):
         m, h = res[cfg]
         want = (12, 3) if kind in ("inkling", "bopen") else (36, None) if kind == "devin" else (36, 9)
         need(m and m["n"] == want[0] and (h["n"] if h else None) == want[1], f"{cfg}: n={want} on repeats 1-3 (or not run)")
+    im, ih = res["inkling2mini-colab-l4-64k"]
+    need((im["k"], im["cut"], ih["k"], ih["cut"], im["caps"], ih["caps"]) == (11, 0, 2, 1, [63488], [63488]),
+         "Inkling Colab 64k rerun: one pass, with the L7 cap cut not measured")
     e, eh = res["ergo10-default"]
     need((e["k"], e["cut"], eh["k"], eh["cut"], round(e["med"], 1), round(e["usd"], 4)) == (35, 1, 8, 0, 28.2, 0.0506), "Ergo repeats 1-3 row pinned after the cap rerun (PRICE_SPEED.md, US CRIS price)")
     need(sum(res[c][i]["cut"] for c in ("inkling2mini-default", "inkling2mini-colab-l4") for i in (0, 1)) == 14

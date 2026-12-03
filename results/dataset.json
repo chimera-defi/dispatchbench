@@ -68889,6 +68889,16 @@
      "385.8",
      "12,288",
      "1"
+    ],
+    [
+     "Inkling 2 Mini, Colab L4 (63,488 cap)",
+     "12 + 3",
+     "12 finished, 11 passed",
+     "2 finished, 2 passed; 1 cut at cap, not measured",
+     "255.6",
+     "806.3",
+     "63,488",
+     "1"
     ]
    ]
   },
@@ -69005,6 +69015,12 @@
     [
      "Inkling 2 Mini, Colab L4",
      "no price (cap-limited)",
+     "none: no list price",
+     "own hardware or Colab units; not metered"
+    ],
+    [
+     "Inkling 2 Mini, Colab L4 (63,488 cap)",
+     "no price",
      "none: no list price",
      "own hardware or Colab units; not metered"
     ]
@@ -69125,6 +69141,12 @@
      "no misses on this set",
      "6 cut at cap, not measured",
      "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured"
+    ],
+    [
+     "Inkling 2 Mini, Colab L4 (63,488 cap)",
+     "1 crashed",
+     "1 cut at cap, not measured",
+     "Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer: not tested."
     ]
    ]
   },
