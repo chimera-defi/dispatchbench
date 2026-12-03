@@ -62928,7 +62928,7 @@
      "GPT-6.1 Terra (low, Fast)",
      "$0.0108",
      "tokens x $2 in / $10 out per 1M (list x2 Fast)",
-     "plan price assumed (see notes); quota burn not separable: shared window, PLAN.md deviation 35"
+     "plan price assumed (see notes); quota burn not read"
     ],
     [
      "GPT-6.2 Astra (high, Fast)",
@@ -63022,13 +63022,13 @@
      "Inkling 2 Mini, local CPU",
      "no misses on this set",
      "8 cut at cap, not measured",
-     "finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured"
+     "finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 on this local CPU lane (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured"
     ],
     [
      "Inkling 2 Mini, Colab L4",
      "no misses on this set",
      "6 cut at cap, not measured",
-     "finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured"
+     "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured"
     ]
    ]
   },

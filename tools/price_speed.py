@@ -109,7 +109,7 @@ def subscription(kind, cfg):
     if kind == "gemini":
         ca, _ = gemini_ca(cfg); return f"CA${ca:.4f} per call (assumed; arithmetic in notes)"
     q = codex_quota(cfg)
-    return "plan price assumed (see notes); " + ("weekly quota burned: %d points over %d calls (rough, shared login)" % q if q else "quota burn not separable: shared window, PLAN.md deviation 35")
+    return "plan price assumed (see notes); " + ("weekly quota burned: %d points over %d calls (rough, shared login)" % q if q else ("quota burn not separable: shared window, PLAN.md deviation 35" if cfg != "terra61-low-fast" else "quota burn not read"))
 
 
 def api_basis(kind, model, fam=None):
@@ -200,11 +200,12 @@ def dollar_rows(res):
     return out
 
 
-FIT = {  # only where the repo supports it (audit section D, BENCH_FAIRNESS_AUDIT_1203); everything else is "not measured"
+FIT = {  # only where the repo supports it; everything else is "not measured"
     "bedrock": "cut at the 32,000-token cap on the hardest tasks. Reviewer fit: not tested",
-    "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
+    "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured",
+    "inkling-cpu": "finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 on this local CPU lane (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
 }
-FIT_CFG = {}
+FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"]}
 WORDS = {"wrong": "wrong answer", "crash": "crashed", "timeout": "timed out", "no_code": "no code"}
 
 

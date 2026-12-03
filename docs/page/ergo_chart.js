@@ -1,4 +1,4 @@
-// Ergo page scatter: axes picked from the select boxes, every model labelled, the dashed line joins the rows nothing beats on both axes. Data: #ergo-chart (same rows as the table).
+// Ergo page scatter: axes picked from the select boxes, every model labelled, the dashed line joins the rows nothing beats on both axes. Data: #ergo-chart (table rows with a main-ladder price; Devin and Inkling are not plotted).
 (function(){
 var el=document.getElementById("ergo-plot"),raw=document.getElementById("ergo-chart");if(!el||!raw)return;
 var pts=JSON.parse(raw.textContent),NS="http://www.w3.org/2000/svg",css=getComputedStyle(document.documentElement);

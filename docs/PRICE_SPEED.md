@@ -31,7 +31,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | Gemini 4 Argon (medium) | $0.0867 | tokens x $4 in / $20 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy) | CA$0.0091 per call (assumed; arithmetic in notes) |
 | Devin SWE-2 Flash (medium, free tier) | no price | none: tokens not reported | free tier; tokens not reported |
 | GPT-6.2 Sol (high, Fast) | $0.0338 | tokens x $4 in / $20 out per 1M (list x2 Fast) | plan price assumed (see notes); weekly quota burned: 9 points over 75 calls (rough, shared login) |
-| GPT-6.1 Terra (low, Fast) | $0.0108 | tokens x $2 in / $10 out per 1M (list x2 Fast) | plan price assumed (see notes); quota burn not separable: shared window, PLAN.md deviation 35 |
+| GPT-6.1 Terra (low, Fast) | $0.0108 | tokens x $2 in / $10 out per 1M (list x2 Fast) | plan price assumed (see notes); quota burn not read |
 | GPT-6.2 Astra (high, Fast) | $0.1432 | tokens x $16 in / $80 out per 1M (list x2 Fast) | plan price assumed (see notes); quota burn not separable: shared window, PLAN.md deviation 35 |
 | Inkling 2 Mini, local CPU | no price (cap-limited) | none: no list price | own hardware or Colab units; not metered |
 | Inkling 2 Mini, Colab L4 | no price (cap-limited) | none: no list price | own hardware or Colab units; not metered |
@@ -50,8 +50,8 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | GPT-6.2 Sol (high, Fast) | no misses on this set | none | not measured |
 | GPT-6.1 Terra (low, Fast) | 1 wrong answer | none | not measured |
 | GPT-6.2 Astra (high, Fast) | no misses on this set | none | not measured |
-| Inkling 2 Mini, local CPU | no misses on this set | 8 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured |
-| Inkling 2 Mini, Colab L4 | no misses on this set | 6 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured |
+| Inkling 2 Mini, local CPU | no misses on this set | 8 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Retries at 16,384 on this local CPU lane (config inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured |
+| Inkling 2 Mini, Colab L4 | no misses on this set | 6 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured |
 
 Sources and dates:
 
