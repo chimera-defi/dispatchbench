@@ -1,0 +1,5 @@
+gguf bytes 17627940768
+server pid 1542
+NVIDIA L4, 20446 MiB, 23034 MiB
+0.06.440.504 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+READY ctx=65536 -ub 128
