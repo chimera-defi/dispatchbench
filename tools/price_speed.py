@@ -45,6 +45,7 @@ MODELS = [
     ("GPT-6.2 Astra (high, Fast)", "astra62-high-fast", "gpt-6.2-astra", "Astra 6.2 Fast", "codex"),
     ("Inkling 2 Mini, local CPU", "inkling2mini-default", None, "Inkling CPU", "inkling"),
     ("Inkling 2 Mini, Colab L4", "inkling2mini-colab-l4", None, "Inkling Colab", "inkling"),
+    ("Inkling 2 Mini, Colab L4 (63,488 cap)", "inkling2mini-colab-l4-64k", None, "Inkling Colab 64k", "inkling"),
 ]
 
 ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 repeat 1 only (PLAN.md deviation 37c)
@@ -61,6 +62,10 @@ def rows():
     for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
         r = json.loads(l)
         if r["repeat"] in REPS and not r.get("is_error"): out["ergo10-default"][(r["problem"], r["repeat"])] = r
+    for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
+        r = json.loads(l)
+        if r["config"] == "inkling2mini-colab-l4-64k" and r["repeat"] == 1 and not r.get("is_error"):
+            out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     return out
 
 
@@ -159,7 +164,7 @@ def cap_text(kind, s):
     if kind == "bedrock": return "131,072, the documented max (first run 32,000; its cut cells were rerun once)"
     if kind == "bopen" and not s["caps"]: return "none sent: SubQ documents no maximum (4M window shared with input)"
     if kind == "bopen": return "%s on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b)" % ("{:,}".format(max(s["caps"])) if s.get("caps") else "?")
-    if kind == "inkling": return "12,288"
+    if kind == "inkling": return "{:,}".format(max(s["caps"]))
     return "none set" + (f"; largest reply {s['maxout']:,}" if s["maxout"] else "; tokens not reported")
 
 
@@ -172,7 +177,7 @@ def pareto(pts):
 
 NOTES = """## Not measured, and why
 
-- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling's rerun is not on this page yet.
+- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
 - **SubQ Savant 1.4 transport:** 5 non-streaming first attempts were dropped by the gateway at exactly 340.0 s (the cause is not shown; the reruns took 34 to 316 s) (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
@@ -208,7 +213,7 @@ def result_rows(res):
     for name, cfg, fam, short, kind in MODELS:
         m, h = res[cfg]
         n = f"{m['n']}" + (f" + {h['n']}" if h else "")
-        out.append([name + (" (cap-limited, not comparable)" if kind == "inkling" else ""), n, fin(m), fin(h), f"{m['med']:.1f}", f"{m['p90']:.1f}", cap_text(kind, m), ",".join(map(str, m["lanes"]))])
+        out.append([name + (" (cap-limited, not comparable)" if kind == "inkling" and cfg != "inkling2mini-colab-l4-64k" else ""), n, fin(m), fin(h), f"{m['med']:.1f}", f"{m['p90']:.1f}", cap_text(kind, m), ",".join(map(str, m["lanes"]))])
     return out
 
 
@@ -228,7 +233,7 @@ FIT = {  # only where the repo supports it; everything else is "not measured"
     "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured",
     "inkling-cpu": "finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
 }
-FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"]}
+FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"], "inkling2mini-colab-l4-64k": "Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer: not tested."}
 WORDS = {"wrong": "wrong answer", "crash": "crashed", "timeout": "timed out", "no_code": "no code"}
 
 
@@ -253,7 +258,7 @@ def md(head, rows):
 def main():
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
-         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those seven n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
+         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those rows n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns and a separate Inkling 63,488-cap row from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
          "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], result_rows(res)), "",
          "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
          "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",

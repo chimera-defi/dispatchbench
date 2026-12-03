@@ -286,7 +286,7 @@ def test_ergo_chart_has_every_table_row_and_an_axis_switch():
     pts = json.loads(re.search(r'<script type="application/json" id="ergo-chart">(.*?)</script>', ergo, re.S).group(1))
     body = ergo.split('<tbody>', 1)[1].split('</tbody>', 1)[0]
     names = [html.unescape(re.sub(r'<[^>]+>', '', r)) for r in re.findall(r'<tr><td>(.*?)</td>', body)]
-    assert len(names) == 18 and [n for n in names if n in {p['name'] for p in pts}] == [p['name'] for p in pts]  # priced rows only; Devin and Inkling have no list price
+    assert len(names) == 19 and [n for n in names if n in {p['name'] for p in pts}] == [p['name'] for p in pts]  # priced rows only; Devin and Inkling have no list price
     assert all({'short', 'pass', 'med', 'usd', 'role', 'elig', 'eff'} <= set(p) for p in pts)
     assert sorted(p['role'] for p in pts if p['role']) == ['ergo']
     assert sorted(p['short'] for p in pts if not p['elig']) == sorted(['Ergo-1.0', 'Qwen3 Coder', 'Mistral L3', 'DeepSeek V3.2', 'gpt-oss-120b', 'Kimi K2.5', 'SubQ Savant']) and not any(p['eff'] for p in pts if not p['elig'])  # cap-limited and one-pass rows stay off the frontier

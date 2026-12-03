@@ -1,6 +1,6 @@
 # Price and speed: Claude 5.5 against the new lanes (2026-12-03)
 
-Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those seven n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.
+Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those rows n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns and a separate Inkling 63,488-cap row from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.
 
 ## Results
 
@@ -24,6 +24,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | GPT-6.2 Astra (high, Fast) | 36 + 9 | 36/36 | 9/9 | 41.8 | 69.3 | none set; largest reply 3,814 | 4,12 |
 | Inkling 2 Mini, local CPU (cap-limited, not comparable) | 12 + 3 | 7 finished, 7 passed; 5 cut at cap, not measured | none finished; 3 cut at cap, not measured | 1935.1 | 3005.3 | 12,288 | 1 |
 | Inkling 2 Mini, Colab L4 (cap-limited, not comparable) | 12 + 3 | 9 finished, 9 passed; 3 cut at cap, not measured | none finished; 3 cut at cap, not measured | 319.5 | 385.8 | 12,288 | 1 |
+| Inkling 2 Mini, Colab L4 (63,488 cap) | 12 + 3 | 12 finished, 11 passed | 2 finished, 2 passed; 1 cut at cap, not measured | 255.6 | 806.3 | 63,488 | 1 |
 
 ## Dollars per task, by basis
 
@@ -47,6 +48,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | GPT-6.2 Astra (high, Fast) | $0.1432 | tokens x $16 in / $80 out per 1M (list x2 Fast) | plan price assumed (see notes); quota burn not separable: shared window, PLAN.md deviation 35 |
 | Inkling 2 Mini, local CPU | no price (cap-limited) | none: no list price | own hardware or Colab units; not metered |
 | Inkling 2 Mini, Colab L4 | no price (cap-limited) | none: no list price | own hardware or Colab units; not metered |
+| Inkling 2 Mini, Colab L4 (63,488 cap) | no price | none: no list price | own hardware or Colab units; not metered |
 
 ## Fit and failure mode
 
@@ -70,6 +72,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | GPT-6.2 Astra (high, Fast) | no misses on this set | none | not measured |
 | Inkling 2 Mini, local CPU | no misses on this set | 8 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured |
 | Inkling 2 Mini, Colab L4 | no misses on this set | 6 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured |
+| Inkling 2 Mini, Colab L4 (63,488 cap) | 1 crashed | 1 cut at cap, not measured | Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer: not tested. |
 
 Sources and dates:
 
@@ -86,7 +89,7 @@ Dollar means include capped calls for the capped rows.
 
 ## Not measured, and why
 
-- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling's rerun is not on this page yet.
+- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
 - **SubQ Savant 1.4 transport:** 5 non-streaming first attempts were dropped by the gateway at exactly 340.0 s (the cause is not shown; the reruns took 34 to 316 s) (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
