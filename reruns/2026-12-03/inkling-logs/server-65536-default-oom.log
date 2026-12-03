@@ -1,0 +1,15 @@
+0.00.240.365 I srv  llama_server: initializing ...
+0.00.240.391 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.242.312 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.243.956 I srv    load_model: loading model 'm.gguf'
+0.01.012.105 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.01.342.060 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.06.839.383 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 6524.22 MiB on device 0: cudaMalloc failed: out of memory
+0.06.839.395 E ggml_gallocr_reserve_n_impl: failed to allocate CUDA0 buffer of size 6841139456
+0.06.839.397 E graph_reserve: failed to allocate compute buffers
+0.06.843.730 E llama_init_from_model: failed to initialize the context: failed to allocate compute pp buffers
+0.06.843.740 E cmn  common_init_: failed to create context with model 'm.gguf'
+0.06.843.746 E cmn  common_init_: failed to create context with model 'm.gguf'
+0.06.843.751 E srv    load_model: failed to create_context with model 'm.gguf'
+0.06.843.755 I srv    operator(): operator(): cleaning up before exit...
+0.06.844.243 E srv  server_run_i: exiting due to model loading error

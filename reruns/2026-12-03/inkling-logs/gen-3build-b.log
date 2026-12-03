@@ -1,0 +1,8 @@
+p01_overlap_minutes stop 1631 50 33.9 
+p02_squash stop 963 29 34.0 
+p03_ledger stop 11961 371 32.4 
+p04_taller_within stop 8542 261 32.9 
+p05_pass_route stop 6115 186 33.1 
+p07_weighted_distance_sums stop 1703 51 33.8 
+p08_recur stop 7770 238 32.8 
+DONE
