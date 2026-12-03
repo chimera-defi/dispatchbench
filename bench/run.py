@@ -26,14 +26,20 @@ CLAUDE_BUDGET_USD = 8.00
 # 2026-12-02 (PLAN.md deviation 33): Amazon Ergo-1.0 over Bedrock's OpenAI-compatible endpoint; key read at call time, never logged.
 BEDROCK_URL = "https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1/chat/completions"
 BEDROCK_KEY_FILE = os.path.expanduser("~/secrets/bedrock_key")
-BEDROCK_MAX_TOKENS = 32000  # the first run's cap (deviation 33). Since deviation 38 it only keeps old cache keys stable and is the fallback; the cap sent is bedrock_cap(mid)
-# One output policy (PLAN.md deviation 38): max_tokens = the model's documented maximum output. Ergo-1.0: 131,072 (AWS model card, read 2026-12-03); its context is 1M, so no prompt headroom is needed.
-BEDROCK_MAX_OUT = {"us.amazon.ergo-1.0": 131072}
+BEDROCK_MAX_TOKENS = 32000  # the first run's cap (deviation 33); only the fallback and old cache keys. The cap sent is bedrock_cap(mid)
+# One output policy (PLAN.md deviation 38): max_tokens = the model's documented maximum output. Ergo-1.0: 131,072 (context 1M, no prompt headroom needed).
+# The five open-weights models (deviation 37b): the documented maximum equals the context window, so a call at exactly that value is refused
+# (HTTP 400/500, found 2026-12-03); each cap is the documented maximum minus 2048 for the prompt. Their repeat-1 calls ran at 32000 and none hit it, so they stand.
+BEDROCK_MAX_OUT = {"us.amazon.ergo-1.0": 131072,
+                   "qwen.qwen3-coder-480b-a35b-v1:0": 131072 - 2048, "mistral.mistral-large-3-675b-instruct": 262144 - 2048, "deepseek.v3.2": 163840 - 2048,
+                   "openai.gpt-oss-120b-1:0": 128000 - 2048, "moonshotai.kimi-k2.5": 262144 - 2048}
 def bedrock_cap(mid): return BEDROCK_MAX_OUT.get(mid, BEDROCK_MAX_TOKENS)
 # USD per 1M input / output tokens. us.amazon.ergo-1.0 is the US cross-Region profile: $1.10 / $3.30 (AWS model card and price list, read 2026-12-03).
-# Rows made before deviation 38 stored the operator-supplied $1 / $3, which is the Global profile's price.
-BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.10, 3.30)}
-BEDROCK_BUDGET_USD = float(os.environ.get("BEDROCK_BUDGET_USD", "15.00"))  # stop for the whole ledger; a small rerun sets a lower one
+# The five below: AWS Bedrock list price, us-west-2, on-demand standard, read 2026-12-02 (PLAN.md deviation 37).
+BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.10, 3.30),
+    "qwen.qwen3-coder-480b-a35b-v1:0": (0.45, 1.80), "mistral.mistral-large-3-675b-instruct": (0.50, 1.50), "deepseek.v3.2": (0.62, 1.85),
+    "openai.gpt-oss-120b-1:0": (0.15, 0.60), "moonshotai.kimi-k2.5": (0.60, 3.00)}
+BEDROCK_BUDGET_USD = float(os.environ.get("BEDROCK_BUDGET_USD", "15.00"))
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
 
 CONFIGS = {}
@@ -83,7 +89,10 @@ CONFIGS.update({"neon-low": ("agy", "gemini-4-neon-low", "low"), "carbon-medium"
                 "agy-opus55-medium": ("agy", "claude-opus-5-5-medium", "medium"), "agy-sonnet55-default": ("agy", "claude-sonnet-5-5", "default")})
 CONFIGS["devin16slow-default"] = ("devin", "swe-1-6-slow", "default")  # free tier model (2026-10-28; swe-2-flash-medium also runs on Free, 2026-11-25)
 CONFIGS["devinflash-medium"] = ("devin", "swe-2-flash-medium", "default")  # 2026-11-25, free tier, exploratory; the Devin caller stays retired (216aba0), this run used it restored locally
-CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")  # 2026-12-02, deviation 33: no effort parameter sent
+CONFIGS["ergo10-default"] = ("bedrock", "us.amazon.ergo-1.0", "default")
+for _c, _m in (("qwen3coder", "qwen.qwen3-coder-480b-a35b-v1:0"), ("mistral-large3", "mistral.mistral-large-3-675b-instruct"), ("deepseek-v32", "deepseek.v3.2"),
+               ("gptoss120b", "openai.gpt-oss-120b-1:0"), ("kimi-k25", "moonshotai.kimi-k2.5")):
+    CONFIGS[_c + "-default"] = ("bedrock", _m, "default")  # 2026-12-02, deviation 37; no effort parameter sent
 # 2026-12-02, operator request (PLAN.md deviation 35): GPT-6.2 Sol and Astra at high, xhigh and ultra, priority tier (Fast mode).
 _G62 = {f"{fam}-{e}-fast": ("codex", mid, e) for fam, mid in (("sol62", "gpt-6.2-sol"), ("astra62", "gpt-6.2-astra")) for e in ("high", "xhigh", "ultra")}
 CONFIGS.update(_G62); TIER.update({c: "priority" for c in _G62})
@@ -199,7 +208,7 @@ def bedrock_spend(cache_root=None):
         if not isinstance(d, dict): return 0.0
         own = 0.0
         if d.get("cli") == "bedrock":
-            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 500 else
+            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else
                   BEDROCK_PRICE[d["model"]][1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01)
         return own + amount(d.get("previous_attempt"))
     total = 0.0

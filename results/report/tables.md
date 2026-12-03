@@ -273,6 +273,20 @@ By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
 | carbon-medium | haiku-low | +5.0 pts | +0.0 to +15.0 |
 | carbon-medium | luna-medium | +21.7 pts | +3.3 to +43.3 |
 
+## Exploratory, not pre-registered: deepseek-v32-default (stock harness, full ladder)
+
+By rung: L1 2/2, L2 1/2, L3 1/2, L4 2/2, L5 1/2, L6 0/2
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| deepseek-v32-default | 58% (7/12) | 33%–83% | L6 | 28.45 | 126.81 | 464 | $0.0043 | $0.0073 | $0.0073 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| deepseek-v32-default | luna-low | -18.3 pts | -41.7 to +0.0 |
+| deepseek-v32-default | haiku-low | -36.7 pts | -63.3 to -11.7 |
+| deepseek-v32-default | luna-medium | -20.0 pts | -43.3 to +0.0 |
+
 ## Exploratory, not pre-registered: devin16slow-default (stock harness, full ladder)
 
 By rung: L1 2/2, L2 1/2, L3 1/2, L4 1/2, L5 1/2, L6 0/2
@@ -328,6 +342,20 @@ By rung: L1 10/10, L2 10/10, L3 9/10, L4 10/10, L5 7/10, L6 4/10
 | gemini38flash-low | luna-low | +6.7 pts | -8.3 to +25.0 |
 | gemini38flash-low | haiku-low | -11.7 pts | -28.3 to +1.7 |
 | gemini38flash-low | luna-medium | +5.0 pts | -13.3 to +25.0 |
+
+## Exploratory, not pre-registered: gptoss120b-default (stock harness, full ladder)
+
+By rung: L1 2/2, L2 2/2, L3 1/2, L4 2/2, L5 2/2, L6 1/2
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| gptoss120b-default | 83% (10/12) | 58%–100% | none ≤ L6 | 23.22 | 49.3 | 517 | $0.0016 | $0.0019 | $0.0019 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| gptoss120b-default | luna-low | +6.7 pts | -18.3 to +30.0 |
+| gptoss120b-default | haiku-low | -11.7 pts | -35.0 to +6.7 |
+| gptoss120b-default | luna-medium | +5.0 pts | -20.0 to +28.3 |
 
 ## Exploratory, not pre-registered: haiku-high (stock harness, full ladder)
 
@@ -385,6 +413,20 @@ By rung: L1 10/10, L2 10/10, L3 9/10, L4 10/10, L5 10/10, L6 10/10
 | hydrogen-medium | haiku-low | +3.3 pts | -5.0 to +13.3 |
 | hydrogen-medium | luna-medium | +20.0 pts | +0.0 to +43.3 |
 
+## Exploratory, not pre-registered: kimi-k25-default (stock harness, full ladder)
+
+By rung: L1 2/2, L2 2/2, L3 1/2, L4 2/2, L5 2/2, L6 0/2
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| kimi-k25-default | 75% (9/12) | 50%–100% | L6 | 10.61 | 169.0 | 474 | $0.017 | $0.022 | $0.022 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| kimi-k25-default | luna-low | -1.7 pts | -30.0 to +25.0 |
+| kimi-k25-default | haiku-low | -20.0 pts | -46.7 to +3.3 |
+| kimi-k25-default | luna-medium | -3.3 pts | -26.7 to +18.3 |
+
 ## Exploratory, not pre-registered: luna-high (stock harness, full ladder)
 
 By rung: L1 10/10, L2 10/10, L3 9/10, L4 10/10, L5 8/10, L6 8/10
@@ -441,6 +483,20 @@ By rung: L1 10/10, L2 9/10, L3 6/10, L4 8/10, L5 9/10, L6 6/10
 | luna56-low | haiku-low | -15.0 pts | -35.0 to +3.3 |
 | luna56-low | luna-medium | +1.7 pts | -21.7 to +25.0 |
 
+## Exploratory, not pre-registered: mistral-large3-default (stock harness, full ladder)
+
+By rung: L1 2/2, L2 0/2, L3 1/2, L4 1/2, L5 0/2, L6 0/2
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mistral-large3-default | 33% (4/12) | 8%–58% | L2 | 3.47 | 6.55 | 478 | $0.0012 | $0.0037 | $0.0037 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| mistral-large3-default | luna-low | -43.3 pts | -68.3 to -18.3 |
+| mistral-large3-default | haiku-low | -61.7 pts | -86.7 to -33.3 |
+| mistral-large3-default | luna-medium | -45.0 pts | -71.7 to -20.0 |
+
 ## Exploratory, not pre-registered: neon-high (stock harness, partial ladder, n per cell in the results table)
 
 By rung: L1 6/6, L2 6/6, L3 6/6, L4 6/6, L5 6/6, L6 6/6
@@ -496,6 +552,20 @@ By rung: L1 2/2, L2 2/2, L3 2/2, L4 2/2, L5 2/2, L6 2/2
 | orch-neon-medium | luna-low | +23.3 pts | +5.0 to +45.0 |
 | orch-neon-medium | haiku-low | +5.0 pts | +0.0 to +15.0 |
 | orch-neon-medium | luna-medium | +21.7 pts | +3.3 to +43.3 |
+
+## Exploratory, not pre-registered: qwen3coder-default (stock harness, full ladder)
+
+By rung: L1 2/2, L2 0/2, L3 1/2, L4 0/2, L5 1/2, L6 0/2
+
+| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
+|---|---|---|---|---|---|---|---|---|---|---|
+| qwen3coder-default | 33% (4/12) | 8%–58% | L2 | 5.46 | 13.13 | 473 | $0.0022 | $0.0065 | $0.0065 | proxy |
+
+| a | b | diff | 95% CI |
+|---|---|---|---|
+| qwen3coder-default | luna-low | -43.3 pts | -70.0 to -18.3 |
+| qwen3coder-default | haiku-low | -61.7 pts | -86.7 to -35.0 |
+| qwen3coder-default | luna-medium | -45.0 pts | -71.7 to -20.0 |
 
 ## Exploratory, not pre-registered: sol56-high (stock harness, full ladder)
 
@@ -724,6 +794,11 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
+| gptoss120b-default | 33% (1/3) | 0%–100% | 1/1 | 0/1 | 0/1 | crash 1, pass 1, timeout 1 | 56.9 | 66.64 | 0 | $0.0030 | $0.0091 | proxy |
+| kimi-k25-default | 33% (1/3) | 0%–100% | 0/1 | 1/1 | 0/1 | pass 1, timeout 2 | 71.25 | 164.9 | 0 | $0.035 | $0.10 | proxy |
+| deepseek-v32-default | 0% (0/3) | 0%–0% | 0/1 | 0/1 | 0/1 | crash 1, wrong 2 | 47.29 | 48.83 | 0 | $0.0038 | no pass | proxy |
+| mistral-large3-default | 0% (0/3) | 0%–0% | 0/1 | 0/1 | 0/1 | crash 1, wrong 2 | 3.81 | 6.21 | 0 | $0.0015 | no pass | proxy |
+| qwen3coder-default | 0% (0/3) | 0%–0% | 0/1 | 0/1 | 0/1 | wrong 3 | 4.67 | 8.19 | 0 | $0.0015 | no pass | proxy |
 
 ## Where they fail
 

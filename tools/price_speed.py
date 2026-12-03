@@ -10,8 +10,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPS = {1, 2, 3}
 PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
+SRC = "AWS Bedrock list, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37)"
 PUBLIC = {
     "us.amazon.ergo-1.0": (1.10, 3.30, "AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00)"),
+    "qwen.qwen3-coder-480b-a35b-v1:0": (0.45, 1.80, "Qwen3 Coder 480B: "+SRC),
+    "mistral.mistral-large-3-675b-instruct": (0.50, 1.50, "Mistral Large 3: "+SRC),
+    "deepseek.v3.2": (0.62, 1.85, "DeepSeek V3.2: "+SRC),
+    "openai.gpt-oss-120b-1:0": (0.15, 0.60, "gpt-oss-120b: "+SRC),
+    "moonshotai.kimi-k2.5": (0.60, 3.00, "Kimi K2.5: "+SRC),
     "gemini-4-neon": (3.0, 15.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
     "gemini-4-argon-medium": (4.0, 20.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
 }
@@ -24,6 +30,11 @@ MODELS = [
     ("Claude Sonnet 5.5 (medium)", "sonnet-medium", "claude-sonnet-5-5", "Sonnet 5.5", "claude"),
     ("Claude Haiku 5.5 (medium)", "haiku-medium", "claude-haiku-5-5", "Haiku 5.5", "claude"),
     ("Amazon Ergo-1.0", "ergo10-default", "us.amazon.ergo-1.0", "Ergo-1.0", "bedrock"),
+    ("Qwen3 Coder 480B A35B", "qwen3coder-default", "qwen.qwen3-coder-480b-a35b-v1:0", "Qwen3 Coder", "bopen"),
+    ("Mistral Large 3 (675B)", "mistral-large3-default", "mistral.mistral-large-3-675b-instruct", "Mistral L3", "bopen"),
+    ("DeepSeek V3.2", "deepseek-v32-default", "deepseek.v3.2", "DeepSeek V3.2", "bopen"),
+    ("gpt-oss-120b", "gptoss120b-default", "openai.gpt-oss-120b-1:0", "gpt-oss-120b", "bopen"),
+    ("Kimi K2.5", "kimi-k25-default", "moonshotai.kimi-k2.5", "Kimi K2.5", "bopen"),
     ("Gemini 4 Neon (medium)", "neon-medium", None, "Neon", "gemini"),
     ("Gemini 4 Argon (medium)", "argon-medium", None, "Argon", "gemini"),
     ("Devin SWE-2 Flash (medium, free tier)", "devinflash-medium", None, "Devin Flash", "devin"),
@@ -34,13 +45,15 @@ MODELS = [
     ("Inkling 2 Mini, Colab L4", "inkling2mini-colab-l4", None, "Inkling Colab", "inkling"),
 ]
 
+ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 repeat 1 only (PLAN.md deviation 37c)
+
 
 def rows():
     out = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*.jsonl"))):
         for l in open(f):
             r = json.loads(l)
-            if r.get("problem") and r.get("repeat") in REPS and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
+            if r.get("problem") and r.get("repeat") in ({1} if r.get("config") in ONE_PASS_CFG else REPS) and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
                 out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     # Ergo's cut-off cells were rerun once at the documented maximum (PLAN.md deviation 38); the rerun row replaces its cell.
     for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
@@ -76,7 +89,7 @@ def stats(rs, fam=None, lst=None):
     return dict(n=len(rs), capped=capped, k=sum(bool(r["passed"]) for r in rs), cut=cut, fin=len(rs) - cut, med=st.median(w), p90=p90(w),
                 usd=(sum(c) / len(c)) if all(x is not None for x in c) else None,
                 tin=st.mean(t_in) if t_in else None, tout=st.mean(t_out) if t_out else None, maxout=max(t_out) if t_out else None,
-                lanes=sorted({r.get("lanes") for r in rs}), cfg=rs[0]["config"], model=rs[0].get("model"))
+                caps=sorted({r["max_tokens"] for r in rs if r.get("max_tokens")}), lanes=sorted({r.get("lanes") for r in rs}), cfg=rs[0]["config"], model=rs[0].get("model"))
 
 
 def _json(name):
@@ -108,7 +121,7 @@ def codex_quota(cfg):
 def subscription(kind, cfg):
     if kind == "claude": return "plan price assumed (see notes); no per-task figure"
     if kind == "devin": return "free tier; tokens not reported"
-    if kind == "bedrock": return "pay per token on AWS; no subscription"
+    if kind in ("bedrock", "bopen"): return "pay per token on AWS; no subscription"
     if kind == "inkling": return "own hardware or Colab units; not metered"
     if kind == "gemini":
         ca, _ = gemini_ca(cfg); return f"CA${ca:.4f} per call (assumed; arithmetic in notes)"
@@ -118,7 +131,7 @@ def subscription(kind, cfg):
 
 def api_basis(kind, model, fam=None):
     if kind == "claude": return "CLI total_cost_usd"
-    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
+    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else " (AWS list)" if kind == "bopen" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
     if kind == "codex": p = PRICES[model]; return f"tokens x ${2 * p['input']:g} in / ${2 * p['output']:g} out per 1M (list x2 Fast)"
     return "none: tokens not reported" if kind == "devin" else "none: no list price"
 
@@ -142,6 +155,7 @@ def gemini_note():
 
 def cap_text(kind, s):
     if kind == "bedrock": return "131,072, the documented max (first run 32,000; its cut cells were rerun once)"
+    if kind == "bopen": return "%s on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b)" % ("{:,}".format(max(s["caps"])) if s.get("caps") else "?")
     if kind == "inkling": return "12,288"
     return "none set" + (f"; largest reply {s['maxout']:,}" if s["maxout"] else "; tokens not reported")
 
@@ -162,7 +176,7 @@ NOTES = """## Not measured, and why
 
 ## Read this before comparing
 
-- **Output caps.** Only Ergo and Inkling set one. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
+- **Output caps.** Ergo, Inkling and the five open-weights models set one; the CLI lanes none. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
 - **Unequal footing.** Time depends on calls in flight (last column). Astra ran 12 at once as the Codex weekly window closed (PLAN.md deviation 35). Ergo time is HTTP time with no CLI start-up. n differs per row (shown).
 - **Same model, different harness.** luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (`results/appendix/harness_bias.md`).
 - **Dollars are on two bases.** API list-price equivalent is the common basis. Claude is the CLI's own figure; Ergo, Gemini and Codex are stored tokens x list price. Subscription basis is assumed, per row. Codex plan price is not in the repo.
@@ -206,6 +220,7 @@ def dollar_rows(res):
 
 FIT = {  # only where the repo supports it; everything else is "not measured"
     "bedrock": "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested",
+    "bopen": "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability",
     "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured",
     "inkling-cpu": "finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
 }
@@ -234,7 +249,7 @@ def md(head, rows):
 def main():
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
-         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 = p13-p15 (n=9; Inkling n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
+         "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those six n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
          "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], result_rows(res)), "",
          "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
          "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",

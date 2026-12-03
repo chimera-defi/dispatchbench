@@ -1,0 +1,1 @@
+{"outcome": "crash", "detail": "small case 0: AttributeError: module 'fractions' has no attribute 'gcd'", "case": 0}

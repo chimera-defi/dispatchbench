@@ -30,22 +30,27 @@ The main run was on 2026-10-22; the runs on this page span 2026-10-22 to 2026-12
 | astra62-ultra ⚡ † | 100% (28/28) | ≥78% (all passed) | 29.4 | 77.0 | $0.16 | $4.55 | proxy |
 | astra62-xhigh ⚡ † | 100% (31/31) | ≥78% (all passed) | 27.6 | 71.1 | $0.18 | $5.71 | proxy |
 | carbon-medium † | 100% (12/12) | ≥78% (all passed) | 50.3 | 171.8 | – | – | unmetered |
+| deepseek-v32-default † | 58% (7/12) | 33%–83% | 28.4 | 126.8 | $0.0073 | $0.051 | proxy |
 | devin16slow-default † | 50% (6/12) | 25%–75% | 10.5 | 15.8 | – | – | unmetered |
 | devinflash-medium † | 80% (48/60) | 63%–93% | 16.4 | 222.7 | – | – | unmetered |
 | ergo10-default † | 85% (51/60) | 68%–98% | 27.0 | 77.1 | $0.038 | $1.95 | proxy |
 | gemini38flash-low † | 83% (50/60) | 63%–98% | 9.3 | 13.0 | – | – | unmetered |
+| gptoss120b-default † | 83% (10/12) | 58%–100% | 23.2 | 49.3 | $0.0019 | $0.019 | proxy |
 | haiku-high † | 100% (60/60) | ≥78% (all passed) | 14.7 | 37.6 | $0.0028 | $0.17 | measured |
 | hydrogen-high † | 100% (60/60) | ≥78% (all passed) | 26.9 | 67.0 | – | – | unmetered |
 | hydrogen-low † | 93% (56/60) | 80%–100% | 9.7 | 14.8 | – | – | unmetered |
 | hydrogen-medium † | 98% (59/60) | 93%–100% | 16.3 | 44.4 | – | – | unmetered |
+| kimi-k25-default † | 75% (9/12) | 50%–100% | 10.6 | 169.0 | $0.022 | $0.20 | proxy |
 | luna-high † | 92% (55/60) | 82%–100% | 12.2 | 22.9 | $0.0010 | $0.058 | proxy |
 | luna-low-bare † | 73% (44/60) | 52%–92% | 6.8 | 11.1 | $0.00080 | $0.035 | proxy |
 | luna56-high † | 93% (56/60) | 83%–100% | 11.4 | 35.5 | $0.0030 | $0.17 | proxy |
 | luna56-low † | 80% (48/60) | 60%–97% | 9.2 | 17.4 | $0.0022 | $0.10 | proxy |
+| mistral-large3-default † | 33% (4/12) | 8%–58% | 3.5 | 6.5 | $0.0037 | $0.015 | proxy |
 | neon-high † | 100% (36/36) | ≥78% (all passed) | 61.8 | 127.5 | – | – | unmetered |
 | neon-low † | 100% (60/60) | ≥78% (all passed) | 21.7 | 39.3 | – | – | unmetered |
 | neon-medium † | 100% (60/60) | ≥78% (all passed) | 37.4 | 81.5 | – | – | unmetered |
 | orch-neon-medium † | 100% (12/12) | ≥78% (all passed) | 70.5 | 135.3 | – | – | unmetered |
+| qwen3coder-default † | 33% (4/12) | 8%–58% | 5.5 | 13.1 | $0.0065 | $0.026 | proxy |
 | sol56-high † | 100% (60/60) | ≥78% (all passed) | 14.5 | 48.4 | $0.042 | $2.51 | proxy |
 | sol61-high † | 100% (60/60) | ≥78% (all passed) | 27.4 | 50.2 | $0.019 | $1.12 | proxy |
 | sol61-high ⚡ † | 100% (60/60) | ≥78% (all passed) | 17.4 | 27.9 | $0.036 | $2.15 | proxy |
@@ -64,7 +69,7 @@ The main run was on 2026-10-22; the runs on this page span 2026-10-22 to 2026-12
 | inkling2mini-ladder † | 87% (13/15) | 67%–100% | 4630.4 | 9403.7 | est. $0.12 from box-hours | est. $1.54 from box-hours | box-hours |
 | Inkling 2 Mini, Colab L4 † | 60% (9/15) | 33%–87% | 353.6 | 386.9 | est. $0.030 from compute units | est. $0.27 from compute units | colab-units |
 
-Function track: 12 problems × 5 attempts for most configs (exceptions: terra56-low 12 calls (one repeat); terra56-high 12 calls (one repeat); grok47-medium 21 calls (p01–p06 only); devin16slow-default 12 calls (one repeat); neon-high 36 calls (a partial ladder); carbon-medium 12 calls (one repeat); orch-neon-medium 12 calls (one repeat); agy-sonnet46-default 9 calls (a partial ladder); agy-opus46-default 6 calls (a partial ladder); agy-gptoss120b-medium 21 calls (a partial ladder); agy-opus55-medium 12 calls (one repeat); agy-sonnet55-default 12 calls (one repeat); hetzner-qwen36 12 calls (one repeat); hetzner-qwen38 12 calls (one repeat); sol61-xhigh 35 calls (a partial ladder); astra62-xhigh-fast 31 calls (a partial ladder); astra62-ultra-fast 28 calls (a partial ladder)). Click a column header on the page version to sort. "$ per pass" is total spend divided by passing attempts. Claude dollars are the CLI's reported `total_cost_usd`; Codex dollars are token counts times list price ([results/prices.json](../results/prices.json)), a proxy. The exploratory rows were added after the main run: luna-high is luna at high effort on all 12 problems, luna-low-bare is luna-low with the Codex harness stripped to its smallest prompt (next section), and the other five are later Codex models (finding 5).
+Function track: 12 problems × 5 attempts for most configs (exceptions: terra56-low 12 calls (one repeat); terra56-high 12 calls (one repeat); grok47-medium 21 calls (p01–p06 only); devin16slow-default 12 calls (one repeat); neon-high 36 calls (a partial ladder); carbon-medium 12 calls (one repeat); orch-neon-medium 12 calls (one repeat); agy-sonnet46-default 9 calls (a partial ladder); agy-opus46-default 6 calls (a partial ladder); agy-gptoss120b-medium 21 calls (a partial ladder); agy-opus55-medium 12 calls (one repeat); agy-sonnet55-default 12 calls (one repeat); qwen3coder-default 12 calls (one repeat); mistral-large3-default 12 calls (one repeat); deepseek-v32-default 12 calls (one repeat); gptoss120b-default 12 calls (one repeat); kimi-k25-default 12 calls (one repeat); hetzner-qwen36 12 calls (one repeat); hetzner-qwen38 12 calls (one repeat); sol61-xhigh 35 calls (a partial ladder); astra62-xhigh-fast 31 calls (a partial ladder); astra62-ultra-fast 28 calls (a partial ladder)). Click a column header on the page version to sort. "$ per pass" is total spend divided by passing attempts. Claude dollars are the CLI's reported `total_cost_usd`; Codex dollars are token counts times list price ([results/prices.json](../results/prices.json)), a proxy. The exploratory rows were added after the main run: luna-high is luna at high effort on all 12 problems, luna-low-bare is luna-low with the Codex harness stripped to its smallest prompt (next section), and the other five are later Codex models (finding 5).
 
 ## Grok
 
@@ -335,22 +340,27 @@ Even stripped, luna's input is larger than Claude's with tools off: haiku-low's 
 | astra62-ultra ⚡ † | 16,317 | 13,330 | 1,299 | 904 | $0.0092 |
 | astra62-xhigh ⚡ † | 16,269 | 10,975 | 1,133 | 742 | $0.011 |
 | carbon-medium † | 16,971 | 1,339 | 8,044 | 7,297 | – |
+| deepseek-v32-default † | 464 | 0 | 2,160 | 0 | $0.0016 |
 | devin16slow-default † | – | – | – | – | – |
 | devinflash-medium † | – | – | – | – | – |
 | ergo10-default † | 548 | 75 | 10,644 | 10,147 | $0.0029 |
 | gemini38flash-low † | 17,996 | 405 | 857 | 0 | – |
+| gptoss120b-default † | 517 | 0 | 2,574 | 0 | $0.00052 |
 | haiku-high † | 4,418 | 649 | 4,123 | 3,353 | $0.00033 |
 | hydrogen-high † | 19,014 | 0 | 8,190 | 7,420 | – |
 | hydrogen-low † | 17,893 | 1,111 | 1,839 | 1,145 | – |
 | hydrogen-medium † | 18,187 | 825 | 4,562 | 3,836 | – |
+| kimi-k25-default † | 474 | 3 | 5,458 | 0 | $0.0028 |
 | luna-high † | 14,688 | 11,520 | 1,060 | 526 | $0.000061 |
 | luna-low-bare † | 6,144 | 3,255 | 528 | 0 | $0.000088 |
 | luna56-high † | 12,962 | 10,240 | 1,693 | 1,147 | $0.00019 |
 | luna56-low † | 12,965 | 10,281 | 835 | 295 | $0.00013 |
+| mistral-large3-default † | 478 | 0 | 672 | 0 | $0.0011 |
 | neon-high † | 7,556 | 10,758 | 10,309 | 9,537 | – |
 | neon-low † | 9,670 | 8,642 | 2,769 | 2,090 | – |
 | neon-medium † | 8,363 | 9,950 | 5,945 | 5,208 | – |
 | orch-neon-medium † | 7,912 | 11,355 | 11,061 | 10,239 | – |
+| qwen3coder-default † | 473 | 0 | 1,091 | 0 | $0.0014 |
 | sol56-high † | 14,504 | 11,315 | 1,226 | 668 | $0.0027 |
 | sol61-high † | 15,380 | 12,083 | 1,081 | 565 | $0.0011 |
 | sol61-high ⚡ † | 15,380 | 12,288 | 1,052 | 541 | $0.0022 |
@@ -589,6 +599,11 @@ Three more problems, written and checked before any model saw them (PLAN.md, dev
 | haiku-low | 12/15 | 40%–100% | 5/5 | 5/5 | 2/5 | 16.5 | 2,506 | $0.0023 | measured |
 | luna56-high | 9/15 | 33%–87% | 4/5 | 2/5 | 3/5 | 20.7 | 2,605 | $0.0078 | proxy |
 | luna56-low | 8/15 | 27%–80% | 3/5 | 2/5 | 3/5 | 11.6 | 761 | $0.0046 | proxy |
+| gptoss120b-default | 1/3 | 0%–100% | 1/1 | 0/1 | 0/1 | 56.9 | 0 | $0.0091 | proxy |
+| kimi-k25-default | 1/3 | 0%–100% | 0/1 | 1/1 | 0/1 | 71.2 | 0 | $0.10 | proxy |
+| deepseek-v32-default | 0/3 | 0%–0% | 0/1 | 0/1 | 0/1 | 47.3 | 0 | – | proxy |
+| mistral-large3-default | 0/3 | 0%–0% | 0/1 | 0/1 | 0/1 | 3.8 | 0 | – | proxy |
+| qwen3coder-default | 0/3 | 0%–0% | 0/1 | 0/1 | 0/1 | 4.7 | 0 | – | proxy |
 
 - **Of the four configs first run on L7, only haiku-low failed, and only on speed.** All 3 misses are timeouts on the same p15 paint_erase case: 50,000 single cells painted with a high colour, then 50,000 paints across the whole strip. The failing solutions keep a sorted list of coloured intervals and visit every interval a paint covers, which is quadratic on that case; the 2 passing attempts used a segment tree. None of haiku-low's answers was wrong.
 - **The other three stayed tied.** With three problems, a perfect score only bounds the pass rate at ≥37% (one-sided 95%; the 3 problems are the clusters), so this says L7 is still not hard enough for them, not that they are equally strong. What does separate them is price and time: luna-high costs $0.0015 per pass (proxy) against $0.017–$0.018 for sol61-medium and sonnet-medium, and sonnet-medium is the fastest at 15 s.
