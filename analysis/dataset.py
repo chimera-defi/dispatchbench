@@ -1900,7 +1900,7 @@ def _ergo_table(ds, F):
         want = (36, 9) if kind != "inkling" and kind != "devin" else ((36, None) if kind == "devin" else (12, 3))
         need(m and m["n"] == want[0] and (h["n"] if h else None) == want[1], f"{cfg}: n={want} on repeats 1-3 (or not run)")
     e, eh = res["ergo10-default"]
-    need((e["k"], e["cut"], eh["k"], eh["cut"], round(e["med"], 1), round(e["usd"], 4)) == (30, 6, 7, 1, 28.2, 0.0365), "Ergo repeats 1-3 row pinned (PRICE_SPEED.md, US CRIS price)")
+    need((e["k"], e["cut"], eh["k"], eh["cut"], round(e["med"], 1), round(e["usd"], 4)) == (35, 1, 8, 0, 28.2, 0.0506), "Ergo repeats 1-3 row pinned after the cap rerun (PRICE_SPEED.md, US CRIS price)")
     need(sum(res[c][i]["cut"] for c in ("inkling2mini-default", "inkling2mini-colab-l4") for i in (0, 1)) == 14
          and all(not any(r.get("finish_reason") == "length" for r in data[c].values()) for _, c, _, _, k in ps.MODELS if k not in ("bedrock", "inkling")),
          "only Ergo and Inkling have length-stopped calls on this set")
@@ -1946,15 +1946,15 @@ def _ergo(ds, s):
     from tools import price_speed as ps
     pi, po, _ = ps.PUBLIC[ladder[0]["model"]]
     graded = ladder + hard; cut = sum(r["finish_reason"] == "length" for r in graded)
-    F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting, a {cap:,}-token output cap "
-        f"(the AWS model card documents a maximum of 131,072, read 2026-12-03). Reasoning tokens bill as output: mean {statistics.mean(r['reasoning_tok'] for r in ladder):,.0f} per call on L1–L6.")
-    p11 = sum(r["passed"] for r in ladder if r["problem"].startswith("p11_")); p12 = sum(r["passed"] for r in ladder if r["problem"].startswith("p12_"))
-    F["ergo_result"] = (f"All five tries: {sum(r['passed'] for r in graded)} of {len(graded)} passed; {cut} calls were cut at the cap (p12 {p12} of 5 passed). "
-        f"At most {sum(r['passed'] for r in graded) + cut} of {len(graded)} if every cut call had finished and passed. The table below uses the first three tries.")
+    F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting. The first run used a {cap:,}-token output cap; "
+        f"the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.")
+    F["ergo_result"] = (f"First run, all five tries, cap {cap:,}: {sum(r['passed'] for r in graded)} of {len(graded)} passed and {cut} calls were cut at the cap. "
+        f"Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.")
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
-    F["ergo_cost"] = f"All Ergo calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. Not an invoice."
-    F["ergo_verdict"] = "Ergo-1.0: re-run pending."
-    F["ergo_verdict_why"] = f"{cut} of {len(graded)} calls hit the {cap:,}-token cap. Its score is not measured past the cap."
+    rr = sum(json.loads(l)["in_tok"] * pi / 1e6 + json.loads(l)["out_tok"] * po / 1e6 for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
+    F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds {usd(rr)}. Not an invoice."
+    F["ergo_verdict"] = "Ergo-1.0: 35 of 36 on the main ladder and 8 of 9 on L7 once the cap was lifted."
+    F["ergo_verdict_why"] = "The first run's misses were mostly the 32,000-token cap. The price is higher than the first run showed because the replies are longer."
     _ergo_table(ds, F)
 
 

@@ -58439,39 +58439,39 @@
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
   "ergo_lead": {
-   "value": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting, a 32,000-token output cap (the AWS model card documents a maximum of 131,072, read 2026-12-03). Reasoning tokens bill as output: mean 10,147 per call on L1–L6.",
+   "value": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting. The first run used a 32,000-token output cap; the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.",
    "unit": "text",
-   "display": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting, a 32,000-token output cap (the AWS model card documents a maximum of 131,072, read 2026-12-03). Reasoning tokens bill as output: mean 10,147 per call on L1–L6.",
+   "display": "Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting. The first run used a 32,000-token output cap; the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_result": {
-   "value": "All five tries: 63 of 75 passed; 10 calls were cut at the cap (p12 1 of 5 passed). At most 73 of 75 if every cut call had finished and passed. The table below uses the first three tries.",
+   "value": "First run, all five tries, cap 32,000: 63 of 75 passed and 10 calls were cut at the cap. Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
    "unit": "text",
-   "display": "All five tries: 63 of 75 passed; 10 calls were cut at the cap (p12 1 of 5 passed). At most 73 of 75 if every cut call had finished and passed. The table below uses the first three tries.",
+   "display": "First run, all five tries, cap 32,000: 63 of 75 passed and 10 calls were cut at the cap. Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_cost": {
-   "value": "All Ergo calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. Not an invoice.",
+   "value": "First-run calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds $1.81. Not an invoice.",
    "unit": "text",
-   "display": "All Ergo calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. Not an invoice.",
+   "display": "First-run calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds $1.81. Not an invoice.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_verdict": {
-   "value": "Ergo-1.0: re-run pending.",
+   "value": "Ergo-1.0: 35 of 36 on the main ladder and 8 of 9 on L7 once the cap was lifted.",
    "unit": "text",
-   "display": "Ergo-1.0: re-run pending.",
+   "display": "Ergo-1.0: 35 of 36 on the main ladder and 8 of 9 on L7 once the cap was lifted.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_verdict_why": {
-   "value": "10 of 75 calls hit the 32,000-token cap. Its score is not measured past the cap.",
+   "value": "The first run's misses were mostly the 32,000-token cap. The price is higher than the first run showed because the replies are longer.",
    "unit": "text",
-   "display": "10 of 75 calls hit the 32,000-token cap. Its score is not measured past the cap.",
+   "display": "The first run's misses were mostly the 32,000-token cap. The price is higher than the first run showed because the replies are longer.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_chart_json": {
-   "value": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":0.8333,\"med\":28.2,\"usd\":0.0365,\"usd_label\":\"$0.0365 list-price equivalent\",\"p90\":78.3,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]",
+   "value": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":0.9722,\"med\":28.2,\"usd\":0.0506,\"usd_label\":\"$0.0506 list-price equivalent\",\"p90\":104.9,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]",
    "unit": "text",
-   "display": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":0.8333,\"med\":28.2,\"usd\":0.0365,\"usd_label\":\"$0.0365 list-price equivalent\",\"p90\":78.3,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]",
+   "display": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":0.9722,\"med\":28.2,\"usd\":0.0506,\"usd_label\":\"$0.0506 list-price equivalent\",\"p90\":104.9,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_chart_note": {
@@ -62779,11 +62779,11 @@
     [
      "Amazon Ergo-1.0",
      "36 + 9",
-     "30 finished, 30 passed; 6 cut at cap, not measured",
-     "8 finished, 7 passed; 1 cut at cap, not measured",
+     "35 finished, 35 passed; 1 cut at cap, not measured",
+     "9 finished, 8 passed",
      "28.2",
-     "78.3",
-     "32,000 (documented max 131,072)",
+     "104.9",
+     "131,072, the documented max (first run 32,000; its cut cells were rerun once)",
      "1,4"
     ],
     [
@@ -62896,7 +62896,7 @@
     ],
     [
      "Amazon Ergo-1.0",
-     "$0.0365 (cap-limited)",
+     "$0.0506 (cap-limited)",
      "tokens x $1.1 in / $3.3 out per 1M (US CRIS)",
      "pay per token on AWS; no subscription"
     ],
@@ -62979,8 +62979,8 @@
     [
      "Amazon Ergo-1.0",
      "1 crashed",
-     "7 cut at cap, not measured",
-     "cut at the 32,000-token cap on the hardest tasks. Reviewer fit: not tested"
+     "1 cut at cap, not measured",
+     "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested"
     ],
     [
      "Gemini 4 Neon (medium)",

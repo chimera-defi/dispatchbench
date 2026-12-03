@@ -9,7 +9,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | Claude Opus 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.4 | 16.4 | none set; largest reply 3,262 | 1 |
 | Claude Sonnet 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.1 | 22.5 | none set; largest reply 3,106 | 4 |
 | Claude Haiku 5.5 (medium) | 36 + 9 | 35/36 | 7/9 | 12.9 | 26.8 | none set; largest reply 12,166 | 4 |
-| Amazon Ergo-1.0 | 36 + 9 | 30 finished, 30 passed; 6 cut at cap, not measured | 8 finished, 7 passed; 1 cut at cap, not measured | 28.2 | 78.3 | 32,000 (documented max 131,072) | 1,4 |
+| Amazon Ergo-1.0 | 36 + 9 | 35 finished, 35 passed; 1 cut at cap, not measured | 9 finished, 8 passed | 28.2 | 104.9 | 131,072, the documented max (first run 32,000; its cut cells were rerun once) | 1,4 |
 | Gemini 4 Neon (medium) | 36 + 9 | 36/36 | 9/9 | 37.2 | 79.5 | none set; largest reply 21,486 | 2 |
 | Gemini 4 Argon (medium) | 36 + 9 | 35/36 | 9/9 | 12.1 | 23.4 | none set; largest reply 2,344 | 2,3,4 |
 | Devin SWE-2 Flash (medium, free tier) | 36 | 29/36 | not run | 17.4 | 222.2 | none set; tokens not reported | 1 |
@@ -26,7 +26,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | Claude Opus 5.5 (medium) | $0.0275 | CLI total_cost_usd | plan price assumed (see notes); no per-task figure |
 | Claude Sonnet 5.5 (medium) | $0.0126 | CLI total_cost_usd | plan price assumed (see notes); no per-task figure |
 | Claude Haiku 5.5 (medium) | $0.0015 | CLI total_cost_usd | plan price assumed (see notes); no per-task figure |
-| Amazon Ergo-1.0 | $0.0365 (cap-limited) | tokens x $1.1 in / $3.3 out per 1M (US CRIS) | pay per token on AWS; no subscription |
+| Amazon Ergo-1.0 | $0.0506 (cap-limited) | tokens x $1.1 in / $3.3 out per 1M (US CRIS) | pay per token on AWS; no subscription |
 | Gemini 4 Neon (medium) | $0.1206 | tokens x $3 in / $15 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy) | CA$0.0073 per call (assumed; arithmetic in notes) |
 | Gemini 4 Argon (medium) | $0.0867 | tokens x $4 in / $20 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy) | CA$0.0091 per call (assumed; arithmetic in notes) |
 | Devin SWE-2 Flash (medium, free tier) | no price | none: tokens not reported | free tier; tokens not reported |
@@ -43,7 +43,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling n=12), L7 =
 | Claude Opus 5.5 (medium) | no misses on this set | none | not measured |
 | Claude Sonnet 5.5 (medium) | no misses on this set | none | not measured |
 | Claude Haiku 5.5 (medium) | 1 crashed, 1 timed out, 1 wrong answer | none | not measured |
-| Amazon Ergo-1.0 | 1 crashed | 7 cut at cap, not measured | cut at the 32,000-token cap on the hardest tasks. Reviewer fit: not tested |
+| Amazon Ergo-1.0 | 1 crashed | 1 cut at cap, not measured | after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested |
 | Gemini 4 Neon (medium) | no misses on this set | none | not measured |
 | Gemini 4 Argon (medium) | 1 crashed | none | not measured |
 | Devin SWE-2 Flash (medium, free tier) | 3 crashed, 1 timed out, 3 wrong answer | none | not measured |
@@ -68,7 +68,7 @@ Dollar means include capped calls for the capped rows.
 
 ## Not measured, and why
 
-- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's rerun at a higher cap is pending.
+- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling's rerun is not on this page yet.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
 - **Grok 4.x, SubQ:** not rerun, not in this table. Other recent models (Hydrogen, Carbon, other GPT-6.2 efforts, Luna) are left out to keep it small; see `docs/REPORT.md`.
