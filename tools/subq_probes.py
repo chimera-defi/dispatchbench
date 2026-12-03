@@ -54,7 +54,7 @@ def build():
     os.makedirs(PD, exist_ok=True); key = {}
     code = files(["bench/", "analysis/", "tools/", "tests/", "Makefile", "README.md"])
     docs = files(["PLAN.md", "docs/"]); docs = [p for p in docs if p.endswith((".md", ".json")) and "dataset" not in p and os.path.getsize(os.path.join(ROOT, p)) < 300000]
-    A = blob(code + ["PLAN.md"]); budget = 440_000   # about 110k tokens: fits Haiku's window
+    A = blob([c for c in code if c.startswith(("bench/", "tools/"))] + ["PLAN.md"]); budget = 440_000  # v2: bench/ first; v1 put analysis/ first and cut bench/run.py off   # about 110k tokens: fits Haiku's window
     A = A[:budget]
     qA = ["What is the value of CLAUDE_BUDGET_USD in bench/run.py (a number)?", "Which PLAN.md deviation number covers the SubQ Savant 1.4 test (an integer)?",
           "In bench/run.py what is the maximum output cap for model us.amazon.ergo-1.0 in BEDROCK_MAX_OUT (an integer)?"]
@@ -89,7 +89,10 @@ def grade(cell, text):
     if cell[0] == "M":
         ok = abs(got.get("a_eth", 0) - key["a_eth"]) / key["a_eth"] < 0.02 and abs(got.get("gross_profit_eth", 0) - key["gross_profit_eth"]) / max(key["gross_profit_eth"], 1e-9) < 0.05
     else:
-        ok = all(str(got.get(k)).strip().lower() == str(v).strip().lower() or (isinstance(v, (int, float)) and isinstance(got.get(k), (int, float)) and abs(got[k] - v) < 1e-9) for k, v in key.items())
+        def num(z):
+            try: return float(str(z).strip())
+            except ValueError: return None
+        ok = all(str(got.get(k)).strip().lower() == str(v).strip().lower() or (isinstance(v, (int, float)) and num(got.get(k)) is not None and abs(num(got[k]) - v) < 1e-9) for k, v in key.items())
     return ("pass" if ok else "wrong"), got
 
 
