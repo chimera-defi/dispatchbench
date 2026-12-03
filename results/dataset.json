@@ -297,6 +297,14 @@
    "used": true
   },
   {
+   "path": "results/2026-12-03-subq-probes.jsonl",
+   "sha256": "cb0b40cb27ee77d2968508f37878b17c89011db6f7611d53537495718f1d6453",
+   "rows": 10,
+   "date": "2026-12-03",
+   "lanes": "bedrock, claude, subq",
+   "used": false
+  },
+  {
    "path": "results/appendix/codex_harness.jsonl",
    "sha256": "5bf8288a66bf2efa931316c1834e82ec5fb0ffa8019cf49f816bdf75d9b1752e",
    "rows": 138,

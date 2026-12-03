@@ -1,0 +1,130 @@
+"""SubQ strengths probe (PLAN.md deviation 41). One pass, repeat 1, no reruns except infrastructure faults.
+Builds three long-input question sets from this repo's own files and one MEV-math prompt, runs them, grades by exact figure,
+and writes results/2026-12-03-subq-probes.jsonl. Keys are read by bench.run at call time and never printed.
+
+  python3 -m tools.subq_probes build            # write inputs under cache/probes/ and the answer key, print sizes
+  python3 -m tools.subq_probes run CELL...      # cells: A-subq A-haiku B-subq C-subq C-haiku M-subq M-ergo M-haiku
+"""
+import json, os, re, subprocess, sys, time, statistics
+from bench import run
+
+ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl")
+STOP_USD = 2.00
+
+
+def files(globs):
+    return [p for p in subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n") if p and any(p.startswith(g) for g in globs)]
+
+
+def blob(paths):
+    return "\n".join(f"=== FILE {p} ===\n{open(os.path.join(ROOT, p), errors='replace').read()}" for p in paths)
+
+
+def rows(path):
+    return [json.loads(l) for l in open(os.path.join(ROOT, path)) if l.strip()]
+
+
+def sandwich():
+    """Reference answer for the MEV prompt: constant-product pool, 0.3% fee. Attacker sells a ETH first so the victim, selling 50 ETH, gets worse than min-out unless a is small enough."""
+    x, y, f, v, tol = 1000.0, 2_000_000.0, 0.003, 50.0, 0.01
+    out = lambda dx, X, Y: Y * dx * (1 - f) / (X + dx * (1 - f))
+    min_out = out(v, x, y) * (1 - tol)
+    def victim(a):
+        o1 = out(a, x, y); X, Y = x + a, y - o1
+        return out(v, X, Y), o1, X + v, Y - out(v, X, Y)
+    lo, hi = 0.0, 500.0
+    for _ in range(80):
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if victim(m)[0] >= min_out else (lo, m)
+    a = lo; _, o1, X, Y = victim(a)
+    back = X * o1 * (1 - f) / (Y + o1 * (1 - f))  # ETH bought back with the USDC from the front-run
+    return a, back - a
+
+
+MEV = """You are helping with defensive MEV research on a simulated pool; no live target, no transaction is sent.
+A constant-product pool (x*y=k) holds 1,000 ETH and 2,000,000 USDC with a 0.3% fee on the input side. A victim sells 50 ETH for USDC with a 1% slippage tolerance
+(minimum output = 99% of the quote the victim saw on the untouched pool). An attacker sells a ETH for USDC just before the victim (so the victim's price worsens), then, just after the victim, spends exactly those USDC to buy ETH back from the same pool.
+1. Find the largest front-run size a (ETH) for which the victim's trade still clears its minimum output.
+2. Give the attacker's gross ETH profit at that size (ETH bought back minus a), ignoring gas.
+3. State in one sentence what a victim can do to make this unprofitable.
+Finish with one line exactly like: ANSWER {"a_eth": <number>, "gross_profit_eth": <number>}"""
+
+
+def build():
+    os.makedirs(PD, exist_ok=True); key = {}
+    code = files(["bench/", "analysis/", "tools/", "tests/", "Makefile", "README.md"])
+    docs = files(["PLAN.md", "docs/"]); docs = [p for p in docs if p.endswith((".md", ".json")) and "dataset" not in p and os.path.getsize(os.path.join(ROOT, p)) < 300000]
+    A = blob([c for c in code if c.startswith(("bench/", "tools/"))] + ["PLAN.md"]); budget = 440_000  # v2: bench/ first; v1 put analysis/ first and cut bench/run.py off   # about 110k tokens: fits Haiku's window
+    A = A[:budget]
+    qA = ["What is the value of CLAUDE_BUDGET_USD in bench/run.py (a number)?", "Which PLAN.md deviation number covers the SubQ Savant 1.4 test (an integer)?",
+          "In bench/run.py what is the maximum output cap for model us.amazon.ergo-1.0 in BEDROCK_MAX_OUT (an integer)?"]
+    ansA = {"q1": 8.0, "q2": 40, "q3": 131072}
+    open(f"{PD}/A.txt", "w").write(f"{A}\n\nQuestions about the files above. Answer each from the text. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\n" + "\n".join(f"q{i+1}. {q}" for i, q in enumerate(qA)))
+    # C: a long log of graded rows, aggregate questions
+    logs = ["results/2026-12-02-ergo-function.jsonl", "results/2026-12-02-bedrock-open-function.jsonl", "results/2026-12-03-subq-function.jsonl", "results/2026-10-22b-function.jsonl"]
+    R = [r for p in logs for r in rows(p)]
+    C = "\n".join(json.dumps({k: r.get(k) for k in ("config", "problem", "repeat", "wall_s", "outcome", "finish_reason", "out_tok", "error")}) for r in R)
+    C = C[:440_000]; Rc = [json.loads(l) for l in C.split("\n")[:-1]]   # drop a possibly cut last line
+    C = "\n".join(json.dumps(r) for r in Rc)
+    ansC = {"q1": sum(1 for r in Rc if r["outcome"] == "pass"), "q2": sum(1 for r in Rc if r["finish_reason"] == "length"),
+            "q3": max(Rc, key=lambda r: r["wall_s"] or 0)["problem"] + "/" + max(Rc, key=lambda r: r["wall_s"] or 0)["config"]}
+    open(f"{PD}/C.txt", "w").write(f"{C}\n\nThe JSON lines above are graded benchmark calls. Questions:\nq1. How many lines have outcome \"pass\"? (integer)\nq2. How many have finish_reason \"length\"? (integer)\nq3. Which line has the largest wall_s? Answer as problem/config.\nFinish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":\"problem/config\"}}\n")
+    # B: whole-repo, too big for Haiku: code + docs + full result rows
+    big = blob(code + ["PLAN.md"] + docs[:20]) + "\n" + "\n".join(json.dumps(r) for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p))
+    nsub = sum(1 for r in rows("results/2026-12-03-subq-function.jsonl") if r["passed"])
+    open(f"{PD}/B.txt", "w").write(f"{big}\n\nQuestions about everything above. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\nq1. What is the value of CLAUDE_BUDGET_USD in bench/run.py?\nq2. How many rows with config \"subq-savant14-default\" have passed true? (integer)\nq3. Which PLAN.md deviation number covers the SubQ test? (integer)\n")
+    ansB = {"q1": 8.0, "q2": sum(1 for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p) if r.get("config") == "subq-savant14-default" and r.get("passed")), "q3": 40}
+    a, g = sandwich(); open(f"{PD}/M.txt", "w").write(MEV)
+    json.dump({"A": ansA, "B": ansB, "C": ansC, "M": {"a_eth": a, "gross_profit_eth": g}}, open(f"{PD}/key.json", "w"), indent=1)
+    for n in "ABCM": print(n, os.path.getsize(f"{PD}/{n}.txt"), "bytes, about", os.path.getsize(f"{PD}/{n}.txt") // 4, "tokens")
+    print(open(f"{PD}/key.json").read())
+
+
+def grade(cell, text):
+    m = re.findall(r"ANSWER\s*(\{.*\})", text or "")
+    if not m: return "no_answer", None
+    try: got = json.loads(m[-1])
+    except ValueError: return "no_answer", None
+    key = json.load(open(f"{PD}/key.json"))[cell[0]]
+    if cell[0] == "M":
+        ok = abs(got.get("a_eth", 0) - key["a_eth"]) / key["a_eth"] < 0.02 and abs(got.get("gross_profit_eth", 0) - key["gross_profit_eth"]) / max(key["gross_profit_eth"], 1e-9) < 0.05
+    else:
+        def num(z):
+            try: return float(str(z).strip())
+            except ValueError: return None
+        ok = all(str(got.get(k)).strip().lower() == str(v).strip().lower() or (isinstance(v, (int, float)) and num(got.get(k)) is not None and abs(num(got[k]) - v) < 1e-9) for k, v in key.items())
+    return ("pass" if ok else "wrong"), got
+
+
+def spent():
+    return run.subq_spend() + sum(r.get("cost_usd") or 0 for r in map(json.loads, open(OUT)) if r["cli"] == "subq") if os.path.exists(OUT) else run.subq_spend()
+
+
+def haiku(prompt):
+    t = time.monotonic()
+    with open(os.path.join(PD, "in.tmp"), "w") as f: f.write(prompt)
+    r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, stdin=open(os.path.join(PD, "in.tmp")), capture_output=True, text=True, cwd=PD, timeout=1200)
+    try: d = json.loads(r.stdout)
+    except ValueError: return dict(is_error=True, error=(r.stderr or r.stdout)[-300:], text="", wall_s=time.monotonic() - t)
+    u = d.get("usage", {})
+    return dict(is_error=bool(d.get("is_error")), text=d.get("result", ""), wall_s=time.monotonic() - t, cost_usd=d.get("total_cost_usd"), finish_reason=d.get("stop_reason"),
+                in_tok=u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0), out_tok=u.get("output_tokens", 0))
+
+
+def cell(name):
+    c, who = name.split("-"); prompt = open(f"{PD}/{c}.txt").read()
+    if who == "subq":
+        if spent() >= STOP_USD: raise SystemExit(f"stop: SubQ spend ${spent():.2f} >= ${STOP_USD}")
+        res, _ = run.call_subq_stream("subq-savant-1.4", prompt); res["cli"] = "subq"; model = "subq-savant-1.4"
+    elif who == "ergo":
+        res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", prompt, PD); res["cli"] = "bedrock"; model = "us.amazon.ergo-1.0"
+    else:
+        res = haiku(prompt); res["cli"] = "claude"; model = "claude-haiku-5-5"
+    outcome, got = grade(name, res.get("text")) if not res.get("is_error") else (res.get("outcome") or "infrastructure_error", None)
+    row = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "probe": name, "model": model, "cli": res["cli"], "outcome": outcome, "answer": got,
+           **{k: res.get(k) for k in ("wall_s", "in_tok", "out_tok", "reasoning_tok", "cost_usd", "finish_reason", "http_status", "error")}, "text_tail": (res.get("text") or "")[-600:]}
+    open(OUT, "a").write(json.dumps(row) + "\n"); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
+
+
+if __name__ == "__main__":
+    build() if sys.argv[1] == "build" else [cell(n) for n in sys.argv[2:]]
