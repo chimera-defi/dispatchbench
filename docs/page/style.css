@@ -59,8 +59,6 @@ code{font:13px var(--mono)}
 .grid .fail{background:var(--bad);color:var(--panel);font-weight:600}
 details{margin-top:8px;min-width:0}
 pre{overflow-x:auto;max-width:100%}
-summary{cursor:pointer;font:700 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 0}
-details[open]>summary{color:var(--fg)}
 details>.wrap,details>ul{margin:6px 0 10px}
 .notes{display:grid;gap:4px;font-size:14px}
 @media (max-width:640px){
@@ -444,7 +442,7 @@ details>summary{cursor:pointer;color:var(--color-muted)}
 }
 
 /* R1: page-local type and compact source navigation after the synced rules. */
-:root{--page-title-size:clamp(28px,3.125vw,40px);--page-title-leading:1.1;--page-title-weight:500}
+:root{--page-title-size:clamp(28px,3.125vw,40px);--page-title-leading:1.1;--page-title-weight:500;--accent-ink:var(--accent-text)}
 .ds-page .head>h1{font-family:var(--font-heading);font-size:var(--page-title-size);line-height:var(--page-title-leading);font-weight:var(--page-title-weight)}
 .ds-page .ds-topbar>div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4)}
 /* R2: numbered trade-offs stay close to the cloud; names live in the chip row. */
