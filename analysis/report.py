@@ -170,6 +170,12 @@ def shell_page(body, *, title, og_title, og_desc, og_url, og_image_alt, script):
             .replace("__JS__", script))
 
 
+def dated_kicker(body, facts):
+    start, end = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", facts["run_dates"])
+    return body.replace("__BENCHMARK_DATES__", " – ".join(
+        f'<time datetime="{day}">{day}</time>' for day in dict.fromkeys((start, end))))
+
+
 def ergo_script(script):
     """Keep only table sorting and wide-table scroll fades for the Ergo page; fail if the markers in sort.js move."""
     hover, scroll = "// Chart hover:", "// Wide tables scroll"
@@ -198,6 +204,7 @@ def render(used_facts=None):
     body = fill(page_tmpl, Facts({**F, **{"w_" + k: v for k, v in W.items()}, "w_everything": ""}, used=used_facts), T, "page", chart_bodies)  # first pass: the page without the section
     W["everything"] = configs.section(body, ds, ROOT, chart_bodies, grok_only=None, entries=pagew.catalog_rows(ds))  # current evidence, with locations read from the first pass
     body = fill(page_tmpl, Facts({**F, **{"w_" + k: v for k, v in W.items()}}, used=used_facts), T, "page", chart_bodies)
+    body = dated_kicker(body, F)
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
     script = open(os.path.join(PAGE_DIR, "sort.js")).read().strip().replace("__RESCUE_SET_LABEL__", json.dumps(configs.set_label("rescue set")))

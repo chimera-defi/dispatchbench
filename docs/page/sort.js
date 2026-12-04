@@ -170,8 +170,9 @@ function revealHash(hash){
  updateAll();persist();target.scrollIntoView({block:"start"})
 }
 function anchorOffset(){
- var bar=document.querySelector(".ds-topbar");
- document.documentElement.style.setProperty("--anchor-offset",((bar?bar.getBoundingClientRect().height:0)+16)+"px")
+ var height=16;
+ document.querySelectorAll(".ds-header,.contents").forEach(function(bar){height+=bar.getBoundingClientRect().height});
+ document.documentElement.style.setProperty("--anchor-offset",height+"px")
 }
 anchorOffset();window.addEventListener("resize",anchorOffset);
 updateAll();revealHash(location.hash);
