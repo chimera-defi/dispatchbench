@@ -64332,9 +64332,9 @@
    "source": "results/prices.json and AWS model-card pricing recorded in tools/price_speed.py"
   },
   "cut_ergo_rerun": {
-   "value": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7.",
+   "value": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks.",
    "unit": "text",
-   "display": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7.",
+   "display": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks.",
    "source": "reruns/2026-12-03/ergo-corrected.json"
   },
   "ergo_lead": {
@@ -64344,9 +64344,9 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_result": {
-   "value": "First run, all five tries, cap 32,000: 63 of 75 passed and 10 calls were cut at the cap. Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
+   "value": "First run, all five tries, cap 32,000: 63 of 65 finished calls passed; 10 were cut at the cap and not measured. Rerun at 131,072 for the repeats 1-3 table: 35 of 35 finished calls on the main ladder and 8 of 9 on L7; one call was still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
    "unit": "text",
-   "display": "First run, all five tries, cap 32,000: 63 of 75 passed and 10 calls were cut at the cap. Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
+   "display": "First run, all five tries, cap 32,000: 63 of 65 finished calls passed; 10 were cut at the cap and not measured. Rerun at 131,072 for the repeats 1-3 table: 35 of 35 finished calls on the main ladder and 8 of 9 on L7; one call was still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_cost": {
@@ -64362,9 +64362,9 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_verdict_why": {
-   "value": "Most of the first run's misses were the 32,000-token cap. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).",
+   "value": "The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).",
    "unit": "text",
-   "display": "Most of the first run's misses were the 32,000-token cap. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).",
+   "display": "The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_chart_json": {
@@ -64404,15 +64404,15 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "cut_rule": {
-   "value": "Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call.",
+   "value": "Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call. Inkling rows do not follow this rule yet: their cut calls still count as misses.",
    "unit": "text",
-   "display": "Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call.",
+   "display": "Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call. Inkling rows do not follow this rule yet: their cut calls still count as misses.",
    "source": "analysis/summarize.py not_measured and analysis/dataset.py _row"
   },
   "cut_harness_note": {
-   "value": "The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so small cross-CLI gaps are not model gaps.",
+   "value": "The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so a small gap between two CLIs cannot be put down to the model alone.",
    "unit": "text",
-   "display": "The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so small cross-CLI gaps are not model gaps.",
+   "display": "The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so a small gap between two CLIs cannot be put down to the model alone.",
    "source": "results/appendix/harness_bias.jsonl"
   },
   "gpt62_sol62_high_fast_l6_k": {

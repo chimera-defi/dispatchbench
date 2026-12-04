@@ -74,7 +74,7 @@ Function track: 12 problems × 5 attempts for most configs (exceptions: terra56-
 
 ### Calls not measured
 
-Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call.
+Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call. Inkling rows do not follow this rule yet: their cut calls still count as misses.
 
 | config | calls made | not measured (why) | finished and passed (function tests) | $ per pass, finished calls | $ per pass, all calls (as first published) |
 |---|---|---|---|---|---|
@@ -85,7 +85,7 @@ Output-cap and harness wall-limit stops are not measured, not losses. Pass rates
 
 Ergo's stored rows use $1/$3 per 1M input/output tokens. AWS lists $1.10/$3.30 for the US profile called.
 
-Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7.
+Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks.
 
 ## Grok
 
@@ -679,7 +679,7 @@ The design was pre-registered in [PLAN.md](../PLAN.md) and committed before the 
 
 Function solutions run under the grader's 2 GiB memory limit, the same for every lane.
 
-The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so small cross-CLI gaps are not model gaps.
+The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so a small gap between two CLIs cannot be put down to the model alone.
 
 **Repo tasks.** 4 small repo tasks: add a feature, fix four bugs, add config interpolation, add a retry queue. Each has visible tests plus hidden tests that are copied in only after the agent exits. Both CLIs get shell and file-edit tools, and no user settings or MCP servers. One pass rule is the headline: a run is "task complete" when the hidden suite (our tests, copied in after the agent exits, with the same collected test ids as the reference) and the delivered `tests/` directory (the shipped visible tests plus any the agent added) both pass. Every task prompt told the agent to add tests and that all tests must pass. complete = hidden and the run's own visible suite both green; hidden = our hidden suite only. Counts read like "7/12 complete (12/12 hidden)": the hidden-suite count is shown beside the headline, never instead of it. Every repo-task comparison, cost per complete task and cross-vendor comparison on this page uses the headline rule. The harness also records whether the agent edited the original tests (none did) and whether it wrote the regression test the task asked for.
 
