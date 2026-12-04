@@ -258,8 +258,6 @@ code{font:13px var(--mono)}
 .grid .fail{background:var(--bad);color:var(--panel);font-weight:600}
 details{margin-top:8px;min-width:0}
 pre{overflow-x:auto;max-width:100%}
-summary{cursor:pointer;font:700 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 0}
-details[open]>summary{color:var(--fg)}
 details>.wrap,details>ul{margin:6px 0 10px}
 .notes{display:grid;gap:4px;font-size:14px}
 @media (max-width:640px){
@@ -643,7 +641,7 @@ details>summary{cursor:pointer;color:var(--color-muted)}
 }
 
 /* R1: page-local type and compact source navigation after the synced rules. */
-:root{--page-title-size:clamp(28px,3.125vw,40px);--page-title-leading:1.1;--page-title-weight:500}
+:root{--page-title-size:clamp(28px,3.125vw,40px);--page-title-leading:1.1;--page-title-weight:500;--accent-ink:var(--accent-text)}
 .ds-page .head>h1{font-family:var(--font-heading);font-size:var(--page-title-size);line-height:var(--page-title-leading);font-weight:var(--page-title-weight)}
 .ds-page .ds-topbar>div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4)}
 /* R2: numbered trade-offs stay close to the cloud; names live in the chip row. */
@@ -731,6 +729,32 @@ tr.pickrow>td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700
  .passcell,.passcell .pill{white-space:normal}
  .sortable .pill{border-radius:8px;text-align:center}
 }
+/* Source: chimera-defi/chimericlabs-llc assets/disclose.css (PR "One disclosure style for every collapsible"). Same component as the site pages. */
+/* One disclosure style for every page: a caret and an accent title tell the reader it opens. */
+details > summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 600;
+  color: var(--accent-ink, var(--color-accent-300));
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+  content: "";
+  display: inline-block;
+  width: .45em;
+  height: .45em;
+  margin: 0 .7em .12em 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform .15s;
+}
+details[open] > summary::before { transform: rotate(45deg); }
+details > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+details > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { details > summary::before { transition: none; } }
 </style></head><body class="ds-page">
 <div class="ds-topbar"><div><a href="https://chimericlabs.xyz/">← Chimeric Labs</a><a href="https://github.com/chimera-defi/dispatchbench">Source on GitHub</a></div></div>
 <main>
