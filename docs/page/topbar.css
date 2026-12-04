@@ -6,7 +6,7 @@
 .ds-topbar a:hover { color: var(--color-accent-300); }
 .ds-topbar a:focus-visible { outline-offset: -2px; }
 
-/* Shared site shell geometry with DispatchBench's semantic colours. */
+/* Scoped integration: shared site shell geometry with DispatchBench's semantic colours. */
 :root {
   --ds-max: 1200px;
   --ds-pad: clamp(20px, 5vw, 72px);

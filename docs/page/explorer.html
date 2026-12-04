@@ -25,7 +25,7 @@
 </details>
 <details class="ex-configs" hidden><summary>Configs in this set</summary><div class="ex-controls"><button class="btn" id="ex-all">all</button><button class="btn" id="ex-none">none</button></div><div id="ex-config-list" class="ex-controls">__CONFIG_BUTTONS__</div></details>
 <details id="ex-excluded" class="ex-excluded"__EXCLUDED_HIDDEN__>
-<summary>No cost for <span id="ex-excluded-count">__EXCLUDED_COUNT__</span> configs; use Speed × Pass</summary>
+<summary>Cost per pass unavailable for <span id="ex-excluded-count">__EXCLUDED_COUNT__</span> configs<span class="ex-js" hidden>; use Speed × Pass</span></summary>
 <ul id="ex-excluded-names" class="tight">__EXCLUDED_NAMES__</ul>
 </details></div>
 <aside class="ex-aside"><div class="card" id="ex-detail" aria-live="polite">__DETAIL__</div>
@@ -165,7 +165,7 @@ const familyFacets=()=>$$('#ex-show [data-facet]').map(b=>b.dataset.facet);
 $('#ex-show-all').onclick=()=>{st.off.clear();st.facets.clear();st.prereg=false;syncFacets();render()};
 $('#ex-show-none').onclick=()=>{familyFacets().forEach(k=>st.facets.add(k));syncFacets();render()};
 $('#ex-show-reset').onclick=()=>{cancelAnimationFrame(animation);Object.assign(st,{view:X.default_view,set:X.default_set,quota:false,minPass:X.default_floor,colorBy:'vendor',prereg:false,sel:null,hover:null});st.off.clear();st.facets.clear();reset();$('#ex-set').value=st.set;$('#ex-floor').value=String(st.minPass);$('#ex-colour').value='vendor';syncFacets();render()};
-$$('.ex-controls[hidden],.ex-filters[hidden],.ex-configs[hidden]').forEach(e=>e.hidden=false);
+$$('.ex-controls[hidden],.ex-filters[hidden],.ex-configs[hidden],.ex-js[hidden]').forEach(e=>e.hidden=false);
 // R8: resolve before sort.js reveals the hash target. Shared config headings
 // prefer the default set, then the row's own source set over a pooled comparison.
 root.resolveConfigHash=function(id){

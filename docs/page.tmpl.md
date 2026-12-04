@@ -7,10 +7,10 @@
 </div>
 <section class="verdict" id="winner">
 <h2 class="eyebrow"><span class="num"></span>WINNER</h2>
-<p class="small winner-context">LeetCode-style problems, written fresh for this bench. {{run_dates}}</p>
+<p class="small winner-context">LeetCode-style problems, written fresh for this bench.</p>
 {{w_picks}}
 <p class="winner-checks">{{winner_checks}}</p>
-<details class="small"><summary>Picks and model names</summary>
+<details class="small"><summary>Picks, cheapest matches and model names</summary>
 <p class="small muted">{{winner_claude_to_codex}}</p>
 <p class="small muted">{{winner_codex_to_claude}}</p>
 <p>{{winner_intro}}</p>

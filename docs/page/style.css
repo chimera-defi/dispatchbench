@@ -84,7 +84,7 @@ details>.wrap,details>ul{margin:6px 0 10px}
 .toc{display:flex;flex:1;min-width:0;gap:var(--space-6);overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
 .toc a{display:inline-flex;flex:none;align-items:center;min-height:44px;min-width:44px;text-decoration:none}
 .toc a:focus-visible,.toc:focus-visible{outline-offset:-2px}
-.contents .toc{padding-inline-end:32px;mask-image:linear-gradient(to left,transparent,#000 32px)}
+.contents .toc.more-r:not(:focus-within){mask-image:linear-gradient(to left,transparent,var(--mask-opaque) 32px)}
 .conclusion{border-left-color:var(--frontier)}
 .muted{color:var(--muted);margin:4px 0 0}
 .grid .lc{min-width:0;padding:0 4px;margin:0 0 0 3px;font-size:10px}
@@ -211,6 +211,7 @@ section.collapsible > h2 > .sec-toggle:focus-visible,.sec-toggle-all:focus-visib
 @media print{
  section.collapsible > .sec-body[hidden]{display:block!important}
  section.collapsible .sec-chevron,.sec-toggle-all{display:none}
+ .ex-excluded::details-content,.verdict details::details-content{content-visibility:visible;block-size:auto}
 }
 
 /* Verdict text wraps independently of numeric cells at desktop widths too. */
@@ -466,8 +467,8 @@ h2:hover>.hlink,h3:hover>.hlink,.prow:hover .hlink,.pilot-problem:hover>.hlink,.
 @media(hover:none){.hlink{opacity:1}}
 section.collapsible>h2{display:flex;align-items:baseline;min-width:0}
 section.collapsible>h2>.sec-toggle{width:auto;flex:1;min-width:0}
-main:has(>.contents){--contents-offset:calc(44px + var(--space-3))}
-main [id]{scroll-margin-top:var(--anchor-offset,calc(var(--site-nav-height) + var(--contents-offset,0px) + var(--space-6)))}
+html:has(main>.contents){--contents-offset:calc(44px + var(--space-3))}
+html{scroll-padding-top:var(--anchor-offset,calc(var(--site-nav-height) + var(--contents-offset,0px) + var(--space-6)))}
 main [id]:target{outline:1px solid var(--line);outline-offset:var(--space-1);border-radius:var(--radius-sm);background-color:var(--panel)}
 .link-status{position:fixed;inset-block-end:var(--space-4);inset-inline-start:50%;transform:translateX(-50%);padding:var(--space-2) var(--space-3);border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel);color:var(--fg);font:500 13px var(--font-body);z-index:100;pointer-events:none}
 .link-status:empty{opacity:0}

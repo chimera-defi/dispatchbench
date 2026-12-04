@@ -15,4 +15,4 @@
 .tablewrap td,.tablewrap th{white-space:normal;text-align:left;vertical-align:top;overflow-wrap:break-word;font-size:12px;line-height:1.35}
 .tablewrap td{font-family:var(--body)}
 /* Eight columns need room on a phone: the table scrolls instead of stacking words. */
-.tablewrap table:has(th:nth-child(8)){min-width:860px}
+@media screen{.tablewrap table:has(th:nth-child(8)){min-width:860px}}

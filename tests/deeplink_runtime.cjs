@@ -126,7 +126,8 @@ const {chromium}=require('playwright');
    // A resize redraw replaces the SVG; keyboard focus and the open inspector must follow the same config.
    const di=await point.getAttribute('data-i');await point.press('Enter');
    const vp=page.viewportSize();const oldSvg=await page.evaluateHandle(()=>document.querySelector('#xplot svg'));
-   await page.setViewportSize({width:vp.width-24,height:vp.height});
+   // Desktop text column has a fixed width, so shrink past it.
+   await page.setViewportSize({width:vp.width>1000?800:vp.width-24,height:vp.height});
    await page.waitForFunction(old=>document.querySelector('#xplot svg')!==old,oldSvg);
    assert.equal(await page.evaluate(()=>document.activeElement&&document.activeElement.getAttribute('data-i')),di,'redraw keeps focus');
    assert(await tip.isVisible(),'redraw keeps inspector open');
