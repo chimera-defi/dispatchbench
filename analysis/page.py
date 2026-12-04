@@ -23,7 +23,7 @@ def styles():
     """Bundle CSS in cascade order for the single-file deployment."""
     page_dir = os.path.join(os.path.dirname(__file__), "..", "docs", "page")
     return "\n".join(open(os.path.join(page_dir, name)).read().strip()
-                     for name in ("tokens.css", "topbar.css", "style.css"))
+                     for name in ("tokens.css", "topbar.css", "style.css", "disclose.css"))
 
 
 def every(s):
