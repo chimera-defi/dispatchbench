@@ -1869,10 +1869,10 @@ def build(summary=None):
           ", ".join(f"{n} ({why})" for why, n in r["not_measured_reasons"].items()), f"{r['passes']} of {r['n']}",
           price_text(r, r["usd_per_pass"]), price_text(r, r["usd_per_pass_all_calls"])] for r in cut])
     F = ds["facts"]
-    F["cut_rule"] = "Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call."
+    F["cut_rule"] = "Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call. Inkling rows do not follow this rule yet: their cut calls still count as misses."
     before, after = (F[f"hb_{h}_luna_low"] for h in ("claude", "codex"))
     F["cut_harness_note"] = (f"The same model (luna-low) gained a net {F['hb_luna_low_gain']} passes over {after.split('/')[1]} rows between harnesses "
-                             f"({before} to {after}), so small cross-CLI gaps are not model gaps.")
+                             f"({before} to {after}), so a small gap between two CLIs cannot be put down to the model alone.")
     _gpt62(ds, s)
     _agy(ds, s)
     _astra_neon(ds, s)
@@ -1992,19 +1992,25 @@ def _ergo(ds, s):
     corrected = next(v for k, v in reruns["repeats 1-5 (all rows)"].items() if k.startswith("corrected"))
     cut_main, cut_l7 = (sum(r["new_finish"] == "length" and r["problem"] in {x["problem"] for x in group} for r in fixed.values())
                         for group in (ladder, hard))
+    again = {(r["problem"], r["repeat"]): r for r in map(json.loads, open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))}
+    def rerun_price(group):  # list price per pass over finished calls, with the cut cells replaced by their reruns
+        done = [r for r in (again.get((r["problem"], r["repeat"]), r) if summarize.not_measured(r) else r for r in group) if r["finish_reason"] != "length"]
+        return usd(sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in done) / sum(r["passed"] for r in done))
     F["cut_ergo_rerun"] = (f"Ergo's {len(fixed)} cut cells were rerun once at {max(r['new_out_tok'] for r in fixed.values()):,} "
                           f"(PLAN.md deviation 38): {corrected['pass_main']} of {corrected['n_main'] - cut_main} finished passed on p01–p12 "
-                          f"({cut_main} still cut) and {corrected['pass_l7']} of {corrected['n_l7'] - cut_l7} on L7.")
+                          f"({cut_main} still cut) and {corrected['pass_l7']} of {corrected['n_l7'] - cut_l7} on L7. "
+                          f"With the reruns in, Ergo costs {rerun_price(ladder)} per pass on p01–p12 and {rerun_price(hard)} on L7 at US list price. "
+                          f"The lower first-run figures cover only calls that fit in {cap:,} tokens, which left out the dearest tasks.")
     graded = ladder + hard; cut = sum(r["finish_reason"] == "length" for r in graded)
     F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting. The first run used a {cap:,}-token output cap; "
         f"the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.")
-    F["ergo_result"] = (f"First run, all five tries, cap {cap:,}: {sum(r['passed'] for r in graded)} of {len(graded)} passed and {cut} calls were cut at the cap. "
-        f"Rerun at 131,072 for the repeats 1-3 table: 35 of 36 on the main ladder and 8 of 9 on L7, one call still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.")
+    F["ergo_result"] = (f"First run, all five tries, cap {cap:,}: {sum(r['passed'] for r in graded)} of {len(graded) - cut} finished calls passed; {cut} were cut at the cap and not measured. "
+        f"Rerun at 131,072 for the repeats 1-3 table: 35 of 35 finished calls on the main ladder and 8 of 9 on L7; one call was still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.")
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
     rr = sum(json.loads(l)["in_tok"] * pi / 1e6 + json.loads(l)["out_tok"] * po / 1e6 for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
     F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds {usd(rr)}. Not an invoice."
     F["ergo_verdict"] = "Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured)."
-    F["ergo_verdict_why"] = "Most of the first run's misses were the 32,000-token cap. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned)."
+    F["ergo_verdict_why"] = "The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned)."
     _ergo_table(ds, F)
 
 
