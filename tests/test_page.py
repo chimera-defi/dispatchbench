@@ -36,7 +36,7 @@ def test_page_is_self_contained():
             assert re.search(r'href="(https?:)?//', tag), tag
     assert not re.search(r'\b(?:src|href)="\.{1,2}/', HTML)
     css = '\n'.join(s.strip() for s in re.findall(r'<style>(.*?)</style>', HTML, re.S))
-    expected = '\n'.join((ROOT / 'docs/page' / n).read_text().strip() for n in ('tokens.css', 'topbar.css', 'style.css'))
+    expected = '\n'.join((ROOT / 'docs/page' / n).read_text().strip() for n in ('tokens.css', 'topbar.css', 'style.css', 'disclose.css'))
     assert css == expected
     for name in ('--color-surface', '--accent'):
         assert re.search(re.escape(name) + r'\s*:', css), name

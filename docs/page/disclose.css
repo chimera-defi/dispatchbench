@@ -1,4 +1,4 @@
-/* Source: chimera-defi/chimericlabs-llc assets/disclose.css (PR "One disclosure style for every collapsible"). Same component as the site pages. */
+/* Source: chimera-defi/chimericlabs-llc assets/disclose.css (PR 255). Same component as the site pages. */
 /* One disclosure style for every page: a caret and an accent title tell the reader it opens. */
 details > summary {
   cursor: pointer;
@@ -6,7 +6,7 @@ details > summary {
   min-height: 44px;
   padding-block: 10px;
   font-weight: 600;
-  color: var(--accent-ink, var(--color-accent-300));
+  color: var(--accent-ink, var(--nav-text, var(--color-accent-300)));
 }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before {
@@ -22,5 +22,4 @@ details > summary::before {
 }
 details[open] > summary::before { transform: rotate(45deg); }
 details > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
-details > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { details > summary::before { transition: none; } }
