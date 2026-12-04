@@ -478,6 +478,14 @@ def ladder_repairs(free, stat, arms=None):
     return pts
 
 
+def pill_label(v):
+    return f"{v['passes']}/{v['n']}; {v['not_measured']} not measured" if v.get("not_measured") else None
+
+
+def grok_pass_label(v):
+    return dataset.finished_text(v, f"{v['passes']}/{v['n']} passed")
+
+
 def grok_chart_points(s, stat):
     """Each plotted Grok config on its own rows. Cost stays the measured bill in both quota modes."""
     note = (s.get("facts") or {}).get("grok_chart_note", "")
@@ -497,7 +505,7 @@ def grok_chart_points(s, stat):
         pts.append({"c": c, "name": DISP(c), "set": "main", "partial": True,
                     "x": x, "y": y, "rate": v["pass_at_1"], "hollow": "-fast" in c, "dash": "bare" in c, "w": w,
                     "saved_usd": v.get("usd_saved_per_pass") or 0, "normal_usd": usd, "free_usd": usd, "free_mode": False,
-                    "tip": (f"{DISP(c)}: {v['passes']}/{v['n']} passed, {dataset.usd(usd)} per pass "
+                    "tip": (f"{DISP(c)}: {grok_pass_label(v)}, {dataset.usd(usd)} per pass "
                             f"(measured bill), median {dataset.median_seconds(v):.1f} s. {note}")})
     return pts
 
@@ -622,6 +630,10 @@ def grid(s, grok=None):
             k, n = cell(p, c)
             if k is None:
                 out.append('<div class="muted">–</div>'); continue
+            group = (s["grok"].get(c) if c in grok else E.get(c) if p in main else s["hard"].get(c)) or {}
+            if cut := group.get("by_group", {}).get(p, {}).get("not_measured"):
+                label = f"{k}/{n} finished; {cut} not measured" if n else f"{cut} not measured"
+                out.append(f'<div class="muted" title="{label}">{label}</div>'); continue
             cls = "pass" if k == n else "part" if k * 2 > n else "fail"
             out.append(f'<div class="{cls}" title="{esc(DISP(c))} on {esc(plabel(p, rung))}: {k} of {n} passed">{k}/{n}</div>')
     out.append("</div>")
@@ -768,7 +780,8 @@ def explorer_data(s):
             "effort", "mode", "prereg", "provenance", "fast_twin", "passes", "n",
             "pass_rate", "ci95_plot", "usd_per_pass", "quota_usd_per_pass",
             "cost_kind", "median_s", "winner_pick", "panel", "complete_marker",
-            "coverage_note", "rule", "derived", "derived_note"}
+            "coverage_note", "rule", "derived", "derived_note",
+            "not_measured"}
     def rounded(value):
         if isinstance(value, float): return float(f"{value:.8g}")
         if isinstance(value, list): return [rounded(v) for v in value]
@@ -852,7 +865,7 @@ def dot(col, grok=False):
     return f'<span class="dot" style="background:{col}{";box-shadow:0 0 0 1.5px var(--panel)" if grok else ""}"></span>'
 
 
-def row(name, col, k, n, usd, cusd, sec, verdict, proxy=False, derived="", *, rate, key="", set_name="", cost_label=None, missing_label=None):
+def row(name, col, k, n, usd, cusd, sec, verdict, proxy=False, derived="", *, rate, key="", set_name="", cost_label=None, missing_label=None, pass_label=None):
     r = rate; cls = "good" if r >= 0.95 else "warn" if r >= MIN_PASS else "bad"
     attr = f' title="{esc(derived)}"' if derived else ""
     suffix = f'<span class="muted"> · {esc(set_name)}</span>' if set_name else ""
@@ -860,7 +873,7 @@ def row(name, col, k, n, usd, cusd, sec, verdict, proxy=False, derived="", *, ra
     seconds = f"{sec:.1f}" if sec is not None else "not measured"
     pick = ' class="pickrow"' if verdict.startswith("✓ pick") else ""
     bar = f'<span class="pbar" aria-hidden="true"><span class="pfill" style="width:{100 * r:.0f}%"></span></span>'
-    return (f'<tr{pick}{attr}><td>{dot(col)}{esc(name)}{suffix}</td><td class="passcell">{bar}<span class="pill {cls}">{100 * r:.0f}% ({k}/{n})</span></td>'
+    return (f'<tr{pick}{attr}><td>{dot(col)}{esc(name)}{suffix}</td><td class="passcell">{bar}<span class="pill {cls}">{100 * r:.0f}% ({esc(pass_label) if pass_label else f"{k}/{n}"})</span></td>'
             f'<td>{configs.cell_markup(("~" if proxy else "") + (cost_label or price(usd)))}</td><td>{price(cusd)}</td><td>{seconds}</td><td class="verdict-cell" title="{esc(key)}">{verdict}</td></tr>')
 
 
@@ -874,7 +887,7 @@ def grok_results(s, full=None):
         v = (s.get("grok") or {}).get(c)
         if not v: continue
         problems = tuple(sorted(v["by_group"]))
-        repeats = sorted({g["n"] for g in v["by_group"].values()})
+        repeats = sorted({g["n"] + g.get("not_measured", 0) for g in v["by_group"].values()})
         is_full = set(problems) == set(s["problems"])
         if full is not None and is_full != full:
             continue
@@ -882,7 +895,7 @@ def grok_results(s, full=None):
         repeat_label = str(repeats[0]) if len(repeats) == 1 else f"{repeats[0]}–{repeats[-1]}"
         label = f"Grok · {scope} ({problems[0][:3]}–{problems[-1][:3]}). {repeat_label} repeats per problem."
         missed = v["n"] - v["passes"]
-        beaten = is_full and any(
+        beaten = is_full and not v.get("not_measured") and any(
             o["pass_at_1"] >= v["pass_at_1"]
             and dataset.median_seconds(v) is not None
             and dataset.median_seconds(o) < dataset.median_seconds(v)
@@ -890,12 +903,13 @@ def grok_results(s, full=None):
             and o["usd_per_pass"] < v["usd_per_pass"] for o in every(s).values())
         verdict = ("beaten; " if beaten else "partial ladder; " if not is_full else "") + (
             f"missed {missed}" if missed else "0 misses")
-        floor = bool(v.get("outcomes", {}).get("timeout")) and v["usd_per_pass"] is not None
+        floor = bool(v.get("outcomes", {}).get("timeout")) and v["usd_per_pass"] is not None and not v.get("not_measured")
         note = "Unbilled timeout; cost per pass is a lower bound." if floor else ""
         body = row(DISP(c), FAM(c), v["passes"], v["n"], v["usd_per_pass"], v["claude_usd_per_pass"],
                    dataset.median_seconds(v), verdict, derived=note, rate=v["pass_at_1"],
                    key=s["facts"]["verdict_key"],
-                   cost_label="≥" + dataset.usd(v["usd_per_pass"]) if floor else None, missing_label="no data")
+                   cost_label="≥" + dataset.usd(v["usd_per_pass"]) if floor else None, missing_label="no data",
+                   pass_label=pill_label(v))
         groups.setdefault(label, []).append(body)
     return "".join('<tbody><tr class="grp"><th colspan="6">' + esc(label) + '</th></tr>'
                    + "".join(rows) + '</tbody>' for label, rows in groups.items())
@@ -923,8 +937,9 @@ def short_table(s, need):
     devin_rows = ('<tr class="grp"><th colspan="6">' + esc("Devin: " + configs.DEVIN_NOTE) + '</th></tr>' if dv_rows else "") + "".join(b for _, b in dv_rows)
     hz = hetzner(s)
     hetzner_rows = [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v),
-                    "usable but slow; not recommended", derived=configs.HETZNER_NOTE,
-                    rate=v["pass_at_1"], key=s["facts"]["verdict_key"], cost_label="free tier")) for c, v in hz.items()]
+                    "not measured well enough to say", derived=configs.HETZNER_NOTE,
+                    rate=v["pass_at_1"], key=s["facts"]["verdict_key"], cost_label="free tier",
+                    pass_label=pill_label(v))) for c, v in hz.items()]
     ink = s.get("inkling") or {}  # local CPU lane: the frozen primary and the secondary ladder, each its own row
     ink_rows = [row(DISP(c), FAM(c), b["passes"], ink["n"], None, None, b["median_s"], verdict, rate=b["passes"] / ink["n"], key=s["facts"]["verdict_key"],
                     cost_label=f"est. {s['facts']['inkling_colab_pp' if c == configs.COLAB_CONFIG else 'inkling_pp_primary' if c == configs.INKLING_PRIMARY else 'inkling_pp_ladder']} from "
@@ -1201,7 +1216,7 @@ def grok_summary(s, ds):
                     if r["source"] == "main" and r["set"] in {"main ladder", "partial ladder"}}
     for c in lane:
         r = measurements[c]
-        rows.append([DISP(c), f"{r['passes']}/{r['n']}",
+        rows.append([DISP(c), dataset.finished_text(r, f"{r['passes']}/{r['n']}"),
                      f"{dataset.median_seconds(r):.1f}", dataset.usd(r["usd_per_pass"]),
                      "full ladder" if r["groups"] == len(s["problems"]) else f"{r['groups']} problems"])
     for c in devin(s):
@@ -1211,21 +1226,21 @@ def grok_summary(s, ds):
     from analysis import report
     table = report.to_html(report.md_table(["config", "passed", "median s", "$ per pass", "coverage"], rows), dots=True)
     repo = [r for r in ds["explorer"]["rows"] if r["source"] == "grok-repo" and r["set"] == "repo tasks"]
-    full = [c for c, v in lane.items() if v["n"] == s["configs"]["haiku-low"]["n"]]
+    full = [c for c, v in lane.items() if dataset.calls_made(v) == s["configs"]["haiku-low"]["n"]]
     dataset.need(all(lane[c]["passes"] < lane[c]["n"] for c in full), "full-ladder Grok configs missed")
     comparison = ds["grok_comparison"]
     m = comparison["metrics"]
     dataset.need(all(any(m[o]["pass_rate"] >= m[c]["pass_rate"]
                          and m[o]["median_s"] < m[c]["median_s"]
                          and m[o]["usd_per_pass"] < m[c]["usd_per_pass"]
-                         for o in comparison["lanes"]) for c in full),
-                 "comparable lanes beat every full-ladder Grok config on all three measures")
+                         for o in comparison["lanes"]) for c in full if not lane[c].get("not_measured")),
+                 "comparable lanes beat every uncut full-ladder Grok config on all three measures")
     bullets = ["Every full-ladder Grok config missed somewhere.",
-               "Comparable Claude and Codex configs beat Grok on accuracy, speed, and cost."]
+               "Comparable Claude and Codex configs beat the uncut full-ladder Grok rows on accuracy, speed, and cost."]
     bullets += [f"Repo tasks: {DISP(r['config'])} completed {r['task_complete']}/{r['n']} with all hidden tests passing."
                 for r in repo]
     bullets += ["Grok's repository results allow tools; function results disable them.",
-                "One killed Grok call was unbilled; high-effort cost is a lower bound.",
+                "The killed high-effort Grok call was unbilled and not measured. Median wall times include all calls.",
                 "Devin used the free tier; it reports no tokens or cost.",
                 "Devin has one attempt per problem, so its coverage differs."]
     return table + '<ul class="tight small">' + ''.join(f'<li>{esc(t)}</li>' for t in bullets) + '</ul>'

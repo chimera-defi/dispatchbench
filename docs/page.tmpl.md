@@ -35,6 +35,12 @@
 <h2><span class="num"></span>Results</h2>
 <p class="small">Verdicts: {{verdict_key}}</p>
 {{w_short_table}}
+<details><summary>Calls not measured</summary>
+<p>{{cut_rule}}</p>
+{{table:calls_not_measured}}
+<p>{{cut_price_basis}}</p>
+<p>{{cut_ergo_rerun}}</p>
+</details>
 <details><summary>Intervals and slow-call time</summary>
 {{w_full_table}}
 </details>
@@ -333,6 +339,8 @@
 <li>{{set_label_title}}: {{n_rescue_problems}} problems cheap luna configs missed.</li>
 <li>Repo tasks: {{n_tasks}} edits, {{agent_repeats}} tries each.</li>
 <li>Hidden tests combine fixed cases, random reference checks, and large inputs.</li>
+<li>Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the same for every lane.</li>
+<li>{{cut_harness_note}}</li>
 </ul>
 <details><summary>Models and versions</summary>
 <ul class="tight small"><li>{{versions_claude}}</li><li>{{versions_codex}}</li><li>{{versions_extra}}</li></ul>

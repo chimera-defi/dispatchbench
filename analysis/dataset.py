@@ -31,7 +31,7 @@ from fractions import Fraction
 from decimal import Decimal
 from analysis import fast_gate, harness_bias, luna_rescue, rawindex, summarize
 from analysis.labels import pshort, plabel, DISP
-from analysis.summarize import FAST_CONFIGS, FUNC, AGENT, ci_text, cost_uncached, pct
+from analysis.summarize import FAST_CONFIGS, FUNC, AGENT, calls_made, ci_text, cost_uncached, finished_text, pct
 
 HOST_AGENTS_MD = "1.3k"  # host AGENTS.md, measured once by hand (bytes / 4)
 BENCH_BUILD_HISTORY = {
@@ -88,6 +88,8 @@ def _rows(include_grok_repo=False):
     out = []
     def add(src, name, st, r, ok, sec, group, usd, tin, tout, tc=None, hid=None):
         out.append((src, name, st, {"ok": bool(ok), "sec": sec, "group": group, "usd": usd, "claude": _claude(r, src, usd), "in": tin, "out": tout, "cached": r.get("cached_tok") or r.get("builder_cached") or 0, "reasoning": r.get("reasoning_tok") or 0, "model": r.get("model", r.get("builder")), "effort": r.get("effort"), "service_tier": r.get("service_tier"), "cli": r.get("cli", r.get("builder_kind", "")), "rung": r.get("rung"), "file": r.get("_file"), "tc": tc, "hid": hid, "key": r.get("key"), "run_id": f"{r.get('_file', '')}#{r.get('key', '')[:12]}" if r.get("key") else None}))
+        if reason := summarize.not_measured(r):
+            out[-1][3]["cut"] = reason
     func = [r for r in summarize.function_rows() if r["phase"] != "warmup"]
     cover = defaultdict(set)
     for r in func:
@@ -148,28 +150,44 @@ def _rule_fields(src, rr):
 
 def _row(src, name, st, rr):
     boxed = rr[0]["cli"] in ("llama.cpp", configs.COLAB_CLI)  # Inkling's cost is a rate estimate (box-hours, Colab units): no Codex spend, no money spent
-    k = sum(x["ok"] for x in rr); n = len(rr); known = [x["usd"] for x in rr if x["usd"] is not None]
+    finished = [x for x in rr if not x.get("cut")]; k = sum(x["ok"] for x in finished); n = len(finished)
+    known = [x["usd"] for x in rr if x["usd"] is not None]
+    dollars = [x["usd"] for x in finished]
+    cuts = summarize.cut_fields((x["cut"] for x in rr if x.get("cut")), sum(x["ok"] for x in rr), [x["usd"] for x in rr])
     cl = [x["claude"] for x in rr if x["claude"] is not None]; secs = [x["sec"] for x in rr]
-    complete = len(known) == n; e = configs.entry(src, name) if (src, name) in configs.REGISTRY else {"id": f"{src}/{name}", "display": configs.display(name), "family": configs.family(name), "category": "?", "files": [], "what": ""}
+    complete = len(known) == len(rr); e = configs.entry(src, name) if (src, name) in configs.REGISTRY else {"id": f"{src}/{name}", "display": configs.display(name), "family": configs.family(name), "category": "?", "files": [], "what": ""}
     cells = defaultdict(list)
-    for x in rr: cells[x["group"]].append(1 if x["ok"] else 0)
+    for x in finished: cells[x["group"]].append(1 if x["ok"] else 0)
     ci = None
     if len(cells) > 1 and 0 < k < n: _, lo, hi = stats.hier_boot(dict(cells)); ci = [round(lo, 4), round(hi, 4)]
     by_rung = {}
     for x in rr:
-        if x["rung"] is not None: g = by_rung.setdefault(f"L{x['rung']}", [0, 0]); g[0] += x["ok"]; g[1] += 1
+        if x["rung"] is not None:
+            g = by_rung.setdefault(f"L{x['rung']}", [0, 0])
+            if not x.get("cut"): g[0] += x["ok"]; g[1] += 1
     p25, p75 = _quart(secs)
     spend = sum(known); sc = sum(cl)
     sg = sum(x["usd"] for x in rr if x["cli"] == "grok" and x["usd"] is not None)
     sb = sum(x["usd"] for x in rr if x["cli"] in ("bedrock", "subq") and x["usd"] is not None)  # Ergo API spend is not Codex spend, so the quota view keeps it
+    codex = spend - sc - sg - sb
+    per_pass = summarize.usd(dollars, k)
+    claude_per_pass = summarize.usd([x["claude"] for x in finished], k)
+    cut_codex = sum(x["usd"] or 0 for x in rr if x.get("cut") and x["claude"] == 0
+                    and x["cli"] not in ("grok", "bedrock", "subq"))
+    codex_per_pass = 0.0 if boxed and k else round((codex - cut_codex) / k, 6) if per_pass is not None else None
+    by_group = {g: {"passes": sum(v), "n": len(v)} for g, v in cells.items()}
+    for x in rr:
+        if x.get("cut"):
+            group = by_group.setdefault(x["group"], {"passes": 0, "n": 0})
+            group["not_measured"] = group.get("not_measured", 0) + 1
     return {"id": e["id"], "source": src, "config": name, "display": e["display"], "family": e["family"], "category": e["category"], "what": e["what"], "set": st, "derived": st in DERIVED, "files": sorted({x["file"] for x in rr if x["file"]}) or e["files"],
             "model": next((x["model"] for x in rr if x.get("model")), None),
             "effort": next((x["effort"] for x in rr if x.get("effort")), None),
             "service_tier": next((x["service_tier"] for x in rr if x.get("service_tier")), None),
-            "passes": k, "n": n, "pass_rate": round(k / n, 4), "ci95": ci, "groups": len(cells),
-            "usd_per_pass": round(spend / k, 6) if k and complete else None, "claude_usd_per_pass": round(sc / k, 6) if k and complete else None,
-            "codex_usd_per_pass": 0.0 if boxed and k else round((spend - sc - sg - sb) / k, 6) if k and complete else None, "usd_per_call": round(spend / n, 6) if complete else None,
-            "spend": round(spend, 6), "spend_claude": round(sc, 6), "spend_codex": 0.0 if boxed else round(spend - sc - sg - sb, 6), "unknown_usd": n - len(known),
+            **cuts, "passes": k, "n": n, "pass_rate": round(k / n, 4) if n else 0, "ci95": ci, "groups": len(by_group),
+            "usd_per_pass": per_pass, "claude_usd_per_pass": claude_per_pass, "codex_usd_per_pass": codex_per_pass,
+            "usd_per_call": round(spend / len(rr), 6) if complete else None,
+            "spend": round(spend, 6), "spend_claude": round(sc, 6), "spend_codex": 0.0 if boxed else round(codex, 6), "unknown_usd": len(rr) - len(known),
             **({"spend_grok": round(sg, 6)} if rr[0]["cli"] == "grok" else {}),
             "median_s_raw": statistics.median(secs),
             "median_s": round(statistics.median(secs), 2), "p25_s": round(p25, 2), "p75_s": round(p75, 2),
@@ -178,10 +196,10 @@ def _row(src, name, st, rr):
             "tokens_reasoning_mean": round(statistics.mean(x["reasoning"] for x in rr)),
             "input_floor": list(min((x["in"] or 0, x["cached"]) for x in rr)),
             "p90_s": round(stats.p90(secs), 2), "max_s": round(max(secs), 2),
-            "by_group": {g: {"passes": sum(v), "n": len(v)} for g, v in cells.items()},
-            "misses": n - k, "ci95_plot": ci or ([0.05 ** (1 / len(cells)), 1.0] if k == n else [0.0, 0.0]),
-            "usd_saved_per_pass": 0.0 if boxed and k else round((spend - sc - sg - sb) / k, 6) if k and complete else None,
-            "usd_per_1k_tokens": (1000 * round(spend / n, 6) / (round(statistics.mean(x["in"] or 0 for x in rr)) + round(statistics.mean(x["out"] or 0 for x in rr)))) if complete and any((x["in"] or 0) + (x["out"] or 0) for x in rr) else None,
+            "by_group": by_group,
+            "misses": n - k, "ci95_plot": ci or ([0.05 ** (1 / len(cells)), 1.0] if n and k == n else [0.0, 0.0]),
+            "usd_saved_per_pass": codex_per_pass,
+            "usd_per_1k_tokens": (1000 * round(spend / len(rr), 6) / (round(statistics.mean(x["in"] or 0 for x in rr)) + round(statistics.mean(x["out"] or 0 for x in rr)))) if complete and any((x["in"] or 0) + (x["out"] or 0) for x in rr) else None,
             **_rule_fields(src, rr),
             "by_rung": dict(sorted(by_rung.items())), "cost_kind": "free-tier" if rr[0]["cli"] == "hetzner" else "box-hours" if rr[0]["cli"] == "llama.cpp" else configs.COLAB_COST_KIND if rr[0]["cli"] == configs.COLAB_CLI else "unmetered" if rr[0]["cli"] in ("devin", "agy") else "measured" if summarize.measured(rr[0]) else "proxy"}
 
@@ -438,7 +456,7 @@ def _facts(s, arms):
     F.update(n_ladder_configs=str(len(every)), n_problems=str(nprob), n_tasks=str(ntask), n_configs=str(len(cfg)), n_l7=str(len({p for v in hard.values() for p in v["by_problem"]})),
              repeats=str(cfg["haiku-low"]["n"] // nprob), n_calls=str(cfg["haiku-low"]["n"]), n_all_problems=str(nprob + len({p for v in hard.values() for p in v["by_problem"]})),
              agent_repeats=str(next(iter(ag.values()))["n"] // ntask), n_rungs=str(len(cfg["haiku-low"]["by_rung"])), per_rung=str(nprob // len(cfg["haiku-low"]["by_rung"])))
-    need(all(v["n"] == cfg["haiku-low"]["n"] for v in every.values()), "every function-track config has the same number of calls")
+    need(all(calls_made(v) == calls_made(cfg["haiku-low"]) for v in every.values()), "every function-track config has the same number of calls")
     F.update(fairness_facts())
     # Models and versions: one CLI version per vendor across the function track.
     by_cli = defaultdict(set)
@@ -1029,10 +1047,10 @@ def _tables(s, arms):
     T = {}; cfg, ex = s["configs"], {**s["exploratory"], **s.get("hetzner", {}), **_inkling_blocks()}; nprob = len(s["problems"])
     if s.get("grok"):
         T["grok"] = md_table(["config", "coverage", "passed", "$ per pass", "total $ (CLI-measured)", "median s"],
-            [[DISP(c), f'{len(v["by_problem"])} of {nprob} problems', f'{pct(v["pass_at_1"])} ({v["passes"]}/{v["n"]})',
+            [[DISP(c), f'{len(v["by_problem"])} of {nprob} problems', finished_text(v, f'{pct(v["pass_at_1"])} ({v["passes"]}/{v["n"]})'),
               usd(v["usd_per_pass"]), usd(v["usd_total"]), f'{median_seconds(v):.1f}'] for c, v in s["grok"].items()])
     T["result"] = md_table(["config", "pass rate", "95% CI", "median s", "slow-call time s", "$ per pass", "total $ (all calls)", "$ kind"],
-                           [[DISP(c) + (" †" if c in ex else ""), f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})", ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
+                           [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})"), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
                              f"{median_seconds(v):.1f}", f"{v['latency_s']['p90']:.1f}", price_text(v, v["usd_per_pass"]), price_text(v, v["usd_total"]), v["cost_kind"]]
                             for c, v in {**cfg, **ex}.items()])
     T["result_detail"] = md_table(["config", "pass rate 95% CI", "slow-call time s", "total $ (all calls)"],
@@ -1051,7 +1069,9 @@ def _tables(s, arms):
                           [[{"luna": "gpt-6-luna", "terra": "gpt-5.6-terra"}[m]] + [n(fl[f"{m}/{l}"]["in_tok"]) for l in lv] for m in dict.fromkeys(k.split("/")[0] for k in fl)])
     hard = s["hard"]; hp = sorted({p for v in hard.values() for p in v["by_problem"]})
     T["l7"] = md_table(["config", "passed", "95% CI"] + [plabel(p) for p in hp] + ["median s", "mean reasoning tokens", "$ per pass", "$ kind"],
-                       [[c, f"{v['passes']}/{v['n']}", ci_text(v["passes"], v["n"], v["ci95"], len(hp))] + [("–" if p not in v.get("tries_by_problem", {p: 5}) else f"{v['by_problem'].get(p, 0)}/{v.get('tries_by_problem', {p: 5})[p]}") for p in hp]
+                       [[c, finished_text(v, f"{v['passes']}/{v['n']}"), ci_text(v["passes"], v["n"], v["ci95"], len(hp))]
+                        + [("–" if p not in v.get("tries_by_problem", {p: 5}) else f"{v['by_problem'].get(p, 0)}/{v.get('tries_by_problem', {p: 5})[p]}")
+                           + (f"; {cut} cut at cap, not measured" if (cut := v["by_group"].get(p, {}).get("not_measured")) else "") for p in hp]
                         + [f"{median_seconds(v):.1f}", n(v["tokens_mean"]["reasoning_tok"]), f"{usd(v['usd_per_pass'])}", v["cost_kind"]] for c, v in hard.items()])
     fail = s["failures"]; cols = list(dict.fromkeys(c for f in fail.values() for c in f["cells"]))
     ab = {"wrong": "w", "crash": "c", "timeout": "t", "no_code": "n"}
@@ -1656,7 +1676,7 @@ def explorer_facets(r):
 def explorer_frontier(rows, view, quota=False, floor=0):
     spec = EXPLORER_VIEWS[view]; objectives = spec["objectives"]
     eligible = [dict(r, cost=r["quota_usd_per_pass"] if quota else r["usd_per_pass"]) for r in rows
-                if r["pass_rate"] >= max(floor, spec.get("min_pass", 0))
+                if r["pass_rate"] >= max(floor, spec.get("min_pass", 0)) and not r.get("not_measured")
                 and r["config"] not in configs.HETZNER_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS  # free lanes, raw API and GPT-6.2: off the frontier; Inkling joins it on its estimated box-hour cost
                 and (not any(k == "cost" for k, _ in objectives) or r["cost_kind"] != "unmetered" and r["usd_per_pass"] is not None)]
     beaten = {r["key"]: [a["key"] for a in eligible if strict_dominates(a, r, objectives)] for r in eligible}
@@ -1785,12 +1805,12 @@ def build(summary=None):
     # Per-config call counts: most configs ran the nominal grid; the exceptions are named from the data, never typed.
     fr = [r for r in ds["rows"] if r["source"] == "main" and r["set"] in ("main ladder", "partial ladder")]
     nominal = get(ds, "haiku-low", "main ladder")["n"]
-    odd = [r for r in fr if r["n"] != nominal and r["config"] not in configs.INKLING_CONFIGS + (configs.INKLING_LADDER, configs.COLAB_CONFIG)]  # Inkling ran p01–p15: described in its own section
-    ds["facts"]["calls_exceptions"] = "; ".join(f"{r['config']} {r['n']} calls" for r in odd)
-    ds["facts"]["calls_exceptions_why"] = "; ".join(f"{r['config']} {r['n']} calls ({'p01–p06 only' if r['config'] == 'grok47-medium' else 'one repeat' if r['n'] == int(ds['facts']['n_problems']) else 'a partial ladder'})" for r in odd)
+    odd = [r for r in fr if calls_made(r) != nominal and r["config"] not in configs.INKLING_CONFIGS + (configs.INKLING_LADDER, configs.COLAB_CONFIG)]  # Inkling ran p01–p15: described in its own section
+    ds["facts"]["calls_exceptions"] = "; ".join(f"{r['config']} {calls_made(r)} calls" for r in odd)
+    ds["facts"]["calls_exceptions_why"] = "; ".join(f"{r['config']} {calls_made(r)} calls ({'p01–p06 only' if r['config'] == 'grok47-medium' else 'one repeat' if calls_made(r) == int(ds['facts']['n_problems']) else 'a partial ladder'})" for r in odd)
     ds["facts"]["n_configs_all"] = str(len({r["config"] for r in fr if r["config"] not in configs.FREE_TIER_CONFIGS}))  # model-and-effort configs; the Devin lane runs its default
     odd_page = [r for r in odd if r["config"] not in configs.GROK_CONFIGS]
-    ds["facts"]["calls_exceptions_page"] = "; ".join(f"{r['config']} {r['n']} calls" for r in odd_page) + ("; the Grok configs are counted in the Grok section" if len(odd_page) != len(odd) else "")
+    ds["facts"]["calls_exceptions_page"] = "; ".join(f"{r['config']} {calls_made(r)} calls" for r in odd_page) + ("; the Grok configs are counted in the Grok section" if len(odd_page) != len(odd) else "")
     hm = [get(ds, "haiku-medium", st) for st in ("main ladder", "L7 set")]
     ds["facts"]["hm_all_k"] = f"{sum(r['passes'] for r in hm)}/{sum(r['n'] for r in hm)}"
     ds["facts"]["hm_main_k"] = f"{hm[0]['passes']}/{hm[0]['n']}"
@@ -1842,6 +1862,17 @@ def build(summary=None):
     _devin(ds, s)
     _hetzner(ds, s)
     _ergo(ds, s)
+    cut = [r for r in ds["rows"] if r.get("not_measured") and r["set"] in ("main ladder", "partial ladder", "L7 set")]
+    ds["tables"]["calls_not_measured"] = md_table(
+        ["config", "calls made", "not measured (why)", "finished and passed", "$ per pass, finished calls", "$ per pass, all calls (as first published)"],
+        [[r["config"] + (" (L7)" if r["set"] == "L7 set" else ""), calls_made(r),
+          ", ".join(f"{n} ({why})" for why, n in r["not_measured_reasons"].items()), f"{r['passes']} of {r['n']}",
+          price_text(r, r["usd_per_pass"]), price_text(r, r["usd_per_pass_all_calls"])] for r in cut])
+    F = ds["facts"]
+    F["cut_rule"] = "Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call."
+    before, after = (F[f"hb_{h}_luna_low"] for h in ("claude", "codex"))
+    F["cut_harness_note"] = (f"The same model (luna-low) gained a net {F['hb_luna_low_gain']} passes over {after.split('/')[1]} rows between harnesses "
+                             f"({before} to {after}), so small cross-CLI gaps are not model gaps.")
     _gpt62(ds, s)
     _agy(ds, s)
     _astra_neon(ds, s)
@@ -1943,11 +1974,27 @@ def _ergo(ds, s):
     need(sum(r["passed"] for r in ladder) == 51 and sum(r["passed"] for r in hard) == 12 and len(misses) == 12 and sum(r["finish_reason"] == "length" for r in misses) == 10, "Ergo passes and length stops pinned")
     need([sum(r["passed"] for r in ladder if r["rung"] == i) for i in range(1, 7)] == [9, 10, 8, 10, 10, 4], "Ergo rung results pinned")
     e = get(ds, "ergo10-default", "main ladder"); eh = get(ds, "ergo10-default", "L7 set")
-    need(round(sum(r["cost_usd"] for r in raw), 2) == 2.64 and round(e["usd_per_pass"], 3) == 0.038 and round(eh["usd_per_pass"], 3) == 0.057 and round(median_seconds(e), 1) == 27.0 and round(median_seconds(eh), 1) == 45.2, "Ergo spend, per-pass costs and medians pinned")
+    need(round(sum(r["cost_usd"] for r in raw), 2) == 2.64 and
+         [(r["passes"], r["n"], r["graded_n"], r["usd_per_pass"], r["usd_per_pass_all_calls"], round(median_seconds(r), 1))
+          for r in (e, eh)] == [(51, 52, 60, 0.023021, 0.038210, 27.0), (12, 13, 15, 0.041005, 0.057087, 45.2)],
+         "Ergo finished and as-graded counts, costs and all-call medians pinned")
     cap = ladder[0]["max_tokens"]
     need(all(r["max_tokens"] == cap == 32000 for r in raw) and e["cost_kind"] == eh["cost_kind"] == "proxy", "Ergo cap and proxy pricing")
     from tools import price_speed as ps
     pi, po, _ = ps.PUBLIC[ladder[0]["model"]]
+    price = summarize.PRICES[ladder[0]["model"]]
+    F["cut_price_basis"] = (f"Ergo's stored rows use ${price['input']:g}/${price['output']:g} per 1M input/output tokens. "
+                            f"AWS lists ${pi:.2f}/${po:.2f} for the US profile called.")
+    reruns = json.load(open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-corrected.json")))
+    fixed = {(r["problem"], r["repeat"]): r for r in reruns["cells_rerun"]}
+    need(set(fixed) == {(r["problem"], r["repeat"]) for r in ladder + hard if summarize.not_measured(r)},
+         "Ergo reruns match exactly the original cap stops")
+    corrected = next(v for k, v in reruns["repeats 1-5 (all rows)"].items() if k.startswith("corrected"))
+    cut_main, cut_l7 = (sum(r["new_finish"] == "length" and r["problem"] in {x["problem"] for x in group} for r in fixed.values())
+                        for group in (ladder, hard))
+    F["cut_ergo_rerun"] = (f"Ergo's {len(fixed)} cut cells were rerun once at {max(r['new_out_tok'] for r in fixed.values()):,} "
+                          f"(PLAN.md deviation 38): {corrected['pass_main']} of {corrected['n_main'] - cut_main} finished passed on p01–p12 "
+                          f"({cut_main} still cut) and {corrected['pass_l7']} of {corrected['n_l7'] - cut_l7} on L7.")
     graded = ladder + hard; cut = sum(r["finish_reason"] == "length" for r in graded)
     F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting. The first run used a {cap:,}-token output cap; "
         f"the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.")
@@ -2078,16 +2125,16 @@ def _hetzner(ds, s):
     F["hetzner_gateway_note"] = (
         f"Operator note (results/2026-11-01-hetzner-notes.json): the first non-streaming attempt hit the gateway's {note['gateway_timeout_s']} s "
         f"HTTP {note['gateway_status']} on {note['gateway_failures']} of {note['first_attempt_calls']} calls. "
-        "The first-attempt rows are not in the repo cache. Streaming fixed it.")
-    table, lanes = [], []
-    for c, expected_passes, expected_median, expected_output in zip(configs.HETZNER_CONFIGS, (10, 9), (341.5, 820.6), (330518, 210746)):
+        "The first-attempt rows are not in the repo cache. Streaming bypassed that gateway limit.")
+    table = []
+    for c, expected_passes, expected_n, expected_median, expected_output in zip(configs.HETZNER_CONFIGS, (10, 9), (12, 10), (341.5, 820.6), (330518, 210746)):
         r = get(ds, c, "partial ladder")
         raw = [x for x in summarize.function_rows() if x["config"] == c]
-        need(len(raw) == r["n"] == len(s["problems"]) == REPORT_PROBLEMS
+        need(len(raw) == calls_made(r) == len(s["problems"]) == REPORT_PROBLEMS
              and {x["problem"] for x in raw} == set(s["problems"])
              and all(x["phase"] == "calibration" and x["repeat"] == 1 for x in raw),
              f"{c} covers the same main-ladder problems exactly once in calibration")
-        need(r["passes"] == expected_passes and r["cost_kind"] == "free-tier" and r["usd_per_pass"] is None
+        need((r["passes"], r["n"]) == (expected_passes, expected_n) and r["cost_kind"] == "free-tier" and r["usd_per_pass"] is None
              and all(x["cli"] == "hetzner" and "no list price" in x["cost_kind"] for x in raw),
              f"{c} pass count is pinned and free-tier access has no published dollar price")
         need(all(isinstance(x["in_tok"], int) and isinstance(x["out_tok"], int) for x in raw)
@@ -2096,38 +2143,27 @@ def _hetzner(ds, s):
         need(round(median_seconds(r), 1) == expected_median and sum(x["out_tok"] for x in raw) == expected_output,
              f"{c} median wall time and reported output total match the stored calibration")
         short = c.rsplit("-", 1)[1]
-        F[f"hetzner_{short}_pass"] = f"{r['passes']}/{r['n']}"
+        F[f"hetzner_{short}_pass"] = finished_text(r, f"{r['passes']}/{r['n']}")
         F[f"hetzner_{short}_median_s"] = f"{median_seconds(r):.1f}"
         F[f"hetzner_{short}_output_tokens"] = n(sum(x["out_tok"] for x in raw))
         F[f"hetzner_{short}_input_tokens"] = n(sum(x["in_tok"] for x in raw))
         table.append([DISP(c), r["model"], F[f"hetzner_{short}_pass"], F[f"hetzner_{short}_median_s"],
                       F[f"hetzner_{short}_output_tokens"]])
-        lanes.append(r)
-    slow = [x for x in summarize.function_rows() if x["config"] == configs.HETZNER_CONFIGS[1] and not x["passed"]]
-    timeouts = [x for x in slow if x["is_error"] and "wall cap" in (x["error"] or "")]
-    need(len(slow) == 3 and len(timeouts) == 2 and all(1800 <= x["wall_s"] < 1801 for x in timeouts),
-         "two of Qwen3.8's three misses are 1800-second wall-cap failures (raw outcome: harness_error)")
-    main = [get(ds, c, "main ladder") for c in s["configs"]]
-    low, high = min(map(median_seconds, main)), max(map(median_seconds, main))
-    need(all(median_seconds(r) > high for r in lanes), "both Hetzner lanes are slower than every main-grid config")
+    q = get(ds, "hetzner-qwen38", "partial ladder")
+    timeouts = [r for r in raw if summarize.not_measured(r) == "wall limit"]
+    need({(r["problem"][:3], r["repeat"]) for r in timeouts} == {("p11", 1), ("p12", 1)}
+         and all(r["outcome"] == "harness_error" and 1800 <= r["wall_s"] < 1801 for r in timeouts)
+         and (q["graded_passes"], q["graded_n"], q["not_measured"]) == (9, 12, 2),
+         "Qwen3.8 has two 1800-second wall stops and one finished miss")
     F["hetzner_lead"] = (
         "Free experimental tier: no published list price or guarantees; may collect telemetry. "
         f"Measured input totals: Qwen3.6 {F['hetzner_qwen36_input_tokens']}, Qwen3.8 {F['hetzner_qwen38_input_tokens']}. "
         "Output totals include reasoning; wall-cap calls report no usage, so totals are lower bounds.")
+    wall = round(min(r["wall_s"] for r in timeouts))
     F["hetzner_scope"] = (
-        f"Exploratory calibration: one repeat only (n={lanes[0]['n']}, not {main[0]['n']} in the {REPEATS}-repeat main grid), a thin comparison. "
-        f"Not extended: medians are {median_seconds(lanes[0]):.1f} s (Qwen3.6) and "
-        f"{median_seconds(lanes[1]):.1f} s (Qwen3.8) per call, versus {low:.1f}–{high:.1f} s in the main grid. "
-        f"Qwen3.8 had {len(timeouts)} of its {len(slow)} misses hit the {round(min(x['wall_s'] for x in timeouts))} s wall cap.")
-    mid = [get(ds, c, "main ladder") for c in ("haiku-medium", "sonnet-medium", "sol61-medium")]
-    luna = get(ds, "luna-low", "main ladder")
-    need(all(r["pass_rate"] < min(x["pass_rate"] for x in mid) for r in lanes)
-         and min(main, key=lambda r: abs(r["pass_rate"] - lanes[1]["pass_rate"]))["config"] == "luna-low",
-         "Hetzner trails the Claude and sol61 middle tiers; luna-low is nearest to Qwen3.8 by observed pass rate")
-    F["hetzner_verdict"] = (
-        "Verdict: usable but slow, below the Claude and Codex sol61 middle tiers. "
-        f"Qwen3.8's nearest main-grid pass-rate comparison is luna-low ({pct(luna['pass_rate'])}). "
-        "Not recommended for the dispatch route. Off dollar charts, the Winner and the frontier.")
+        f"Qwen3.8 passed {q['passes']} of {q['n']} finished calls. {len(timeouts)} were killed at the {wall} s wall limit and not measured. "
+        "The table keeps wall times over all calls. They include the free service's own queueing, so we do not compare speed.")
+    F["hetzner_verdict"] = "Verdict: not measured well enough to say, with only one repeat. Off dollar charts, the Winner and the frontier."
     ds["tables"]["hetzner_summary"] = md_table(["config", "model", f"pass n/{len(s['problems'])}", "median wall s", "output tokens (total)"], table)
 
 
@@ -2368,7 +2404,7 @@ def _inkling(ds, s):
     free = {}  # the Hetzner and Inkling lanes side by side: the Hetzner Qwen calls (1 try per task) and the two Inkling lanes
     for src, name, st_, x in _rows():
         if name in configs.HETZNER_CONFIGS: free.setdefault(name, []).append(x["sec"])
-    lanes = [(DISP(c), s["hetzner"][c]["passes"], s["hetzner"][c]["n"], statistics.median(free[c]), sum(free[c])) for c in configs.HETZNER_CONFIGS if c in free]
+    lanes = [(DISP(c), s["hetzner"][c]["passes"], calls_made(s["hetzner"][c]), statistics.median(free[c]), sum(free[c])) for c in configs.HETZNER_CONFIGS if c in free]
     lanes += [(f"{F['inkling_name']} primary (frozen)", p["passes"], k["n"], p["median_s"], p["wall_s"]), (f"{F['inkling_name']} retry ladder (secondary)", lad["passes"], k["n"], lad["median_s"], lad["wall_s"])]
     col = k.get("colab")
     if col:  # Colab L4: the same GGUF on a GPU; its own lane, never part of the retry ladder
@@ -2390,7 +2426,7 @@ def _inkling(ds, s):
                                     f"The balance went from {configs.COLAB_UNITS_BEFORE:.2f} to {configs.COLAB_UNITS_AFTER:.2f} units ({configs.COLAB_UNITS_BEFORE - configs.COLAB_UNITS_AFTER:.2f}) over setup, debugging and the run.")
         F["inkling_colab_model"] = f"Colab run: same {col['model']}, llama.cpp {col['cli_version']} CUDA 12.8 on an L4 (23 GB), -ngl 99, -c 32768, default effort, {F['inkling_cap']}-token cap, one repeat; {col['gen_tok_per_s']:.1f} generated tokens a second (median per task) against {p_tps:.1f} on the CPU."
     ds["tables"]["inkling_lanes"] = md_table(["lane", "passed", "median min per task", "mean min per task", "total wall"],
-                                             [[a, f"{b}/{c}", f"{d / 60:.1f}", f"{e / c / 60:.1f}", hours(e)] for a, b, c, d, e in sorted(lanes, key=lambda r: r[3])])
+                                             [[a, finished_text(s["hetzner"].get(a, {}), f"{b}/{c}"), f"{d / 60:.1f}", f"{e / c / 60:.1f}", hours(e)] for a, b, c, d, e in sorted(lanes, key=lambda r: r[3])])
     F["inkling_sec_a"] = f"Primary seconds per task: median {p['median_s']:,.0f}, mean {p['wall_s'] / k['n']:,.0f}."
     F["inkling_sec_b"] = f"Ladder seconds per task: median {lad['median_s']:,.0f}, mean {lad['wall_s'] / k['n']:,.0f}."
     short = lambda t: t.split("_")[0]
@@ -2411,6 +2447,10 @@ def view(ds):
 # Where a fact comes from, by key prefix: the jsonl files (or the design table) its number is computed from. Coarse on purpose:
 # every fact is built by analysis.dataset from the rows below, and the prefix names the run files those rows come from.
 FACT_SOURCES = (
+    ("cut_harness_note", "results/appendix/harness_bias.jsonl"),
+    ("cut_ergo_rerun", "reruns/2026-12-03/ergo-corrected.json"),
+    ("cut_price_basis", "results/prices.json and AWS model-card pricing recorded in tools/price_speed.py"),
+    ("cut_rule", "analysis/summarize.py not_measured and analysis/dataset.py _row"),
     ("int_build", BENCH_BUILD_HISTORY["source"]),
     ("hb_repeat_cap_", "c6528128a7a66fdc0ecd4031a9228ce8b53f5a98"),
     ("d_", None), ("t1v2_", "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"), ("audit_", "audit session forensics (stage2b/FORENSICS.md), pending results/annotations.json"),

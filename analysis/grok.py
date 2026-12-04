@@ -25,10 +25,13 @@ def profile(by_rung):
 
 
 def measurements(rows):
-    passed = sum(r["passed"] for r in rows)
-    return {"passes": passed, "n": len(rows), "pass_rate": passed / len(rows),
+    finished = [r for r in rows if not summarize.not_measured(r)]
+    passed = sum(r["passed"] for r in finished)
+    cuts = summarize.cut_fields((why for r in rows if (why := summarize.not_measured(r))),
+                                sum(r["passed"] for r in rows), list(map(summarize.cost, rows)))
+    return {**cuts, "passes": passed, "n": len(finished), "pass_rate": passed / len(finished),
             "median_s": statistics.median(r["wall_s"] for r in rows),
-            "usd_per_pass": summarize.usd(map(summarize.cost, rows), passed, digits=None)}
+            "usd_per_pass": summarize.usd(map(summarize.cost, finished), passed, digits=None)}
 
 
 def build(ds, summary, key="grok", first=False):
@@ -77,7 +80,7 @@ def build(ds, summary, key="grok", first=False):
                                   for g in sorted({r["rung"] for r in rr})}
                               for c, rr in grouped.items() if c in lane or c == "haiku-low"},
             "by_problem": {c: {p: [sum(r["passed"] for r in rr if r["problem"] == p),
-                                    sum(r["problem"] == p for r in rr)] for p in problems}
+                                    sum(r["problem"] == p and not summarize.not_measured(r) for r in rr)] for p in problems}
                            for c, rr in grouped.items() if c in lane}}
 
 
@@ -342,25 +345,28 @@ def full_lead(comparison, lane, money):
     clean = [g for g in rungs if all(g not in missed[c] for c in full)]
     count = {6: "six"}.get(len(rungs), str(len(rungs)))
     first = [f"Grok got through all {count} rungs, {rungs[0]}–{rungs[-1]}. Every config missed somewhere."]
-    first += [f"{c} passed {m[c]['passes']}/{m[c]['n']} and missed at {joined(missed[c])}." if missed[c] else f"{c} passed {m[c]['passes']}/{m[c]['n']} with no miss." for c in full]
+    first += [f"{c} passed {pass_text(m[c])}. Its finished misses were at {joined(missed[c])}." if m[c].get("not_measured")
+              else f"{c} passed {m[c]['passes']}/{m[c]['n']} and missed at {joined(missed[c])}." if missed[c]
+              else f"{c} passed {m[c]['passes']}/{m[c]['n']} with no miss." for c in full]
     if clean:
         first.append(f"{joined(clean)} {'was' if len(clean) == 1 else 'were'} clean for all {count_word(len(full))}.")
-    best = full[0]
+    best = full[0]  # highest observed finished-call rate, for descriptive comparisons only
     near = closest_lanes(m, best, cands)
     second = [f"For {best}, the closest lane by pass rate in each family is "
               + joined([f"{configs.family(o)} {configs.display(o)} ({stats_text(m[o], money)})" for o in near]) + ".",
-              f"{best} itself: {stats_text(m[best], money)}."]
+              f"{best} itself: {pass_text(m[best])}, {m[best]['median_s']:.1f} s, {money(m[best]['usd_per_pass'])} per pass."]
     rows = [(c, o) for c in full for o in closest_lanes(m, c, cands)]
     times = [m[c]["median_s"] / m[o]["median_s"] for c, o in rows]
     prices = [m[c]["usd_per_pass"] / m[o]["usd_per_pass"] for c, o in rows if m[c]["usd_per_pass"] is not None and m[o]["usd_per_pass"]]
     second.append(f"Against the closest lane of each full-run Grok config ({names(full)}), Grok takes {multiple(times)} as long and costs {multiple(prices) if prices else 'unavailable'} as much per pass.")
+    full = [c for c in full if not m[c].get("not_measured")]
     cost = lambda e: m[e]["usd_per_pass"]
     rate = lambda e: m[e]["pass_rate"]
     beaten = {c: [o for o in cands if rate(o) >= rate(c) and m[o]["median_s"] < m[c]["median_s"]
                   and cost(o) is not None and cost(c) is not None and cost(o) < cost(c)] for c in full}
     third = []
     if all(beaten.values()):
-        third.append("Not on these problems. Every Grok config is beaten on pass rate, speed and cost at once: "
+        third.append("Excluding the wall-limited row, every full-run Grok config is beaten on pass rate, speed and cost at once: "
                      + " ".join(f"{c} by {len(beaten[c])} lanes (for example {configs.display(min(beaten[c], key=lambda o: (-rate(o), cost(o))))}, "
                                 f"{stats_text(m[min(beaten[c], key=lambda o: (-rate(o), cost(o)))], money)})." for c in full))
     else:
@@ -387,13 +393,22 @@ def count_word(n):
     return {2: "two", 3: "three", 4: "four"}.get(n, str(n))
 
 
+def pass_text(v):
+    return summarize.finished_text(v, f"{v['passes']}/{v['n']}")
+
+
 def full_tables(comparison, lane, money):
     m, cands = comparison["metrics"], comparison["lanes"]
     full = full_run(comparison, lane)
     rungs = sorted({g for v in lane.values() for g in v["by_rung"]}, key=lambda g: int(g[1:]))
     spec = lambda head, rows: {"head": head, "rows": rows}
-    reach = [[c, *[f'{v["by_rung"][g]["passed"]}/{v["by_rung"][g]["n"]}' if g in v["by_rung"] else "–" for g in rungs],
-              f'{m[c]["passes"]}/{m[c]["n"]}', f'{m[c]["median_s"]:.1f}', money(m[c]["usd_per_pass"]), f'{len(v["by_problem"])} problems', money(v["usd_total"])]
+    def rung(c, g, v):
+        if g not in v["by_rung"]: return "–"
+        k, n = (v["by_rung"][g][key] for key in ("passed", "n"))
+        cut = sum(comparison["repeat_counts"][c][int(g[1:])].values()) - n
+        return f"{k}/{n}" + (f"; {cut} at wall limit, not measured" if cut else "")
+    reach = [[c, *[rung(c, g, v) for g in rungs],
+              pass_text(m[c]), f'{m[c]["median_s"]:.1f}', money(m[c]["usd_per_pass"]), f'{len(v["by_problem"])} problems', money(v["usd_total"])]
              for c, v in sorted(lane.items(), key=lambda item: (item[0] not in full, full.index(item[0]) if item[0] in full else 0))]
     closest, every = [], []
     for c in full:
@@ -402,7 +417,7 @@ def full_tables(comparison, lane, money):
             closest.append([c, configs.family(o), configs.display(o), f'{m[o]["passes"]}/{m[o]["n"]}', f'{m[o]["median_s"]:.1f}',
                             money(m[o]["usd_per_pass"]), ratio("median_s"), ratio("usd_per_pass")])
     for c in sorted(full + cands, key=lambda c: (-m[c]["pass_rate"], m[c]["median_s"], c)):
-        every.append([configs.display(c), "Grok" if c in lane else configs.family(c), f'{m[c]["passes"]}/{m[c]["n"]}',
+        every.append([configs.display(c), "Grok" if c in lane else configs.family(c), pass_text(m[c]),
                       f'{m[c]["median_s"]:.1f}', money(m[c]["usd_per_pass"])])
     return {"grok_full_reach": spec(["config", *rungs, "passes", "median s", "$ per pass", "coverage", "total $"], reach),
             "grok_full_closest": spec(["Grok config", "family", "closest lane", "its passes", "its median s", "its $ per pass", "Grok time / lane", "Grok cost / lane"], closest),
@@ -417,16 +432,16 @@ def full_note(comparison, lane, rows):
     grok = [r for r in rows if r["config"] in lane and r["repeat"] <= 5]
     carried = sum(r.get("_file") == configs.FIRST_GROK_FILE for r in grok)
     partial = [c for c in lane if c not in full]
-    killed = sorted((r["config"], r["problem"], r["repeat"]) for r in grok if r.get("is_error") and r.get("outcome") == "timeout")
+    killed = sorted((r["config"], r["problem"], r["repeat"]) for r in grok if summarize.not_measured(r) == "wall limit")
     parts = [f"Each full-run config ran {len(problems)} problems × {joined(map(str, repeats))} repeats "
              f"(main + exploratory phases, repeats 1–5). {carried} of the {len(grok)} Grok calls come from the first run."]
     if partial:
         sub = sorted(lane[partial[0]]["by_problem"])
         parts.append(f"{joined(partial)} ran {sub[0][:3]}–{sub[-1][:3]} only, as before; it was not extended, so it is not in the closest-lane comparison.")
     if killed:
-        parts.append(f"{len(killed)} call{'s' if len(killed) > 1 else ''} hit the time limit and {'count' if len(killed) > 1 else 'counts'} as a miss: "
+        parts.append(f"{len(killed)} call hit the harness wall limit and was not measured: "
                      + joined([f"{c} on {p[:3]} repeat {r}" for c, p, r in killed])
-                     + ". A killed call has no bill, so that config's $ per pass is a floor.")
+                     + ". The killed call returned no bill. Medians include all calls.")
     if comparison.get("partial_lanes"):
         parts.append(f"{joined(comparison['partial_lanes'])} did not run every problem in the main and exploratory phases, so they are left out of the comparison.")
     parts.append("CLI-reported cost; list price not used for Grok. Codex dollars use tokens × list price with the fast-mode multiplier. "
