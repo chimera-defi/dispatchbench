@@ -18,13 +18,15 @@ Repository tasks use agent CLIs, with code execution and retries.
 |---|---|---|---|---|
 | sol61-high ⚡ | Default with Codex quota | 60/60 | ~$0.036 | 17.4 |
 | haiku-high | Cheapest config without misses | 60/60 | $0.0028 | 14.7 |
-| sonnet-medium | Speed first | 60/60 | $0.012 | 10.1 |
+| sonnet-medium | Fastest with no miss on any set | 60/60 | $0.012 | 10.1 |
 
+The picks come from the 10 configs that ran all three sets: main ladder, L7 and repo tasks (the original run or a later one). Five of them never missed: sonnet-medium, haiku-high, sol61-high, astra-medium and sol61-high ⚡. Default is the fastest Codex config of those, Budget the cheapest config, Speed the fastest config.
+Quicker on the main ladder, but not picks: terra61-low ⚡ (6.0 s, 1 L7 miss); astra-medium ⚡ (9.9 s, no repo-task run).
 haiku-high's price includes a cold prompt cache on every call; warm, about $0.0021 per pass. The budget pick leads haiku-medium by 1 call in 60 and haiku-low by 3: within noise.
 
 Main ladder: 12 problems, each attempted 5 times per config.
 
-Total spend, by kind: Claude $4.18 (CLI-reported), Codex $83.33 (list-price proxy), Grok $28.16 (CLI-reported). Includes pilot and appendix arms: Claude $1.72, Codex $11.12 ($5.64 pilot, $5.48 appendix and trim).
+Recorded spend, every call counted once: Claude $5.99, Codex $152.12, Grok $28.16, Bedrock $5.08, SubQ $0.18. Claude and Grok are CLI-reported; Codex, Bedrock and SubQ are tokens at list price, and Codex ran on a subscription. agy, Devin and Hetzner ran on plan quota or a free tier and record no dollars; Inkling ran on local and Colab hardware. The [full report](docs/REPORT.md) splits it by run.
 
 ## How to read it
 

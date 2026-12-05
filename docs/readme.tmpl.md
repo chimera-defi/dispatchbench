@@ -18,13 +18,15 @@ Repository tasks use agent CLIs, with code execution and retries.
 |---|---|---|---|---|
 | sol61-high ⚡ | Default with Codex quota | {{ff_s61_k}} | ~{{ff_s61_upp}} | {{ff_s61_med}} |
 | haiku-high | Cheapest config without misses | {{hh_k}} | {{hh_upp}} | {{hh_med}} |
-| sonnet-medium | Speed first | {{sonnet_medium_k}} | {{sonnet_medium_upp}} | {{sonnet_medium_med}} |
+| sonnet-medium | Fastest with no miss on any set | {{sonnet_medium_k}} | {{sonnet_medium_upp}} | {{sonnet_medium_med}} |
 
+{{winner_pool}}
+{{speed_faster_note}}
 {{haiku_cache_short}} {{picks_noise_short}}
 
 Main ladder: {{n_problems}} problems, each attempted {{repeats}} times per config.
 
-Total spend, by kind: Claude {{claude_total_usd}} (CLI-reported), Codex {{codex_total_usd}} (list-price proxy), Grok {{grok_cli_usd}} (CLI-reported). Includes pilot and appendix arms: Claude {{claude_aux_usd}}, Codex {{codex_aux_usd}} ({{codex_pilot_usd}} pilot, {{codex_appendix_usd}} appendix and trim).
+Recorded spend, every call counted once: {{spend_short}} The [full report](docs/REPORT.md) splits it by run.
 
 ## How to read it
 

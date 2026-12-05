@@ -941,7 +941,11 @@ def short_table(s, need):
     dv = devin(s)
     dv_rows = [(c, row(DISP(c), FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), "not a delegate (free tier)",
                        rate=v["pass_at_1"], key=s["facts"]["verdict_key"])) for c, v in dv.items()]
-    devin_rows = ('<tr class="grp"><th colspan="6">' + esc("Devin: " + configs.DEVIN_NOTE) + '</th></tr>' if dv_rows else "") + "".join(b for _, b in dv_rows)
+    flash = {c: v for c, v in s["exploratory"].items() if c in configs.DEVIN_FLASH}  # the second free-tier Devin model, five repeats (PLAN.md deviation 28)
+    dv_rows += [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), f"missed {v['n'] - v['passes']} (free tier)",
+                        rate=v["pass_at_1"], key=s["facts"]["verdict_key"])) for c, v in flash.items()]
+    devin_note = "; ".join(f"{DISP(c)} {note}" for cs, note in ((dv, configs.DEVIN_NOTE.split(",")[0]), (flash, configs.DEVIN_FLASH_NOTE.split(",")[0])) for c in cs)
+    devin_rows = ('<tr class="grp"><th colspan="6">' + esc(f"Devin, free tier, no token data: {devin_note}") + '</th></tr>' if dv_rows else "") + "".join(b for _, b in dv_rows)
     hz = hetzner(s)
     hetzner_rows = [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.latency_text(c, dataset.median_seconds(v)),
                     "not measured well enough to say", derived=configs.HETZNER_NOTE,
@@ -994,7 +998,7 @@ def result_notes(s):
     problems = sorted(s["problems"]); rungs = [v["rung"] for v in s["problems"].values()]
     return ('<ul class="tight small">'
             f'<li>Ladder problems: {problems[0][:3]}–{problems[-1][:3]}. Rungs: L{min(rungs)}–L{max(rungs)}.</li>'
-            '<li>Low-context rows use trimmed prompts. Other variants: Notes → Everything we tried.</li></ul>')
+            '<li>Low-context rows use trimmed prompts. Other variants: <a href="#notes">Evidence by config</a>.</li></ul>')
 
 
 def full_table(ds):
@@ -1174,8 +1178,8 @@ def winner_table(ds, need):
     pipeline = dataset.get(ds, "sol61-high+haiku-on-fail", "rescue arms", "rescue")
     clean = [r for r in ds["rows"] if r["set"] == "main ladder" and r["passes"] == r["n"]]
     need(budget["usd_per_pass"] == min(r["usd_per_pass"] for r in clean), "Winner budget pick is the cheapest with no misses")
-    for pick in (plain, budget, speed, default):  # sol61-high ⚡ has no repo-task run; plain sol61-high covers that model
-        for set_, source in (("main ladder", "main"), ("L7 set", "main"), ("repo tasks", "agentic"))[:2 if pick is default else 3]:
+    for pick in (plain, budget, speed, default):  # sol61-high ⚡ ran the repo tasks in a later run (source repo-later), the others in the original one
+        for set_, source in (("main ladder", "main"), ("L7 set", "main"), ("repo tasks", "repo-later" if pick is default else "agentic")):
             r = dataset.get(ds, pick["config"], set_, source)
             need(r["passes"] == r["n"], f"Winner {pick['config']} never missed on {set_}")
     need(speed["median_s"] < budget["median_s"], "Winner speed pick is faster than the budget pick")
@@ -1212,7 +1216,7 @@ def winner_table(ds, need):
             f'<caption>{esc(caption)}</caption><thead><tr>{th}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>'
             '<ul class="tight small">' + "".join(f'<li>{esc(route)}</li>' for route in ds["facts"]["winner_other_routes"])
-            + '</ul><p class="small">Caveat: sonnet-medium\'s code read worst in a blind review (see Notes).</p>')
+            + '</ul><p class="small">Caveat: sonnet-medium\'s code read worst in a blind review (see <a href="#notes">Code quality</a>).</p>')
 
 
 def catalog_rows(ds):
@@ -1231,10 +1235,10 @@ def grok_summary(s, ds):
         rows.append([DISP(c), dataset.finished_text(r, f"{r['passes']}/{r['n']}"),
                      f"{dataset.median_seconds(r):.1f}", dataset.usd(r["usd_per_pass"]),
                      "full ladder" if r["groups"] == len(s["problems"]) else f"{r['groups']} problems"])
-    for c in devin(s):
+    for c in list(devin(s)) + [c for c in configs.DEVIN_FLASH if c in measurements]:
         r = measurements[c]
         rows.append([DISP(c), f"{r['passes']}/{r['n']}",
-                     f"{dataset.median_seconds(r):.1f}", "unmetered", "one try/problem"])
+                     f"{dataset.median_seconds(r):.1f}", "unmetered", f"{r['n'] // r['groups']} tr{'y' if r['n'] == r['groups'] else 'ies'}/problem"])
     from analysis import report
     table = report.to_html(report.md_table(["config", "passed", "median s", "$ per pass", "coverage"], rows), dots=True)
     repo = [r for r in ds["explorer"]["rows"] if r["source"] == "grok-repo" and r["set"] == "repo tasks"]
@@ -1254,7 +1258,8 @@ def grok_summary(s, ds):
     bullets += ["Grok's repository results allow tools; function results disable them.",
                 "The killed high-effort Grok call was unbilled and not measured. Median wall times include all calls.",
                 "Devin used the free tier; it reports no tokens or cost.",
-                "Devin has one attempt per problem, so its coverage differs."]
+                "Devin coverage differs by model: " + "; ".join(f"{DISP(c)} made {measurements[c]['n'] // measurements[c]['groups']} per problem"
+                                                                for c in list(devin(s)) + [c for c in configs.DEVIN_FLASH if c in measurements]) + "."]
     return table + '<ul class="tight small">' + ''.join(f'<li>{esc(t)}</li>' for t in bullets) + '</ul>'
 
 

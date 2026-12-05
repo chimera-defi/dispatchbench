@@ -57,7 +57,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | Claude Opus 5.5 (medium) | no misses on this set | none | not measured |
 | Claude Sonnet 5.5 (medium) | no misses on this set | none | not measured |
 | Claude Haiku 5.5 (medium) | 1 crashed, 1 timed out, 1 wrong answer | none | not measured |
-| Amazon Ergo-1.0 | 1 crashed | 1 cut at cap, not measured | after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested |
+| Amazon Ergo-1.0 | 1 crashed | 1 cut at cap, not measured | after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit, one pass over 12 graded answers (PLAN.md deviation 38): caught 6 of 6 failing ones, 1 false alarm on the 6 passing ones. n=12, so a first look, not a rate |
 | Qwen3 Coder 480B A35B | 1 crashed, 3 timed out, 7 wrong answer | none | one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability |
 | Mistral Large 3 (675B) | 2 crashed, 1 timed out, 8 wrong answer | none | one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability |
 | DeepSeek V3.2 | 2 crashed, 1 timed out, 5 wrong answer | none | one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability |
@@ -72,7 +72,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | GPT-6.2 Astra (high, Fast) | no misses on this set | none | not measured |
 | Inkling 2 Mini, local CPU | no misses on this set | 8 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured |
 | Inkling 2 Mini, Colab L4 | no misses on this set | 6 cut at cap, not measured | finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured |
-| Inkling 2 Mini, Colab L4 (63,488 cap) | 1 crashed | 1 cut at cap, not measured | Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer: not tested. |
+| Inkling 2 Mini, Colab L4 (63,488 cap) | 1 crashed | 1 cut at cap, not measured | Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer, one pass over 12 graded answers (PLAN.md deviation 38): caught 5 of 6 failing ones, 1 false alarm on the 6 passing ones. n=12, so a first look, not a rate. |
 
 Sources and dates:
 

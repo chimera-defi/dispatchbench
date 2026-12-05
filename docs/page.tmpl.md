@@ -13,6 +13,8 @@
 <details class="small"><summary>Picks, cheapest matches and model names</summary>
 <p class="small muted">{{winner_claude_to_codex}}</p>
 <p class="small muted">{{winner_codex_to_claude}}</p>
+<p>{{winner_pool}}</p>
+<p class="small">{{winner_not_eligible}}</p>
 <p>{{winner_intro}}</p>
 <p>{{winner_price}}</p>
 <p class="small">Against haiku-high, sol61-high takes {{s61h_hh_t}} the time and ~{{s61h_hh_c}} the $ per pass. ⚡ makes that {{s61f_hh_t}} the time at ~{{s61f_hh_c}} the $.</p>
@@ -20,10 +22,11 @@
 <details class="small names"><summary>Model names</summary>
 <ul class="tight small">
 <li>Config = one model at one effort level, e.g. haiku-low.</li>
-<li>Claude models: haiku and sonnet.</li>
+<li>Claude models: haiku, sonnet and opus.</li>
 <li>Codex models: luna, sol, astra and terra (OpenAI).</li>
-<li>Suffix = effort: low / medium / high / xhigh (a step above high).</li>
+<li>Suffix = effort: low / medium / high / xhigh (a step above high); the GPT-6.2 rows also have ultra.</li>
 <li>{{model_names}}.</li>
+<li>Grok, Devin, Ergo, the open-weights models, SubQ, Hetzner and Inkling are named in their own sections.</li>
 </ul>
 </details>
 </details>
@@ -74,8 +77,7 @@
 </ul>
 <h4>Fast mode</h4>
 <ul class="tight small">
-<li>The model and effort stay the same. The main ladder and L7 each passed every try. This refers to sol61-high ⚡ and astra-medium ⚡; later terra61 priority results include misses.</li>
-<li>The earlier Terra run did not try fast mode; the later priority-tier runs did.</li>
+<li>The model and effort stay the same. sol61-high ⚡ and astra-medium ⚡ passed every main-ladder and L7 try; terra61 ⚡ has misses (see Terra61 at priority tier).</li>
 </ul>
 {{w_result_notes}}
 </details>
@@ -210,6 +212,8 @@
 <p class="small">{{grok_scope}}</p>
 {{table:grok_verdict}}
 {{table:grok_repository}}
+<h3>Grok configs tried</h3>
+{{table:grok_catalog}}
 </details>
 <h3 id="devin">Devin on the free tier</h3>
 <p>{{devin_lead}}</p>
@@ -218,9 +222,6 @@
 <li>{{devin_bypass}}</li>
 <li>{{devin_stage2}}</li>
 </ul>
-<details><summary>Everything we tried</summary>
-{{table:grok_catalog}}
-</details>
 
 <h3 id="hetzner">Hetzner free tier</h3>
 {{table:hetzner_summary}}
@@ -261,6 +262,7 @@
 </ul>
 </details>
 <p>Amazon Ergo-1.0 has its own short page: <a href="ergo.html">Ergo-1.0 on a coding benchmark</a>.</p>
+<p class="small">{{review_track}}</p>
 </section>
 <section class="extras" id="extras">
 <h2><span class="num"></span>Other measures</h2>
@@ -293,7 +295,7 @@
 <li>luna-low went {{hb_luna_low_change}}.</li>
 <li>haiku-low went {{hb_haiku_low_change}}.</li>
 <li>haiku-low led on both benches; routing picks stay unchanged.</li>
-<li>The gap moved {{hb_diff_points}} points, below the {{hb_bar_points}}-point bias threshold.</li>
+<li>The gap moved {{hb_diff_points}} points ({{ci_level}} range {{hb_range_points}}). The point estimate is below the {{hb_bar_points}}-point bias threshold, but the range crosses it. {{hb_uncertainty}}</li>
 </ul>
 <details class="small"><summary>How the two benches differ</summary>
 <h4>The benches</h4>
@@ -306,8 +308,7 @@
 <ul class="tight small">
 <li>Running code cut luna-low's wrong outputs from {{hb_luna_wrong_one}} to {{hb_luna_wrong_agent}}. Crashes fell from {{hb_luna_crash_one}} to {{hb_luna_crash_agent}}.</li>
 <li>{{hb_luna_cost}} {{hb_haiku_cost}} Overall, Codex's bench cost {{hb_total_x}} as much per pass.</li>
-<li>The gap moved {{hb_diff_points}} points, below our {{hb_bar_points}}-point bias threshold. Confidence level: {{ci_level}}. The range is {{hb_range_points}} points.</li>
-<li>Luna-low variants B1 and B2 are listed under Everything we tried. luna-low-noshell-B1 removes shell context and asks for edge cases first. luna-low-noshell-B2 also asks for a detailed reasoning summary. {{noshell_comparison}}</li>
+<li>Luna-low variants B1 and B2 are listed under <a href="#notes">Evidence by config</a>. luna-low-noshell-B1 removes shell context and asks for edge cases first. luna-low-noshell-B2 also asks for a detailed reasoning summary. {{noshell_comparison}}</li>
 </ul>
 <p class="small">Time per pass = summed call seconds divided by passes.</p>
 </details>
@@ -346,8 +347,8 @@
 <li>With Codex quota gone, use haiku-high. It is the cheapest config with no misses.</li>
 </ol>
 <ul class="tight">
-<li>The host default is terra61-low ⚡: far cheaper and faster per pass, but it has missed tries (see Terra61 at priority tier). Use sol61-high ⚡ when a miss costs more than the price gap.</li>
-<li>If speed matters most, use sonnet-medium. It takes {{sonnet_medium_med}} s to haiku-high's {{haiku_high_med}} s. sonnet-medium costs {{sm_vs_hh_x}} as much per pass.</li>
+<li>{{terra_low_fast_note}}</li>
+<li>If speed matters most and a miss is not acceptable, use sonnet-medium. It takes {{sonnet_medium_med}} s to haiku-high's {{haiku_high_med}} s. sonnet-medium costs {{sm_vs_hh_x}} as much per pass. {{speed_faster_note}}</li>
 <li>{{agy_conclusion}}</li>
 <li>Don't use luna-low or luna-medium alone: they miss about {{cheap_miss_words}}.</li>
 <li>{{hb_conclusion_copy}}</li>
@@ -356,6 +357,7 @@
 <section class="method" id="method">
 <h2><span class="num"></span>How it was run</h2>
 <ul class="tight small">
+<li>{{method_scope}}</li>
 <li>Main ladder: {{n_problems}} problems, {{repeats}} tries each.</li>
 <li>L7: {{n_l7}} harder problems, scored separately.</li>
 <li>{{set_label_title}}: {{n_rescue_problems}} problems cheap luna configs missed.</li>
@@ -382,15 +384,18 @@
 </ul>
 </details>
 <details><summary>Models and versions</summary>
-<ul class="tight small"><li>{{versions_claude}}</li><li>{{versions_codex}}</li><li>{{versions_extra}}</li></ul>
+<ul class="tight small"><li>{{versions_claude}}</li><li>{{versions_codex}}</li><li>{{versions_extra}}</li><li>{{versions_later}}</li><li>{{prices_read}}</li></ul>
 </details>
 {{w_legend}}
 <details class="small"><summary>How to read this data: sets, tests, prices, intervals</summary>
 <p class="small">Every config (model + effort) got the same new problems and hidden tests. Tool state differed by lane: see Where conditions differed. {{terra_tool_note}}</p>
 <ul class="tight small">
-<li>Total spend, by kind: Claude {{claude_total_usd}} (CLI-reported), Codex {{codex_total_usd}} (list-price proxy), Grok {{grok_cli_usd}} (CLI-reported). Includes pilot and appendix arms: Claude {{claude_aux_usd}}, Codex {{codex_aux_usd}} ({{codex_pilot_usd}} pilot, {{codex_appendix_usd}} appendix and trim).</li>
+<li>{{spend_all}}</li>
+<li>{{spend_quota}}</li>
+<li>{{spend_tables}} Pilot and appendix arms alone: Claude {{claude_aux_usd}}, Codex {{codex_aux_usd}} ({{codex_pilot_usd}} pilot, {{codex_appendix_usd}} appendix and trim).</li>
+<li>{{spend_outside}}</li>
 <li>Planted wrong answers must fail the hidden tests. Sample tests = the worked examples the model sees.</li>
-<li>Cost totals leave out the pilot, runner (harness) bias, trim and {{set_label}} pipeline runs.</li>
+<li>Per-config cost totals in the tables and charts leave out the pilot, runner (harness) bias, trim and {{set_label}} pipeline runs; the spend lines above include them.</li>
 <li>{{set_label_title}} covers the {{n_rescue_problems}} main-ladder problems. They are the ones that {{rescue_rule}}. They were chosen after the main run. Each config made {{rescue_n}} calls.</li>
 <li>The {{ci_level}} range uses {{n_boot}} bootstrap resamples. It shows how much a rerun's pass rate can vary.</li>
 <li>Run by Wren, a {{orchestrator}} orchestrator.</li>
@@ -434,6 +439,7 @@
 <li><code>PLAN.md</code> was committed before the main run; a same-day pilot came first.</li>
 <li>{{n_exploratory}} configs were added after seeing the main-run results (†). These include the haiku-high and sol61-high picks:<ul>{{exploratory_items}}</ul></li>
 <li>Codex needed our help to build its bench: <a href="#fair">see Whose bench?</a></li>
+<li>{{p06_ref_note}}</li>
 </ul>
 </details>
 <details><summary>Reproduce</summary>
@@ -532,8 +538,7 @@
 <li>It used {{fast_mult}} list price.</li>
 <li>sol61-low fell from {{fast_sol_def}} s to {{fast_sol_fast}} s.</li>
 <li>luna-low {{fast_luna_change}}.</li>
-<li>This pilot supplies the only fast-mode data at low effort.</li>
-<li>Since then, terra61-low ⚡ (main ladder and L7) also gives low-effort fast-mode data; see Terra61 at priority tier.</li>
+<li>Low-effort fast-mode data: this pilot and terra61-low ⚡ (main ladder and L7; see Terra61 at priority tier).</li>
 </ul></li>
 <li><b>Original repair run: we lost its prompt but reran committed code.</b><ul>
 <li>The original luna-low → Haiku-fixes-all run passed {{r_luna_low_haiku_low_repair_k}}.</li>

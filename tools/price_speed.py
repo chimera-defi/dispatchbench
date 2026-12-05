@@ -260,13 +260,23 @@ def dollar_rows(res):
     return out
 
 
+def review_track(reviewer):
+    """The reviewer track that landed (PLAN.md deviation 38): one pass over 12 graded answers, 6 failing and 6 passing, from reruns/2026-12-03/review-<reviewer>.jsonl."""
+    rr = [json.loads(line) for line in open(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{reviewer}.jsonl"))]
+    bad = [r for r in rr if r["truth"] == "fails"]; good = [r for r in rr if r["truth"] != "fails"]
+    caught = sum(r["result"] == "catch" for r in bad); alarms = sum(r["result"] == "false alarm" for r in good)
+    assert len(rr) == len(bad) + len(good) and caught + sum(r["result"] == "missed" for r in bad) == len(bad) and alarms + sum(r["result"] == "correct accept" for r in good) == len(good)
+    return (f"one pass over {len(rr)} graded answers (PLAN.md deviation 38): caught {caught} of {len(bad)} failing ones, {alarms} false alarm on the {len(good)} passing ones. "
+            f"n={len(rr)}, so a first look, not a rate")
+
+
 FIT = {  # only where the repo supports it; everything else is "not measured"
-    "bedrock": "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested",
+    "bedrock": "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit, " + review_track("ergo"),
     "bopen": "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability",
     "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured",
     "inkling-cpu": "finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
 }
-FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"], "inkling2mini-colab-l4-64k": "Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer: not tested."}
+FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"], "inkling2mini-colab-l4-64k": "Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer, " + review_track("inkling") + "."}
 WORDS = {"wrong": "wrong answer", "crash": "crashed", "timeout": "timed out", "no_code": "no code"}
 
 

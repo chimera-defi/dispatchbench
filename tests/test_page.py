@@ -160,7 +160,7 @@ def test_grok_section_bytes_pinned():
     import hashlib
     body = re.search(r'<section id="grok">.*?</section>', HTML, re.S)[0]
     original, restored = body.split('<details class="small"><summary>Grok comparisons and methods</summary>', 1)
-    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == '12fd314f2301c9d4bae0deab08c8f02f6f6de19707637afc2c09578b8cddf190'  # 2026-12-05: the grok47-high cell now names its cut problem (p12)
+    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == 'abc73e9d9ffc5604d8c466a7bcf88b479ac9d1c402e1b13bf8daf37674941c28'  # 2026-12-05: the summary table and bullets list both Devin rows (devinflash-medium, 5 tries per problem)
     assert 'id="closest-lanes-by-pass-rate"' in restored and 'id="devin"' in restored
 
 

@@ -1,6 +1,6 @@
 """The one registry of every config that has rows under results/: display name, family, category, source file, one-line description.
 
-Names come from here (analysis.labels.DISP delegates to display()). The page's "Everything we tried" section is built from it
+Names come from here (analysis.labels.DISP delegates to display()). The page's "Evidence by config" block is built from it
 (section()), and analysis.audit fails when a config with rows is missing from it, when an active entry has no rows, or when the page does not
 show every active entry. Grok declarations activate when their first rows arrive. Standard library only, no model calls.
 

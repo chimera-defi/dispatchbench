@@ -460,14 +460,14 @@ def terra_priority_facts():
     need(3 < cheaper < 4, "Terra low priority costs about three times less per pass than Sol priority")
     cuts = "–".join(sorted({f"{cut:.0f}" for cut in t["time_cuts"]}))
     counts = lambda v: f"{v['k']}/{v['n']}"
-    line = lambda group: "; ".join(f"{c} {counts(v)}, {v['med']:.1f} s" for c, v in group.items())
+    line = lambda group, note={}: "; ".join(f"{c} {counts(v)}, {v['med']:.1f} s{note.get(c, '')}" for c, v in group.items())
     return dict(
         terra_noise_caveat=f"low/high gap is noise at n={low['n']}",
         terra_low_l7_miss=str(miss), terra_low_l7_clause="both p15", terra_fast_cheaper=f"{cheaper:.0f}×",
         terra_priority_noise=f"Low {counts(low)} vs high {counts(high)}; interval {100 * lo:+.1f} to {100 * hi:+.1f} points: no effort wins on pass rate.",
         terra_priority_speed=f"⚡ leaves observed accuracy unchanged and cuts median function wall time by {cuts}%.",
         terra_priority_l7="L7, standard tier: " + line(l7) + f". L7, ⚡: terra61-low {counts(fast_l7)}, {fast_l7['med']:.1f} s. Both terra61-low L7 misses (one per tier) are p15.",
-        terra_priority_repo="Repo tasks, standard tier: " + line(repo) + ". Repo tasks, ⚡ (a later run): " + line(fast_repo) + ". Times are indicative on a loaded host.",
+        terra_priority_repo="Repo tasks, standard tier: " + line(repo, {"sol61-high": " (original 2026-10-22 run; the clean-home rerun used elsewhere on this page is slower)"}) + ". Repo tasks, ⚡ (a later run): " + line(fast_repo) + ". Times are indicative on a loaded host.",
         sol_fast_repo=counts(fast_repo["sol61-high"]),
         pooled_interval_note=("The Terra and Astra vs Neon tables use Wilson and Newcombe intervals on pooled attempts. These treat attempts on one problem "
                               f"as independent, so they are narrower when misses cluster on a problem (terra61-high: {len(hm)} of {len(hm)} pooled misses on {hm[0][:3]})."),
@@ -633,14 +633,20 @@ def _facts(s, arms):
          "every failing visible test in luna-low's clean-home red runs is in a file the run added, none in a shipped test file")
     F["ag_red_added_cases"] = str(len(red_ids))
     F["ag_tampered_runs"] = str(sum(v["tests_tampered_runs"] for v in ag.values()))
-    # The classification below is the audit session's reading of those runs (stage2b/FORENSICS.md), not computed from the rows: pending results/annotations.json.
+    # The split below is one reader's classification from an earlier audit session, not computed from the rows. Its notes (stage2b/FORENSICS.md) are not in this repo
+    # and no label was ever written to results/annotations.json, so the page calls it unconfirmed and says which parts the rows do support.
     F["audit_wrong_tests"] = "5"; F["audit_wrong_code"] = "1"; F["audit_red_total"] = "6"
     need(F["audit_red_total"] == F["ag_red_runs_all"] and int(F["audit_wrong_tests"]) + int(F["audit_wrong_code"]) == int(F["audit_red_total"]),
          "the audit's 6 red runs are the 6 red runs in the data")
     F["ag_why_red"] = (f"All {F['ag_red_added_cases']} failing tests in the {F['ag_red_runs']} clean-home red runs are tests luna-low itself added, none a shipped test, and {F['ag_tampered_runs']} runs edited the shipped tests. "
-                       f"The audit reads {F['audit_wrong_tests']} of the {F['audit_red_total']} red runs (clean-home and original) as wrong tests (the cache tests insert both entries at the same time, so both expire; the config tests expect behaviour the task does not ask for) "
-                       f"and {F['audit_wrong_code']} as wrong code that the hidden suite missed (t1_discount accepts a boolean percentage; see the stricter-suite regrade below). "
-                       "The classification is still under audit until results/annotations.json carries the labels.")
+                       f"One reader then classified the {F['audit_red_total']} red runs (clean-home and original): {F['audit_wrong_tests']} as wrong tests (the cache tests insert both entries at the same time, so both expire; the config tests expect behaviour the task does not ask for) "
+                       f"and {F['audit_wrong_code']} as wrong code that the hidden suite missed (t1_discount accepts a boolean percentage). "
+                       f"Checked from the rows: whose tests failed in the {F['ag_red_runs']} clean-home runs, and the t1_discount bug (the stricter-suite regrade below). "
+                       f"Not checked: the wrong-test reading of the other {F['audit_wrong_tests']} runs has no second reader, the reader's notes are not in this repo, and the original-run red run stores no failing test ids. "
+                       "The labelling pass planned for results/annotations.json was never done, so every count stays raw and those cells read 'cause unconfirmed'.")
+    orig_red = [r for r in load(os.path.join(RES, configs.SOURCES["agentic"][0])) if r["config"] == "luna-low" and (r.get("task_complete") is False or r.get("visible_pass") is False)]
+    need(len(orig_red) == 1 and not (orig_red[0].get("visible") or {}).get("reports") and int(F["ag_red_runs"]) + 1 == int(F["audit_red_total"]) and not annotations(),
+         "one original-run red run with no stored failing test ids; no annotation labels exist")
     rg = t1_regrade(); done = [r for r in rg if r["status"] == "regraded"]; flips = [r for r in done if r["old_hidden_pass"] != r["new_hidden_pass"]]
     need(rg and all(r["replay_v1_hidden_pass"] == r["old_hidden_pass"] for r in done), "the regrade replay reproduces every stored hidden_pass")
     need(all(r["task_complete"] == (r["new_hidden_pass"] and r["replay_visible_pass"]) for r in done), "task complete under v2 is v2-hidden and visible")
@@ -856,7 +862,7 @@ def _facts(s, arms):
     ffu = sum(map(cost, [r for r in rows if r["config"] in FAST_CONFIGS and r["phase"] != "fastmode"]))  # fast-mode runs on the main ladder and L7 (2026-10-24)
     F["codex_new_usd"] = usd(nu); F["ff_usd"] = usd(ffu); F["fx_usd"] = usd(sp['codex_fastmode_usd'] + ffu)
     # The rest of the Codex bill, bucketed by run date and kind so the buckets sum to codex_usd: the 2026-10-22 main run, the clean-home
-    # repo-task rerun of the original configs, and the gpt-5.6-terra runs (2026-10-27 and 2026-10-28).
+    # repo-task rerun of the original configs, and the standard-tier Terra runs (gpt-5.6-terra and gpt-6.1-terra, 2026-10-27 and 2026-10-28).
     taken = {id(r) for r in nr} | {id(r) for r in agent if r["config"] in NEW_CODEX} | {id(r) for r in rows if r["config"] in FAST_CONFIGS or r["phase"] == "fastmode"}
     rest = [r for r in rows + agent if r["cli"] == "codex" and id(r) not in taken]
     terra_rows = [r for r in rest if r["config"].startswith("terra")]
@@ -875,6 +881,12 @@ def _facts(s, arms):
         if src_ in ("pilot", "pilot-agentic", "rescue", "harness-bias", "trim"):
             aux[src_] += r_["claude"] or 0
             codex_aux[src_] += (r_["usd"] or 0) - (r_["claude"] or 0)
+    # appendix/harness_bias.jsonl repeats 120 rows of appendix/codex_harness.jsonl (same call keys): count each call once.
+    hb_keys = {r["key"] for r in load(os.path.join(RES, configs.SOURCES["harness-bias"][0]))}
+    for r in load(os.path.join(RES, configs.SOURCES["harness-bias"][1])):
+        if r["key"] in hb_keys:
+            u_ = _usd(r, "harness-bias") or 0; c_ = _claude(r, "harness-bias", u_) or 0
+            aux["harness-bias"] -= c_; codex_aux["harness-bias"] -= u_ - c_
     F["claude_pilot_usd"] = usd(aux["pilot"] + aux["pilot-agentic"]); F["claude_appendix_usd"] = usd(aux["rescue"] + aux["harness-bias"] + aux["trim"])
     F["claude_aux_usd"] = usd(sum(aux.values()))
     F["codex_pilot_usd"] = usd(codex_aux["pilot"] + codex_aux["pilot-agentic"])
@@ -968,7 +980,7 @@ def _facts(s, arms):
 ]
     gap = every['haiku-high']['latency_s']['median'] - cfg['sonnet-medium']['latency_s']['median']
     need(gap > 0, "sonnet-medium is faster than the budget pick haiku-high")
-    F['speed_why'] = f"No misses. {gap:.1f} s faster than haiku-high."
+    F['speed_why'] = f"{gap:.1f} s faster than haiku-high."
     tied = ('sol61-high', 'astra-medium', 'haiku-high', 'sonnet-medium')
     perfect = {c for c in every if every[c]['passes'] == every[c]['n'] and c in hard and hard[c]['passes'] == hard[c]['n']
                and c in ag and ag[c]['hidden_pass'] == ag[c]['n'] == ag[c]['task_complete']}
@@ -979,8 +991,9 @@ def _facts(s, arms):
          "haiku-high is the cheapest of these")
     word = {3: "Three", 4: "Four", 5: "Five"}[len(tied)]
     sf = 'sol61-high-fast'
-    F['winner_intro'] = (f"{word} configs passed every try on the {configs.set_label('main ladder')}, L7 and the original repo tasks. "
-                         "They were haiku-high, sonnet-medium, sol61-high and astra-medium. "
+    n_orig = len([c for c in ag if "+" not in c])
+    F['winner_intro'] = (f"Of the {n_orig} configs in the original repo-task run, {word.lower()} passed every try there, on the {configs.set_label('main ladder')} and on L7: "
+                         "haiku-high, sonnet-medium, sol61-high and astra-medium. "
                          "Repo tasks counted as task complete: hidden and visible tests both pass. "
                          f"{DISP(sf)}, the Default pick, also passed every try it ran: {every[sf]['passes']}/{every[sf]['n']}, "
                          f"{hard[sf]['passes']}/{hard[sf]['n']} on L7 and {F['sol_fast_repo']} repo tasks in a later run.")
@@ -989,7 +1002,7 @@ def _facts(s, arms):
     F['winner_default'] = f"With Codex quota, use {DISP('sol61-high-fast')}."
     F['winner_checks'] = "Run sample tests; send a failed check to haiku-low."
     F['winner_budget'] = f"Cheapest without misses: {DISP('haiku-high')}."
-    F['winner_speed'] = f"For speed, pick {DISP('sonnet-medium')}."
+    F['winner_speed'] = f"Fastest with no miss on any set: {DISP('sonnet-medium')}."
     nl7 = hard['sonnet-medium']['n']
     need(all(v['passes'] == v['n'] == nl7 for c, v in hard.items() if c in tied), "every tied config is perfect on the same number of L7 tries")
     F['l7_bound'] = f"{nl7}/{nl7}"; F['l7_lo'] = ci_text(nl7, nl7, None, len(probs)).split()[0].lstrip("≥")  # same bound as the tables: over problems, not tries
@@ -1027,7 +1040,9 @@ def _facts(s, arms):
     gain = {m: int(F[f'hb_codex_{m}'].split('/')[0]) - int(F[f'hb_claude_{m}'].split('/')[0]) for m in ('luna_low', 'haiku_low')}
     need(gain['luna_low'] > gain['haiku_low'] > 0, "Codex CLI lifted luna-low more than Claude Code lifted haiku-low")
     F['hb_conclusion_copy'] = (f"luna-low passed {gain['luna_low']} more on Codex's bench; haiku-low gained {gain['haiku_low']}, near its ceiling. "
-                               "Bench and harness both differ, so the cause is not isolated. No pick changes.")
+                               "Bench and harness both differ, so the cause is not isolated. No pick changes; the range crosses the bias threshold, so a larger bias is not ruled out.")
+    lo_pts, hi_pts = map(int, F['hb_range_points'].split(" to "))
+    need(lo_pts < int(F['hb_bar_points']) < hi_pts and int(F['hb_diff_points']) < int(F['hb_bar_points']), "the bias point estimate is under the threshold and its range crosses it")
     F['l7_set_description'] = (f"{configs.set_label('L7 set')}: " + ", ".join(plabel(p) for p in probs)
                                + f"; scored separately. Added after every strong config passed L{max(v['rung'] for v in s['problems'].values())}.")
     return F
@@ -1042,20 +1057,20 @@ ANNOTATIONS = os.path.join(RES, "annotations.json")
 
 
 def annotations():
-    """results/annotations.json, written only by the audit session: {run_id: {label, note, decided_by, date}}. Run ids are `<jsonl path>#<key[:12]>`."""
+    """results/annotations.json: {run_id: {label, note, decided_by, date}}, run ids `<jsonl path>#<key[:12]>`. Reserved for a labelling pass that was never done; it is empty."""
     return json.load(open(ANNOTATIONS)) if os.path.exists(ANNOTATIONS) else {}
 
 
 def audit_mark(run_ids):
-    """' (under audit)' when any red-suite run in the cell has no label yet. Totals stay raw either way."""
+    """' (cause unconfirmed)' when any red-suite run in the cell has no label. Totals stay raw either way."""
     ann = annotations()
-    return " (under audit)" if any(not ann.get(r, {}).get("label") for r in run_ids) else ""
+    return " (cause unconfirmed)" if any(not ann.get(r, {}).get("label") for r in run_ids) else ""
 
 
 def audit_footnote(ds_rows_red):
     ann = annotations(); unlabelled = [r for r in ds_rows_red if not ann.get(r, {}).get("label")]
-    text = ("Red-suite runs (task_complete false) that the audit session has not labelled show 'under audit' beside their cells. "
-            "Counts are raw: no run is dropped or reclassified until the audit labels it in results/annotations.json.")
+    text = ("Red-suite runs (task_complete false) with no label in results/annotations.json show 'cause unconfirmed' beside their cells. "
+            "Counts are raw: no run was dropped or reclassified. The labelling pass planned in October was not done; the Repo-task findings say what was and was not checked.")
     if not unlabelled: text = "Every red-suite run (task_complete false) carries an audit label in results/annotations.json; counts are raw."
     return text
 
@@ -1501,7 +1516,7 @@ def _interesting(ds):
         f'terra61-low matches sol56-high at {tl["passes"]}/{tl["n"]} and is faster, {tl["median_s"]:.1f} s.',
         f'Cost per pass, list-price estimates: terra61-low ~{usd(tl["usd_per_pass"])}, terra61-high ~{usd(th["usd_per_pass"])}, '
         f'sol56-high ~{usd(s56["usd_per_pass"])}.',
-        f'Fast mode was not tried in that run (later priority results below). The trigger was a low/high gap of {TERRA_TRIGGER["gap_points"]} points or more, '
+        f'Fast mode was not tried in that run (see Terra61 at priority tier, above). The trigger was a low/high gap of {TERRA_TRIGGER["gap_points"]} points or more, '
         f'or terra high outside {TERRA_TRIGGER["ratio"][0]:g}–{TERRA_TRIGGER["ratio"][1]:g}× of sol56-high\'s median. '
         f'The gap is {gap:.1f} points and the ratio is {ratio:.2f}×, so it did not fire.',
         f'Extra data, one repeat each: gpt-5.6-terra passed {t56["terra56-high"]["passes"]}/{t56["terra56-high"]["n"]} at high '
@@ -1533,10 +1548,10 @@ def _interesting(ds):
     rp = {c: get(ds, c, "repo tasks", "agentic") for c in ("sol61-high", "astra-medium", "sonnet-medium", "haiku-low")}
     need(all(v["passes"] == v["n"] for v in rp.values()), "all four pass every repo task")
     need(min(rp["sol61-high"]["median_s"], rp["astra-medium"]["median_s"]) > 2 * max(rp["sonnet-medium"]["median_s"], rp["haiku-low"]["median_s"]),
-         "both Codex picks take over twice the fast Claude medians on repo tasks")
+         "both Codex configs take over twice the fast Claude medians on repo tasks")
     F["int_repo"] = (f'On repo edits, sol61-high took {rp["sol61-high"]["median_s"]:.0f} s; astra-medium took {rp["astra-medium"]["median_s"]:.0f} s. '
                      f'sonnet-medium and haiku-low took about {rp["sonnet-medium"]["median_s"]:.0f} s. '
-                     'Both Codex picks took over twice as long. All four completed every run.')
+                     'Both Codex configs took over twice as long. All four completed every run.')
     harness_rows = _harness_rows()
     comparisons = {}
     for c in harness_bias.CFGS:
@@ -1963,6 +1978,7 @@ def build(summary=None):
     _astra_neon(ds, s)
     _inkling(ds, s)
     _fairness(ds, s)
+    _stale(ds, s)
     _equivalents(ds)
     _interesting(ds)
     method_appendix(ds)
@@ -2203,9 +2219,12 @@ def _gpt62(ds, s):
         f"They ran on different days, so this is a rough comparison. Against default-tier sol61-high ({median_seconds(s61):.1f} s, ~{usd(s61['usd_per_pass'], 3)}), "
         f"sol62-high ⚡ halves the time at {s62h['usd_per_pass'] / s61['usd_per_pass']:.1f}× the cost per pass."
     )
+    a62_lanes = Counter(r["lanes"] for r in a62h_m); words62 = {3: "three", 4: "four", 5: "five"}
+    need(len(a62_lanes) == 2 and all({r["lanes"] for r in rows_by[c][2] + rows_by[c][3]} == {max(a62_lanes)} for c in configs.CODEX62_CONFIGS if c not in ("sol62-high-fast", "astra62-high-fast")),
+         "astra62-high ⚡ changed calls in flight part-way; the other four GPT-6.2 configs ran at one setting")
     F["gpt62_astra_cost"] = (
         f"astra62 costs about {a62h['usd_per_pass'] / s62h['usd_per_pass']:.0f}× as much per pass at high (~{usd(a62h['usd_per_pass'], 3)}) and ~{usd(a62u['usd_per_pass'], 3)}–{usd(a62x['usd_per_pass'], 3)} at ultra and xhigh, "
-        f"for the same pass rate on the tries it finished. Latency is not like-for-like: sol62-high ⚡ ran {sol_high_l6_lanes[0]} calls at once ({rows_by['sol62-high-fast'][3][0]['lanes']} on L7), the other five 12. "
+        f"for the same pass rate on the tries it finished. Latency is not like-for-like: sol62-high ⚡ ran {sol_high_l6_lanes[0]} calls at once ({rows_by['sol62-high-fast'][3][0]['lanes']} on L7); astra62-high ⚡ made {a62_lanes[min(a62_lanes)]} of its {len(a62h_m)} main-ladder calls at {min(a62_lanes)} and the rest at {max(a62_lanes)}; the other {words62[len(configs.CODEX62_CONFIGS) - 2]} ran at {max(a62_lanes)}. "
         f"Total spend, list-price proxy: {F['gpt62_total_spend']}."
     )
     F["gpt62_verdict"] = (
@@ -2360,11 +2379,13 @@ def _agy(ds, s):
     k = sum(json.loads(line)["config"] == "hydrogen-high" for line in open(os.path.join(RES, "2026-11-25-agy-function.jsonl")))
     need(k < hh["n"], "round 3 finished Hydrogen high")
     F["agy_for"] = "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy)."
-    F["agy_answer"] = f"Neon low is the Gemini pick: {nl['passes']}/{nl['n']} at {med(nl)} s a call, the quickest Gemini model with no misses. The Codex and Claude picks are quicker: terra61-low passed {tl['passes']}/{tl['n']} at {med(tl)} s."
+    F["agy_answer"] = f"Neon low is the Gemini pick: {nl['passes']}/{nl['n']} at {med(nl)} s a call, the quickest Gemini model with no misses. A Codex reference is quicker: terra61-low passed {tl['passes']}/{tl['n']} at {med(tl)} s."
     F["agy_b_pick"] = f"Neon low also used the least quota of those models: {w:.1f} weekly and {h:.1f} five-hour points per 12 calls."
     F["agy_b_fast"] = f"Argon medium is the quick one: {am['passes']}/{am['n']} at {med(am)} s a call, and {al7['passes']}/{al7['n']} on L7."
     F["agy_b_neon"] = f"Neon at medium and high also passed every try ({nm['passes']}/{nm['n']} and {nh['passes']}/{nh['n']}) but takes {med(nm)} s and {med(nh)} s a call."
-    F["agy_b_flash"] = f"Hydrogen low and 3.8 Flash are as quick as haiku-low, about {med(hk)} s a call, but miss more: {hl['passes']}/{hl['n']} and {fl['passes']}/{fl['n']}, against haiku-low's {hk['passes']}/{hk['n']}."
+    need(0 < hk["passes"] - hl["passes"] <= NOISE_CALLS < hk["passes"] - fl["passes"], "Hydrogen low is within noise of haiku-low; 3.8 Flash is not")
+    F["agy_b_flash"] = (f"Hydrogen low and 3.8 Flash are as quick as haiku-low, about {med(hk)} s a call. Hydrogen low passed {hl['passes']}/{hl['n']} against haiku-low's {hk['passes']}/{hk['n']}: "
+                        f"no real difference. 3.8 Flash missed more ({fl['passes']}/{fl['n']}).")
     F["agy_b_l7"] = f"L7, the three hardest problems: Argon medium passed {al7['passes']}/{al7['n']}, and Neon passed every try at low, medium and high ({nl7['passes']}/{nl7['n']} each). Neon low's first 4 tries ran on 2026-11-26 before the 15% five-hour quota floor stopped that run; the rest ran on 2026-12-02."
     F["agy_lead"] = f"Price: one {plan['name']} subscription, {plan['currency']}{plan['renewal']:.2f} a month in the Canada store ({plan['currency']}{plan['first_month']:.2f} the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches."
     stops = agy_429s(json.load(open(p)) for p in glob.glob(os.path.join(ROOT, "cache", "calls", "*.json")))
@@ -2387,7 +2408,8 @@ def _agy(ds, s):
     F["agy_round4"] = f"Neon L7, 2026-12-02 (agy {new_l7[0]['cli_version']}): the 11 Neon low tries left and all 15 at medium and high, one repeat at a time. The 40 batched calls used {w12} weekly and {h12} five-hour points, upper bounds since other use shared the account (results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34)."
     F["agy_quota_note"] = f'''Quota readings move about a point between reads and include any other use of the account; the 100% start before the first batch was assumed, not read. Hydrogen low, Hydrogen medium and 3.8 Flash ran in one batch and show its average. Hydrogen high's figure comes from its own {hh_calls}-call slice in round 3; round 1's shared batch averaged {hh_old[0]:.1f} weekly and {hh_old[1]:.1f} five-hour. Argon medium and Neon low come from round 3's readings (results/2026-11-26-agy-quota-r3.json). Rows with no reading say "not read".'''
     F["agy_other_pool"] = "Claude and GPT-OSS models on the same login, the Claude 5.5 rows included, draw on a separate allowance, so no Gemini quota is shown for them. Sonnet 4.6, Opus 4.6 and GPT-OSS 120B ran only before the plan change and were not run again."
-    F["agy_conclusion"] = f"On a Gemini plan, use Neon low ({nl['passes']}/{nl['n']}, {med(nl)} s a call). Argon medium is quicker at {med(am)} s but missed {am['n'] - am['passes']} of {am['n']}."
+    F["agy_conclusion"] = f"On a Gemini plan, use Neon low ({nl['passes']}/{nl['n']}, {med(nl)} s a call). Argon medium is quicker at {med(am)} s but missed {am['n'] - am['passes']} of {am['n']}; that gap is within noise, so it does not separate the two."
+    need(0 < am["n"] - am["passes"] <= NOISE_CALLS and nl["passes"] == nl["n"] == am["n"], "Argon medium trails Neon low by a few calls of the same number")
 
 
 ASTRA_FILE = "2026-12-02-astra-function.jsonl"  # Astra low and high (priority tier), PLAN.md deviation 34; read here only, so they stay off the Winner, frontier and $ charts
@@ -2793,6 +2815,232 @@ def _fairness(ds, s):
     F["cut_ergo_rerun"] += (f" docs/PRICE_SPEED.md shows {F['ergo_ps_task_usd']}: that is per task over repeats 1–3; the {F['ergo_rerun_pp']} here is per pass over repeats 1–{REPEATS}. Both use the US list price.")
 
 
+PICK_SETS = ("main ladder", "L7 set", "repo tasks")  # a Winner pick must have run all three and missed on none
+PICK_RULES = {"default": "the fastest Codex config", "budget": "the cheapest config", "speed": "the fastest config"}  # each among pool configs with no miss on any set
+
+
+def pick_pool(ds):
+    """config -> {set: row} for every single-model config that ran all of PICK_SETS (repo tasks: the original run or a later one)."""
+    by = defaultdict(dict)
+    for r in ds["rows"]:
+        if r["set"] in PICK_SETS and r["source"] in ("main", "agentic") + tuple(configs.LATER_REPO_SOURCES) and "+" not in r["config"] and r["family"] != "Grok":
+            by[r["config"]][r["set"]] = r
+    return {c: v for c, v in by.items() if len(v) == len(PICK_SETS)}
+
+
+def pick_failures(ds, picks=None):
+    """Why a hard-coded Winner pick is no longer supported by the rows; an empty list when every pick still is.
+    The picks stay a typed dict (WINNER_PICKS); this is the check that fails when the data stop backing one."""
+    picks = WINNER_PICKS if picks is None else picks
+    pool = pick_pool(ds); clean = {c: v for c, v in pool.items() if all(r["passes"] == r["n"] for r in v.values())}
+    main = lambda c: clean[c]["main ladder"]
+    best = {"default": min((c for c in clean if main(c)["family"] == "Codex"), key=lambda c: median_seconds(main(c)), default=None),
+            "budget": min(clean, key=lambda c: main(c)["usd_per_pass"], default=None),
+            "speed": min(clean, key=lambda c: median_seconds(main(c)), default=None)}
+    out = []
+    for c, role in picks.items():
+        if c not in pool: out.append(f"{role} pick {c} did not run all of {', '.join(PICK_SETS)}")
+        elif c not in clean: out.append(f"{role} pick {c} missed on " + ", ".join(st for st, r in pool[c].items() if r["passes"] < r["n"]))
+        elif best[role] != c: out.append(f"{role} pick {c} is no longer {PICK_RULES[role]} with no miss on any set: {best[role]} is")
+    return out
+
+
+SPEND_KINDS = (("claude", "Claude", "CLI-reported"), ("codex", "Codex", "tokens at list price, a proxy: the calls drew on a subscription"), ("grok", "Grok", "CLI-reported"),
+               ("bedrock", "Bedrock", "tokens at list price"), ("subq", "SubQ", "tokens at list price"))
+
+
+def spend_ledger():
+    """[(file, kind, calls, usd)] for every call row under results/ and reruns/, each call once, priced the way its lane is priced.
+    Claude and Grok: the CLI's own figure. Codex: tokens at list price (the pilot at the published priority multiplier). Bedrock and SubQ: the stored
+    list-price figure. agy, Devin, Hetzner and Inkling rows record no dollars. Files with no call rows (quality, regrade, review verdicts) are skipped."""
+    files = (sorted(glob.glob(os.path.join(RES, "*.jsonl"))) + sorted(glob.glob(os.path.join(RES, "appendix", "*.jsonl")))
+             + sorted(glob.glob(os.path.join(RES, "appendix", "isolation", "*.jsonl")), key=lambda f: (not f.endswith("function.jsonl"), f))
+             + sorted(glob.glob(os.path.join(ROOT, "reruns", "*", "*.jsonl"))))
+    out, seen = [], set()
+    for f in files:
+        base, rel = os.path.basename(f), os.path.relpath(f, ROOT)
+        if base == "quality.jsonl" or "regrade" in base or base.startswith("review-"): continue
+        for r in map(json.loads, filter(str.strip, open(f))):
+            if "appendix" in rel and r.get("key"):  # the appendix files repeat some rows: isolation/main and /hard are in /function, harness_bias repeats codex_harness
+                if r["key"] in seen: continue
+                seen.add(r["key"])
+            cli = str(r.get("cli") or "")
+            if base == configs.SOURCES["pilot-agentic"][0]:
+                u = _usd(r, "pilot-agentic"); c = _claude(r, "pilot-agentic", u); out += [(rel, "claude", 1, c), (rel, "codex", 0, u - c)]
+            elif not cli:  # pipeline rows (rescue arms): one row, a Codex builder and sometimes a Haiku step
+                c = claude_usd(r); out += [(rel, "claude", 0, c), (rel, "codex", 1, r["cost_usd"] - c)]
+            elif cli.startswith("claude"): out.append((rel, "claude", 1, r.get("cost_usd") or 0))
+            elif cli.startswith("codex"): out.append((rel, "codex", 1, _usd(r, "pilot") if base == configs.SOURCES["pilot"][0] else cost(r)))
+            elif cli in ("grok", "bedrock", "subq"): out.append((rel, cli, 1, r.get("cost_usd") or 0))
+            else: out.append((rel, cli, 1, 0))
+    return out
+
+
+def _stale(ds, s):
+    """Claims that later runs outdated, brought up to the rows (page audit, pass "stale-claims"). No grade and no pick changes here:
+    the Winner pool and each pick's rule are stated and checked, every lane's spend is counted, and the Devin, versions and model-name text covers all lanes."""
+    F, T = ds["facts"], ds["tables"]
+    words = {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven"}
+
+    # 1. The Winner picks: the pool they were chosen from, the rule each follows, and who was never eligible.
+    need(not pick_failures(ds), "the hard-coded Winner picks are still supported by the rows: " + "; ".join(pick_failures(ds)))
+    pool = pick_pool(ds); clean = [c for c, v in pool.items() if all(r["passes"] == r["n"] for r in v.values())]
+    ladder = {r["config"]: r for r in ds["rows"] if r["source"] == "main" and r["set"] in ("main ladder", "partial ladder")}
+    l7 = {r["config"]: r for r in ds["rows"] if r["source"] == "main" and r["set"] == "L7 set"}
+    repo = {r["config"] for r in ds["rows"] if r["set"] == "repo tasks"}
+    full = get(ds, "haiku-low", "main ladder")["n"]; perfect = lambda r: r["passes"] == r["n"]
+    no_repo = [c for c, r in ladder.items() if r["n"] == full and perfect(r) and c in l7 and perfect(l7[c]) and l7[c]["n"] == l7["haiku-low"]["n"] and c not in repo]
+    pick = {role: c for c, role in WINNER_PICKS.items()}
+    d = ladder[pick["default"]]
+    beats_default = [c for c in no_repo if ladder[c]["usd_per_pass"] and ladder[c]["usd_per_pass"] < d["usd_per_pass"] and median_seconds(ladder[c]) < median_seconds(d)]
+    need(len(clean) in words and set(WINNER_PICKS) <= set(clean) and no_repo and beats_default and all(ladder[c]["family"] == "Codex" for c in beats_default),
+         "the pick pool has a few no-miss configs; some no-miss configs never ran the repo tasks, and a Codex one of them beats the Default pick on the main ladder")
+    F["winner_pool"] = (f"The picks come from the {len(pool)} configs that ran all three sets: {configs.set_label('main ladder')}, L7 and repo tasks (the original run or a later one). "
+                        f"{words[len(clean)]} of them never missed: {joined_names([DISP(c) for c in clean])}. "
+                        f"Default is {PICK_RULES['default']} of those, Budget {PICK_RULES['budget']}, Speed {PICK_RULES['speed']}.")
+    bd = "; ".join(f"{DISP(c)} ~{usd(ladder[c]['usd_per_pass'], 3)} and {median_seconds(ladder[c]):.1f} s" for c in beats_default)
+    F["winner_not_eligible"] = (f"Never ran the repo tasks, so not eligible: {joined_names([DISP(c) for c in no_repo])}. Each passed every {configs.set_label('main ladder')} and L7 try. "
+                                f"On the main ladder {joined_names([DISP(c) for c in beats_default])} {'is' if len(beats_default) == 1 else 'are'} cheaper and faster than the Default pick "
+                                f"({bd}, against ~{usd(d['usd_per_pass'], 3)} and {median_seconds(d):.1f} s), on other days.")
+    sp_ = ladder[pick["speed"]]
+    quicker = sorted((c for c, r in ladder.items() if r["set"] == "main ladder" and perfect(r) and median_seconds(r) < median_seconds(sp_)), key=lambda c: median_seconds(ladder[c]))
+    def why_not(c):
+        if c not in pool: return "no repo-task run" if c not in repo else "no L7 run"
+        return ", ".join(f"{r['n'] - r['passes']} {st.split()[0]} miss" for st, r in pool[c].items() if not perfect(r))
+    need(quicker and not set(quicker) & set(clean), "configs quicker than the Speed pick exist on the main ladder, each outside the no-miss pool")
+    F["speed_faster_note"] = "Quicker on the main ladder, but not picks: " + "; ".join(f"{DISP(c)} ({median_seconds(ladder[c]):.1f} s, {why_not(c)})" for c in quicker) + "."
+    F["speed_why"] = f"Fastest of the {len(clean)} pool configs with no miss on any set. " + F["speed_why"] + " " + F["speed_faster_note"]
+    tl = ladder["terra61-low-fast"]
+    need(perfect(tl) and tl["usd_per_pass"] < d["usd_per_pass"] and median_seconds(tl) < median_seconds(d) and not perfect(l7["terra61-low-fast"]), "terra61-low ⚡ is cheaper and faster than the Default pick but misses on L7")
+    F["terra_low_fast_note"] = (f"{DISP('terra61-low-fast')} is far cheaper and faster per pass and passed {tl['passes']}/{tl['n']} on the main ladder, but it missed {F['terra_low_l7_miss']} of "
+                                f"{l7['terra61-low-fast']['n']} on L7 at each tier (see Terra61 at priority tier). Use {DISP(pick['default'])} when a miss costs more than the price gap.")
+
+    # 2. Spend: every lane, each kind priced its own way, and what the first-published figures left out.
+    led = spend_ledger()
+    tot, calls = defaultdict(float), Counter()
+    for f, kind, k, u in led: tot[kind] += u or 0; calls[kind] += k
+    grp = lambda kind, test: sum(u or 0 for f, k_, _, u in led if k_ == kind and test(f))
+    sp = s["spend"]; f2 = lambda v: f"${v:,.2f}"
+    need(abs(tot["grok"] - float(F["grok_cli_usd"].lstrip("$"))) < 0.01, "the ledger's Grok total is the Grok figure already published")
+    outside = {
+        "codex": (("the clean-home isolation reruns", lambda f: "isolation" in f), ("Astra low and high", lambda f: f.endswith(ASTRA_FILE)),
+                  ("later repo-task runs", lambda f: any(f.endswith(x) for src in configs.LATER_REPO_SOURCES for x in configs.SOURCES[src] if "grok" not in x)),
+                  ("the original repo-task run that the clean-home rerun replaced", lambda f: f.endswith(configs.SOURCES["agentic"][0])),
+                  ("Terra noise and p04 repeats", lambda f: "terra-noise" in f or "terra-followup-function" in f)),
+        "claude": (("Opus 5.5", lambda f: "opus-function" in f), ("probes", lambda f: "probes" in f), ("clean-home isolation reruns", lambda f: "isolation" in f)),
+        "bedrock": (("the Ergo cap rerun", lambda f: "caprerun" in f), ("one probe", lambda f: "probes" in f)),
+        "subq": (("probes", lambda f: "probes" in f),)}
+    amt = {kind: [(label, grp(kind, test)) for label, test in groups] for kind, groups in outside.items()}
+    base = {"claude": float(F["claude_total_usd"].lstrip("$")), "codex": float(F["codex_total_usd"].lstrip("$"))}
+    rest = {k: tot[k] - base[k] for k in base}
+    named = {k: sum(v for _, v in amt[k]) for k in base}
+    # The Terra follow-up file is split: its 30 L7 rows are in the tables figure, its p04 repeats are not. The gap below is exactly those L7 rows.
+    need(abs(rest["claude"] - named["claude"]) < 0.02 and 0 <= named["codex"] - rest["codex"] < 0.25, f"spend reconciles: tables figure plus the named later runs is the ledger total ({rest}, {named})")
+    amt["codex"][-1] = (amt["codex"][-1][0], amt["codex"][-1][1] - (named["codex"] - rest["codex"]))
+    review_usd = re.search(r"review pass \$([\d.]+)", open(os.path.join(ROOT, "PLAN.md")).read())
+    need(review_usd is not None, "PLAN.md deviation 38 records the Ergo review-pass spend")
+    F["spend_all"] = ("Recorded spend, every call under results/ and reruns/ counted once: "
+                      + ", ".join(f"{label} {f2(tot[k])} ({how})" for k, label, how in SPEND_KINDS) + ".")
+    F["spend_tables"] = (f"Of that, the runs behind the main tables are Claude {F['claude_usd']} and Codex {F['codex_usd']}; with the pilot and appendix arms, Claude {F['claude_total_usd']} and Codex {F['codex_total_usd']}.")
+    listing = lambda k: ", ".join(f"{label} {f2(v)}" for label, v in sorted(amt[k], key=lambda x: -x[1]))
+    F["spend_outside"] = (f"Later and side runs outside those two figures. Codex: {listing('codex')}. Claude: {listing('claude')}. "
+                          f"Bedrock's total includes {listing('bedrock')}; SubQ's includes {listing('subq')}. "
+                          f"Not in any row: ${float(review_usd.group(1)):.2f} for the Ergo review pass (PLAN.md deviation 38).")
+    free = Counter()
+    for f, kind, k, u in led:
+        if kind not in tot or kind in ("agy", "devin", "hetzner") or kind.startswith("llama"): free["inkling" if kind.startswith("llama") else kind] += k
+    need(set(free) == {"agy", "devin", "hetzner", "inkling"} and all(tot[k] == 0 for k in ("agy", "devin", "hetzner")), "four lanes record no dollars")
+    F["spend_quota"] = (f"No dollars recorded: agy ({n(free['agy'])} calls, Gemini and others on a Google AI Pro plan's quota), Devin ({free['devin']}, free tier) and Hetzner ({free['hetzner']}, free tier). "
+                        f"Inkling ({free['inkling']} calls on a local CPU and a Colab GPU) has an estimate from box-hours and compute units, not a bill. "
+                        "Codex calls drew on a subscription's quota; their dollars are what the tokens would cost at list price.")
+    F["spend_short"] = (", ".join(f"{label} {f2(tot[k])}" for k, label, _ in SPEND_KINDS) + ". Claude and Grok are CLI-reported; Codex, Bedrock and SubQ are tokens at list price, and Codex ran on a subscription. "
+                        "agy, Devin and Hetzner ran on plan quota or a free tier and record no dollars; Inkling ran on local and Colab hardware.")
+
+    # 3. Devin: both free-tier models.
+    slow, flash = (ladder.get(c) for c in (configs.DEVIN_CONFIGS[0], configs.DEVIN_FLASH[0]))
+    if slow and flash:
+        fr = [r for r in summarize.function_rows() if r["config"] == flash["config"]]
+        oc = Counter(r["outcome"] for r in fr); day = lambda rr: sorted({r["ts"][:10] for r in rr})[0]
+        worst = Counter(r["problem"] for r in fr if not r["passed"]).most_common(1)[0]
+        plan = open(os.path.join(ROOT, "PLAN.md")).read()
+        later_refused = ("swe-2-1", "swe-2-flash-high", "swe-2-flash-max")
+        need(len(fr) == flash["n"] == full and flash["usd_per_pass"] is None and all(x in plan for x in later_refused + (flash["model"],)) and sum(oc.values()) - oc["pass"] == flash["n"] - flash["passes"],
+             "the second Devin lane ran the full ladder five times, unmetered; PLAN.md deviation 28 names the refused models")
+        misses = ", ".join(f"{k} {w}" for w, k in (("crashes", oc["crash"]), ("wrong answers", oc["wrong"]), ("timeouts" if oc["timeout"] != 1 else "timeout", oc["timeout"])) if k)
+        F["devin_lead"] = (f"Two free-tier Devin models ran the {slow['n']} main-ladder problems. {flash['model']} ({DISP(flash['config'])}, {day(fr)}) passed {flash['passes']}/{flash['n']} on "
+                           f"{flash['n'] // flash['groups']} tries each (pass rate {pct(flash['pass_rate'])}), median {median_seconds(flash):.1f} s: {misses}; {worst[1]} of the misses are on {pshort(worst[0])}. "
+                           + F["devin_lead"].replace(f"Devin ran each of the {slow['n']} main-ladder problems once on {slow['model']}. It passed", f"{slow['model']} ({DISP(slow['config'])}) ran each problem once and passed")
+                           .replace("It reports no tokens and no cost, so it has no $ per pass and appears on no $ chart, in no Winner pick and on no best-trade-offs line.",
+                                    "Neither reports tokens or cost, so neither has a $ per pass, and neither is on a $ chart, in a Winner pick or on a best-trade-offs line."))
+        F["devin_why"] = F["devin_why"].replace(f"Only {slow['model']} ran. The account is on the free tier, and every other Devin-native model (adaptive, swe-2-medium, swe-2-high, swe-2-max and the -lightning variants)",
+                                                f"{slow['model']} and {flash['model']} are the two models the free tier allows. Every other Devin-native model tried (adaptive, swe-2-medium, swe-2-high, swe-2-max, the -lightning variants and, on {day(fr)}, {joined_names(list(later_refused))})")
+        need("two models the free tier allows" in F["devin_why"] and F["devin_lead"].count("Neither reports") == 1 and "ran each problem once and passed" in F["devin_lead"], "the Devin text was rewritten for both lanes")
+        F["devin_bypass"] = F["devin_bypass"].replace("in auto permission mode, one repeat.", f"in auto permission mode: one repeat for {slow['model']}, {flash['n'] // flash['groups']} for {flash['model']}.")
+        F["devin_stage2"] = f"{slow['model']}: " + F["devin_stage2"] + f" {flash['model']} ran all {flash['n'] // flash['groups']} repeats in one stage (PLAN.md deviation 28)."
+        F["devin_verdict"] = "Verdict: neither free-tier model is a delegate."
+
+    # 4. Versions, model names and price dates for every lane.
+    shown = F["versions_claude"] + F["versions_codex"] + F["versions_extra"]
+    later = defaultdict(set)
+    side = [r for src in tuple(configs.LATER_REPO_SOURCES) + tuple(configs.SIDE_SOURCES) for f in configs.SOURCES[src] for r in summarize._sourced(os.path.join(RES, f))]
+    for r in [r for r in summarize.function_rows() if r["phase"] != "warmup"] + summarize.agentic_rows() + side + summarize.inkling_rows() + summarize.colab_rows():
+        later[r["cli"], str(r["cli_version"])].add(r["model"])
+    cli_name = {"claude": "Claude Code", "codex": "Codex CLI", "grok": "Grok CLI", "devin": "Devin CLI", "agy": "Antigravity CLI (agy)", "llama.cpp": "llama.cpp", configs.COLAB_CLI: "llama.cpp (CUDA)"}
+    api = sorted({c for c, _ in later} - set(cli_name)); need(api == ["bedrock", "hetzner", "subq"], "three lanes are plain HTTP APIs with no CLI build")
+    parts = []
+    for cli in cli_name:
+        vs = sorted(v for c, v in later if c == cli and not (cli in ("claude", "codex") and f" {v}:" in shown))
+        if not vs: continue
+        if cli == "agy": parts.append(f"{cli_name[cli]} {vs[0]} to {vs[-1]}: the Gemini rows and the Claude and GPT-OSS rows on the same login")
+        else: parts += [f"{cli_name[cli]} {v}: {', '.join(sorted(later[cli, v]))}" for v in vs]
+    need(len(parts) >= 6, "later lanes ran on CLI builds the first list did not name")
+    F["versions_later"] = "Later lanes. " + ". ".join(parts) + ". Bedrock, SubQ and Hetzner were called over HTTP, with no CLI."
+    P = json.load(open(os.path.join(RES, "prices.json")))["models"]
+    days = sorted(d for v in P.values() for d in re.findall(r"20\d\d-\d\d-\d\d", v.get("verified", "")))
+    unchecked = [m for m, v in P.items() if "not checked" in v.get("verified", "")]
+    need(days and unchecked == ["us.amazon.ergo-1.0"], "every list price carries a read date except Ergo's operator-supplied one")
+    F["prices_read"] = (f"List prices were read between {days[0]} and {days[-1]}, one date per model in results/prices.json. "
+                        "Ergo's stored price is operator-supplied; the Ergo page reprices it at the AWS list rate.")
+    ex = {r["config"]: r for r in ds["rows"] if r["set"] in ("main ladder", "partial ladder", configs.SIDE_SET)}
+    gem = {k: v.replace("Google ", "") for k, v in configs.AGY_NAMES.items() if v.startswith("Google Gemini") and "Orchestrator" not in v}
+    F["model_names"] += (f". sol62 = {ex['sol62-high-fast']['model']}, astra62 = {ex['astra62-high-fast']['model']}, opus = {ex['opus-medium']['model']}. "
+                         "Gemini rows: " + ", ".join(f"{k} = {v}" for k, v in gem.items()))
+
+    count = lambda st: len({r["config"] for r in ds["rows"] if r["set"] == st and "+" not in r["config"] and r["source"] in ("main", "agentic") + tuple(configs.LATER_REPO_SOURCES)})
+    F["method_scope"] = (f"Not every lane ran every set: {count('main ladder')} configs are in the {configs.set_label('main ladder')} set, {count('partial ladder')} more are listed apart as partial ladders "
+                         f"(fewer problems or tries, or the agy, Grok and Inkling lanes), {count('L7 set')} ran L7 and {count('repo tasks')} ran the repo tasks. Vendors: Claude, Codex, Gemini and others through agy, Grok, Devin, Bedrock (Ergo and open weights), SubQ, Hetzner and Inkling.")
+
+    # 5. The reviewer track that landed (PLAN.md deviation 38) and the reference bug it surfaced.
+    from tools import price_speed as ps
+    rv = {w: [json.loads(line) for line in open(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{w}.jsonl"))] for w in ("ergo", "inkling")}
+    count = lambda w, res: sum(r["result"] == res for r in rv[w])
+    alarms = [r for w in rv for r in rv[w] if r["result"] == "false alarm"]
+    bad = sum(r["truth"] == "fails" for r in rv["ergo"]); total = len(rv["ergo"])
+    need(all(len(v) == total and sum(r["truth"] == "fails" for r in v) == bad for v in rv.values()) and len(alarms) == 2 and {r["problem"] for r in alarms} == {"p06_calc"} and len({r["id"] for r in alarms}) == 1,
+         "both reviewers read the same answers; each raised one false alarm, on the same passing p06 answer")
+    from bench.problems import p06_calc
+    chain = 2000; bound = int(re.search(r"len\(expr\) <= (\d+)", p06_calc.STATEMENT).group(1))
+    try: p06_calc.ref("-" * chain + "1"); deep = False
+    except RecursionError: deep = True
+    need(deep and chain < bound and ps.review_track("ergo") in ps.FIT["bedrock"], "p06's reference fails on a long unary-minus chain inside the stated bound; PRICE_SPEED reports the review track")
+    F["review_track"] = (f"Reviewer track (PLAN.md deviation 38): Ergo and Inkling (Colab, {F['inkling_big_cap']} cap) each read the same {total} graded answers once, {bad} failing and {total - bad} passing, and said pass or fail. "
+                         f"Ergo caught {count('ergo', 'catch')} of the {bad} failing ones; Inkling caught {count('inkling', 'catch')} and missed {count('inkling', 'missed')}. Each raised 1 false alarm, the same one. "
+                         f"With n={total} this is a first look, not a rate.")
+    F["p06_ref_note"] = (f"The reviewer track's one false alarm is a real gap in the bench: on a run of {n(chain)} unary minuses, inside {pshort('p06_calc')}'s stated limit of {n(bound)} characters, the passing answer and the bench's own reference both raise RecursionError. "
+                         "No hidden test has such an input, so no grade depends on it.")
+
+    # 6. Terra: why standard tier and ⚡ look the same price, and low dearer than high.
+    fr = [r for r in summarize.function_rows() if r["rung"] <= 6 and r["repeat"] <= REPEATS and r["phase"] in ("main", "exploratory")]
+    pp = lambda rr: sum(cost(r) for r in rr) / sum(r["passed"] for r in rr)
+    std, fast = ([r for r in fr if r["config"] == c] for c in ("terra61-low", "terra61-low-fast"))
+    quiet = [r for r in std if not r["tool_items"]]
+    need(len(std) == len(fast) == full and not any(r["tool_items"] for r in fast) and 0.95 < pp(fast) / pp(std) < 1.1 and 1.9 < pp(fast) / pp(quiet) < 2.1 and usd(pp(std)) == F["terra61_low_upp"],
+         "terra61-low ⚡ costs about the same per pass as standard with the tool-item calls kept, and twice as much without them")
+    F["terra_priority_cost"] += (f" Against its own standard tier, terra61-low ⚡ reads {usd(pp(fast))} to {usd(pp(std))} per pass, not the {F['fm_mult']} the multiplier implies: "
+                                 f"{len(std) - len(quiet)} standard-tier calls logged a tool item and carry about half that row's spend. Without them standard is {usd(pp(quiet))} and ⚡ is {pp(fast) / pp(quiet):.1f}× it. "
+                                 "The same calls make terra61-low look dearer than terra61-high.")
+
+
 def view(ds):
     """Cached report-shaped projections of the canonical config/set rows."""
     return {**ds["report"], "rescue": ds["rescue"], "facts": ds["facts"], "explorer": ds["explorer"]}
@@ -2807,7 +3055,7 @@ FACT_SOURCES = (
     ("cut_rule", "analysis/summarize.py not_measured and analysis/dataset.py _row"),
     ("int_build", BENCH_BUILD_HISTORY["source"]),
     ("hb_repeat_cap_", "c6528128a7a66fdc0ecd4031a9228ce8b53f5a98"),
-    ("d_", None), ("t1v2_", "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"), ("audit_", "audit session forensics (stage2b/FORENSICS.md), pending results/annotations.json"),
+    ("d_", None), ("t1v2_", "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"), ("audit_", "one reader's classification in an earlier audit session; its notes (stage2b/FORENSICS.md) are not in this repo and results/annotations.json is empty"),
     ("grok_cli_", "results/*grok*.jsonl, CLI-reported cost"), ("ag_", "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"),
     ("grok_", "results/2026-10-26-grok-function.jsonl + results/2026-10-28-grok-spectrum-function.jsonl + results/2026-10-27-grok-agentic.jsonl"),
     ("inkling_colab", "results/2026-11-25-inkling-colab-l4-function.jsonl (Colab L4) + results/2026-11-22-inkling-function.jsonl (CPU primary)"),
@@ -2821,7 +3069,11 @@ FACT_SOURCES = (
     ("gpt62_", "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"),
     ("hetzner_gateway_", "results/2026-11-01-hetzner-notes.json (operator observation; first-attempt rows not cached)"),
     ("hetzner_", "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"),
-    ("devin_", "results/2026-10-28-devin-function.jsonl"), ("fm_", "rows main/*-fast and their default-tier twins (results/2026-10-22b-function.jsonl)"),
+    ("devin_", "results/2026-10-28-devin-function.jsonl + results/2026-11-25-devin-flash-function.jsonl"),
+    ("spend_", "every call row under results/ and reruns/ (analysis.dataset.spend_ledger); the review-pass figure from PLAN.md deviation 38"),
+    ("review_track", "reruns/2026-12-03/review-ergo.jsonl + reruns/2026-12-03/review-inkling.jsonl"), ("p06_ref_note", "bench/problems/p06_calc.py (ref) and the two review files"),
+    ("winner_pool", "rows of sets main ladder, L7 set and repo tasks (analysis.dataset.pick_pool)"), ("winner_not_eligible", "rows of sets main ladder, partial ladder, L7 set and repo tasks"),
+    ("versions_later", "cli and cli_version of every graded row"), ("prices_read", "results/prices.json"), ("fm_", "rows main/*-fast and their default-tier twins (results/2026-10-22b-function.jsonl)"),
     ("ff_", "rows main/*-fast and their default-tier twins (results/2026-10-22b-function.jsonl)"),
     ("l7_", "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"), ("x_", "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"),
 )

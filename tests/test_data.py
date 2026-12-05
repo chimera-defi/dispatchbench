@@ -248,3 +248,28 @@ def test_retired_caller_constants_match_the_commit_that_held_them():
     sent = re.search(r"json\.dumps\(\{(.*?)\}\)\.encode\(\)", hetzner, re.S).group(1)
     assert set(re.findall(r'"(\w+)":', sent)) - {"role", "content", "include_usage"} == set(gone["hetzner_body_keys"])
     assert "call_grok" not in (ROOT / "bench" / "run.py").read_text() and gone["commit"] in (ROOT / "docs" / "SETUP.md").read_text()
+
+
+def test_winner_picks_are_still_supported_by_the_rows(ds):
+    """The picks are a typed dict (dataset.WINNER_PICKS). This fails when the rows stop backing one: a miss on any set,
+    a set it never ran, or another pool config that now wins under the pick's own rule."""
+    import copy
+    assert dataset.pick_failures(ds) == []
+    pool = dataset.pick_pool(ds)
+    assert set(dataset.WINNER_PICKS) <= set(pool) and all(set(v) == set(dataset.PICK_SETS) for v in pool.values())
+    sources = ('main', 'agentic') + tuple(configs.LATER_REPO_SOURCES)
+    find = lambda d, c, st: next(r for r in d['rows'] if r['config'] == c and r['set'] == st and r['source'] in sources)
+    for c, role in dataset.WINNER_PICKS.items():
+        for st in dataset.PICK_SETS:  # one miss anywhere ends the pick
+            broken = copy.deepcopy(ds); find(broken, c, st)['passes'] -= 1
+            assert any(f.startswith(f'{role} pick {c} missed on {st}') for f in dataset.pick_failures(broken)), (c, st)
+        gone = copy.deepcopy(ds); gone['rows'].remove(find(gone, c, 'repo tasks'))  # a pick with no repo-task run is out of the pool
+        assert any(f.startswith(f'{role} pick {c} did not run') for f in dataset.pick_failures(gone)), c
+    rival = copy.deepcopy(ds); r = find(rival, 'sol61-high', 'main ladder')  # a no-miss pool config that turns faster and cheaper than every pick
+    r['median_s'] = r['median_s_raw'] = 1.0; r['usd_per_pass'] = 0.0001
+    assert sorted(f.split()[0] for f in dataset.pick_failures(rival)) == ['budget', 'default', 'speed']
+    facts = ds['facts']
+    text = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', HTML))
+    for key in ('winner_pool', 'winner_not_eligible', 'speed_faster_note'):  # the page says which pool the picks were chosen from
+        assert facts[key]['display'].replace('&', '&amp;') in text or facts[key]['display'] in text, key
+    assert 'host default' not in text and 'under audit' not in text and 'Only swe-1-6-slow ran' not in text

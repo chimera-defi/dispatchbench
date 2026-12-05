@@ -438,7 +438,7 @@ def full_note(comparison, lane, rows):
              f"(main + exploratory phases, repeats 1–5). {carried} of the {len(grok)} Grok calls come from the first run."]
     if partial:
         sub = sorted(lane[partial[0]]["by_problem"])
-        parts.append(f"{joined(partial)} ran {sub[0][:3]}–{sub[-1][:3]} only, as before; it was not extended, so it is not in the closest-lane comparison.")
+        parts.append(f"{joined(partial)} ran {sub[0][:3]}–{sub[-1][:3]} only; it was not extended, so it is not in the closest-lane comparison.")
     if killed:
         parts.append(f"{len(killed)} call hit the harness wall limit and was not measured: "
                      + joined([f"{c} on {p[:3]} repeat {r}" for c, p, r in killed])
@@ -503,7 +503,7 @@ def repository_section(money):
             "Existing lanes: 3 repeats per task; clean-home Codex replacements are used where available. "
             "Hidden tests run after the agent exits.\n\n"
             + metrics + "\n\n"
-            f'Grok total measured spend: {money(data["total_usd"])} of the $15 budget. '
+            f'Grok repo-task spend: {money(data["total_usd"])} of that track\'s $15 budget. '
             "Grok and Claude costs are CLI-reported; Codex costs are token-price proxies. "
             "Multiples use median wall time and total cost per passing attempt, respectively. "
             "Turns use each CLI’s convention and are not directly comparable across CLIs. "
