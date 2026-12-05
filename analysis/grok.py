@@ -28,7 +28,8 @@ def measurements(rows):
     finished = [r for r in rows if not summarize.not_measured(r)]
     passed = sum(r["passed"] for r in finished)
     cuts = summarize.cut_fields((why for r in rows if (why := summarize.not_measured(r))),
-                                sum(r["passed"] for r in rows), list(map(summarize.cost, rows)))
+                                sum(r["passed"] for r in rows), list(map(summarize.cost, rows)),
+                                [r["problem"] for r in rows if summarize.not_measured(r)])
     return {**cuts, "passes": passed, "n": len(finished), "pass_rate": passed / len(finished) if finished else 0.0,
             "median_s": statistics.median(r["wall_s"] for r in rows),
             "usd_per_pass": summarize.usd(map(summarize.cost, finished), passed, digits=None)}

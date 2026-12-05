@@ -159,6 +159,30 @@ The main commands use `--lanes 4`: at most four calls in flight, sequential with
 CLI wall time includes startup and network latency.
 Some exploratory runs used one lane at another time of day.
 
+### Retired callers: Grok, Devin, Hetzner
+
+The function-track callers for these three lanes are no longer in `bench/run.py`, and the Grok repo-task caller is no longer in `bench/agentic/run.py`.
+Commit `216aba0` ("Stage 2: drop the retired Grok, Devin and Hetzner callers") removed them; the runner refuses those lanes and points at its parent.
+Read them with full history (a shallow clone does not have the commit):
+
+```bash
+git fetch --unshallow        # only if the clone is shallow
+git show 216aba0^:bench/run.py           # call_grok, call_devin, call_hetzner
+git show 216aba0^:bench/agentic/run.py   # run_grok
+```
+
+What that source shows, checked against it on 2026-12-05:
+
+| Lane | Call | Limit | Tools |
+|---|---|---|---|
+| Grok function | `grok -p PROMPT -m MODEL --reasoning-effort EFFORT` plus `GROK_FLAGS` (still in `bench/run.py`) | 1,200 s | Denied by flag; `--max-turns 1` |
+| Grok repo tasks | the same call with `--cwd WORKDIR` and the repo-task flags | 1,500 s | Enabled; web and subagents off |
+| Devin | `devin --model MODEL --permission-mode auto -p PROMPT`, run in an empty directory | 1,200 s | Not disabled, not logged; no token counts |
+| Hetzner | one streamed chat completion: `model`, one user message, `stream`, `stream_options`; no `max_tokens`, no tool definitions | 1,800 s for the whole stream | None offered |
+
+`tests/test_data.py` compares the limits and the Hetzner request keys with that commit when the history is present.
+The report's per-lane conditions table (docs/REPORT.md, "Where conditions differed") uses the same values.
+
 ## Rerun commands
 
 Use Python 3.12.3 and the pinned dependencies in [requirements.txt](../requirements.txt).

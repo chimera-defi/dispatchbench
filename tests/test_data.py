@@ -228,3 +228,23 @@ def test_generated_side_reports_are_current():
     from analysis import agy_slice, terra_priority
     assert (ROOT / 'results/report/agy_slice.md').read_text() == agy_slice.render()
     assert (ROOT / 'results/report/terra_priority.md').read_text() == terra_priority.render()
+
+
+def test_retired_caller_constants_match_the_commit_that_held_them():
+    """docs/SETUP.md and the conditions table quote the retired callers from configs.RETIRED_CALLERS; this checks them against git history."""
+    gone = configs.RETIRED_CALLERS
+    shown = subprocess.run(["git", "show", f"{gone['commit']}^:bench/run.py"], cwd=ROOT, capture_output=True, text=True)
+    if shown.returncode:
+        pytest.skip("shallow clone: the commit that held the retired callers is not present")
+
+    def body(name):
+        return re.search(rf"^def {name}\(.*?(?=^def )", shown.stdout, re.S | re.M).group(0)
+
+    assert f"timeout={gone['grok_timeout_s']}" in body("call_grok")
+    devin = body("call_devin")
+    assert f"timeout={gone['devin_timeout_s']}" in devin and all(f'"{a}"' in devin for a in gone["devin_argv"])
+    hetzner = body("call_hetzner")
+    assert f"{gone['hetzner_wall_s']} - " in hetzner
+    sent = re.search(r"json\.dumps\(\{(.*?)\}\)\.encode\(\)", hetzner, re.S).group(1)
+    assert set(re.findall(r'"(\w+)":', sent)) - {"role", "content", "include_usage"} == set(gone["hetzner_body_keys"])
+    assert "call_grok" not in (ROOT / "bench" / "run.py").read_text() and gone["commit"] in (ROOT / "docs" / "SETUP.md").read_text()

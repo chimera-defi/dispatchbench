@@ -1,5 +1,7 @@
 # Inkling 2 Mini on DispatchBench p01-p15 (2026-11-22)
 
+> Note, 2026-12-05: this file keeps the figures as first graded. The report now treats every `no_code (length)` row below as not measured, the rule of PLAN.md deviation 42, applied to Inkling by deviation 44; a 63,488-cap Colab rerun is in `reruns/2026-12-03/`.
+
 Local CPU model (i7-8700 6C/12T, ~63 GiB RAM, no GPU), llama.cpp b12600, IQ4_NL GGUF. **Not comparable on latency** with the API lanes; no list price.
 **Cost is estimated from box-hours**, not metered: wall time at the rate of Hetzner auction box eth2-3 (EUR 52.17 a month over 744 h = EUR 0.0701 an hour; $0.0767 an hour at 1.0939 dollars per euro, ECB 2026-11-23).
 Settings (frozen after p01 tuning, sources in `inkling/SETTINGS_NOTES.md`; tuning in `inkling/TUNING_LOG.md`): `llama-server --jinja -c 32768 -t 6 -tb 6 -np 1`, temp 1.0, top_k 50, top_p 1.0, min_p 0, default thinking effort (high, 0.9). One repeat, tasks run sequentially, frozen grader. Each task is capped at 12288 generated tokens, which the API lanes are not; every `no_code (length)` row below means the model was still thinking at the cap and wrote no final code, so those are token-budget failures, not wrong answers. One server process served all tasks, so the memory column is a running high-water mark. The load column is the 1-minute load average at task start; other host processes pushed it to 12-25 during p15 (2.2 tok/s vs 4-5 elsewhere), so p15's time is inflated.

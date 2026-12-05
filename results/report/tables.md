@@ -72,7 +72,7 @@ Exploratory function lane, added 2026-10-26 at operator request and completed 20
 |---|---|---|---|---|---|
 | grok47-low | 12 of 12 problems | 88% (53/60) | $0.082 | $4.33 | 39.45 |
 | grok47-medium | 6 of 12 problems | 95% (20/21) | $0.066 | $1.33 | 32.56 |
-| grok47-high | 12 of 12 problems | 57/59 finished calls; 1 killed at wall limit, not measured | $0.13 | $7.52 | 105.72 |
+| grok47-high | 12 of 12 problems | 57/59 finished calls; 1 killed at wall limit on p12, not measured | $0.13 (finished calls only) | $7.52 | 105.72 |
 | grok47fast-low | 12 of 12 problems | 85% (51/60) | $0.18 | $9.19 | 34.0 |
 
 ## Paired differences in pass@1 (a − b, same problems)
@@ -321,7 +321,7 @@ By rung: L1 9/10, L2 10/10, L3 8/8, L4 10/10, L5 10/10, L6 4/4
 
 | config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ergo10-default | 51/52 finished calls; 8 cut at cap, not measured | 92%–100% | not reached | 27.0 | 77.11 | 548 | $0.032 | $0.023 | $0.023 | proxy |
+| ergo10-default | 51/52 finished calls; 8 cut at cap on p06, p11, p12, not measured | 92%–100% | not reached | 27.0 | 77.11 | 548 | $0.032 | $0.023 (finished calls only) | $0.023 | proxy |
 
 | a | b | diff | 95% CI |
 |---|---|---|---|
@@ -766,7 +766,7 @@ By rung: L1 2/2, L2 2/2, L3 2/2, L4 1/2, L5 2/2, L6 0/0
 
 | config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |
 |---|---|---|---|---|---|---|---|---|---|---|
-| hetzner-qwen38 | 9/10 finished calls; 2 killed at wall limit, not measured | 70%–100% | not reached | 820.58 | 1768.89 | 409 | free tier | free tier | free tier | free-tier |
+| hetzner-qwen38 | 9/10 finished calls; 2 killed at wall limit on p11, p12, not measured | 70%–100% | not reached | 820.58 | 1768.89 | 409 | free tier | free tier | free tier | free-tier |
 
 | a | b | diff | 95% CI |
 |---|---|---|---|
@@ -800,7 +800,7 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | terra61-low ⚡ | 93% (14/15) | 73%–100% | 5/5 | 5/5 | 4/5 | pass 14, wrong 1 | 7.1 | 9.07 | 77 | $0.014 | $0.015 | proxy |
 | haiku-medium | 87% (13/15) | 67%–100% | 5/5 | 4/5 | 4/5 | crash 1, pass 13, timeout 1 | 21.24 | 26.44 | 2916 | $0.0026 | $0.0030 | measured |
 | sol56-high | 87% (13/15) | 53%–100% | 5/5 | 3/5 | 5/5 | crash 2, pass 13 | 41.01 | 54.78 | 1435 | $0.059 | $0.069 | proxy |
-| ergo10-default | 12/13 finished calls; 2 cut at cap, not measured | 73%–100% | 5/5 | 4/5 | 3/3 | crash 1, pass 12 | 45.16 | 78.84 | 14508 | $0.046 | $0.041 | proxy |
+| ergo10-default | 12/13 finished calls; 2 cut at cap on p15, not measured | 73%–100% | 5/5 | 4/5 | 3/3 | crash 1, pass 12 | 45.16 | 78.84 | 14508 | $0.046 | $0.041 (finished calls only) | proxy |
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |

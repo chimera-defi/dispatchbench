@@ -170,6 +170,10 @@ def est_usd(r):
     return colab_usd(r["wall_s"]) if r["config"] == COLAB_CONFIG else r["wall_s"] / 3600 * BOX_USD_PER_HOUR
 
 
+# The Grok, Devin and Hetzner callers left bench/run.py in commit 216aba0; these are the values of its parent (docs/SETUP.md, "Retired callers").
+# tests/test_data.py compares them with that source when the history is present, so the report needs no git access.
+RETIRED_CALLERS = {"commit": "216aba0", "grok_timeout_s": 1200, "devin_timeout_s": 1200, "hetzner_wall_s": 1800,
+                   "hetzner_body_keys": ("model", "messages", "stream", "stream_options"), "devin_argv": ("--model", "--permission-mode", "auto", "-p")}
 INKLING_SHOWN = (INKLING_PRIMARY, INKLING_LADDER)  # the two Inkling lanes that join tables and charts, like the Hetzner lanes
 FREE_TIER_CONFIGS = DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS + HETZNER_CONFIGS + INKLING_CONFIGS + (INKLING_LADDER, COLAB_CONFIG)  # Inkling's box-hour estimate is not a list price: it is priced only in the explorer. Others: no published $ comparison: off all $ charts, Winner and frontier
 CHART_HIDDEN = CHART_HIDDEN + FREE_TIER_CONFIGS
@@ -383,7 +387,7 @@ def where(e, rest, chart_bodies):
 
 def section(rest, ds, root, chart_bodies=None, grok_only=False, entries=None):
     """Render selected catalog entries; rest supplies the 'where it appears' column."""
-    from analysis.dataset import catalog_rows, finished_text, latency_text, median_seconds, usd as money, price_text
+    from analysis.dataset import catalog_rows, finished_text, latency_text, median_seconds, usd as money, price_text, pass_price_text
     chart_bodies = chart_bodies or {}
     by = {}
     grok_categories = set()
@@ -411,7 +415,7 @@ def section(rest, ds, root, chart_bodies=None, grok_only=False, entries=None):
             mark = (f"{e['task_complete']}/{e['n']} complete ({e['hidden_pass']}/{e['n']} hidden)"
                     if e["rule"] == "task_complete" else finished_text(e, f"{e['passes']}/{e['n']}"))
             out.append(f"<tr><td title=\"{html.escape(', '.join(e['files']))}\">{html.escape(e['display'])}</td><td>{mark}</td>"
-                       f"<td>{cell_markup((proxy if e['usd_per_pass'] is not None else '') + price_text(e, e['usd_per_pass']))}</td><td>{latency_text(e['config'], median_seconds(e))}</td><td>{cell_markup((proxy if spend is not None else '') + price_text(e, spend))}</td><td>{where(e, rest, chart_bodies)}</td></tr>")
+                       f"<td>{cell_markup((proxy if e['usd_per_pass'] is not None else '') + pass_price_text(e))}</td><td>{latency_text(e['config'], median_seconds(e))}</td><td>{cell_markup((proxy if spend is not None else '') + price_text(e, spend))}</td><td>{where(e, rest, chart_bodies)}</td></tr>")
         out.append("</tbody></table></div></details>")
     out += [f"<details><summary>unregistered</summary><p>{html.escape(r['display'])} ({r['source']})</p></details>" for es in by.values() for r in es]
     if not grok_only:

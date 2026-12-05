@@ -43,14 +43,19 @@
 <details><summary>Calls not measured</summary>
 <p>{{cut_rule}}</p>
 {{table:calls_not_measured}}
-<p>{{cut_price_basis}}</p>
-<p>{{cut_ergo_rerun}}</p>
+<ul class="tight small">
+<li>{{cut_stop_reason}}</li>
+<li>{{cut_retries}}</li>
+<li>{{cut_price_basis}}</li>
+<li>{{cut_ergo_rerun}}</li>
+</ul>
 </details>
 <details><summary>Intervals and slow-call time</summary>
 {{w_full_table}}
 <p class="small">Tries = passes out of finished calls. The interval is over problems, so rows with few tries can share a bound.</p>
 </details>
 <div class="chart floor"><h3>Codex fast mode</h3>{{w_fast}}</div>
+<p class="small">{{fast_unmatched_short}}</p>
 <details><summary>Reading the tables</summary>
 <ul class="tight small">
 <li>Pass rate: single attempts passing every hidden function test.</li>
@@ -119,8 +124,10 @@
 <p class="small">See the <a href="#fair">luna-low harness comparison</a> before attributing small gaps across CLIs to the models.</p>
 <p class="small">Matches use the cheapest other-vendor config passing at least as often.</p>
 <p><b>{{equiv_takeaway}}</b></p>
+<p class="small">{{equiv_noise}}</p>
 {{table:equiv_all}}
 <p class="small">All rows use the main ladder. Passing equally often doesn't establish equal skill.</p>
+<p class="small">{{equiv_terra_note}}</p>
 <h3>Terra61 at priority tier (exploratory)</h3>
 <ul class="tight small">
 <li>{{terra_priority_noise}}</li>
@@ -282,7 +289,7 @@
 <p class="small">Does a Codex-built bench favour Codex? {{hb_answer}}</p>
 {{chart:harness_bias.svg|{{hb_n_problems}} hard problems, {{hb_repeats}} tries each}}
 <ul class="tight small">
-<li>The one-shot runner disables tools; vendor agent CLIs allow code runs and retries.</li>
+<li>The one-shot runner allows no tool use (by flag for Claude, by sandbox and instruction for Codex); vendor agent CLIs allow code runs and retries.</li>
 <li>luna-low went {{hb_luna_low_change}}.</li>
 <li>haiku-low went {{hb_haiku_low_change}}.</li>
 <li>haiku-low led on both benches; routing picks stay unchanged.</li>
@@ -357,12 +364,29 @@
 <li>Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the same for every lane.</li>
 <li>{{cut_harness_note}}</li>
 </ul>
+<h3 id="conditions">Where conditions differed</h3>
+<p class="small">{{conditions_for}}</p>
+<ul class="tight small">
+<li>{{tools_note}}</li>
+<li>{{stdlib_note}}</li>
+<li>{{open_weights_note}}</li>
+</ul>
+<details class="small"><summary>Run conditions by lane</summary>
+<div class="tablewrap">
+{{table:lane_conditions}}
+</div>
+<ul class="tight small">
+<li>{{extraction_note}}</li>
+<li>{{fast_unmatched}}</li>
+<li>Cut calls, stop reasons and re-calls: see <a href="#results">Calls not measured</a> under Results.</li>
+</ul>
+</details>
 <details><summary>Models and versions</summary>
 <ul class="tight small"><li>{{versions_claude}}</li><li>{{versions_codex}}</li><li>{{versions_extra}}</li></ul>
 </details>
 {{w_legend}}
 <details class="small"><summary>How to read this data: sets, tests, prices, intervals</summary>
-<p class="small">Every config (model + effort) got the same new problems and hidden tests. Tools were off: no code runs, file reads or search. Logs confirm it for {{codex_tool_free}} Codex calls. {{terra_tool_note}}</p>
+<p class="small">Every config (model + effort) got the same new problems and hidden tests. Tool state differed by lane: see Where conditions differed. {{terra_tool_note}}</p>
 <ul class="tight small">
 <li>Total spend, by kind: Claude {{claude_total_usd}} (CLI-reported), Codex {{codex_total_usd}} (list-price proxy), Grok {{grok_cli_usd}} (CLI-reported). Includes pilot and appendix arms: Claude {{claude_aux_usd}}, Codex {{codex_aux_usd}} ({{codex_pilot_usd}} pilot, {{codex_appendix_usd}} appendix and trim).</li>
 <li>Planted wrong answers must fail the hidden tests. Sample tests = the worked examples the model sees.</li>
@@ -399,7 +423,7 @@
 <li>L7 perfect score: {{l7_bound}}. Its lower confidence bound is only {{l7_lo}}.</li>
 <li>Repo tasks require task completion; few tasks cannot establish skill equivalence.</li>
 <li>Cache hits can cut estimated Codex cost by {{cache_swing}}.</li>
-<li>Times measure CLI wall clock; up to {{lanes}} calls ran concurrently.</li>
+<li>Times measure CLI wall clock; up to {{lanes}} calls ran concurrently, and lanes differed in calls in flight and day.</li>
 <li>Hosted models change. This measures one run in time.</li>
 </ul>
 <p class="small">Sources: <a href="https://github.com/chimera-defi/dispatchbench">code, problems, raw results, and full report</a>.</p>
@@ -431,7 +455,7 @@
 {{w_everything}}
 <p class="small">Sonnet's code read worst in a blind review.</p>
 <details class="small"><summary>Codex fast mode and xhigh</summary>
-<p class="small">On the {{set_label}}, fast mode kept every pass and was {{fm_faster}} faster. Median times: {{fm_fast_s}} s vs {{fm_ctrl_s}} s. Price: {{fm_mult}} list, not a measured bill. xhigh effort (above high): same passes, {{fm_x_cost}} the cost, slower, no better code.</p>
+<p class="small">On the {{set_label}}, fast mode kept every pass and was {{fm_faster}} faster. Median times: {{fm_fast_s}} s vs {{fm_ctrl_s}} s. {{fm_unmatched}} Price: {{fm_mult}} list, not a measured bill. xhigh effort (above high): same passes, {{fm_x_cost}} the cost, slower, no better code.</p>
 <p class="small">The blind read covered {{bl_n}} solutions. A code-only reviewer would refuse to merge {{bl_blocks}}, all sonnet-medium. It scored {{bl_sonnet_score}}. Other configs scored {{bl_other_scores}} with none blocked. One reviewer and one solution per cell: a sign of bad code, not a ranking.</p>
 <p class="small">{{blind_caption}}</p>
 </details>
@@ -460,7 +484,7 @@
 <h3>Codex CLI in the main benchmark</h3>
 <ul class="tight small">
 <li>Codex also answered through its own CLI in the main benchmark.</li>
-<li>We ignored personal settings and disabled tools.</li>
+<li>We ignored personal settings. Codex has no tools-off switch: it ran in a read-only sandbox with a do-not-use-tools instruction.</li>
 <li>The <code>luna-*-bare</code> rows test how much Codex's system prompt and tool text matter.</li>
 </ul>
 <p class="small">Repo-task rows were rerun with a clean Codex home.</p>

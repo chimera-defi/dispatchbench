@@ -7,7 +7,7 @@ import unicodedata
 from analysis import charts, configs, dataset
 from html.parser import HTMLParser
 from analysis.charts import FAMILY, MIN_PASS
-from analysis.labels import TESTS, DISP, plabel, plabel_html
+from analysis.labels import TESTS, DISP, plabel, plabel_html, span
 
 # Plot order and family colour (a CSS variable of the page). luna-high is the exploratory full-ladder run.
 ORDER = ["haiku-low", "haiku-medium", "haiku-high", "sonnet-medium", "sol61-medium", "luna-high", "luna-medium", "luna-low", "luna-low-bare",
@@ -479,7 +479,8 @@ def ladder_repairs(free, stat, arms=None):
 
 
 def pill_label(v):
-    return f"{v['passes']}/{v['n']}; {v['not_measured']} not measured" if v.get("not_measured") else None
+    where = f": {span(v['not_measured_problems'])}" if v.get("not_measured_problems") else ""  # which cells the rate leaves out
+    return f"{v['passes']}/{v['n']}; {v['not_measured']} not measured{where}" if v.get("not_measured") else None
 
 
 def grok_pass_label(v):
@@ -605,6 +606,8 @@ def grid(s, grok=None):
     grok = grok or {}; ink = s.get("inkling") or {}
     inkling = {configs.INKLING_PRIMARY: {p: x["passed"] for p, x in ink["primary"]["tasks"].items()}, configs.INKLING_LADDER: ink["ladder"]["tasks"],
                                 **({configs.COLAB_CONFIG: {p: x["passed"] for p, x in ink["colab"]["tasks"].items()}} if ink.get("colab") else {})} if ink else {}  # 1 try per task, like the Hetzner lanes
+    ink_cut = {configs.INKLING_PRIMARY: {p: x["cut"] for p, x in ink["primary"]["tasks"].items()}, configs.INKLING_LADDER: ink["ladder"]["cut_tasks"],
+               **({configs.COLAB_CONFIG: {p: x["cut"] for p, x in ink["colab"]["tasks"].items()}} if ink.get("colab") else {})} if ink else {}  # a call cut at the cap is not measured
     cols = ORDER + [c for c in GROK_ORDER if c in grok] + list(configs.DEVIN_CONFIGS) + list(configs.DEVIN_FLASH) + list(hetzner(s)) + list(inkling) + [c for c in configs.AGY_CONFIGS if c in s['exploratory']]
     E = {**every(s), **devin(s), **{c: v for c, v in s['exploratory'].items() if c in configs.DEVIN_FLASH}, **hetzner(s)}; probs = sorted(s["problems"], key=lambda p: (s["problems"][p]["rung"], p))
     main = set(probs)
@@ -612,7 +615,7 @@ def grid(s, grok=None):
     def cell(p, c):
         if c in grok:
             k, n = grok[c].get(p, (None, None)); return (k, n)
-        if c in inkling: return (int(inkling[c][p]), 1) if p in inkling[c] else (None, None)
+        if c in inkling: return (None, None) if p not in inkling[c] else (0, 0) if ink_cut[c].get(p) else (int(inkling[c][p]), 1)
         if c in configs.AGY_CONFIGS:  # partial ladder: passes out of the tries made so far
             b = s['exploratory'][c] if p in main else s['hard'].get(c, {}); return (b['by_problem'][p], b['tries_by_problem'][p]) if p in b.get('by_problem', {}) else (None, None)
         v = E.get(c) if p in main else s["hard"].get(c)
@@ -629,7 +632,7 @@ def grid(s, grok=None):
         for c in cols:
             k, n = cell(p, c)
             group = (s["grok"].get(c) if c in grok else E.get(c) if p in main else s["hard"].get(c)) or {}
-            cut = group.get("by_group", {}).get(p, {}).get("not_measured")
+            cut = group.get("by_group", {}).get(p, {}).get("not_measured") or (1 if ink_cut.get(c, {}).get(p) else None)
             if k is None or (not n and not cut):  # no try made: an unrun cell, never a 0/0 "pass"
                 out.append('<div class="muted">–</div>'); continue
             if cut:
@@ -782,7 +785,7 @@ def explorer_data(s):
             "pass_rate", "ci95_plot", "usd_per_pass", "quota_usd_per_pass",
             "cost_kind", "median_s", "winner_pick", "panel", "complete_marker",
             "coverage_note", "rule", "derived", "derived_note",
-            "not_measured"}
+            "not_measured", "cut_note"}
     def rounded(value):
         if isinstance(value, float): return float(f"{value:.8g}")
         if isinstance(value, list): return [rounded(v) for v in value]
@@ -945,12 +948,16 @@ def short_table(s, need):
                     rate=v["pass_at_1"], key=s["facts"]["verdict_key"], cost_label="free tier",
                     pass_label=pill_label(v))) for c, v in hz.items()]
     ink = s.get("inkling") or {}  # local CPU lane: the frozen primary and the secondary ladder, each its own row
-    ink_rows = [row(DISP(c), FAM(c), b["passes"], ink["n"], None, None, b["median_s"], verdict, rate=b["passes"] / ink["n"], key=s["facts"]["verdict_key"],
-                    cost_label=f"est. {s['facts']['inkling_colab_pp' if c == configs.COLAB_CONFIG else 'inkling_pp_primary' if c == configs.INKLING_PRIMARY else 'inkling_pp_ladder']} from "
-                               + ("compute units" if c == configs.COLAB_CONFIG else "box-hours"), set_name=name)
-                for c, b, name, verdict in ((configs.INKLING_PRIMARY, ink.get("primary"), "primary, frozen", "primary, no retries"),
-                                            (configs.INKLING_LADDER, ink.get("ladder"), "retry ladder, secondary", "secondary"),
-                                            (configs.COLAB_CONFIG, ink.get("colab"), "Colab L4 GPU, same file", "same model on a GPU")) if b]
+    # One rule for every lane: a call cut at the cap is not measured, so the pill counts finished calls and names what was cut.
+    ink_cut = lambda b: {"passes": b["finished_passes"], "n": b["finished"], "not_measured": b["cut"], "not_measured_problems": b["cut_problems"]}
+    ink_rows = [row(DISP(c) + extra, FAM(configs.COLAB_CONFIG if extra else c), b["finished_passes"], b["finished"], None, None, b["median_s"],
+                    f"cap-limited: {b['cut']} of {ink['n']} cut" if b["cut"] > 1 else verdict, rate=b["finished_passes"] / b["finished"], key=s["facts"]["verdict_key"],
+                    cost_label=f"est. {s['facts'][fact]} from " + ("compute units" if c == configs.COLAB_CONFIG else "box-hours"), set_name=name, pass_label=pill_label(ink_cut(b)))
+                for c, extra, b, name, verdict, fact in (
+                    (configs.INKLING_PRIMARY, "", ink.get("primary"), "primary, frozen", "primary, no retries", "inkling_pp_primary"),
+                    (configs.INKLING_LADDER, "", ink.get("ladder"), "retry ladder, secondary", "secondary", "inkling_pp_ladder"),
+                    (configs.COLAB_CONFIG, "", ink.get("colab"), "Colab L4 GPU, same file", "same model on a GPU", "inkling_colab_pp"),
+                    (configs.COLAB_CONFIG, f" ({s['facts']['inkling_big_cap']} cap)", ink.get("colab64k"), "Colab L4 GPU, larger cap", "larger cap, one try", "inkling_big_pp")) if b]
     problems = sorted(s["problems"])
     def group(label, rows, source, extra=""):
         regular = "".join(body for c, body in rows if not configs.low_context(c, source))

@@ -9,7 +9,7 @@ Which model should a coding task go to?
 We compare {{n_configs_all}} model-and-effort configs on fresh Python problems.
 The main run used {{n_configs}} of them on {{n_problems}} problems.
 The set contains {{n_all_problems}} problems and {{n_tasks}} small repository tasks.
-Function tasks ask for one answer, with no tool use allowed.
+Function tasks ask for one answer and tell the model not to use tools; how that was enforced differs by lane.
 Repository tasks use agent CLIs, with code execution and retries.
 
 ## The answer
@@ -19,6 +19,8 @@ Repository tasks use agent CLIs, with code execution and retries.
 | sol61-high ⚡ | Default with Codex quota | {{ff_s61_k}} | ~{{ff_s61_upp}} | {{ff_s61_med}} |
 | haiku-high | Cheapest config without misses | {{hh_k}} | {{hh_upp}} | {{hh_med}} |
 | sonnet-medium | Speed first | {{sonnet_medium_k}} | {{sonnet_medium_upp}} | {{sonnet_medium_med}} |
+
+{{haiku_cache_short}} {{picks_noise_short}}
 
 Main ladder: {{n_problems}} problems, each attempted {{repeats}} times per config.
 
@@ -36,6 +38,7 @@ Problem labels show number, name, and rung.
 The [interactive report](results/report/page.html) contains every config, uncertainty intervals, findings, and method.
 
 {{cut_rule}} See [Calls not measured](docs/REPORT.md#calls-not-measured) for the affected counts and the original figures.
+Lanes did not all run under the same conditions: see [Where conditions differed](docs/REPORT.md#where-conditions-differed).
 The [full report](docs/REPORT.md) explains pipelines, additional experiments, and grading.
 [PLAN.md](PLAN.md) records the original plan and deviations.
 

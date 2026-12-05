@@ -88,6 +88,17 @@ def p90(v):
     v = sorted(v); return v[min(len(v) - 1, int(round(0.9 * (len(v) - 1))))]
 
 
+def span(problems):
+    """Short problem names, runs of three or more joined: p06, p09–p15 (the rule of analysis.summarize.span)."""
+    nums = sorted({int(p[1:3]) for p in problems}); out = []; i = 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1: j += 1
+        out += [f"p{nums[i]:02d}–p{nums[j]:02d}"] if j - i >= 2 else [f"p{x:02d}" for x in nums[i:j + 1]]
+        i = j + 1
+    return ", ".join(out)
+
+
 def stats(rs, fam=None, lst=None):
     if not rs: return None
     w = [r["wall_s"] for r in rs]; c = [cost(r, fam) for r in rs]
@@ -96,7 +107,7 @@ def stats(rs, fam=None, lst=None):
     capped = any(r.get("max_tokens") for r in rs)
     finished = len(rs) - cut
     passed = sum(bool(r["passed"]) for r in rs if r.get("finish_reason") != "length")
-    return dict(n=len(rs), capped=capped, k=passed, cut=cut, fin=finished, rate=passed / finished if finished else None, med=st.median(w), p90=p90(w),
+    return dict(n=len(rs), capped=capped, k=passed, cut=cut, cutp=span(r["problem"] for r in rs if r.get("finish_reason") == "length"), fin=finished, rate=passed / finished if finished else None, med=st.median(w), p90=p90(w),
                 usd=(sum(c) / len(c)) if all(x is not None for x in c) else None,
                 tin=st.mean(t_in) if t_in else None, tout=st.mean(t_out) if t_out else None, maxout=max(t_out) if t_out else None,
                 caps=sorted({r["max_tokens"] for r in rs if r.get("max_tokens")}), lanes=sorted({r.get("lanes") for r in rs}), cfg=rs[0]["config"], model=rs[0].get("model"))
@@ -196,7 +207,7 @@ def pareto(pts):
 
 NOTES = """## Not measured, and why
 
-- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
+- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. The cut cells are named beside each rate: they are the hardest problems, so a finished-call rate is not like-for-like with a row that finished every problem. The full report applies the same rule to Inkling (PLAN.md deviation 44). Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
 - **SubQ Savant 1.4 transport:** 5 non-streaming first attempts were dropped by the gateway at exactly 340.0 s (the cause is not shown; the reruns took 34 to 316 s) (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
@@ -204,6 +215,7 @@ NOTES = """## Not measured, and why
 
 ## Read this before comparing
 
+- **Standard library only was not in the prompt.** Answers run on the grading host's Python, which has no third-party packages. One answer in this table failed only on `import sortedcontainers` (DeepSeek V3.2, p15); it finished, so it stays a graded miss. `docs/REPORT.md` (Where conditions differed) names both such rows and gives the run conditions lane by lane.
 - **Output caps.** Ergo, Inkling and the five open-weights models set one; SubQ sends none (none documented); the CLI lanes none. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
 - **Unequal footing.** Time depends on calls in flight (last column). Astra ran 12 at once as the Codex weekly window closed (PLAN.md deviation 35). Ergo time is HTTP time with no CLI start-up. n differs per row (shown).
 - **Same model, different harness.** luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (`results/appendix/harness_bias.md`).
@@ -222,7 +234,7 @@ def tables(data=None):
 
 def fin(s, *, rates=False):
     if not s: return "not run"
-    cut = f"; {s['cut']} cut at cap, not measured" if s["cut"] else ""
+    cut = f"; {s['cut']} cut at cap ({s['cutp']}), not measured" if s["cut"] else ""  # the cut cells are named: they are the hardest ones
     if s["fin"] == 0: return "none finished" + cut
     if rates: return f"{s['rate']:.1%} ({s['k']}/{s['fin']}){cut}"
     if not s["cut"] and not s["capped"]: return f"{s['k']}/{s['n']}"

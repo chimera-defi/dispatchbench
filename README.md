@@ -9,7 +9,7 @@ Which model should a coding task go to?
 We compare 40 model-and-effort configs on fresh Python problems.
 The main run used 6 of them on 12 problems.
 The set contains 15 problems and 4 small repository tasks.
-Function tasks ask for one answer, with no tool use allowed.
+Function tasks ask for one answer and tell the model not to use tools; how that was enforced differs by lane.
 Repository tasks use agent CLIs, with code execution and retries.
 
 ## The answer
@@ -19,6 +19,8 @@ Repository tasks use agent CLIs, with code execution and retries.
 | sol61-high ⚡ | Default with Codex quota | 60/60 | ~$0.036 | 17.4 |
 | haiku-high | Cheapest config without misses | 60/60 | $0.0028 | 14.7 |
 | sonnet-medium | Speed first | 60/60 | $0.012 | 10.1 |
+
+haiku-high's price includes a cold prompt cache on every call; warm, about $0.0021 per pass. The budget pick leads haiku-medium by 1 call in 60 and haiku-low by 3: within noise.
 
 Main ladder: 12 problems, each attempted 5 times per config.
 
@@ -35,7 +37,8 @@ Problem labels show number, name, and rung.
 
 The [interactive report](results/report/page.html) contains every config, uncertainty intervals, findings, and method.
 
-Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call. Inkling rows do not follow this rule yet: their cut calls still count as misses. See [Calls not measured](docs/REPORT.md#calls-not-measured) for the affected counts and the original figures.
+Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are the hardest cells: 27 of 30 are on rungs L5–L7 (p06, p09–p15). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call. See [Calls not measured](docs/REPORT.md#calls-not-measured) for the affected counts and the original figures.
+Lanes did not all run under the same conditions: see [Where conditions differed](docs/REPORT.md#where-conditions-differed).
 The [full report](docs/REPORT.md) explains pipelines, additional experiments, and grading.
 [PLAN.md](PLAN.md) records the original plan and deviations.
 

@@ -43,7 +43,7 @@ const rowMap=new Map(X.rows.map(r=>[r.key,r]));
 const st={view:X.default_view,set:X.default_set,quota:false,minPass:X.default_floor,colorBy:'vendor',off:new Set(),facets:new Set(),prereg:false,sel:null,hover:null,zk:1,zx:0,zy:0,yaw:-36,pitch:24};
 const money=v=>v==null?'unavailable':v===0?'$0':'$'+Number(v.toPrecision(2)).toLocaleString('en-US',{maximumFractionDigits:8});
 const pc=v=>(100*v).toFixed(1).replace(/\.0$/,'')+'%';
-const finished=(r,plain)=>r.not_measured?`${r.passes}/${r.n} finished calls; ${r.not_measured} not measured`:plain;
+const finished=(r,plain)=>r.not_measured?`${r.passes}/${r.n} finished calls; ${r.not_measured} not measured${r.cut_note?' ('+r.cut_note+')':''}`:plain;
 const cost=r=>st.quota?r.quota_usd_per_pass:r.usd_per_pass;
 const costLabel=r=>({measured:'measured',proxy:'token-estimate',unmetered:'unmetered','free-tier':'free tier',local:'local, no price','box-hours':'estimated from box-hours','colab-units':'estimated from compute units'})[r.cost_kind];
 function familyLabel(r){return r.mode==='pipeline'?'pipeline':r.model_short==='sonnet'?'Sonnet':r.family==='Codex'&&r.generation==='5.6'?'Codex 5.6':r.family}

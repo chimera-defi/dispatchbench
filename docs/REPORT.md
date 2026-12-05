@@ -35,7 +35,7 @@ See the luna-low harness comparison in [Method](#method) before attributing smal
 | deepseek-v32-default † | 58% (7/12) | 33%–83% | 28.4 | 126.8 | $0.0073 | $0.051 | proxy |
 | devin16slow-default † | 50% (6/12) | 25%–75% | 10.5 | 15.8 | – | – | unmetered |
 | devinflash-medium † | 80% (48/60) | 63%–93% | 16.4 | 222.7 | – | – | unmetered |
-| ergo10-default † | 51/52 finished calls; 8 cut at cap, not measured | 92%–100% | 27.0 | 77.1 | $0.023 | $1.95 | proxy |
+| ergo10-default † | 51/52 finished calls; 8 cut at cap on p06, p11, p12, not measured | 92%–100% | 27.0 | 77.1 | $0.023 (finished calls only) | $1.95 | proxy |
 | gemini38flash-low † | 83% (50/60) | 63%–98% | 9.3 | 13.0 | – | – | unmetered |
 | gptoss120b-default † | 83% (10/12) | 58%–100% | 23.2 | 49.3 | $0.0019 | $0.019 | proxy |
 | haiku-high † | 100% (60/60) | ≥78% (all passed) | 14.7 | 37.6 | $0.0028 | $0.17 | measured |
@@ -67,10 +67,10 @@ See the luna-low harness comparison in [Method](#method) before attributing smal
 | terra61-low † | 100% (60/60) | ≥78% (all passed) | 10.3 | 20.9 | $0.010 | $0.62 | proxy |
 | terra61-low ⚡ † | 100% (60/60) | ≥78% (all passed) | 6.0 | 8.2 | $0.011 | $0.64 | proxy |
 | hetzner-qwen36 † | 83% (10/12) | 58%–100% | not comparable | not comparable | free tier | free tier | free-tier |
-| hetzner-qwen38 † | 9/10 finished calls; 2 killed at wall limit, not measured | 70%–100% | not comparable | not comparable | free tier | free tier | free-tier |
-| inkling2mini-default † | 47% (7/15) | 20%–73% | 2881.3 | 3028.5 | est. $0.099 from box-hours | est. $0.69 from box-hours | box-hours |
+| hetzner-qwen38 † | 9/10 finished calls; 2 killed at wall limit on p11, p12, not measured | 70%–100% | not comparable | not comparable | free tier | free tier | free-tier |
+| inkling2mini-default † | 7/7 finished calls; 8 cut at cap on p06, p09–p15, not measured | ≥78% (all passed) | 2881.3 | 3028.5 | est. $0.019 from box-hours (finished calls only) | est. $0.69 from box-hours | box-hours |
 | inkling2mini-ladder † | 87% (13/15) | 67%–100% | 4630.4 | 9403.7 | est. $0.12 from box-hours | est. $1.54 from box-hours | box-hours |
-| Inkling 2 Mini, Colab L4 † | 60% (9/15) | 33%–87% | 353.6 | 386.9 | est. $0.030 from compute units | est. $0.27 from compute units | colab-units |
+| Inkling 2 Mini, Colab L4 † | 9/9 finished calls; 6 cut at cap on p10–p15, not measured | ≥78% (all passed) | 353.6 | 386.9 | est. $0.013 from compute units (finished calls only) | est. $0.27 from compute units | colab-units |
 
 Qwen wall times include the free service's queueing, so they are not comparable as model speed.
 
@@ -78,32 +78,37 @@ Function track: 12 problems × 5 attempts for most configs (exceptions: terra56-
 
 ### Calls not measured
 
-Output-cap and harness wall-limit stops are not measured, not losses. Pass rates and cost per pass use finished calls for these lanes. Latency and total spend still include every graded call. Inkling rows do not follow this rule yet: their cut calls still count as misses.
+Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are the hardest cells: 27 of 30 are on rungs L5–L7 (p06, p09–p15). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call.
 
 | config | calls made | not measured (why) | finished and passed (function tests) | $ per pass, finished calls | $ per pass, all calls (as first published) |
 |---|---|---|---|---|---|
-| ergo10-default (L7) | 15 | 2 (output cap) | 12 of 13 | $0.041 | $0.057 |
-| ergo10-default | 60 | 8 (output cap) | 51 of 52 | $0.023 | $0.038 |
-| grok47-high | 60 | 1 (wall limit) | 57 of 59 | $0.13 | $0.13 |
-| hetzner-qwen38 | 12 | 2 (wall limit) | 9 of 10 | free tier | free tier |
+| ergo10-default (L7) | 15 | 2 (output cap: p15) | 12 of 13 | $0.041 | $0.057 |
+| ergo10-default | 60 | 8 (output cap: p06, p11, p12) | 51 of 52 | $0.023 | $0.038 |
+| grok47-high | 60 | 1 (wall limit: p12) | 57 of 59 | $0.13 | $0.13 |
+| hetzner-qwen38 | 12 | 2 (wall limit: p11, p12) | 9 of 10 | free tier | free tier |
+| inkling2mini-default | 15 | 8 (output cap: p06, p09–p15) | 7 of 7 | est. $0.019 from box-hours | est. $0.099 from box-hours |
+| inkling2mini-medium16k | 8 | 2 (output cap: p11, p12) | 5 of 6 | est. $0.072 from box-hours | est. $0.11 from box-hours |
+| inkling2mini-low16k | 2 | 1 (output cap: p11) | 0 of 1 | – | – |
+| inkling2mini-colab-l4 | 15 | 6 (output cap: p10–p15) | 9 of 9 | est. $0.013 from compute units | est. $0.030 from compute units |
 
-Ergo's stored rows use $1/$3 per 1M input/output tokens. AWS lists $1.10/$3.30 for the US profile called.
-
-Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks.
+- A cap stop can only be seen where a stop reason is recorded: the Bedrock, SubQ and llama.cpp rows (206 of 3,055 function rows). The Claude, Codex, Grok, Devin, Hetzner and agy lanes record none, so "no cap hit" there rests on the largest reply, and Devin reports no token counts.
+- Re-calls after a stop were uneven. Ergo's 10 cap cells and SubQ's 6 gateway-dropped cells were called again once, as were 21 agy and 3 Codex cells that first ended in a quota or connection error. The 3 wall-limit cells (1 grok47-high and 2 hetzner-qwen38) were not retried; those callers are retired.
+- Ergo's stored rows use $1/$3 per 1M input/output tokens. AWS lists $1.10/$3.30 for the US profile called.
+- Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks. docs/PRICE_SPEED.md shows $0.0506: that is per task over repeats 1–3; the $0.042 here is per pass over repeats 1–5. Both use the US list price.
 
 ## Grok
 
 See the luna-low harness comparison in [Method](#method) before attributing small gaps across CLIs to the models.
 
-Grok got through all six rungs, L1–L6. Every config missed somewhere. grok47-high passed 57/59 finished calls; 1 killed at wall limit, not measured. Its finished misses were at L4 and L6. grok47-low passed 53/60 and missed at L3 and L6. grok47fast-low passed 51/60 and missed at L3, L4 and L6. L1, L2 and L5 were clean for all three.
+Grok got through all six rungs, L1–L6. Every config missed somewhere. grok47-high passed 57/59 finished calls; 1 killed at wall limit on p12, not measured. Its finished misses were at L4 and L6. grok47-low passed 53/60 and missed at L3 and L6. grok47fast-low passed 51/60 and missed at L3, L4 and L6. L1, L2 and L5 were clean for all three.
 
-For grok47-high, the closest lane by pass rate in each family is Claude haiku-low (57/60, 10.0 s, $0.0011 per pass) and Codex sol61-medium (58/60, 22.6 s, $0.015 per pass). grok47-high itself: 57/59 finished calls; 1 killed at wall limit, not measured, 105.7 s, $0.13 per pass. Against the closest lane of each full-run Grok config (grok47-high, grok47-low and grok47fast-low), Grok takes 3.4–10.6× as long and costs 8.8–160.6× as much per pass.
+For grok47-high, the closest lane by pass rate in each family is Claude haiku-low (57/60, 10.0 s, $0.0011 per pass) and Codex sol61-medium (58/60, 22.6 s, $0.015 per pass). grok47-high itself: 57/59 finished calls; 1 killed at wall limit on p12, not measured, 105.7 s, $0.13 per pass. Against the closest lane of each full-run Grok config (grok47-high, grok47-low and grok47fast-low), Grok takes 3.4–10.6× as long and costs 8.8–160.6× as much per pass.
 
 ### Where does Grok get to?
 
 | config | L1 | L2 | L3 | L4 | L5 | L6 | passes (function tests) | median s | $ per pass | coverage | total $ |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| grok47-high | 10/10 | 10/10 | 10/10 | 9/10 | 10/10 | 8/9; 1 at wall limit, not measured | 57/59 finished calls; 1 killed at wall limit, not measured | 105.7 | $0.13 | 12 problems | $7.52 |
+| grok47-high | 10/10 | 10/10 | 10/10 | 9/10 | 10/10 | 8/9; 1 at wall limit, not measured | 57/59 finished calls; 1 killed at wall limit on p12, not measured | 105.7 | $0.13 | 12 problems | $7.52 |
 | grok47-low | 10/10 | 10/10 | 7/10 | 10/10 | 10/10 | 6/10 | 53/60 | 39.4 | $0.082 | 12 problems | $4.33 |
 | grok47fast-low | 10/10 | 10/10 | 6/10 | 9/10 | 10/10 | 6/10 | 51/60 | 34.0 | $0.18 | 12 problems | $9.19 |
 | grok47-medium | 10/10 | 7/7 | 3/4 | – | – | – | 20/21 | 32.6 | $0.066 | 6 problems | $1.33 |
@@ -137,7 +142,7 @@ Each full-run config ran 12 problems × 5 repeats (main + exploratory phases, re
 | terra61-high ⚡ | Codex | 58/60 | 6.9 | $0.012 |
 | terra61-high | Codex | 58/60 | 11.9 | $0.0079 |
 | sol61-medium | Codex | 58/60 | 22.6 | $0.015 |
-| grok47-high | Grok | 57/59 finished calls; 1 killed at wall limit, not measured | 105.7 | $0.13 |
+| grok47-high | Grok | 57/59 finished calls; 1 killed at wall limit on p12, not measured | 105.7 | $0.13 |
 | haiku-low | Claude | 57/60 | 10.0 | $0.0011 |
 | luna56-high | Codex | 56/60 | 11.4 | $0.0030 |
 | grok47-low | Grok | 53/60 | 39.4 | $0.082 |
@@ -332,7 +337,7 @@ Even stripped, luna's input is larger than Claude's with tools off: haiku-low's 
 
 5. **sol61-high and astra-medium never failed on the main ladder or the L7 set, and they move the cost to the Codex bill** (exploratory, added 2026-10-23). sol61-high (gpt-6.1-sol at high effort) and astra-medium (gpt-6-astra) passed every L1–L6 attempt (60/60, 60/60), every L7 attempt (15/15, 15/15) and all 12 repo-task runs (on both rules: hidden tests, and task complete). On luna's hardest problems, with haiku-low repairing only when the statement's examples fail, they needed 0 and 0 repairs (35/35, 35/35), so their Claude cost there was $0 and $0 per pass. By list price they are dear: $0.019 and $0.075 per pass on L1–L6, 1.5× and 6× sonnet-medium's. astra-medium is faster (20.9 s against 27.4 s on L1–L6, 66 s against 118 s on the repo tasks) and uses about 4.0× as much at list price; both are much slower than a Claude builder on the repo tasks (about 28 s for haiku-low and sonnet-medium).
 6. **The other later Codex configs change nothing.** sol56-high (gpt-5.6-sol) never fails on L1–L6 but misses on L7 (13/15) at 28× haiku-medium's price per pass. The older luna is worse and dearer: luna56-high passes 9/15 on L7 against gpt-6 luna-high's 15/15, and costs 2.8× as much per pass on L1–L6 (gpt-5.6-luna lists at twice gpt-6-luna's input price and more than twice its output price). Findings 5 and 6 are exploratory: the configs were chosen after the main results were known, and Codex dollars are list-price proxies.
-7. **Parity starts at haiku-high** (exploratory, added 2026-10-24). haiku-medium is one try short: 59/60 on L1–L6, a one-try gap at this n, within the 3 points or less that this report found not to separate configs, and it misses 1 crash and 1 timeout on L7 (13/15). haiku-high passed every attempt: 60/60 on L1–L6, 15/15 on L7 and 12/12 complete (12/12 hidden) repo-task runs (both rules). It costs $0.0028 per pass on L1–L6 (1.9× haiku-medium's, from 1.6× the output tokens) and $0.0034 on L7. That is 4× cheaper than sonnet-medium, 7× cheaper than sol61-high and 27× cheaper than astra-medium on L1–L6 (5×, 7× and 25× on L7; the Codex figures are list-price proxies). Median time is 14.7 s on L1–L6 against 27.4 s for sol61-high and 20.9 s for astra-medium, and 27 s on L7 against 53 s and 31 s. sonnet-medium is still the fastest of the four (10.1 s, 15 s on L7). The tail is long: p90 38 s on L1–L6, and repo tasks take 58 s at the median. It ran after the main results were known, so read it as a strong lead, not a pre-registered result.
+7. **Parity starts at haiku-high** (exploratory, added 2026-10-24). haiku-medium is one try short: 59/60 on L1–L6, a one-try gap at this n, within the 3 points or less that this report found not to separate configs, and it misses 1 crash and 1 timeout on L7 (13/15). haiku-high passed every attempt: 60/60 on L1–L6, 15/15 on L7 and 12/12 complete (12/12 hidden) repo-task runs (both rules). It costs $0.0028 per pass on L1–L6 (1.9× haiku-medium's, from 1.6× the output tokens) and $0.0034 on L7. That is 4× cheaper than sonnet-medium, 7× cheaper than sol61-high and 27× cheaper than astra-medium on L1–L6 (5×, 7× and 25× on L7; the Codex figures are list-price proxies). Median time is 14.7 s on L1–L6 against 27.4 s for sol61-high and 20.9 s for astra-medium, and 27 s on L7 against 53 s and 31 s. sonnet-medium is still the fastest of the four (10.1 s, 15 s on L7). The tail is long: p90 38 s on L1–L6, and repo tasks take 58 s at the median. It ran after the main results were known, so read it as a strong lead, not a pre-registered result. haiku-high's $0.0028 reflects cache state as well as effort: all 60 of its 60 calls wrote most of the prompt to the cache (mean 3,767 tokens written, against 620 and 580 for haiku-low and haiku-medium). It ran a day later, at 2 calls in flight against 4. With those writes priced as cache reads it would cost about $0.0021 per pass. It is the cheapest config with no misses either way.
 
 ![Pass rate against cost per passing solution. Dashed: Pareto frontier of the pre-registered configs. Bars: 95% CI.](../results/report/charts/pareto.svg)
 
@@ -464,7 +469,7 @@ Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before
 
 Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at 36 tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made 43 tries here and round 3 finished its 60.
 
-Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12). The orchestrator takes no effort flag, so its "medium" is a label only.
+Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (carbon-medium 12/12, orch-neon-medium 12/12, agy-opus55-medium 12/12, agy-sonnet55-default 12/12). The orchestrator takes no effort flag, so its "medium" is a label only. Argon medium was sent --effort medium but reported thinking tokens on only 3 of 75 calls, so its budget is unconfirmed. agy sends no effort flag for the Claude and GPT-OSS models (the level is part of the model id) and reports no thinking tokens for them, so the reasoning-token column does not compare across agy models.
 
 Round 3, 2026-11-26 evening (agy 1.5.18): Hydrogen high, Argon medium and Neon low to 5 repeats (60/60, 58/60, 60/60), then the L7 set.
 
@@ -479,7 +484,7 @@ Endpoint: https://inference.hetzner.com/api/v1 (OpenAI-compatible). Free experim
 | config | model | pass n/12 | median wall s | output tokens (total) |
 |---|---|---|---|---|
 | hetzner-qwen36 | Qwen/Qwen3.6-35B-A3B-FP8 | 10/12 | not comparable | 330,518 |
-| hetzner-qwen38 | Qwen/Qwen3.8-27B | 9/10 finished calls; 2 killed at wall limit, not measured | not comparable | 210,746 |
+| hetzner-qwen38 | Qwen/Qwen3.8-27B | 9/10 finished calls; 2 killed at wall limit on p11, p12, not measured | not comparable | 210,746 |
 
 Operator note (results/2026-11-01-hetzner-notes.json): the first non-streaming attempt hit the gateway's 300 s HTTP 504 on 21 of 23 calls. The first-attempt rows are not in the repo cache. Streaming bypassed that gateway limit. Source: results/2026-11-01-hetzner-notes.json (operator observation).
 
@@ -491,49 +496,50 @@ Verdict: not measured well enough to say, with only one repeat. Off dollar chart
 
 For anyone weighing an open model for coding tasks, on a local box or a rented GPU.
 
-Inkling 2 Mini passed 7/15 frozen and 13/15 with retries.
+At a 63,488-token cap on a Colab GPU, Inkling 2 Mini passed 13 of the 14 calls it finished: 11 of 12 on the main ladder and 2 of 2 on L7, with 1 cut at the cap (p15), not measured. The earlier 12,288-cap runs are cap-limited: they measure the cap on the harder tasks, not the model.
 
-- Primary, frozen before the full run: 7/15, in 9.01 h of wall time.
-- Retry ladder, secondary: 13/15 after re-running the tasks the cap cut off.
+- Primary at a 12,288 cap, frozen before the full run: 7 of 7 finished calls passed; 8 of 15 were cut at the cap and are not measured. Wall time 9.01 h.
+- Retry ladder, secondary: 13/15 after re-running the cut tasks at larger caps; every task finished.
 - Median time per task: 48 min primary, 77 min ladder.
 
 The box runs it on a CPU, so its times do not match API lanes.
 
 | lane | passed (function tests) | median min per task | mean min per task | total wall |
 |---|---|---|---|---|
-| Inkling 2 Mini, Colab L4 GPU | 9/15 | 5.9 | 4.6 | 1.15 h |
-| Inkling 2 Mini primary (frozen) | 7/15 | 48.0 | 36.0 | 9.01 h |
+| Inkling 2 Mini, Colab L4 GPU (12,288 cap; cap-limited) | 9/9 finished calls; 6 cut at cap on p10–p15, not measured | 5.9 | 4.6 | 1.15 h |
+| Inkling 2 Mini, Colab L4 GPU (63,488 cap) | 13/14 finished calls; 1 cut at cap on p15, not measured | 6.2 | 10.0 | 2.49 h |
+| Inkling 2 Mini primary (frozen, 12,288 cap; cap-limited) | 7/7 finished calls; 8 cut at cap on p06, p09–p15, not measured | 48.0 | 36.0 | 9.01 h |
 | Inkling 2 Mini retry ladder (secondary) | 13/15 | 77.2 | 80.3 | 20.08 h |
 | hetzner-qwen36 | 10/12 | not comparable | not comparable | 1.33 h |
-| hetzner-qwen38 | 9/10 finished calls; 2 killed at wall limit, not measured | not comparable | not comparable | 2.98 h |
+| hetzner-qwen38 | 9/10 finished calls; 2 killed at wall limit on p11, p12, not measured | not comparable | not comparable | 2.98 h |
 
-Cost is estimated from box-hours on Hetzner auction box eth2-3, EUR 52.17 a month. That box costs EUR 0.0701 an hour, or $0.0767 an hour. The exchange rate is 1.0939 dollars per euro, from the ECB on 2026-11-23. Estimated per pass: $0.099 primary, $0.12 ladder. The Hetzner API lanes are free, so they have no price.
+Cost is estimated from box-hours on Hetzner auction box eth2-3, EUR 52.17 a month. That box costs EUR 0.0701 an hour, or $0.0767 an hour. The exchange rate is 1.0939 dollars per euro, from the ECB on 2026-11-23. Estimated per pass: $0.019 primary over its 7 finished calls ($0.099 with the time of the 8 cut calls included), $0.12 ladder. The Hetzner API lanes are free, so they have no price.
 
-Colab L4 GPU, same file: 7.8× faster than the box (1.15 h against 9.01 h for the 15 tasks). The GPU costs about $0.23 an hour against the box's $0.0767, 3× more an hour but 7.8× faster, so each task costs less: $0.018 against $0.046 estimated, $0.030 against $0.099 per pass. The unit price is a third-party-reported list price, not verified on Google's page, and the units come bundled in a Google AI plan. It passed 9/15 against the box's 7/15. That is the same model, quant and settings at temperature 1.0 with one repeat each, so the gap is noise, not a GPU quality gain. Speed is the solid comparison; the cost per hour rests on the unverified unit price.
+Colab L4 GPU, same file: 7.8× faster than the box (1.15 h against 9.01 h for the 15 tasks). The GPU costs about $0.23 an hour against the box's $0.0767, 3× more an hour but 7.8× faster, so each task costs less: $0.018 against $0.046 estimated per call, and $0.030 against $0.099 per pass with cut calls included ($0.013 against $0.019 over finished calls only). The unit price is a third-party-reported list price, not verified on Google's page, and the units come bundled in a Google AI plan. At the 12,288 cap it finished and passed 9 of 15 tasks against the box's 7; the cap cut the other 6 and 8. That is the same model, quant and settings at temperature 1.0 with one repeat each, so the gap is noise, not a GPU quality gain. Speed is the solid comparison; the cost per hour rests on the unverified unit price.
 
-| task | primary (12,288 cap) | primary minutes | retry stages | ladder | Colab L4 | Colab minutes |
-|---|---|---|---|---|---|---|
-| p01 | pass | 6.1 | – | pass | pass | 1.4 |
-| p02 | pass | 3.8 | – | pass | pass | 0.7 |
-| p03 | pass | 21.5 | – | pass | pass | 5.4 |
-| p04 | pass | 11.1 | – | pass | pass | 2.0 |
-| p05 | pass | 9.3 | – | pass | pass | 2.5 |
-| p06 | no_code | 48.7 | medium @ 16,384: pass | pass | pass | 5.2 |
-| p07 | pass | 11.4 | – | pass | pass | 1.2 |
-| p08 | pass | 43.0 | – | pass | pass | 6.3 |
-| p09 | no_code | 48.0 | medium @ 16,384: pass | pass | pass | 5.9 |
-| p10 | no_code | 48.3 | medium @ 16,384: pass | pass | no_code | 6.4 |
-| p11 | no_code | 50.1 | medium @ 16,384: no_code → low @ 16,384: no_code → default @ 24,576: pass | pass | no_code | 6.4 |
-| p12 | no_code | 50.7 | medium @ 16,384: no_code → low @ 16,384: crash | fail | no_code | 6.5 |
-| p13 | no_code | 48.9 | medium @ 16,384: pass | pass | no_code | 6.4 |
-| p14 | no_code | 48.2 | medium @ 16,384: pass | pass | no_code | 6.5 |
-| p15 | no_code | 91.6 | medium @ 16,384: wrong | fail | no_code | 6.4 |
+| task | primary (12,288 cap) | primary minutes | retry stages | ladder | Colab L4 (12,288 cap) | Colab minutes | Colab L4 (63,488 cap) | minutes |
+|---|---|---|---|---|---|---|---|---|
+| p01 | pass | 6.1 | – | pass | pass | 1.4 | pass | 0.8 |
+| p02 | pass | 3.8 | – | pass | pass | 0.7 | pass | 0.5 |
+| p03 | pass | 21.5 | – | pass | pass | 5.4 | pass | 6.2 |
+| p04 | pass | 11.1 | – | pass | pass | 2.0 | pass | 4.3 |
+| p05 | pass | 9.3 | – | pass | pass | 2.5 | pass | 3.1 |
+| p06 | cut at cap, not measured | 48.7 | medium @ 16,384: pass | pass | pass | 5.2 | crash | 4.2 |
+| p07 | pass | 11.4 | – | pass | pass | 1.2 | pass | 0.9 |
+| p08 | pass | 43.0 | – | pass | pass | 6.3 | pass | 4.0 |
+| p09 | cut at cap, not measured | 48.0 | medium @ 16,384: pass | pass | pass | 5.9 | pass | 12.5 |
+| p10 | cut at cap, not measured | 48.3 | medium @ 16,384: pass | pass | cut at cap, not measured | 6.4 | pass | 7.9 |
+| p11 | cut at cap, not measured | 50.1 | medium @ 16,384: cut at cap, not measured → low @ 16,384: cut at cap, not measured → default @ 24,576: pass | pass | cut at cap, not measured | 6.4 | pass | 13.4 |
+| p12 | cut at cap, not measured | 50.7 | medium @ 16,384: cut at cap, not measured → low @ 16,384: crash | fail | cut at cap, not measured | 6.5 | pass | 23.3 |
+| p13 | cut at cap, not measured | 48.9 | medium @ 16,384: pass | pass | cut at cap, not measured | 6.4 | pass | 14.6 |
+| p14 | cut at cap, not measured | 48.2 | medium @ 16,384: pass | pass | cut at cap, not measured | 6.5 | pass | 15.5 |
+| p15 | cut at cap, not measured | 91.6 | medium @ 16,384: wrong | fail | cut at cap, not measured | 6.4 | cut at cap, not measured | 38.2 |
 
 - Model: Inkling-2-Mini-IQ4_NL.gguf, llama.cpp b12600, run on p01–p15 on this host's CPU, one call at a time. It has no list price; cost is estimated from box-hours.
 - Primary settings: default effort, 12,288-token cap.
-- Medium effort at 16,384 tokens passed 5/8.
-- Low effort at 16,384 tokens passed 0/2.
-- Default effort at 24,576 tokens passed 1/1.
+- Medium effort at 16,384 tokens: 5 of 6 finished calls passed; 2 cut at the cap, not measured.
+- Low effort at 16,384 tokens: 0 of 1 finished calls passed; 1 cut at the cap, not measured.
+- Default effort at 24,576 tokens: passed 1/1.
 - The retry added 11.07 h of wall time, 20.08 h in all.
 - Primary seconds per task: median 2,881, mean 2,163.
 - Ladder seconds per task: median 4,630, mean 4,819.
@@ -620,7 +626,7 @@ Three more problems, written and checked before any model saw them (PLAN.md, dev
 | terra61-low-fast | 14/15 | 73%–100% | 5/5 | 5/5 | 4/5 | 7.1 | 77 | $0.015 | proxy |
 | haiku-medium | 13/15 | 67%–100% | 5/5 | 4/5 | 4/5 | 21.2 | 2,916 | $0.0030 | measured |
 | sol56-high | 13/15 | 53%–100% | 5/5 | 3/5 | 5/5 | 41.0 | 1,435 | $0.069 | proxy |
-| ergo10-default | 12/13 finished calls; 2 cut at cap, not measured | 73%–100% | 5/5 | 4/5 | 3/3; 2 cut at cap, not measured | 45.2 | 14,508 | $0.041 | proxy |
+| ergo10-default | 12/13 finished calls; 2 cut at cap on p15, not measured | 73%–100% | 5/5 | 4/5 | 3/3; 2 cut at cap, not measured | 45.2 | 14,508 | $0.041 (finished calls only) | proxy |
 | haiku-low | 12/15 | 40%–100% | 5/5 | 5/5 | 2/5 | 16.5 | 2,506 | $0.0023 | measured |
 | luna56-high | 9/15 | 33%–87% | 4/5 | 2/5 | 3/5 | 20.7 | 2,605 | $0.0078 | proxy |
 | luna56-low | 8/15 | 27%–80% | 3/5 | 2/5 | 3/5 | 11.6 | 761 | $0.0046 | proxy |
@@ -677,7 +683,7 @@ The design was pre-registered in [PLAN.md](../PLAN.md) and committed before the 
 | luna-medium | Codex CLI | gpt-6-luna | medium |
 | sol61-medium | Codex CLI | gpt-6.1-sol | medium |
 
-**Function track.** 12 problems on 6 rungs (L1–L6), 2 per rung. Each prompt asks for one Python function. Tools are off: Claude runs with `--tools ""`; Codex runs in a read-only sandbox and is told not to use tools. Every problem ships with:
+**Function track.** 12 problems on 6 rungs (L1–L6), 2 per rung. Each prompt asks for one Python function. Tools were disabled by flag for Claude and Grok. Codex has no off switch: it ran in a read-only sandbox with a do-not-use-tools instruction, and its logs show no tool item on 1,326 of 1,326 calls outside Terra. agy and Devin ran in an empty directory with the same instruction; their tools were not disabled and tool use was not logged (agy reported one turn on all 600 calls). The API lanes (Bedrock, SubQ, llama.cpp) were sent no tool definitions. Every problem ships with:
 
 - an efficient reference;
 - an independently written brute force that must agree with the reference on 2,000 random small inputs;
@@ -688,6 +694,28 @@ The design was pre-registered in [PLAN.md](../PLAN.md) and committed before the 
 Function solutions run under the grader's 2 GiB memory limit, the same for every lane.
 
 The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so a small gap between two CLIs cannot be put down to the model alone.
+
+### Where conditions differed
+
+For anyone comparing lanes: they did not all run under the same conditions. The table says where, lane by lane.
+
+- Answers run on the grading host's Python, which has no third-party packages. "Standard library only" was not in the prompt. 2 graded answers failed only on importing sortedcontainers: agy-sonnet46-default p04 r1 and deepseek-v32-default p15 r1. One rule for both: the answer finished, so it stays a graded miss, and it is named here.
+- The 5 open-weights models (qwen3coder-default, mistral-large3-default, deepseek-v32-default, gptoss120b-default and kimi-k25-default) were called over Bedrock's OpenAI-compatible endpoint with one user message, no system prompt and no reasoning or sampling parameter (server defaults), one try per problem. The endpoint reports no reasoning-token count for them, so their zero in that column is not a measurement. Read them as default-settings single shots, not each model's best configuration.
+- The grader runs the last fenced python block of a reply, or the whole reply if there is none. 15 graded replies had more than one block (kimi-k25-default on 8 of its 15 calls) and were graded on the final one.
+
+| lane | configs, calls | tools: state and how it is known | output cap | call timeout | reasoning setting | calls in flight | stop reason recorded | cells called again after a stop |
+|---|---|---|---|---|---|---|---|---|
+| Claude Code CLI | 4, 320 | off by flag (--tools ""); one turn reported on 320 of 320 calls | none sent | 1,200 s | --effort low, medium, high | 2, 3, 4 | no | none |
+| Codex CLI | 25, 1,632 | not disabled: read-only sandbox plus a do-not-use-tools instruction; the log shows no tool item on 1,628 of 1,632 calls and one on 4 Terra calls | none sent | 1,200 s | model_reasoning_effort low, medium, high, xhigh, ultra | 1, 2, 3, 4, 12 | no | 3 after connection errors |
+| Grok CLI | 4, 201 | denied by flag (--disallowed-tools, --max-turns 1); not logged per call | none sent | 1,200 s (retired caller, commit 216aba0^, docs/SETUP.md; matches the kill message) | --reasoning-effort low, medium, high | 4 | no | none; 1 killed call not retried |
+| Antigravity CLI (agy) | 15, 600 | not disabled and not logged: an empty directory plus the same instruction; one turn reported on 600 of 600 calls | none sent | 1,200 s | --effort for Gemini models only (not the orchestrator); for Claude and GPT-OSS ids the level is part of the model id | 1, 2, 3, 4 | no | 21 after quota or model-id errors |
+| Devin CLI | 2, 72 | not disabled and not logged: auto permission mode in an empty directory (PLAN.md deviation 24; retired caller, commit 216aba0^, docs/SETUP.md) | none sent; no token counts reported | 1,200 s (retired caller, commit 216aba0^, docs/SETUP.md) | none sent (default) | 1, 2 | no | none |
+| Hetzner API | 2, 24 | none offered: one user message over a streamed chat call, no tool definitions (retired caller, commit 216aba0^, docs/SETUP.md) | none sent | 1,800 s for the whole stream (matches the kill message) | none sent (default) | 4 | no | none; 2 killed calls not retried |
+| Bedrock API (Ergo and five open-weights models) | 6, 150 | none offered: one user message, no tool definitions, no system prompt (request body in bench/run.py) | 32,000 on every graded row; Ergo's cut cells were rerun at 131,072 | 1,200 s | none sent (server default); reasoning tokens reported on 75 of 75 Ergo calls and 0 of 75 open-weights calls | 1, 4 | yes | 10 Ergo cap cells, rerun at the larger cap |
+| SubQ API | 1, 15 | none offered: one user message, no tool definitions | none sent (none documented) | 1,200 s | none sent (server default) | 1 | yes | 6 gateway-dropped cells, over streaming |
+| llama.cpp (Inkling, CPU box and Colab) | 5, 41 | none offered: one user message to a local llama-server (results/inkling/runner.py) | 12,288 / 16,384 / 24,576 / 63,488 (primary, retry stages, Colab rerun) | 4 h per call | low, medium, default effort, by lane | 1 | yes | cut tasks retried at larger caps, each retry shown as its own lane |
+
+Fast-mode speedups are unmatched for calls in flight and day, so read them as indicative: sol61-high ⚡ ran 10-23/10-24 at 2, 3 in flight, sol61-high 10-23 at 4; astra-medium ⚡ ran 10-24 at 2 in flight, astra-medium 10-23 at 4; terra61-low ⚡ ran 11-02 at 2 in flight, terra61-low 10-28 at 4; terra61-high ⚡ ran 11-02 at 2 in flight, terra61-high 10-28 at 4. The one matched check is Terra, where the cut shrinks from 42% to 13–18%. Cut calls, stop reasons and re-calls are under [Calls not measured](#calls-not-measured).
 
 **Repo tasks.** 4 small repo tasks: add a feature, fix four bugs, add config interpolation, add a retry queue. Each has visible tests plus hidden tests that are copied in only after the agent exits. Both CLIs get shell and file-edit tools, and no user settings or MCP servers. One pass rule is the headline: a run is "task complete" when the hidden suite (our tests, copied in after the agent exits, with the same collected test ids as the reference) and the delivered `tests/` directory (the shipped visible tests plus any the agent added) both pass. Every task prompt told the agent to add tests and that all tests must pass. complete = hidden and the run's own visible suite both green; hidden = our hidden suite only. Counts read like "7/12 complete (12/12 hidden)": the hidden-suite count is shown beside the headline, never instead of it. Every repo-task comparison, cost per complete task and cross-vendor comparison on this page uses the headline rule. The harness also records whether the agent edited the original tests (none did) and whether it wrote the regression test the task asked for.
 
@@ -719,7 +747,7 @@ rebuilds every table, chart and number in this README and the page from the cach
 - **The breaking point is unstable at this size.** With 10 attempts per rung, two attempts move it. Stripped luna breaks at L2 (4/10) and stock luna at L6, yet stripped luna then scores 10/10 on L3. The rung order is the author's prior about difficulty, not a measurement, and the per-problem chart shows where it was wrong (for luna, p04 taller_within at L2 is harder than every problem except p12 sheet).
 - **The repo tasks are close to a ceiling on our hidden suite only.** All 84 runs passed our hidden tests, but under the headline rule luna-low falls short (7/12 complete (12/12 hidden) in the clean-home rerun). Apart from luna-low they show cost and latency differences; with 4 tasks × 3 repeats = 12 runs per config they cannot rule out skill differences.
 - **Codex cost is a proxy**, and it depends on the provider's prompt cache. Identical prompts got between 0 and 6.1k cached tokens (stripped luna on p06 calc), which moves a Codex call's cost by up to 7.2×. The stripped-luna figures give a no-cache bound for that reason. Claude cost is measured, but it is the CLI's own accounting.
-- **Harnesses are matched, not identical.** Codex cannot turn tools off on the function track; it gets a read-only sandbox and an instruction. Codex also injects the host's user-level `AGENTS.md` (about 1.3k tokens), so every function-track Codex input count includes tokens a clean install would not have. Repo-task rows were rerun with a clean Codex home; a clean rerun of 995 function calls passed 889 versus 890, so those rows were kept. Claude Code keeps its own default system prompt.
+- **Harnesses are matched, not identical.** Codex cannot turn tools off on the function track; it gets a read-only sandbox and an instruction. agy and Devin ran with tools not disabled and not logged (see Where conditions differed). Codex also injects the host's user-level `AGENTS.md` (about 1.3k tokens), so every function-track Codex input count includes tokens a clean install would not have. Repo-task rows were rerun with a clean Codex home; a clean rerun of 995 function calls passed 889 versus 890, so those rows were kept. Claude Code keeps its own default system prompt.
 - **Latency is wall-clock through the CLI** on one host with up to 12 calls in flight. It includes CLI start-up and network time, and is not comparable to API time-to-first-token. The exploratory stripped-luna run used one lane at a different time of day, so its latency is not a clean comparison with luna-low.
 - **The cache key leaves out a few inputs.** The effort and model literals inside the trim probe are not hashed. The one-line system prompt and the grader's source are pinned by SHA-256 instead: the runners and the grader refuse to run if either file changes while cached results exist.
 - **The repo-task runs are not sandboxed alike.** Claude Code ran with permission prompts bypassed and no sandbox; Codex ran in its workspace-write sandbox. The hidden tests run the agent's code with pytest outside the grader's sandbox. All of it ran in throwaway directories on one host.
@@ -781,8 +809,8 @@ Asked after the main run: can fan-outs use sol61-high in fast mode (the priority
 | sol61-high ⚡ | 35/35 | 18.9 | 1,063 | $0.0435 | 62 | 22 | 0.09 | 0.71 |
 | sol61-xhigh, default tier | 35/35 | 44.3 | 1,662 | $0.0326 | 64 | 23 | 0.00 | 0.72 |
 
-- **Fast mode has the same pass rate, sooner.** Every attempt passed, the code measures the same, and the median call took 18.9 s against 30.1 s (37% faster), at 2× the list price.
-- **Fast mode on the whole main ladder and the L7 set (added 2026-10-24).** Both trusted Codex builders also ran in fast mode on all 12 main-ladder problems and the 3 L7 problems, 5 attempts each, and none missed. sol61-high ⚡: 60/60 and 15/15 on L7, $0.036 per pass and 17.4 s against $0.019 and 27.4 s at the default tier (37% quicker, 1.9× the cost per pass). astra-medium ⚡: 60/60 and 15/15, $0.15 and 9.9 s against $0.075 and 20.9 s (53% quicker, 2.0× the cost per pass). The ⚡ rows are in every table and chart beside their default-tier twin; spend on them: $47.20.
+- **Fast mode has the same pass rate, sooner.** Every attempt passed, the code measures the same, and the median call took 18.9 s against 30.1 s (37% faster), at 2× the list price. Unmatched for load: the control ran at 1 call in flight, ⚡ at 3, the same day.
+- **Fast mode on the whole main ladder and the L7 set (added 2026-10-24).** Both trusted Codex builders also ran in fast mode on all 12 main-ladder problems and the 3 L7 problems, 5 attempts each, and none missed. sol61-high ⚡: 60/60 and 15/15 on L7, $0.036 per pass and 17.4 s against $0.019 and 27.4 s at the default tier (37% quicker, 1.9× the cost per pass). astra-medium ⚡: 60/60 and 15/15, $0.15 and 9.9 s against $0.075 and 20.9 s (53% quicker, 2.0× the cost per pass). The ⚡ rows are in every table and chart beside their default-tier twin; spend on them: $47.20. Fast-mode speedups are unmatched for calls in flight and day, so read them as indicative: sol61-high ⚡ ran 10-23/10-24 at 2, 3 in flight, sol61-high 10-23 at 4; astra-medium ⚡ ran 10-24 at 2 in flight, astra-medium 10-23 at 4; terra61-low ⚡ ran 11-02 at 2 in flight, terra61-low 10-28 at 4; terra61-high ⚡ ran 11-02 at 2 in flight, terra61-high 10-28 at 4. The one matched check is Terra, where the cut shrinks from 42% to 13–18%.
 - **xhigh buys nothing here.** Same passes, 1.5× the output tokens, 1.5× the cost per pass and 44.3 s per call, with no better code on the recorded quality measures.
 
 A blind read of 20 passing solutions (4 problems × 5 configs, shuffled, labels hidden, one Fable reviewer) scored readability and marked any it would not merge. All 3 blocks were sonnet-medium answers; the Codex flagships and haiku-medium scored alike. One reviewer and one solution per cell is a small sample: read it as "no sign of bad code", not a ranking.
@@ -856,7 +884,7 @@ PLAN.md           pre-registration and deviations
 terra61-low ⚡ is the fastest main-ladder config with no misses (6.0 s).
 
 - Low 179/180 vs high 177/180; interval -1.6 to +4.3 points: no effort wins on pass rate.
-- ⚡ leaves observed accuracy unchanged and cuts median function wall time by 42%.
+- ⚡ leaves observed accuracy unchanged. Against same-day default-tier runs at the same 2 calls in flight (120 calls each, medians 6.8 s and 8.4 s) it cut median function time by 13–18%. The 42% against the earlier runs at 4 in flight is not a matched comparison.
 - L7, standard tier: terra61-low 14/15, 8.6 s; terra61-high 15/15, 11.7 s; sol61-high 15/15, 52.7 s. L7, ⚡: terra61-low 14/15, 7.1 s. Both terra61-low L7 misses (one per tier) are p15.
 - Repo tasks, standard tier: terra61-low 20/20, 34.5 s; terra61-high 20/20, 36.0 s; sol61-high 12/12, 108.6 s. Repo tasks, ⚡ (a later run): terra61-low 20/20, 30.1 s; terra61-high 20/20, 28.5 s; sol61-high 20/20, 53.2 s. Times are indicative on a loaded host.
 - p04 weak spot not established: low 34/35 vs Sol 30/30; interval -14.5 to +8.7 points.

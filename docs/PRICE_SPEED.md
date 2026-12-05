@@ -9,7 +9,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | Claude Opus 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.4 | 16.4 | none set; largest reply 3,262 | 1 |
 | Claude Sonnet 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.1 | 22.5 | none set; largest reply 3,106 | 4 |
 | Claude Haiku 5.5 (medium) | 36 + 9 | 35/36 | 7/9 | 12.9 | 26.8 | none set; largest reply 12,166 | 4 |
-| Amazon Ergo-1.0 | 36 + 9 | 35 finished, 35 passed; 1 cut at cap, not measured | 9 finished, 8 passed | 28.2 | 104.9 | 131,072, the documented max (first run 32,000; its cut cells were rerun once) | 1,4 |
+| Amazon Ergo-1.0 | 36 + 9 | 35 finished, 35 passed; 1 cut at cap (p11), not measured | 9 finished, 8 passed | 28.2 | 104.9 | 131,072, the documented max (first run 32,000; its cut cells were rerun once) | 1,4 |
 | Qwen3 Coder 480B A35B | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 5.5 | 13.5 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
 | Mistral Large 3 (675B) | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 3.5 | 6.6 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
 | DeepSeek V3.2 | 12 + 3 | 12 finished, 7 passed | 3 finished, 0 passed | 28.4 | 135.0 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
@@ -22,9 +22,9 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | GPT-6.2 Sol (high, Fast) | 36 + 9 | 36/36 | 9/9 | 13.6 | 30.2 | none set; largest reply 3,217 | 4 |
 | GPT-6.1 Terra (low, Fast) | 36 + 9 | 36/36 | 8/9 | 6.2 | 8.7 | none set; largest reply 2,061 | 2 |
 | GPT-6.2 Astra (high, Fast) | 36 + 9 | 36/36 | 9/9 | 41.8 | 69.3 | none set; largest reply 3,814 | 4,12 |
-| Inkling 2 Mini, local CPU (cap-limited, not comparable) | 12 + 3 | 7 finished, 7 passed; 5 cut at cap, not measured | none finished; 3 cut at cap, not measured | 1935.1 | 3005.3 | 12,288 | 1 |
-| Inkling 2 Mini, Colab L4 (cap-limited, not comparable) | 12 + 3 | 9 finished, 9 passed; 3 cut at cap, not measured | none finished; 3 cut at cap, not measured | 319.5 | 385.8 | 12,288 | 1 |
-| Inkling 2 Mini, Colab L4 (63,488 cap) | 12 + 3 | 12 finished, 11 passed | 2 finished, 2 passed; 1 cut at cap, not measured | 255.6 | 806.3 | 63,488 | 1 |
+| Inkling 2 Mini, local CPU (cap-limited, not comparable) | 12 + 3 | 7 finished, 7 passed; 5 cut at cap (p06, p09–p12), not measured | none finished; 3 cut at cap (p13–p15), not measured | 1935.1 | 3005.3 | 12,288 | 1 |
+| Inkling 2 Mini, Colab L4 (cap-limited, not comparable) | 12 + 3 | 9 finished, 9 passed; 3 cut at cap (p10–p12), not measured | none finished; 3 cut at cap (p13–p15), not measured | 319.5 | 385.8 | 12,288 | 1 |
+| Inkling 2 Mini, Colab L4 (63,488 cap) | 12 + 3 | 12 finished, 11 passed | 2 finished, 2 passed; 1 cut at cap (p15), not measured | 255.6 | 806.3 | 63,488 | 1 |
 
 ## Dollars per task, by basis
 
@@ -90,7 +90,7 @@ Dollar means include capped calls for the capped rows.
 
 ## Not measured, and why
 
-- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
+- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. The cut cells are named beside each rate: they are the hardest problems, so a finished-call rate is not like-for-like with a row that finished every problem. The full report applies the same rule to Inkling (PLAN.md deviation 44). Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
 - **SubQ Savant 1.4 transport:** 5 non-streaming first attempts were dropped by the gateway at exactly 340.0 s (the cause is not shown; the reruns took 34 to 316 s) (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
@@ -98,6 +98,7 @@ Dollar means include capped calls for the capped rows.
 
 ## Read this before comparing
 
+- **Standard library only was not in the prompt.** Answers run on the grading host's Python, which has no third-party packages. One answer in this table failed only on `import sortedcontainers` (DeepSeek V3.2, p15); it finished, so it stays a graded miss. `docs/REPORT.md` (Where conditions differed) names both such rows and gives the run conditions lane by lane.
 - **Output caps.** Ergo, Inkling and the five open-weights models set one; SubQ sends none (none documented); the CLI lanes none. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
 - **Unequal footing.** Time depends on calls in flight (last column). Astra ran 12 at once as the Codex weekly window closed (PLAN.md deviation 35). Ergo time is HTTP time with no CLI start-up. n differs per row (shown).
 - **Same model, different harness.** luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (`results/appendix/harness_bias.md`).

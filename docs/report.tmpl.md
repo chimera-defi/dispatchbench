@@ -24,9 +24,10 @@ Function track: {{n_problems}} problems × {{repeats}} attempts for most configs
 
 {{table:calls_not_measured}}
 
-{{cut_price_basis}}
-
-{{cut_ergo_rerun}}
+- {{cut_stop_reason}}
+- {{cut_retries}}
+- {{cut_price_basis}}
+- {{cut_ergo_rerun}}
 
 ## Grok
 
@@ -112,7 +113,7 @@ Even stripped, luna's input is larger than Claude's with tools off: haiku-low's 
 
 5. **sol61-high and astra-medium never failed on the main ladder or the {{l7_set_label}}, and they move the cost to the Codex bill** (exploratory, added {{new_date}}). sol61-high (gpt-6.1-sol at high effort) and astra-medium (gpt-6-astra) passed every L1–L6 attempt ({{x_sol61_high_k}}, {{x_astra_medium_k}}), every L7 attempt ({{x_sol61_high_hk}}, {{x_astra_medium_hk}}) and all {{ag_n}} repo-task runs (on both rules: hidden tests, and task complete). On luna's hardest problems, with haiku-low repairing only when the statement's examples fail, they needed {{g_sol61_repairs}} and {{g_astra_repairs}} repairs ({{r_sol61_high_haiku_on_fail_k}}, {{r_astra_medium_haiku_on_fail_k}}), so their Claude cost there was {{g_sol61_cupp}} and {{g_astra_cupp}} per pass. By list price they are dear: {{x_sol61_high_upp}} and {{x_astra_medium_upp}} per pass on L1–L6, {{x_s61h_vs_sm}} and {{x_astra_vs_sm}} sonnet-medium's. astra-medium is faster ({{x_astra_medium_med}} s against {{x_sol61_high_med}} s on L1–L6, {{ag_astra_medium_med}} s against {{ag_sol61_high_med}} s on the repo tasks) and uses about {{x_astra_vs_s61h}} as much at list price; both are much slower than a Claude builder on the repo tasks (about {{ag_claude_med}} s for haiku-low and sonnet-medium).
 6. **The other later Codex configs change nothing.** sol56-high (gpt-5.6-sol) never fails on L1–L6 but misses on L7 ({{x_sol56_high_hk}}) at {{x_sol56_vs_hm}} haiku-medium's price per pass. The older luna is worse and dearer: luna56-high passes {{x_luna56_high_hk}} on L7 against gpt-6 luna-high's {{x_base_luna_high_hk}}, and costs {{x_l56_vs_lh}} as much per pass on L1–L6 (gpt-5.6-luna lists at twice gpt-6-luna's input price and more than twice its output price). Findings 5 and 6 are exploratory: the configs were chosen after the main results were known, and Codex dollars are list-price proxies.
-7. **Parity starts at haiku-high** (exploratory, added 2026-10-24). haiku-medium is one try short: {{haiku_medium_k}} on L1–L6, a one-try gap at this n, within the {{nosep_gap}} points or less that this report found not to separate configs, and it misses {{hm_l7_miss}} on L7 ({{hm_l7_k}}). haiku-high passed every attempt: {{hh_k}} on L1–L6, {{hh_hk}} on L7 and {{ag_hh_k}} repo-task runs (both rules). It costs {{hh_upp}} per pass on L1–L6 ({{hh_vs_hm}} haiku-medium's, from {{hh_out_x}} the output tokens) and {{hh_hupp}} on L7. That is {{hh_sm_x}} cheaper than sonnet-medium, {{hh_s61h_x}} cheaper than sol61-high and {{hh_astra_x}} cheaper than astra-medium on L1–L6 ({{hh_sm_hx}}, {{hh_s61h_hx}} and {{hh_astra_hx}} on L7; the Codex figures are list-price proxies). Median time is {{hh_med}} s on L1–L6 against {{x_sol61_high_med}} s for sol61-high and {{x_astra_medium_med}} s for astra-medium, and {{hh_hmed}} s on L7 against {{l7_s61h_med}} s and {{l7_astra_med}} s. sonnet-medium is still the fastest of the four ({{sonnet_medium_med}} s, {{l7_sm_med}} s on L7). The tail is long: p90 {{hh_p90}} s on L1–L6, and repo tasks take {{ag_haiku_high_med}} s at the median. It ran after the main results were known, so read it as a strong lead, not a pre-registered result.
+7. **Parity starts at haiku-high** (exploratory, added 2026-10-24). haiku-medium is one try short: {{haiku_medium_k}} on L1–L6, a one-try gap at this n, within the {{nosep_gap}} points or less that this report found not to separate configs, and it misses {{hm_l7_miss}} on L7 ({{hm_l7_k}}). haiku-high passed every attempt: {{hh_k}} on L1–L6, {{hh_hk}} on L7 and {{ag_hh_k}} repo-task runs (both rules). It costs {{hh_upp}} per pass on L1–L6 ({{hh_vs_hm}} haiku-medium's, from {{hh_out_x}} the output tokens) and {{hh_hupp}} on L7. That is {{hh_sm_x}} cheaper than sonnet-medium, {{hh_s61h_x}} cheaper than sol61-high and {{hh_astra_x}} cheaper than astra-medium on L1–L6 ({{hh_sm_hx}}, {{hh_s61h_hx}} and {{hh_astra_hx}} on L7; the Codex figures are list-price proxies). Median time is {{hh_med}} s on L1–L6 against {{x_sol61_high_med}} s for sol61-high and {{x_astra_medium_med}} s for astra-medium, and {{hh_hmed}} s on L7 against {{l7_s61h_med}} s and {{l7_astra_med}} s. sonnet-medium is still the fastest of the four ({{sonnet_medium_med}} s, {{l7_sm_med}} s on L7). The tail is long: p90 {{hh_p90}} s on L1–L6, and repo tasks take {{ag_haiku_high_med}} s at the median. It ran after the main results were known, so read it as a strong lead, not a pre-registered result. {{haiku_cache_note}}
 
 {{chart:pareto.svg|Pass rate against cost per passing solution. Dashed: Pareto frontier of the pre-registered configs. Bars: {{d_ci_level}}% CI.}}
 
@@ -268,7 +269,7 @@ The design was pre-registered in [PLAN.md](PLAN.md) and committed before the fir
 
 {{table:configs}}
 
-**Function track.** {{n_problems}} problems on {{n_rungs}} rungs (L1–L6), {{per_rung}} per rung. Each prompt asks for one Python function. Tools are off: Claude runs with `--tools ""`; Codex runs in a read-only sandbox and is told not to use tools. Every problem ships with:
+**Function track.** {{n_problems}} problems on {{n_rungs}} rungs (L1–L6), {{per_rung}} per rung. Each prompt asks for one Python function. {{tools_note}} Every problem ships with:
 
 - an efficient reference;
 - an independently written brute force that must agree with the reference on {{d_brute_inputs}} random small inputs;
@@ -279,6 +280,18 @@ The design was pre-registered in [PLAN.md](PLAN.md) and committed before the fir
 Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the same for every lane.
 
 {{cut_harness_note}}
+
+### Where conditions differed
+
+{{conditions_for}}
+
+- {{stdlib_note}}
+- {{open_weights_note}}
+- {{extraction_note}}
+
+{{table:lane_conditions}}
+
+{{fast_unmatched}} Cut calls, stop reasons and re-calls are under [Calls not measured](#calls-not-measured).
 
 **Repo tasks.** {{n_tasks}} small repo tasks: add a feature, fix four bugs, add config interpolation, add a retry queue. Each has visible tests plus hidden tests that are copied in only after the agent exits. Both CLIs get shell and file-edit tools, and no user settings or MCP servers. One pass rule is the headline: a run is "task complete" when the hidden suite (our tests, copied in after the agent exits, with the same collected test ids as the reference) and the delivered `tests/` directory (the shipped visible tests plus any the agent added) both pass. Every task prompt told the agent to add tests and that all tests must pass. {{repo_legend}}. Counts read like "{{ag_k}}": the hidden-suite count is shown beside the headline, never instead of it. Every repo-task comparison, cost per complete task and cross-vendor comparison on this page uses the headline rule. The harness also records whether the agent edited the original tests (none did) and whether it wrote the regression test the task asked for.
 
@@ -310,7 +323,7 @@ rebuilds every table, chart and number in this README and the page from the cach
 - **The breaking point is unstable at this size.** With {{rung_attempts}} attempts per rung, two attempts move it. Stripped luna breaks at L2 ({{lb_l2}}) and stock luna at L6, yet stripped luna then scores {{lb_l3}} on L3. The rung order is the author's prior about difficulty, not a measurement, and the per-problem chart shows where it was wrong (for luna, p04 taller_within at L2 is harder than every problem except p12 sheet).
 - **The repo tasks are close to a ceiling on our hidden suite only.** All {{ag_runs}} runs passed our hidden tests, but under the headline rule luna-low falls short ({{ag_mark_luna_iso}} in the clean-home rerun). Apart from luna-low they show cost and latency differences; with {{n_tasks}} tasks × {{agent_repeats}} repeats = {{ag_n}} runs per config they cannot rule out skill differences.
 - **Codex cost is a proxy**, and it depends on the provider's prompt cache. Identical prompts got between {{cache_min}} and {{cache_max}} cached tokens (stripped luna on p06 calc), which moves a Codex call's cost by up to {{cache_swing}}. The stripped-luna figures give a no-cache bound for that reason. Claude cost is measured, but it is the CLI's own accounting.
-- **Harnesses are matched, not identical.** Codex cannot turn tools off on the function track; it gets a read-only sandbox and an instruction. Codex also injects the host's user-level `AGENTS.md` (about {{host_agents_md}} tokens), so every function-track Codex input count includes tokens a clean install would not have. Repo-task rows were rerun with a clean Codex home; a clean rerun of {{isolation_calls_matched}} function calls passed {{isolation_passes_isolated}} versus {{isolation_passes_original}}, so those rows were kept. Claude Code keeps its own default system prompt.
+- **Harnesses are matched, not identical.** Codex cannot turn tools off on the function track; it gets a read-only sandbox and an instruction. agy and Devin ran with tools not disabled and not logged (see Where conditions differed). Codex also injects the host's user-level `AGENTS.md` (about {{host_agents_md}} tokens), so every function-track Codex input count includes tokens a clean install would not have. Repo-task rows were rerun with a clean Codex home; a clean rerun of {{isolation_calls_matched}} function calls passed {{isolation_passes_isolated}} versus {{isolation_passes_original}}, so those rows were kept. Claude Code keeps its own default system prompt.
 - **Latency is wall-clock through the CLI** on one host with up to {{lanes}} calls in flight. It includes CLI start-up and network time, and is not comparable to API time-to-first-token. The exploratory stripped-luna run used one lane at a different time of day, so its latency is not a clean comparison with luna-low.
 - **The cache key leaves out a few inputs.** The effort and model literals inside the trim probe are not hashed. The one-line system prompt and the grader's source are pinned by SHA-256 instead: the runners and the grader refuse to run if either file changes while cached results exist.
 - **The repo-task runs are not sandboxed alike.** Claude Code ran with permission prompts bypassed and no sandbox; Codex ran in its workspace-write sandbox. The hidden tests run the agent's code with pytest outside the grader's sandbox. All of it ran in throwaway directories on one host.
@@ -339,8 +352,8 @@ Asked after the main run: can fan-outs use sol61-high in fast mode (the priority
 
 {{table:fastmode}}
 
-- **Fast mode has the same pass rate, sooner.** Every attempt passed, the code measures the same, and the median call took {{fm_fast_s}} s against {{fm_ctrl_s}} s ({{fm_faster}} faster), at {{fm_mult}} the list price.
-- **Fast mode on the whole main ladder and the L7 set (added 2026-10-24).** Both trusted Codex builders also ran in fast mode on all {{n_problems}} main-ladder problems and the {{n_l7}} L7 problems, {{repeats}} attempts each, and none missed. sol61-high ⚡: {{ff_s61_k}} and {{ff_s61_hk}} on L7, {{ff_s61_upp}} per pass and {{ff_s61_med}} s against {{ff_s61_dupp}} and {{ff_s61_dmed}} s at the default tier ({{ff_s61_faster}} quicker, {{ff_s61_x}} the cost per pass). astra-medium ⚡: {{ff_ast_k}} and {{ff_ast_hk}}, {{ff_ast_upp}} and {{ff_ast_med}} s against {{ff_ast_dupp}} and {{ff_ast_dmed}} s ({{ff_ast_faster}} quicker, {{ff_ast_x}} the cost per pass). The ⚡ rows are in every table and chart beside their default-tier twin; spend on them: {{ff_usd}}.
+- **Fast mode has the same pass rate, sooner.** Every attempt passed, the code measures the same, and the median call took {{fm_fast_s}} s against {{fm_ctrl_s}} s ({{fm_faster}} faster), at {{fm_mult}} the list price. {{fm_unmatched}}
+- **Fast mode on the whole main ladder and the L7 set (added 2026-10-24).** Both trusted Codex builders also ran in fast mode on all {{n_problems}} main-ladder problems and the {{n_l7}} L7 problems, {{repeats}} attempts each, and none missed. sol61-high ⚡: {{ff_s61_k}} and {{ff_s61_hk}} on L7, {{ff_s61_upp}} per pass and {{ff_s61_med}} s against {{ff_s61_dupp}} and {{ff_s61_dmed}} s at the default tier ({{ff_s61_faster}} quicker, {{ff_s61_x}} the cost per pass). astra-medium ⚡: {{ff_ast_k}} and {{ff_ast_hk}}, {{ff_ast_upp}} and {{ff_ast_med}} s against {{ff_ast_dupp}} and {{ff_ast_dmed}} s ({{ff_ast_faster}} quicker, {{ff_ast_x}} the cost per pass). The ⚡ rows are in every table and chart beside their default-tier twin; spend on them: {{ff_usd}}. {{fast_unmatched}}
 - **xhigh buys nothing here.** Same passes, {{fm_x_out}} the output tokens, {{fm_x_cost}} the cost per pass and {{fm_x_s}} s per call, with no better code on the recorded quality measures.
 
 A blind read of {{bl_n}} passing solutions ({{bl_probs}} problems × {{bl_cfgs}} configs, shuffled, labels hidden, one Fable reviewer) scored readability and marked any it would not merge. All {{bl_blocks}} blocks were sonnet-medium answers; the Codex flagships and haiku-medium scored alike. One reviewer and one solution per cell is a small sample: read it as "no sign of bad code", not a ranking.
