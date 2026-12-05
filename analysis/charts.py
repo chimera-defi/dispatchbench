@@ -10,6 +10,25 @@ FONT = "font-family='var(--font-body, Inter, system-ui, sans-serif)'"
 INK, MUTED, GRID, PLATE = "var(--fg)", "var(--muted)", "var(--line)", "var(--panel)"
 HOST_AGENTS_MD = dataset.HOST_AGENTS_MD
 BADC, WARNC = "var(--bad)", "var(--warn)"
+
+
+def ergo_chart(facts):
+    """The same interactive price/speed scatter on the front and Ergo pages."""
+    data = facts["ergo_chart_json"].replace("</", "<\\/")
+    note = escape(facts["ergo_chart_note"])
+    with open(os.path.join(ROOT, "docs", "page", "ergo_chart.js")) as f:
+        script = f.read().strip()
+    return f'''<script type="application/json" id="ergo-chart">{data}</script>
+<div class="chart"><h3>Pick two axes</h3>
+<p class="sub">{note}</p>
+<div class="ergo-ctl"><label>Across <select id="ergo-x"></select></label><label>Up <select id="ergo-y"></select></label></div>
+<div id="ergo-plot" role="img" aria-label="Scatter chart of the priced models, with selectable axes and a dashed efficient line"></div>
+<div class="ergo-key" id="ergo-key"></div></div>
+<script>
+{script}
+</script>'''
+
+
 def FAMILY(c):
     """One family token shared by charts, grids, chips and table swatches."""
     if "+" in c or c.startswith("pipeline "): return "var(--pipeline)"

@@ -731,6 +731,26 @@ figure{margin:8px 0 12px}
 .pair-presets button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-text)}
 #pair-custom[hidden],#pair-speed[hidden],#pair-caption[hidden]{display:none}
 
+/* Price and speed comparison shared by the front page and the Ergo page. */
+.ergo-ctl{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 8px;font:600 13px var(--body)}
+.ergo-ctl label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.ergo-ctl select{font:600 14px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:36px}
+#ergo-plot svg{display:block;width:100%;max-width:none;height:auto;overflow:visible}
+#ergo-plot .ax{stroke:var(--line);fill:none}.ergo-grid{stroke:var(--data-grid)}
+#ergo-plot text{font:12px var(--body);fill:var(--muted)}
+#ergo-plot .tick{font-family:var(--mono);font-size:12px}
+#ergo-plot .nm{fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+#ergo-plot .nm.em{font-weight:700;font-size:13px}
+#ergo-plot .axt{fill:var(--fg);font-weight:600}
+.ergo-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:12px var(--body);color:var(--muted)}
+.ergo-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#ergo-plot .front{fill:none;stroke:var(--frontier);stroke-width:2px;stroke-dasharray:6 4}
+.price-speed-table table{min-width:1100px;font-size:12px}
+.price-speed-table td{white-space:normal;text-align:left;vertical-align:top}
+.price-speed-table td:is(:first-child,:nth-child(n+7)){font-family:var(--body)}
+.price-speed-table td:first-child{min-width:11em}
+@media(min-width:1200px){#results .price-speed-scroll-hint{display:none}}
+
 /* Reader pass: pick cards, labelled hero chart, pass bars. */
 .winner-context{color:var(--muted);margin:0 0 2px}
 .wpicks{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:12px;margin:8px 0 12px}
@@ -818,8 +838,73 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <div class="chart"><h3 id="pick-two-axes">Pick two axes<a class="hlink" href="#pick-two-axes" aria-label="Link to this section: Pick two axes">#</a></h3>
 <p class="sub">Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.</p>
 <div class="ergo-ctl"><label>Across <select id="ergo-x"></select></label><label>Up <select id="ergo-y"></select></label></div>
-<div id="ergo-plot" role="img" aria-label="Scatter chart of the priced models in the table below, with selectable axes and a dashed efficient line"></div>
+<div id="ergo-plot" role="img" aria-label="Scatter chart of the priced models, with selectable axes and a dashed efficient line"></div>
 <div class="ergo-key" id="ergo-key"></div></div>
+<script>
+// Ergo page scatter: axes picked from the select boxes, every model labelled, the dashed line joins the rows nothing beats on both axes. Data: #ergo-chart (table rows with a main-ladder price; Devin and Inkling are not plotted).
+(function(){
+var el=document.getElementById("ergo-plot"),raw=document.getElementById("ergo-chart");if(!el||!raw)return;
+var pts=JSON.parse(raw.textContent),NS="http://www.w3.org/2000/svg",css=getComputedStyle(document.documentElement);
+var AX={usd:{n:"list-price-equivalent $ per task (square-root scale)",f:function(p){return p.usd},t:function(v){return v?"$"+v.toFixed(v<0.01?3:2):"$0"},sq:1},
+ med:{n:"median seconds",f:function(p){return p.med},t:function(v){return String(Math.round(v))}},
+ pass:{n:"pass rate, main ladder",f:function(p){return p.pass},t:function(v){return Math.round(v*100)+"%"}}};
+var FAM={opus:"--data-claude",sonnet:"--data-sonnet",haiku:"--data-haiku",ergo:"--accent",neon:"--gemini",argon:"--gemini",devinflash:"--devin",sol:"--data-sol",terra:"--data-codex",astra:"--data-codex"};
+var xs=document.getElementById("ergo-x"),ys=document.getElementById("ergo-y");
+Object.keys(AX).forEach(function(k){[xs,ys].forEach(function(s){var o=document.createElement("option");o.value=k;o.textContent=AX[k].n.replace(" (square-root scale)","").replace("list-price-equivalent $","list-price $");s.appendChild(o)})});
+xs.value="usd";ys.value="pass";
+function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function nice(lo,hi,n){var st=(hi-lo)/n,m=Math.pow(10,Math.floor(Math.log(st)/Math.LN10)),r=st/m,s=(r>5?10:r>2?5:r>1?2:1)*m,o=[];for(var v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(6));return o}
+var svg,lastWidth=0;
+function draw(width){
+ if(!width)return;
+ lastWidth=width;
+ var W=Math.max(300,width),H=W<520?380:440,m={l:W<520?44:58,r:16,t:26,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ // Keep the sized SVG in the layout while rebuilding its contents, so later anchors don't move.
+ if(!svg)svg=mk("svg",{},el);
+ svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("width",W);svg.setAttribute("height",H);
+ svg.textContent="";
+ var ax=AX[xs.value],ay=AX[ys.value];
+ function dom(a){var v=pts.map(a.f),lo=Math.min.apply(0,v),hi=Math.max.apply(0,v),pad=(hi-lo)*.08||1;
+  if(a===AX.usd)return[0,hi*1.06];if(a===AX.pass)return[Math.floor((lo-.02)*20)/20,Math.min(1.04,hi+.03)];return[Math.max(0,lo-pad),hi+pad]}
+ var dx=dom(ax),dy=dom(ay);
+ function sc(a,d,v,len,flip){var t=a.sq?Math.sqrt(v/d[1]):(v-d[0])/(d[1]-d[0]);return flip?len-t*len:t*len}
+ function X(p){return m.l+sc(ax,dx,ax.f(p),iw)}function Y(p){return m.t+sc(ay,dy,ay.f(p),ih,1)}
+ function ticks(a,d,len,horiz){var tv=a.sq?[0,.01,.02,.05,.1,.2].filter(function(v){return v<=d[1]}):nice(d[0],d[1],horiz?5:6);
+  var last=-99;tv.forEach(function(v){var q=sc(a,d,v,len,!horiz);if(horiz){if(q-last<44)return;last=q}
+   if(horiz){mk("line",{x1:m.l+q,x2:m.l+q,y1:m.t,y2:m.t+ih,class:"ergo-grid"},svg);mk("text",{x:m.l+q,y:m.t+ih+16,"text-anchor":"middle",class:"tick"},svg).textContent=a.t(v)}
+   else{mk("line",{x1:m.l,x2:m.l+iw,y1:m.t+q,y2:m.t+q,class:"ergo-grid"},svg);mk("text",{x:m.l-6,y:m.t+q+4,"text-anchor":"end",class:"tick"},svg).textContent=a.t(v)}})}
+ ticks(ax,dx,iw,1);ticks(ay,dy,ih,0);
+ mk("rect",{x:m.l,y:m.t,width:iw,height:ih,class:"ax"},svg);
+ mk("text",{x:m.l+iw/2,y:H-6,"text-anchor":"middle",class:"axt"},svg).textContent=ax.n;
+ var yt=mk("text",{transform:"translate(12,"+(m.t+ih/2)+") rotate(-90)","text-anchor":"middle",class:"axt"},svg);yt.textContent=ay.n;
+ var boxes=[],em=function(p){return p.role!==""};
+ var order=pts.slice().sort(function(a,b){return em(b)-em(a)}); // emphasised rows pick label spots first
+ var lab={};order.forEach(function(p){
+  var t=mk("text",{class:"nm"+(em(p)?" em":"")},svg);t.textContent=W<520?p.short.replace(' Fast',''):p.short;var w=t.getComputedTextLength(),h=14,x=X(p),y=Y(p),r=em(p)?9:6,best=null;
+  var opts=[[r+4,4,"start"],[-r-4,4,"end"],[0,-r-6,"middle"],[0,r+15,"middle"],[r+4,-r-2,"start"],[-r-4,-r-2,"end"],[r+4,r+12,"start"],[-r-4,r+12,"end"],[0,-r-20,"middle"],[0,r+29,"middle"],[r+4,-r-16,"start"],[-r-4,-r-16,"end"],[r+4,r+26,"start"],[-r-4,r+26,"end"]];
+  for(var i=0;i<opts.length&&!best;i++){var o=opts[i],bx=x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0),by=y+o[1]-h+3,b={x:bx,y:by,w:w,h:h};
+   if(bx<m.l+2||bx+w>W-2||by<0||by+h>H-4)continue;
+   if(boxes.some(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}))continue;
+   if(pts.some(function(q){var qx=X(q),qy=Y(q);var g=7;return qx>b.x-g&&qx<b.x+b.w+g&&qy>b.y-g&&qy<b.y+b.h+g&&q!==p}))continue;best=[o,b]}
+  if(!best){var o2=opts[0],bs=1e9;opts.forEach(function(o){var bx=Math.max(m.l+2,Math.min(W-2-w,x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0))),b={x:bx,y:y+o[1]-h+3,w:w,h:h},sc2=boxes.filter(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}).length;if(sc2<bs){bs=sc2;o2=o;best=[[bx-x+(o[2]==="end"?w:o[2]==="middle"?w/2:0),o[1],o[2]],b]}})}
+  boxes.push(best[1]);t.setAttribute("x",x+best[0][0]);t.setAttribute("y",y+best[0][1]);t.setAttribute("text-anchor",best[0][2]);lab[p.name]=t});
+ if(xs.value!==ys.value){var G={pass:1,usd:-1,med:-1},kx=xs.value,ky=ys.value,el2=pts.filter(function(p){return p.elig}),
+  gd=function(p,k){return G[k]*AX[k].f(p)},dm=function(a,b){return gd(a,kx)>=gd(b,kx)&&gd(a,ky)>=gd(b,ky)&&(gd(a,kx)>gd(b,kx)||gd(a,ky)>gd(b,ky))},
+  fr=el2.filter(function(p){return !el2.some(function(q){return dm(q,p)})}).sort(function(a,b){return X(a)-X(b)});
+  if(fr.length>1)mk("polyline",{points:fr.map(function(p){return X(p)+","+Y(p)}).join(" "),class:"front"},svg)}
+ pts.forEach(function(p){var x=X(p),y=Y(p),c="var("+(FAM[p.family]||"--muted")+")",g=mk("g",{},svg);
+  mk("title",{},g).textContent=p.name+": pass "+Math.round(p.pass*100)+"%, median "+p.med+" s, "+p.usd_label+" per task";
+  if(p.role==="ergo")mk("path",{d:"M"+x+" "+(y-10)+"L"+(x+10)+" "+y+"L"+x+" "+(y+10)+"L"+(x-10)+" "+y+"Z",fill:"none",stroke:c,"stroke-width":3},g);
+  else mk("circle",{cx:x,cy:y,r:em(p)?7:5.5,fill:c,stroke:"var(--panel)","stroke-width":1.5},g);})}
+var key=document.getElementById("ergo-key");
+[["Claude","--data-claude"],["Codex","--data-codex"],["Ergo","--accent"],["Gemini","--gemini"]].forEach(function(k){var s=document.createElement("span"),i=document.createElement("i");i.style.background="var("+k[1]+")";s.appendChild(i);s.appendChild(document.createTextNode(k[0]));key.appendChild(s)});
+xs.onchange=ys.onchange=function(){draw(el.clientWidth)};
+// Opening any disclosure can dispatch resize, even when this plot hasn't changed size.
+var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){
+ var width=el.clientWidth;if(width!==lastWidth)draw(width)
+},120)});draw(el.clientWidth);
+})();
+</script>
 </section>
 <section>
 <h2 id="results">Results<a class="hlink" href="#results" aria-label="Link to this section: Results">#</a></h2>
@@ -850,7 +935,7 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <li>Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page.</li>
 </ul>
 </details>
-<details class="small"><summary>Price sources, dates and subscription arithmetic</summary>
+<details class="small" id="price-sources"><summary>Price sources, dates and subscription arithmetic</summary>
 <ul class="tight">
 <li>Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.</li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.</li><li>Total recorded Bedrock benchmark cost (AWS list-price estimate): $4.898576 across 161 calls, summed from stored cost_usd, including original attempts and reruns.</li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.</li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).</li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.</li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.</li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.</li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.</li>
 </ul>
@@ -861,20 +946,7 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <p class="small">Part of <a href="./">DispatchBench: which model should a coding task go to?</a></p>
 </section>
 
-<style>.ergo-ctl{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 8px;font:600 13px var(--body)}
-.ergo-ctl label{display:flex;align-items:center;gap:6px;color:var(--muted)}
-.ergo-ctl select{font:600 14px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:36px}
-#ergo-plot svg{display:block;width:100%;max-width:none;height:auto;overflow:visible}
-.tablewrap td:first-child{white-space:normal;min-width:190px;text-align:left}
-#ergo-plot .ax{stroke:var(--line);fill:none}.ergo-grid{stroke:var(--data-grid)}
-#ergo-plot text{font:12px var(--body);fill:var(--muted)}
-#ergo-plot .tick{font-family:var(--mono);font-size:12px}
-#ergo-plot .nm{fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
-#ergo-plot .nm.em{font-weight:700;font-size:13px}
-#ergo-plot .axt{fill:var(--fg);font-weight:600}
-.ergo-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:12px var(--body);color:var(--muted)}
-.ergo-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-#ergo-plot .front{fill:none;stroke:var(--frontier);stroke-width:2px;stroke-dasharray:6 4}
+<style>.tablewrap td:first-child{white-space:normal;min-width:190px;text-align:left}
 .tablewrap td,.tablewrap th{white-space:normal;text-align:left;vertical-align:top;overflow-wrap:break-word;font-size:12px;line-height:1.35}
 .tablewrap td{font-family:var(--body)}
 /* Eight columns need room on a phone: the table scrolls instead of stacking words. */
@@ -912,58 +984,6 @@ var ws=document.querySelectorAll(".tablewrap,.wrap,.svgscroll,.contents .toc");
 ws.forEach(function(w){w.addEventListener("scroll",function(){edge(w)},{passive:true})});
 function all(){ws.forEach(edge)}
 all();window.addEventListener("resize",all);document.addEventListener("toggle",all,true);
-})();
-// Ergo page scatter: axes picked from the select boxes, every model labelled, the dashed line joins the rows nothing beats on both axes. Data: #ergo-chart (table rows with a main-ladder price; Devin and Inkling are not plotted).
-(function(){
-var el=document.getElementById("ergo-plot"),raw=document.getElementById("ergo-chart");if(!el||!raw)return;
-var pts=JSON.parse(raw.textContent),NS="http://www.w3.org/2000/svg",css=getComputedStyle(document.documentElement);
-var AX={usd:{n:"list-price-equivalent $ per task (square-root scale)",f:function(p){return p.usd},t:function(v){return v?"$"+v.toFixed(v<0.01?3:2):"$0"},sq:1},
- med:{n:"median seconds",f:function(p){return p.med},t:function(v){return String(Math.round(v))}},
- pass:{n:"pass rate, main ladder",f:function(p){return p.pass},t:function(v){return Math.round(v*100)+"%"}}};
-var FAM={opus:"--data-claude",sonnet:"--data-sonnet",haiku:"--data-haiku",ergo:"--accent",neon:"--gemini",argon:"--gemini",devinflash:"--devin",sol:"--data-sol",terra:"--data-codex",astra:"--data-codex"};
-var xs=document.getElementById("ergo-x"),ys=document.getElementById("ergo-y");
-Object.keys(AX).forEach(function(k){[xs,ys].forEach(function(s){var o=document.createElement("option");o.value=k;o.textContent=AX[k].n.replace(" (square-root scale)","").replace("list-price-equivalent $","list-price $");s.appendChild(o)})});
-xs.value="usd";ys.value="pass";
-function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
-function nice(lo,hi,n){var st=(hi-lo)/n,m=Math.pow(10,Math.floor(Math.log(st)/Math.LN10)),r=st/m,s=(r>5?10:r>2?5:r>1?2:1)*m,o=[];for(var v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(6));return o}
-function draw(){
- el.textContent="";var W=Math.max(300,el.clientWidth),H=W<520?380:440,m={l:W<520?44:58,r:16,t:26,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
- var svg=mk("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H},el),ax=AX[xs.value],ay=AX[ys.value];
- function dom(a){var v=pts.map(a.f),lo=Math.min.apply(0,v),hi=Math.max.apply(0,v),pad=(hi-lo)*.08||1;
-  if(a===AX.usd)return[0,hi*1.06];if(a===AX.pass)return[Math.floor((lo-.02)*20)/20,Math.min(1.04,hi+.03)];return[Math.max(0,lo-pad),hi+pad]}
- var dx=dom(ax),dy=dom(ay);
- function sc(a,d,v,len,flip){var t=a.sq?Math.sqrt(v/d[1]):(v-d[0])/(d[1]-d[0]);return flip?len-t*len:t*len}
- function X(p){return m.l+sc(ax,dx,ax.f(p),iw)}function Y(p){return m.t+sc(ay,dy,ay.f(p),ih,1)}
- function ticks(a,d,len,horiz){var tv=a.sq?[0,.01,.02,.05,.1,.2].filter(function(v){return v<=d[1]}):nice(d[0],d[1],horiz?5:6);
-  var last=-99;tv.forEach(function(v){var q=sc(a,d,v,len,!horiz);if(horiz){if(q-last<44)return;last=q}
-   if(horiz){mk("line",{x1:m.l+q,x2:m.l+q,y1:m.t,y2:m.t+ih,class:"ergo-grid"},svg);mk("text",{x:m.l+q,y:m.t+ih+16,"text-anchor":"middle",class:"tick"},svg).textContent=a.t(v)}
-   else{mk("line",{x1:m.l,x2:m.l+iw,y1:m.t+q,y2:m.t+q,class:"ergo-grid"},svg);mk("text",{x:m.l-6,y:m.t+q+4,"text-anchor":"end",class:"tick"},svg).textContent=a.t(v)}})}
- ticks(ax,dx,iw,1);ticks(ay,dy,ih,0);
- mk("rect",{x:m.l,y:m.t,width:iw,height:ih,class:"ax"},svg);
- mk("text",{x:m.l+iw/2,y:H-6,"text-anchor":"middle",class:"axt"},svg).textContent=ax.n;
- var yt=mk("text",{transform:"translate(12,"+(m.t+ih/2)+") rotate(-90)","text-anchor":"middle",class:"axt"},svg);yt.textContent=ay.n;
- var boxes=[],em=function(p){return p.role!==""};
- var order=pts.slice().sort(function(a,b){return em(b)-em(a)}); // emphasised rows pick label spots first
- var lab={};order.forEach(function(p){
-  var t=mk("text",{class:"nm"+(em(p)?" em":"")},svg);t.textContent=W<520?p.short.replace(' Fast',''):p.short;var w=t.getComputedTextLength(),h=14,x=X(p),y=Y(p),r=em(p)?9:6,best=null;
-  var opts=[[r+4,4,"start"],[-r-4,4,"end"],[0,-r-6,"middle"],[0,r+15,"middle"],[r+4,-r-2,"start"],[-r-4,-r-2,"end"],[r+4,r+12,"start"],[-r-4,r+12,"end"],[0,-r-20,"middle"],[0,r+29,"middle"],[r+4,-r-16,"start"],[-r-4,-r-16,"end"],[r+4,r+26,"start"],[-r-4,r+26,"end"]];
-  for(var i=0;i<opts.length&&!best;i++){var o=opts[i],bx=x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0),by=y+o[1]-h+3,b={x:bx,y:by,w:w,h:h};
-   if(bx<m.l+2||bx+w>W-2||by<0||by+h>H-4)continue;
-   if(boxes.some(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}))continue;
-   if(pts.some(function(q){var qx=X(q),qy=Y(q);var g=7;return qx>b.x-g&&qx<b.x+b.w+g&&qy>b.y-g&&qy<b.y+b.h+g&&q!==p}))continue;best=[o,b]}
-  if(!best){var o2=opts[0],bs=1e9;opts.forEach(function(o){var bx=Math.max(m.l+2,Math.min(W-2-w,x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0))),b={x:bx,y:y+o[1]-h+3,w:w,h:h},sc2=boxes.filter(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}).length;if(sc2<bs){bs=sc2;o2=o;best=[[bx-x+(o[2]==="end"?w:o[2]==="middle"?w/2:0),o[1],o[2]],b]}})}
-  boxes.push(best[1]);t.setAttribute("x",x+best[0][0]);t.setAttribute("y",y+best[0][1]);t.setAttribute("text-anchor",best[0][2]);lab[p.name]=t});
- if(xs.value!==ys.value){var G={pass:1,usd:-1,med:-1},kx=xs.value,ky=ys.value,el2=pts.filter(function(p){return p.elig}),
-  gd=function(p,k){return G[k]*AX[k].f(p)},dm=function(a,b){return gd(a,kx)>=gd(b,kx)&&gd(a,ky)>=gd(b,ky)&&(gd(a,kx)>gd(b,kx)||gd(a,ky)>gd(b,ky))},
-  fr=el2.filter(function(p){return !el2.some(function(q){return dm(q,p)})}).sort(function(a,b){return X(a)-X(b)});
-  if(fr.length>1)mk("polyline",{points:fr.map(function(p){return X(p)+","+Y(p)}).join(" "),class:"front"},svg)}
- pts.forEach(function(p){var x=X(p),y=Y(p),c="var("+(FAM[p.family]||"--muted")+")",g=mk("g",{},svg);
-  mk("title",{},g).textContent=p.name+": pass "+Math.round(p.pass*100)+"%, median "+p.med+" s, "+p.usd_label+" per task";
-  if(p.role==="ergo")mk("path",{d:"M"+x+" "+(y-10)+"L"+(x+10)+" "+y+"L"+x+" "+(y+10)+"L"+(x-10)+" "+y+"Z",fill:"none",stroke:c,"stroke-width":3},g);
-  else mk("circle",{cx:x,cy:y,r:em(p)?7:5.5,fill:c,stroke:"var(--panel)","stroke-width":1.5},g);})}
-var key=document.getElementById("ergo-key");
-[["Claude","--data-claude"],["Codex","--data-codex"],["Ergo","--accent"],["Gemini","--gemini"]].forEach(function(k){var s=document.createElement("span"),i=document.createElement("i");i.style.background="var("+k[1]+")";s.appendChild(i);s.appendChild(document.createTextNode(k[0]));key.appendChild(s)});
-xs.onchange=ys.onchange=draw;var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,120)});draw();
 })();
 </script>
 </body></html>

@@ -1398,5 +1398,6 @@ def widgets(s, need, ds=None, names=None):
             "winner": lambda: winner_table(ds or dataset.read(), need),
             "legend": lambda: legend(ds or dataset.read()),
             "problems": lambda: method(s),
-            "picks": lambda: pick_cards(s, ds or dataset.read()), "hero": lambda: hero(s), "repo": lambda: repo(s)}
+            "picks": lambda: pick_cards(s, ds or dataset.read()), "hero": lambda: hero(s), "repo": lambda: repo(s),
+            "price_speed_chart": lambda: charts.ergo_chart((ds or dataset.read())["facts"])}
     return {name: draw() for name, draw in renderers.items() if names is None or name in names}

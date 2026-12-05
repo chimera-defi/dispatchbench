@@ -1947,13 +1947,19 @@ def _ergo_table(ds, F):
     for name, cfg, fam, short, kind in ps.MODELS:
         m, h = res[cfg]
         if m["usd"] is None: continue  # no list price: not plotted
-        pts.append({"name": name, "short": short, "role": "ergo" if kind == "bedrock" else "", "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["k"] / (m["n"] - m["cut"]), 4),
+        pts.append({"name": name, "short": short, "role": "ergo" if kind == "bedrock" else "", "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["rate"], 4),
                     "med": round(m["med"], 1), "usd": round(m["usd"], 4), "usd_label": f"${m['usd']:.4f} list-price equivalent", "p90": round(m["p90"], 1), "elig": m["cut"] == 0 and kind != "bopen"})
     eff = ps.pareto(pts)
     for q in pts: q["eff"] = q["name"] in eff
     ds["tables"]["ergo_summary"] = md_table(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], ps.result_rows(res))
-    ds["tables"]["ergo_dollars"] = md_table(["model", "API list-price equivalent per task, main ladder only", "basis", "subscription basis (assumed)"], ps.dollar_rows(res))
+    dollar_rows = ps.dollar_rows(res)
+    ds["tables"]["ergo_dollars"] = md_table(["model", "API list-price equivalent per task, main ladder only", "basis", "subscription basis (assumed)"], dollar_rows)
     ds["tables"]["ergo_fit"] = md_table(["model", "misses", "cut at cap", "fit"], ps.fit_rows(data))
+    ds["tables"]["price_speed"] = md_table(
+        ["model / config", "n main + L7", "main pass rate", "L7 pass rate", "median s", "p90 s",
+         "API list-price $ per task", "subscription basis", "max output cap", "lanes in flight"],
+        [[*result[:6], f"{dollars[1]} · {dollars[2]}", dollars[3], *result[6:]]
+         for result, dollars in zip(ps.result_rows(res, rates=True), dollar_rows, strict=True)])
     F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
     elig = [q["short"] for q in pts if q["elig"]]
     F["ergo_chart_note"] = (f"Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "

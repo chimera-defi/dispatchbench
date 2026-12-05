@@ -229,12 +229,13 @@ def render_ergo(used_facts=None, ds=None, s=None):
     if used_facts is None: used_facts = set()
     T = tables_md(ds)
     ds_facts = Facts(ds["facts"], used=used_facts)
+    ds_facts["w_price_speed_chart"] = charts.ergo_chart(ds_facts)
     tmpl = open(ERGO_TEMPLATE).read()
     body = fill(tmpl, ds_facts, T, "page", chart_bodies={})
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
     block = data_block(ds, s, used_facts, T, tmpl, {}, {}, include_widgets=False)
-    script = ergo_script(open(os.path.join(PAGE_DIR, "sort.js")).read()) + "\n" + open(os.path.join(PAGE_DIR, "ergo_chart.js")).read().strip()
+    script = ergo_script(open(os.path.join(PAGE_DIR, "sort.js")).read())
     body += "\n<style>" + open(os.path.join(PAGE_DIR, "ergo.css")).read().strip() + "</style>"
     return shell_page(
         body.replace("__DATA__", block),
