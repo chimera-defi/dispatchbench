@@ -514,8 +514,9 @@ def _facts(s, arms):
     F["run_dates"] = f"All calls ran {days[0]} to {days[-1]}."
     F["cite"] = f"Cite as: DispatchBench ({days[-1][:4]}), github.com/chimera-defi/dispatchbench."
     # Function-track Codex calls never used a tool, so none could read the reference solutions.
-    terra_rows = [r for r in rows if r["cli"] == "codex" and r["config"].startswith("terra")]
-    func = [r for r in rows if r["cli"] == "codex" and not r["config"].startswith("terra")]
+    # Warm-up rows are left out, so these counts use the same rows as the "Run conditions by lane" table.
+    terra_rows = [r for r in rows if r["cli"] == "codex" and r["config"].startswith("terra") and r["phase"] != "warmup"]
+    func = [r for r in rows if r["cli"] == "codex" and not r["config"].startswith("terra") and r["phase"] != "warmup"]
     need(all(isinstance(r.get("tool_items"), int) for r in func + terra_rows), "every function-track Codex row records tool_items")
     need(not any(r["tool_items"] for r in func), "no function-track Codex call used a tool")
     F["codex_tool_free"] = f"{n(len(func))} of {n(len(func))}"
@@ -999,7 +1000,6 @@ def _facts(s, arms):
                          f"{DISP(sf)}, the Default pick, also passed every try it ran: {every[sf]['passes']}/{every[sf]['n']}, "
                          f"{hard[sf]['passes']}/{hard[sf]['n']} on L7 and {F['sol_fast_repo']} repo tasks in a later run.")
     F['winner_price'] = f"haiku-high is the cheapest, at {F['hh_upp']} per pass."
-    F['winner_line'] = F['winner_intro'] + ' ' + F['winner_price']
     F['winner_default'] = f"With Codex quota, use {DISP('sol61-high-fast')}."
     F['winner_checks'] = "Run sample tests; send a failed check to haiku-low."
     F['winner_budget'] = f"Cheapest without misses: {DISP('haiku-high')}."
@@ -1018,7 +1018,7 @@ def _facts(s, arms):
     F['verdict_key'] = (
         "✓ pick = a Winner pick. 0 misses / missed N = raw miss count, no ranking. "
         "beaten = another row is as cheap and passes as often. "
-        f"trade-off = pricier but passes more. avoid = below {F['min_pass'] }.")
+        f"trade-off = pricier but passes more. avoid = below {F['min_pass']} on a full main ladder with no cut call, in any lane.")
     F['dropped_pipeline_models'] = " and ".join(dict.fromkeys(
         DISP(c.split('+')[0].removesuffix('-fast')) for c in configs.PLAIN_PIPELINE_DUPLICATES)) + " (normal and ⚡)"
     F['l7_config_count'] = str(len(hard))
@@ -1105,11 +1105,11 @@ def _tables(s, arms):
             [[DISP(c), f'{len(v["by_problem"])} of {nprob} problems', finished_text(v, f'{pct(v["pass_at_1"])} ({v["passes"]}/{v["n"]})'),
               usd(v["usd_per_pass"]) + (FINISHED_ONLY if v.get("not_measured") else ""), usd(v["usd_total"]), f'{median_seconds(v):.1f}'] for c, v in s["grok"].items()])
     T["result"] = md_table(["config", "pass rate", "95% CI", "median s", "slow-call time s", "$ per pass", "total $ (all calls)", "$ kind"],
-                           [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})"), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
+                           [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})"), ci_text(v["passes"], v["n"], v["ci95"], summarize.ci_clusters(v, nprob)),
                              latency_text(c, median_seconds(v)), latency_text(c, v['latency_s']['p90']), pass_price_text(v), price_text(v, v["usd_total"]), v["cost_kind"]]
                             for c, v in {**cfg, **ex}.items()])
     T["result_detail"] = md_table(["config", "tries", "pass rate 95% CI", "slow-call time s", "total $ (all calls)"],
-                                  [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{v['passes']}/{v['n']}"), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
+                                  [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{v['passes']}/{v['n']}"), ci_text(v["passes"], v["n"], v["ci95"], summarize.ci_clusters(v, nprob)),
                                     latency_text(c, v['latency_s']['p90']), "unmetered" if v["cost_kind"] == "unmetered" else ("~" if v["cost_kind"] == "proxy" else "") + price_text(v, v["usd_total"])]
                                    for c, v in sorted({**cfg, **ex}.items(), key=lambda pair: configs.low_context(pair[0]))])
     T["tokens"] = md_table(["config", "mean input", "of which cached", "mean output", "of which reasoning", "$ per 1k tokens"],
@@ -2023,7 +2023,6 @@ def _devin(ds, s):
     F["devin_bypass"] = ("The rows bypass devin-delegate, which has no model passthrough, wraps the prompt in an envelope, falls back to Codex on failure, "
                          "injects auto-context and caches results. The bench called the devin CLI directly in an empty directory, in auto permission mode, one repeat.")
     F["devin_stage2"] = (f"Stage 2 (repeats 2 to 5) needed at least {configs.DEVIN_STAGE2_MIN} of {v['n']} on stage 1. It got {v['passes']}, so it did not run.")
-    F["devin_verdict"] = "Verdict: not a delegate on the free tier."
     outcome = {r["problem"]: r["outcome"] for r in rows}
     ds["tables"]["devin_reach"] = md_table(
         ["rung", "passed", "what happened"],
@@ -2083,7 +2082,7 @@ def _ergo_table(ds, F):
         f"The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
     need((F["hb_claude_luna_low"], F["hb_codex_luna_low"], F["hb_claude_haiku_low"], F["hb_codex_haiku_low"]) == ("36/60", "47/60", "57/60", "60/60"), "harness comparison counts quoted on the Ergo page")
     F["ergo_harness"] = (f"A small gap between two CLIs is not a model gap: in another harness luna-low went {F['hb_claude_luna_low']} to {F['hb_codex_luna_low']} and haiku-low {F['hb_claude_haiku_low']} to {F['hb_codex_haiku_low']}, "
-                         f"which moved the gap between them by {F['hb_diff_points']} percentage points, under the {F['hb_bar_points']}-point bias threshold "
+                         f"which moved the gap between them by {F['hb_diff_points']} percentage points ({F['ci_level']} range {F['hb_range_points']}). The point estimate is under the {F['hb_bar_points']}-point bias threshold, but the range crosses it "
                          '(<a href="./#fair">Whose bench?</a> on the main page; results/appendix/harness_bias.md).')
     F["ergo_wall"] = "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page."
 
@@ -2124,10 +2123,17 @@ def _ergo(ds, s):
         done = [r for r in (again.get((r["problem"], r["repeat"]), r) if summarize.not_measured(r) else r for r in group) if r["finish_reason"] != "length"]
         return usd(sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in done) / sum(r["passed"] for r in done))
     F["ergo_rerun_pp"] = rerun_price(ladder)
+    lp = lambda r: (r["in_tok"] * pi + r["out_tok"] * po) / 1e6
+    swapped = [again.get((r["problem"], r["repeat"]), r) if summarize.not_measured(r) else r for r in ladder]
+    still = [r for r in swapped if r["finish_reason"] == "length"]
+    need(len(still) == cut_main == 1, "one main-ladder rerun call is still cut")
+    F["ergo_rerun_pp_all"] = usd(sum(map(lp, swapped)) / sum(r["passed"] for r in swapped))  # the same passes, with the still-cut call's dollars in
+    F["ergo_still_cut"] = f"{still[0]['out_tok']:,} (${lp(still[0]):.2f})"
     F["cut_ergo_rerun"] = (f"Ergo's {len(fixed)} cut cells were rerun once at {max(r['new_out_tok'] for r in fixed.values()):,} "
                           f"(PLAN.md deviation 38): {corrected['pass_main']} of {corrected['n_main'] - cut_main} finished passed on p01–p12 "
                           f"({cut_main} still cut) and {corrected['pass_l7']} of {corrected['n_l7'] - cut_l7} on L7. "
-                          f"With the reruns in, Ergo costs {rerun_price(ladder)} per pass on p01–p12 and {rerun_price(hard)} on L7 at US list price. "
+                          f"With the reruns in, Ergo costs {rerun_price(ladder)} per pass on p01–p12 (finished calls only; {F['ergo_rerun_pp_all']} with the one call still cut) "
+                          f"and {rerun_price(hard)} on L7 at US list price. "
                           f"The lower first-run figures cover only calls that fit in {cap:,} tokens, which left out the dearest tasks.")
     graded = ladder + hard; cut = sum(r["finish_reason"] == "length" for r in graded)
     F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting. The first run used a {cap:,}-token output cap; "
@@ -2647,9 +2653,12 @@ def _fairness(ds, s):
     cut = [r for r in allr if summarize.not_measured(r)]
     hard_cut = sum(r["rung"] >= 5 for r in cut)
     need(len(cut) > 13 and min(r["rung"] for r in cut) >= 3 and hard_cut > 0.8 * len(cut), "cut calls sit on the harder rungs")
+    easy = sorted({r["problem"] for r in cut if r["rung"] < 5}); easy_rungs = {r["rung"] for r in cut if r["rung"] < 5}
+    need(len(easy_rungs) == 1 and 0 < len(cut) - hard_cut, "the cut calls below L5 sit on one rung")
     F["cut_rule"] = ("Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, "
                      "and each rate shows how many calls were cut and on which problems. "
-                     f"The cut calls are the hardest cells: {hard_cut} of {len(cut)} are on rungs L5–L7 ({summarize.span(r['problem'] for r in cut)}). "
+                     f"The cut calls are mostly the hardest cells: {hard_cut} of {len(cut)} are on rungs L5–L7 ({summarize.span(r['problem'] for r in cut if r['rung'] >= 5)}); "
+                     f"the other {len(cut) - hard_cut} are on {summarize.span(easy)} (L{easy_rungs.pop()}). "
                      "So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. "
                      "Latency and total spend still include every graded call.")
     names = {"claude": "Claude", "codex": "Codex", "grok": "Grok", "agy": "agy", "devin": "Devin", "hetzner": "Hetzner", "bedrock": "Bedrock", "subq": "SubQ",
@@ -2661,6 +2670,13 @@ def _fairness(ds, s):
     F["cut_stop_reason"] = (f"A cap stop can only be seen where a stop reason is recorded: the {both(dict.fromkeys(names[c] for c, ok in seen.items() if ok))} rows "
                             f"({n(with_reason)} of {n(len(allr))} function rows). The {both(dict.fromkeys(names[c] for c, ok in seen.items() if not ok))} lanes record none, "
                             "so \"no cap hit\" there rests on the largest reply, and Devin reports no token counts.")
+    # Devin has neither a stop reason nor token counts, so the only trace of a cut would be a reply that stops after its code. One does: it is named, and its grade stays.
+    trail = [r for r in rows if r["cli"] == "devin" and not r["passed"] and "```" in (t := cache[r["key"]].get("text") or "") and not t.rstrip().endswith("```")]
+    need(len(trail) == 1 and trail[0]["outcome"] == "crash" and not summarize.not_measured(trail[0]), "one failing Devin reply carries text after its last code block; it was graded as a crash")
+    last = cache[trail[0]["key"]]["text"].rstrip().rsplit(". ", 1)[-1]
+    need(len(last) < 40 and last.endswith("."), "the trailing remark is one short sentence")
+    F["cut_stop_reason"] += (f" One Devin reply ({short(trail[0])}) ends with the remark \"{last}\" after its code block. Its stop reason is unknown; "
+                             f"the code it gave ran and crashed, so it stays a graded miss.")
     again = Counter(r["cli"] for r in rows if (cache[r["key"]].get("retry_count") or 0) > 0)
     killed = [r for r in rows if summarize.not_measured(r) == "wall limit"]
     need(all(r["config"] in configs.ERGO_CONFIGS and (cache[r["key"]].get("previous_attempt") or {}).get("finish_reason") == "length" for r in rows if r["cli"] == "bedrock" and cache[r["key"]].get("retry_count"))
@@ -2839,7 +2855,8 @@ def _fairness(ds, s):
                         "agy sends no effort flag for the Claude and GPT-OSS models (the level is part of the model id) and reports no thinking tokens for them, so the reasoning-token column does not compare across agy models.")
 
     # 8. Ergo: the finished-call price is labelled wherever it is tabulated or plotted, and the two published bases are named.
-    F["cut_ergo_rerun"] += (f" docs/PRICE_SPEED.md shows {F['ergo_ps_task_usd']}: that is per task over repeats 1–3; the {F['ergo_rerun_pp']} here is per pass over repeats 1–{REPEATS}. Both use the US list price.")
+    F["cut_ergo_rerun"] += (f" docs/PRICE_SPEED.md shows {F['ergo_ps_task_usd']}: that is per task over repeats 1–3 and includes the one call still cut at {F['ergo_still_cut']}. "
+                            f"The {F['ergo_rerun_pp']} here is per pass over repeats 1–{REPEATS}. Both use the US list price.")
 
 
 PICK_SETS = ("main ladder", "L7 set", "repo tasks")  # a Winner pick must have run all three and missed on none
@@ -2917,9 +2934,21 @@ def _stale(ds, s):
     repo = {r["config"] for r in ds["rows"] if r["set"] == "repo tasks"}
     full = get(ds, "haiku-low", "main ladder")["n"]; perfect = lambda r: r["passes"] == r["n"]
     no_repo = [c for c, r in ladder.items() if r["n"] == full and perfect(r) and c in l7 and perfect(l7[c]) and l7[c]["n"] == l7["haiku-low"]["n"] and c not in repo]
+    # Side-comparison configs are stored as one pooled row, so their coverage is read from the raw rows: every main-ladder and L7 cell, repeats 1-5, no miss.
+    side_raw = defaultdict(list)
+    for src in configs.SIDE_SOURCES:
+        for f in configs.SOURCES[src]:
+            for r in summarize._sourced(os.path.join(RES, f)):
+                if r["phase"] != "warmup": side_raw[r["config"]].append(r)
+    want = {(p, k) for p in s["problems"] for k in range(1, REPEATS + 1)} | {(p, k) for p in s["hard"]["haiku-low"]["by_problem"] for k in range(1, REPEATS + 1)}
+    need(len(want) == full + l7["haiku-low"]["n"], "a full run is every main-ladder and L7 problem at repeats 1-5")
+    side_no_repo = [c for c, rr in side_raw.items() if c not in ladder and c not in repo and {(r["problem"], r["repeat"]) for r in rr} >= want and all(r["passed"] for r in rr)]
+    side_row = {r["config"]: r for r in ds["rows"] if r["set"] == configs.SIDE_SET}
+    no_repo += side_no_repo
     pick = {role: c for c, role in WINNER_PICKS.items()}
     d = ladder[pick["default"]]
-    beats_default = [c for c in no_repo if ladder[c]["usd_per_pass"] and ladder[c]["usd_per_pass"] < d["usd_per_pass"] and median_seconds(ladder[c]) < median_seconds(d)]
+    need(all(side_row[c]["usd_per_pass"] > d["usd_per_pass"] for c in side_no_repo), "no side-comparison config with full coverage is cheaper per pass than the Default pick")
+    beats_default = [c for c in no_repo if c in ladder and ladder[c]["usd_per_pass"] and ladder[c]["usd_per_pass"] < d["usd_per_pass"] and median_seconds(ladder[c]) < median_seconds(d)]
     need(len(clean) in words and set(WINNER_PICKS) <= set(clean) and no_repo and beats_default and all(ladder[c]["family"] == "Codex" for c in beats_default),
          "the pick pool has a few no-miss configs; some no-miss configs never ran the repo tasks, and a Codex one of them beats the Default pick on the main ladder")
     F["winner_pool"] = (f"The picks come from the {len(pool)} configs that ran all three sets: {configs.set_label('main ladder')}, L7 and repo tasks (the original run or a later one). "
@@ -3004,7 +3033,6 @@ def _stale(ds, s):
         need("two models the free tier allows" in F["devin_why"] and F["devin_lead"].count("Neither reports") == 1 and "ran each problem once and passed" in F["devin_lead"], "the Devin text was rewritten for both lanes")
         F["devin_bypass"] = F["devin_bypass"].replace("in auto permission mode, one repeat.", f"in auto permission mode: one repeat for {slow['model']}, {flash['n'] // flash['groups']} for {flash['model']}.")
         F["devin_stage2"] = f"{slow['model']}: " + F["devin_stage2"] + f" {flash['model']} ran all {flash['n'] // flash['groups']} repeats in one stage (PLAN.md deviation 28)."
-        F["devin_verdict"] = "Verdict: neither free-tier model is a delegate."
 
     # 4. Versions, model names and price dates for every lane.
     shown = F["versions_claude"] + F["versions_codex"] + F["versions_extra"]

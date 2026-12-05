@@ -908,7 +908,8 @@ def grok_results(s, full=None):
             and dataset.median_seconds(o) < dataset.median_seconds(v)
             and o["usd_per_pass"] is not None and v["usd_per_pass"] is not None
             and o["usd_per_pass"] < v["usd_per_pass"] for o in every(s).values())
-        verdict = ("beaten; " if beaten else "partial ladder; " if not is_full else "") + (
+        low = is_full and not v.get("not_measured") and v["pass_at_1"] < MIN_PASS  # the key's "avoid" rule, the same in every lane
+        verdict = ("avoid; " if low else "beaten; " if beaten else "partial ladder; " if not is_full else "") + (
             f"missed {missed}" if missed else "0 misses")
         floor = bool(v.get("outcomes", {}).get("timeout")) and v["usd_per_pass"] is not None and not v.get("not_measured")
         note = "Unbilled timeout; cost per pass is a lower bound." if floor else ""
@@ -939,10 +940,10 @@ def short_table(s, need):
                 dataset.median_seconds(a[c]), hv(c), CODEX(c), a[c].get("derived_note", ""), rate=a[c]["pass_rate"], key=s["facts"]["verdict_key"],
                 set_name=configs.set_label("rescue set") if configs.low_context(c, "rescue") else "")) for c, name in HARD if c not in duplicates]
     dv = devin(s)
-    dv_rows = [(c, row(DISP(c), FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), "not a delegate (free tier)",
+    dv_rows = [(c, row(DISP(c), FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), f"missed {v['n'] - v['passes']} of {v['n']}, one try each (free tier)",
                        rate=v["pass_at_1"], key=s["facts"]["verdict_key"])) for c, v in dv.items()]
     flash = {c: v for c, v in s["exploratory"].items() if c in configs.DEVIN_FLASH}  # the second free-tier Devin model, five repeats (PLAN.md deviation 28)
-    dv_rows += [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), f"missed {v['n'] - v['passes']} (free tier)",
+    dv_rows += [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), ("avoid; " if v["pass_at_1"] < MIN_PASS else "") + f"missed {v['n'] - v['passes']} (free tier)",
                         rate=v["pass_at_1"], key=s["facts"]["verdict_key"])) for c, v in flash.items()]
     devin_note = "; ".join(f"{DISP(c)} {note}" for cs, note in ((dv, configs.DEVIN_NOTE.split(",")[0]), (flash, configs.DEVIN_FLASH_NOTE.split(",")[0])) for c in cs)
     devin_rows = ('<tr class="grp"><th colspan="6">' + esc(f"Devin, free tier, no token data: {devin_note}") + '</th></tr>' if dv_rows else "") + "".join(b for _, b in dv_rows)

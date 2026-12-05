@@ -273,3 +273,16 @@ def test_winner_picks_are_still_supported_by_the_rows(ds):
     for key in ('winner_pool', 'winner_not_eligible', 'speed_faster_note'):  # the page says which pool the picks were chosen from
         assert facts[key]['display'].replace('&', '&amp;') in text or facts[key]['display'] in text, key
     assert 'host default' not in text and 'under audit' not in text and 'Only swe-1-6-slow ran' not in text
+
+
+def test_not_eligible_list_names_every_full_no_miss_config_without_repo_tasks(ds):
+    """Side-comparison configs with every main-ladder and L7 cell at repeats 1-5 and no miss are named; fewer repeats are not."""
+    text = ds['facts']['winner_not_eligible']['value'].split('. Each passed')[0]
+    assert 'astra-low ⚡' in text and 'astra-high ⚡' in text and 'opus-medium' not in text
+
+
+def test_avoid_is_one_rule_for_every_full_main_ladder_row():
+    """Every 60-try main-ladder row under 90% reads avoid, whichever lane it is in."""
+    rows = re.findall(r'<tr[^>]*>(<td>.*?)</tr>', HTML)
+    low = [r for r in rows if 'verdict-cell' in r and (m := re.search(r'>(\d+)% \((\d+)/60\)<', r)) and int(m.group(2)) < 54]
+    assert len(low) >= 6 and all(re.search(r'verdict-cell"[^>]*>avoid', r) for r in low)

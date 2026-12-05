@@ -40,7 +40,7 @@ Problem labels show number, name, and rung.
 
 The [interactive report](results/report/page.html) contains every config, uncertainty intervals, findings, and method.
 
-Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are the hardest cells: 27 of 30 are on rungs L5–L7 (p06, p09–p15). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call. See [Calls not measured](docs/REPORT.md#calls-not-measured) for the affected counts and the original figures.
+Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are mostly the hardest cells: 27 of 30 are on rungs L5–L7 (p09–p15); the other 3 are on p06 (L3). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call. See [Calls not measured](docs/REPORT.md#calls-not-measured) for the affected counts and the original figures.
 Lanes did not all run under the same conditions: see [Where conditions differed](docs/REPORT.md#where-conditions-differed).
 The [full report](docs/REPORT.md) explains pipelines, additional experiments, and grading.
 [PLAN.md](PLAN.md) records the original plan and deviations.

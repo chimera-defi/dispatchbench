@@ -525,7 +525,11 @@
     "page text: The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so a small gap between two CLIs cannot be put down to the model alone.": "How it was run now links to Whose bench? instead of retelling the luna-low result; 36/60 to 47/60 stays there and in docs/REPORT.md.",
     "page text: WinnerCost vs accuracyResultsWhere they failPipelinesCodex vs ClaudeGPT-6.2GeminiGrok and DevinOther measuresWhose bench?Interesting findingsConclusionHow it was runProblemsInput tokensLimitationsCode qualityCredits": "Contents strip: labels now match the section titles, 'Grok and Devin' is 'Other models', and the Ergo page has an entry.",
     "page text: in flight": "GPT-6.2 column header renamed 'calls at once, L1–L6 / L7', with each set's value shown separately.",
-    "table header: config | passed L1–L6 (function tests) | passed L7 (function tests) | median s | $ per pass | in flight": "GPT-6.2 column header renamed 'calls at once, L1–L6 / L7'."
+    "table header: config | passed L1–L6 (function tests) | passed L7 (function tests) | median s | $ per pass | in flight": "GPT-6.2 column header renamed 'calls at once, L1–L6 / L7'.",
+    "page text: Verdicts: ✓ pick = a Winner pick. 0 misses / missed N = raw miss count, no ranking. beaten = another row is as cheap and passes as often. trade-off = pricier but passes more. avoid = below 90%.": "The key now says where 'avoid' applies: below 90% on a full main ladder with no cut call, in any lane.",
+    "page text: beaten; missed 7": "grok47-low is below 90% on a full main ladder, so it reads 'avoid; missed 7' like the Luna rows; the miss count stays.",
+    "page text: beaten; missed 9": "grok47fast-low is below 90% on a full main ladder, so it reads 'avoid; missed 9' like the Luna rows; the miss count stays.",
+    "page text: not a delegate (free tier)": "devin16slow-default now shows its raw count ('missed 6 of 12, one try each') like the other one-try rows; 'delegate' was not in the verdict key."
   },
   "dropped_facts": {
     "inkling_lead": "Replaced by the split facts inkling_for, inkling_answer, inkling_b1 to inkling_b3, inkling_model, inkling_settings, inkling_stage_a to inkling_stage_c and inkling_retry_time (Shape rewrite); no number dropped.",
@@ -545,6 +549,7 @@
     "codex_total_usd": "Still rendered in docs/REPORT.md and inside the page fact spend_tables; the page line now leads with the every-call total (spend_all).",
     "grok_cli_usd": "The Grok figure ($28.16) is now printed inside spend_all, which the build checks against grok_cli_usd; REPORT.md still cites the fact.",
     "cut_harness_note": "The page links to Whose bench? instead of repeating the luna-low harness result in How it was run; docs/REPORT.md still renders the fact.",
-    "int_build": "Duplicate of 'How Codex built its bench' under Whose bench?, which keeps both statements; Interesting findings links there."
+    "int_build": "Duplicate of 'How Codex built its bench' under Whose bench?, which keeps both statements; Interesting findings links there.",
+    "winner_line": "The Conclusion now opens with the routing answer; the paragraph it repeated is still rendered under Winner as winner_intro and winner_price."
   }
 }

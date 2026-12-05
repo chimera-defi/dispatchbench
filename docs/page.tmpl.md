@@ -371,7 +371,7 @@
 </section>
 <section class="verdict conclusion" id="conclusion">
 <h2 class="eyebrow"><span class="num"></span>CONCLUSION</h2>
-<b>{{winner_line}}</b>
+<p><b>For anyone routing coding tasks: send them to sol61-high ⚡ while Codex quota lasts, and to haiku-high when it is gone.</b></p>
 <ol class="tight">
 <li>With Codex quota left, send each task to sol61-high ⚡.</li>
 <li>Then run the sample tests. If one fails, haiku-low fixes it. {{default_route_scope}}</li>

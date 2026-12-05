@@ -4,7 +4,7 @@ python3 tools/price_speed.py > docs/PRICE_SPEED.md
 Set: repeats 1-3 of the main ladder p01-p12 (n=36 per model) and, where run, the L7 problems p13-p15 (n=9).
 Dollars are shown on named bases, never as $0: API list-price equivalent (what the tokens would cost at public list price) and, where the repo
 has the data, a subscription basis. Rows with calls cut by an output cap (finish_reason=length) are "cap-limited: not measured" and stay out of the frontier."""
-import glob, json, statistics as st, os
+import glob, json, statistics as st, os, sys
 from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -169,7 +169,13 @@ def bedrock_spend_note():
                     if row.get("cli") == "bedrock":
                         calls += 1
                         total += row["cost_usd"]
-    return f"Total recorded Bedrock benchmark cost (AWS list-price estimate): ${total:f} across {calls:,} calls, summed from stored cost_usd, including original attempts and reruns."
+    if ROOT not in sys.path: sys.path.insert(0, ROOT)  # run as a script, the repo root is not on the path
+    from analysis import dataset  # lazy: dataset imports this module
+    led = [(k, u) for _, kind, k, u in dataset.spend_ledger() if kind == "bedrock"]
+    every, every_calls = sum(Decimal(str(u or 0)) for _, u in led), sum(k for k, _ in led)
+    assert every_calls > calls and every > total, "the main page's Bedrock total counts calls outside the function files"
+    return (f"Recorded Bedrock function-call cost (stored list-price estimate): ${total:.2f} across {calls:,} calls, original attempts and reruns included. "
+            f"The main page's Bedrock total is ${every:.2f}: it also counts {every_calls - calls} probe call{'s' if every_calls - calls != 1 else ''}.")
 
 
 def sources():

@@ -62719,9 +62719,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "codex_tool_free": {
-   "value": "1,326 of 1,326",
+   "value": "1,323 of 1,323",
    "unit": "text",
-   "display": "1,326 of 1,326",
+   "display": "1,323 of 1,323",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "terra_tool_note": {
@@ -66220,12 +66220,6 @@
    "display": "haiku-high is the cheapest, at $0.0028 per pass. haiku-high's $0.0028 reflects cache state as well as effort: all 60 of its 60 calls wrote most of the prompt to the cache (mean 3,767 tokens written, against 620 and 580 for haiku-low and haiku-medium). It ran a day later, at 2 calls in flight against 4. With those writes priced as cache reads it would cost about $0.0021 per pass. It is the cheapest config with no misses either way.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "winner_line": {
-   "value": "Of the 7 configs in the original repo-task run, four passed every try there, on the main ladder and on L7: haiku-high, sonnet-medium, sol61-high and astra-medium. Repo tasks counted as task complete: hidden and visible tests both pass. sol61-high ⚡, the Default pick, also passed every try it ran: 60/60, 15/15 on L7 and 20/20 repo tasks in a later run. haiku-high is the cheapest, at $0.0028 per pass.",
-   "unit": "text",
-   "display": "Of the 7 configs in the original repo-task run, four passed every try there, on the main ladder and on L7: haiku-high, sonnet-medium, sol61-high and astra-medium. Repo tasks counted as task complete: hidden and visible tests both pass. sol61-high ⚡, the Default pick, also passed every try it ran: 60/60, 15/15 on L7 and 20/20 repo tasks in a later run. haiku-high is the cheapest, at $0.0028 per pass.",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "winner_default": {
    "value": "With Codex quota, use sol61-high ⚡.",
    "unit": "text",
@@ -66275,9 +66269,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "verdict_key": {
-   "value": "✓ pick = a Winner pick. 0 misses / missed N = raw miss count, no ranking. beaten = another row is as cheap and passes as often. trade-off = pricier but passes more. avoid = below 90%.",
+   "value": "✓ pick = a Winner pick. 0 misses / missed N = raw miss count, no ranking. beaten = another row is as cheap and passes as often. trade-off = pricier but passes more. avoid = below 90% on a full main ladder with no cut call, in any lane.",
    "unit": "text",
-   "display": "✓ pick = a Winner pick. 0 misses / missed N = raw miss count, no ranking. beaten = another row is as cheap and passes as often. trade-off = pricier but passes more. avoid = below 90%.",
+   "display": "✓ pick = a Winner pick. 0 misses / missed N = raw miss count, no ranking. beaten = another row is as cheap and passes as often. trade-off = pricier but passes more. avoid = below 90% on a full main ladder with no cut call, in any lane.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "dropped_pipeline_models": {
@@ -66640,12 +66634,6 @@
    "display": "swe-1-6-slow: Stage 2 (repeats 2 to 5) needed at least 9 of 12 on stage 1. It got 6, so it did not run. swe-2-flash-medium ran all 5 repeats in one stage (PLAN.md deviation 28).",
    "source": "results/2026-10-28-devin-function.jsonl + results/2026-11-25-devin-flash-function.jsonl"
   },
-  "devin_verdict": {
-   "value": "Verdict: neither free-tier model is a delegate.",
-   "unit": "text",
-   "display": "Verdict: neither free-tier model is a delegate.",
-   "source": "results/2026-10-28-devin-function.jsonl + results/2026-11-25-devin-flash-function.jsonl"
-  },
   "hetzner_endpoint": {
    "value": "https://inference.hetzner.com/api/v1",
    "unit": "text",
@@ -66742,10 +66730,22 @@
    "display": "$0.042",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
-  "cut_ergo_rerun": {
-   "value": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks. docs/PRICE_SPEED.md shows $0.0506: that is per task over repeats 1–3; the $0.042 here is per pass over repeats 1–5. Both use the US list price.",
+  "ergo_rerun_pp_all": {
+   "value": 0.049,
+   "unit": "usd",
+   "display": "$0.049",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
+  "ergo_still_cut": {
+   "value": "131,072 ($0.43)",
    "unit": "text",
-   "display": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks. docs/PRICE_SPEED.md shows $0.0506: that is per task over repeats 1–3; the $0.042 here is per pass over repeats 1–5. Both use the US list price.",
+   "display": "131,072 ($0.43)",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
+  "cut_ergo_rerun": {
+   "value": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 (finished calls only; $0.049 with the one call still cut) and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks. docs/PRICE_SPEED.md shows $0.0506: that is per task over repeats 1–3 and includes the one call still cut at 131,072 ($0.43). The $0.042 here is per pass over repeats 1–5. Both use the US list price.",
+   "unit": "text",
+   "display": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 (finished calls only; $0.049 with the one call still cut) and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks. docs/PRICE_SPEED.md shows $0.0506: that is per task over repeats 1–3 and includes the one call still cut at 131,072 ($0.43). The $0.042 here is per pass over repeats 1–5. Both use the US list price.",
    "source": "reruns/2026-12-03/ergo-corrected.json"
   },
   "ergo_lead": {
@@ -66803,9 +66803,9 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_sources": {
-   "value": "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.</li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.</li><li>Total recorded Bedrock benchmark cost (AWS list-price estimate): $4.898576 across 161 calls, summed from stored cost_usd, including original attempts and reruns.</li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.</li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).</li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.</li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.</li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.</li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.",
+   "value": "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.</li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.</li><li>Recorded Bedrock function-call cost (stored list-price estimate): $4.90 across 161 calls, original attempts and reruns included. The main page's Bedrock total is $5.08: it also counts 1 probe call.</li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.</li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).</li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.</li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.</li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.</li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.",
    "unit": "text",
-   "display": "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.</li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.</li><li>Total recorded Bedrock benchmark cost (AWS list-price estimate): $4.898576 across 161 calls, summed from stored cost_usd, including original attempts and reruns.</li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.</li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).</li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.</li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.</li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.</li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.",
+   "display": "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.</li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.</li><li>Recorded Bedrock function-call cost (stored list-price estimate): $4.90 across 161 calls, original attempts and reruns included. The main page's Bedrock total is $5.08: it also counts 1 probe call.</li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.</li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).</li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.</li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.</li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.</li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_basis": {
@@ -66815,9 +66815,9 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_harness": {
-   "value": "A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points, under the 15-point bias threshold (<a href=\"./#fair\">Whose bench?</a> on the main page; results/appendix/harness_bias.md).",
+   "value": "A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points (95% range 3 to 23). The point estimate is under the 15-point bias threshold, but the range crosses it (<a href=\"./#fair\">Whose bench?</a> on the main page; results/appendix/harness_bias.md).",
    "unit": "text",
-   "display": "A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points, under the 15-point bias threshold (<a href=\"./#fair\">Whose bench?</a> on the main page; results/appendix/harness_bias.md).",
+   "display": "A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points (95% range 3 to 23). The point estimate is under the 15-point bias threshold, but the range crosses it (<a href=\"./#fair\">Whose bench?</a> on the main page; results/appendix/harness_bias.md).",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_wall": {
@@ -67571,15 +67571,15 @@
    "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
   },
   "cut_rule": {
-   "value": "Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are the hardest cells: 27 of 30 are on rungs L5–L7 (p06, p09–p15). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call.",
+   "value": "Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are mostly the hardest cells: 27 of 30 are on rungs L5–L7 (p09–p15); the other 3 are on p06 (L3). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call.",
    "unit": "text",
-   "display": "Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are the hardest cells: 27 of 30 are on rungs L5–L7 (p06, p09–p15). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call.",
+   "display": "Output-cap and harness wall-limit stops are not measured, not losses, in every lane. Pass rates and cost per pass use finished calls for these lanes, and each rate shows how many calls were cut and on which problems. The cut calls are mostly the hardest cells: 27 of 30 are on rungs L5–L7 (p09–p15); the other 3 are on p06 (L3). So a finished-call rate is not like-for-like with a lane that finished every problem, and a finished-call price leaves out the dearest calls. Latency and total spend still include every graded call.",
    "source": "analysis/summarize.py not_measured and analysis/dataset.py _row"
   },
   "cut_stop_reason": {
-   "value": "A cap stop can only be seen where a stop reason is recorded: the Bedrock, SubQ and llama.cpp rows (206 of 3,055 function rows). The Claude, Codex, Grok, Devin, Hetzner and agy lanes record none, so \"no cap hit\" there rests on the largest reply, and Devin reports no token counts.",
+   "value": "A cap stop can only be seen where a stop reason is recorded: the Bedrock, SubQ and llama.cpp rows (206 of 3,055 function rows). The Claude, Codex, Grok, Devin, Hetzner and agy lanes record none, so \"no cap hit\" there rests on the largest reply, and Devin reports no token counts. One Devin reply (devinflash-medium p08 r5) ends with the remark \"Let me clean that up.\" after its code block. Its stop reason is unknown; the code it gave ran and crashed, so it stays a graded miss.",
    "unit": "text",
-   "display": "A cap stop can only be seen where a stop reason is recorded: the Bedrock, SubQ and llama.cpp rows (206 of 3,055 function rows). The Claude, Codex, Grok, Devin, Hetzner and agy lanes record none, so \"no cap hit\" there rests on the largest reply, and Devin reports no token counts.",
+   "display": "A cap stop can only be seen where a stop reason is recorded: the Bedrock, SubQ and llama.cpp rows (206 of 3,055 function rows). The Claude, Codex, Grok, Devin, Hetzner and agy lanes record none, so \"no cap hit\" there rests on the largest reply, and Devin reports no token counts. One Devin reply (devinflash-medium p08 r5) ends with the remark \"Let me clean that up.\" after its code block. Its stop reason is unknown; the code it gave ran and crashed, so it stays a graded miss.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "cut_retries": {
@@ -67601,9 +67601,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "tools_note": {
-   "value": "Tools were disabled by flag for Claude and Grok. Codex has no off switch: it ran in a read-only sandbox with a do-not-use-tools instruction, and its logs show no tool item on 1,326 of 1,326 calls outside Terra. agy and Devin ran in an empty directory with the same instruction; their tools were not disabled and tool use was not logged (agy reported one turn on all 600 calls). The API lanes (Bedrock, SubQ, llama.cpp) were sent no tool definitions.",
+   "value": "Tools were disabled by flag for Claude and Grok. Codex has no off switch: it ran in a read-only sandbox with a do-not-use-tools instruction, and its logs show no tool item on 1,323 of 1,323 calls outside Terra. agy and Devin ran in an empty directory with the same instruction; their tools were not disabled and tool use was not logged (agy reported one turn on all 600 calls). The API lanes (Bedrock, SubQ, llama.cpp) were sent no tool definitions.",
    "unit": "text",
-   "display": "Tools were disabled by flag for Claude and Grok. Codex has no off switch: it ran in a read-only sandbox with a do-not-use-tools instruction, and its logs show no tool item on 1,326 of 1,326 calls outside Terra. agy and Devin ran in an empty directory with the same instruction; their tools were not disabled and tool use was not logged (agy reported one turn on all 600 calls). The API lanes (Bedrock, SubQ, llama.cpp) were sent no tool definitions.",
+   "display": "Tools were disabled by flag for Claude and Grok. Codex has no off switch: it ran in a read-only sandbox with a do-not-use-tools instruction, and its logs show no tool item on 1,323 of 1,323 calls outside Terra. agy and Devin ran in an empty directory with the same instruction; their tools were not disabled and tool use was not logged (agy reported one turn on all 600 calls). The API lanes (Bedrock, SubQ, llama.cpp) were sent no tool definitions.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "open_weights_note": {
@@ -67667,9 +67667,9 @@
    "source": "rows of sets main ladder, L7 set and repo tasks (analysis.dataset.pick_pool)"
   },
   "winner_not_eligible": {
-   "value": "Never ran the repo tasks, so not eligible: neon-medium, neon-low, astra-medium ⚡, sol62-high ⚡, astra62-high ⚡, sol62-xhigh ⚡ and sol62-ultra ⚡. Each passed every main ladder and L7 try. On the main ladder sol62-high ⚡ and sol62-ultra ⚡ are cheaper and faster than the Default pick (sol62-high ⚡ ~$0.0332 and 13.8 s; sol62-ultra ⚡ ~$0.0320 and 16.7 s, against ~$0.0359 and 17.4 s), on other days.",
+   "value": "Never ran the repo tasks, so not eligible: neon-medium, neon-low, astra-medium ⚡, sol62-high ⚡, astra62-high ⚡, sol62-xhigh ⚡, sol62-ultra ⚡, astra-high ⚡ and astra-low ⚡. Each passed every main ladder and L7 try. On the main ladder sol62-high ⚡ and sol62-ultra ⚡ are cheaper and faster than the Default pick (sol62-high ⚡ ~$0.0332 and 13.8 s; sol62-ultra ⚡ ~$0.0320 and 16.7 s, against ~$0.0359 and 17.4 s), on other days.",
    "unit": "text",
-   "display": "Never ran the repo tasks, so not eligible: neon-medium, neon-low, astra-medium ⚡, sol62-high ⚡, astra62-high ⚡, sol62-xhigh ⚡ and sol62-ultra ⚡. Each passed every main ladder and L7 try. On the main ladder sol62-high ⚡ and sol62-ultra ⚡ are cheaper and faster than the Default pick (sol62-high ⚡ ~$0.0332 and 13.8 s; sol62-ultra ⚡ ~$0.0320 and 16.7 s, against ~$0.0359 and 17.4 s), on other days.",
+   "display": "Never ran the repo tasks, so not eligible: neon-medium, neon-low, astra-medium ⚡, sol62-high ⚡, astra62-high ⚡, sol62-xhigh ⚡, sol62-ultra ⚡, astra-high ⚡ and astra-low ⚡. Each passed every main ladder and L7 try. On the main ladder sol62-high ⚡ and sol62-ultra ⚡ are cheaper and faster than the Default pick (sol62-high ⚡ ~$0.0332 and 13.8 s; sol62-ultra ⚡ ~$0.0320 and 16.7 s, against ~$0.0359 and 17.4 s), on other days.",
    "source": "rows of sets main ladder, partial ladder, L7 set and repo tasks"
   },
   "speed_faster_note": {
@@ -68532,7 +68532,7 @@
     [
      "inkling2mini-default †",
      "7/7 finished calls; 8 cut at cap on p06, p09–p15, not measured",
-     "≥78% (all passed)",
+     "≥65% (all passed)",
      "2881.3",
      "3028.5",
      "est. $0.019 from box-hours (finished calls only)",
@@ -68552,7 +68552,7 @@
     [
      "Inkling 2 Mini, Colab L4 †",
      "9/9 finished calls; 6 cut at cap on p10–p15, not measured",
-     "≥78% (all passed)",
+     "≥72% (all passed)",
      "353.6",
      "386.9",
      "est. $0.013 from compute units (finished calls only)",
@@ -68944,7 +68944,7 @@
     [
      "inkling2mini-default †",
      "7/7 finished calls; 8 cut at cap on p06, p09–p15, not measured",
-     "≥78% (all passed)",
+     "≥65% (all passed)",
      "3028.5",
      "est. $0.69 from box-hours"
     ],
@@ -68958,7 +68958,7 @@
     [
      "Inkling 2 Mini, Colab L4 †",
      "9/9 finished calls; 6 cut at cap on p10–p15, not measured",
-     "≥78% (all passed)",
+     "≥72% (all passed)",
      "386.9",
      "est. $0.27 from compute units"
     ],
