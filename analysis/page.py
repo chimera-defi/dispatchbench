@@ -795,6 +795,7 @@ def explorer_data(s):
 
 
 UNAVAILABLE = ": cost unavailable. Use Speed × Pass."
+QUEUED = ": not plotted. Free service, and its wall time is mostly queueing."  # same text in docs/page/explorer.html
 
 
 def explorer(s):
@@ -819,7 +820,7 @@ def explorer(s):
         "__SET_NOTE__": esc(st["note"]),
         "__LEGEND__": " · ".join(f'<span style="border-left:8px solid {colour};padding-left:6px;">{esc(label)}</span>' for label, colour in legend.items()),
         "__EXPLORER_SVG__": charts.explorer_svg(exp, width=320),
-        "__EXCLUDED__": " ".join(esc(r["display"] + UNAVAILABLE) for r in rows if r not in plotted),
+        "__EXCLUDED__": " ".join(esc(r["display"] + (QUEUED if r["family"] == "Hetzner" else UNAVAILABLE)) for r in rows if r not in plotted),
         "__CHIPS__": "".join(f'<li><b>{i}</b>'+button(r)+"</li>" for i,r in enumerate(fr,1)),
         "__DETAIL__": detail,
         "__CONFIG_BUTTONS__": "".join(f'<button class="btn" data-config="{esc(r["key"])}" aria-pressed="true">{esc(r["display"])} · {charts.explorer_cost_label(r)}</button>' for r in rows),
@@ -870,7 +871,7 @@ def row(name, col, k, n, usd, cusd, sec, verdict, proxy=False, derived="", *, ra
     attr = f' title="{esc(derived)}"' if derived else ""
     suffix = f'<span class="muted"> · {esc(set_name)}</span>' if set_name else ""
     price = lambda value: missing_label if value is None and missing_label else dataset.usd(value)
-    seconds = f"{sec:.1f}" if sec is not None else "not measured"
+    seconds = sec if isinstance(sec, str) else f"{sec:.1f}" if sec is not None else "not measured"
     pick = ' class="pickrow"' if verdict.startswith("✓ pick") else ""
     bar = f'<span class="pbar" aria-hidden="true"><span class="pfill" style="width:{100 * r:.0f}%"></span></span>'
     return (f'<tr{pick}{attr}><td>{dot(col)}{esc(name)}{suffix}</td><td class="passcell">{bar}<span class="pill {cls}">{100 * r:.0f}% ({esc(pass_label) if pass_label else f"{k}/{n}"})</span></td>'
@@ -936,7 +937,7 @@ def short_table(s, need):
                        rate=v["pass_at_1"], key=s["facts"]["verdict_key"])) for c, v in dv.items()]
     devin_rows = ('<tr class="grp"><th colspan="6">' + esc("Devin: " + configs.DEVIN_NOTE) + '</th></tr>' if dv_rows else "") + "".join(b for _, b in dv_rows)
     hz = hetzner(s)
-    hetzner_rows = [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v),
+    hetzner_rows = [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.latency_text(c, dataset.median_seconds(v)),
                     "not measured well enough to say", derived=configs.HETZNER_NOTE,
                     rate=v["pass_at_1"], key=s["facts"]["verdict_key"], cost_label="free tier",
                     pass_label=pill_label(v))) for c, v in hz.items()]
