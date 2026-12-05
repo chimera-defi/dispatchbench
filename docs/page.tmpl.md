@@ -48,6 +48,7 @@
 </details>
 <details><summary>Intervals and slow-call time</summary>
 {{w_full_table}}
+<p class="small">Tries = passes out of finished calls. The interval is over problems, so rows with few tries can share a bound.</p>
 </details>
 <div class="chart floor"><h3>Codex fast mode</h3>{{w_fast}}</div>
 <details><summary>Reading the tables</summary>
@@ -446,7 +447,8 @@
 </ul>
 <h4>Code quality scope</h4>
 <ul class="tight small">
-<li>Scored: main-ladder passing solutions, {{q_rows}} rows.</li>
+<li>Scored once, on {{q_date}}: main-ladder passing solutions from the configs that existed then, {{q_rows}} rows.</li>
+<li>Configs added later, and most fast-mode rows, are not scored.</li>
 <li>All {{n_solutions}} solutions are in <code>results/solutions</code>.</li>
 <li>On {{q_worst_problem}}, {{q_slow_n}} solutions run slower than the reference. Slower means at least {{q_slow_bar}} longer. The smallest slowdown is {{q_slow_lo}}. They come from {{q_slow_cfgs}} configs. The worst is a {{q_worst_cfg}} solution at {{q_worst_x}}.</li>
 </ul>

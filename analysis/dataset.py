@@ -8,7 +8,8 @@ Sets (mutually exclusive; every row lands in exactly one, or this module raises)
   extra repeats   repeats 6-10 (the default-tier control for the fast-mode comparison)
   L7 set          phase hard
   calibration     phase calibration (one-repeat Hetzner API probes use partial ladder); warmup rows are dropped
-  repo tasks      the agentic track
+  repo tasks      the agentic track; later repo runs (sources repo-later, grok-repo) join the set under their own source ids
+  side comparisons  function rows run for one side question (sources astra-neon, price-speed): listed, never ranked with the ladder
   rescue arms     appendix/luna_rescue.jsonl (35 attempts per arm on the rescue problems)
   pilot, pilot repo task, trim probe, harness bias   one set per file
 A set in DERIVED (rescue set: a main-run config restricted to the 7 rescue problems, repeats 1-5) repeats rows already in another set, is flagged\nderived: true and is excluded from "all runs".\nColumns: id, derived, source, config, display, family, category, what, set, passes, n, pass_rate, ci95, usd_per_pass, claude_usd_per_pass,
@@ -83,7 +84,7 @@ def _harness_rows():
     return summarize.harness_rows(load(os.path.join(RES, "appendix", "harness_bias.jsonl")))
 
 
-def _rows(include_grok_repo=False):
+def _rows():
     """[(source, name, set, row dict with _usd/_claude/_pass/_sec/_group)] from every results file."""
     out = []
     def add(src, name, st, r, ok, sec, group, usd, tin, tout, tc=None, hid=None):
@@ -119,14 +120,19 @@ def _rows(include_grok_repo=False):
     for f in configs.SOURCES["harness-bias"]:
         for r in (_harness_rows() if f == configs.SOURCES["harness-bias"][0] else load(os.path.join(RES, f))):
             add("harness-bias", f"{r['config']} / {'Codex' if r['phase'] == 'codex_harness' else 'Claude'} harness", "harness bias", r, r["passed"], r["wall_s"], r["problem"], _usd(r, "harness-bias"), r["in_tok"], r["out_tok"])
-    if include_grok_repo:
-        # The historical Grok repo comparison already has its own source and
-        # totals. Offer those measured attempts in the explorer without changing
-        # the canonical historical report population or counting them twice.
-        for r in load(os.path.join(RES, "2026-10-27-grok-agentic.jsonl")):
-            done = bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"]))
-            add("grok-repo", r["config"], "repo tasks", r, done, r["wall_s"], r["task"],
-                _usd(r, "main"), r["in_tok"], r["out_tok"], tc=done, hid=bool(r["hidden_pass"]))
+    # Later repo-task runs keep their own source ids: the canonical agentic population (and the Winner statistics on it) is unchanged.
+    for src in configs.LATER_REPO_SOURCES:
+        for f in configs.SOURCES[src]:
+            for r in summarize._sourced(os.path.join(RES, f)):
+                done = bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"]))
+                add(src, r["config"], "repo tasks", r, done, r["wall_s"], r["task"],
+                    _usd(r, "main"), r["in_tok"], r["out_tok"], tc=done, hid=bool(r["hidden_pass"]))
+    # Side comparisons (Astra vs Neon, price and speed): one set of their own, so they are listed and explorable
+    # but stay off the Winner, the static frontier and the $ charts.
+    for src in configs.SIDE_SOURCES:
+        for f in configs.SOURCES[src]:
+            for r in summarize._sourced(os.path.join(RES, f)):
+                add(src, r["config"], configs.SIDE_SET, r, r["passed"], r["wall_s"], r["problem"], _usd(r, "main"), r["in_tok"], r["out_tok"])
     return out
 
 
@@ -434,6 +440,10 @@ def terra_priority_facts():
     need((fast_l7["k"], fast_l7["n"]) == (14, 15) and misses == {"p15_paint_erase"}, "Terra low misses p15 on L7 at both tiers")
     need(all(v["k"] == v["n"] == (12 if c == "sol61-high" else 20) for c, v in repo.items()),
          "both Terra arms and the earlier Sol repo comparison pass every task")
+    hm = t["high_misses"]
+    need(len(hm) == high["n"] - high["k"] and len(set(hm)) == 1, "every pooled terra61-high miss is on one problem")
+    fast_repo = t["fast_repo"]
+    need(all(v["k"] == v["n"] == 20 for v in fast_repo.values()), "all three ⚡ repo arms pass every task, 20 runs each")
     plo, phi = t["p04_interval"]
     need((p04["terra61-low"]["k"], p04["terra61-low"]["n"], p04["sol61-high"]["k"], p04["sol61-high"]["n"]) == (34, 35, 30, 30) and plo < 0 < phi,
          "p04 weak spot is not established by the fixed interval rule")
@@ -448,7 +458,10 @@ def terra_priority_facts():
         terra_priority_noise=f"Low {counts(low)} vs high {counts(high)}; interval {100 * lo:+.1f} to {100 * hi:+.1f} points: no effort wins on pass rate.",
         terra_priority_speed=f"⚡ leaves observed accuracy unchanged and cuts median function wall time by {cuts}%.",
         terra_priority_l7="L7, standard tier: " + line(l7) + f". L7, ⚡: terra61-low {counts(fast_l7)}, {fast_l7['med']:.1f} s. Both terra61-low L7 misses (one per tier) are p15.",
-        terra_priority_repo="Repo tasks, standard tier: " + line(repo) + ". Times are indicative on a loaded host.",
+        terra_priority_repo="Repo tasks, standard tier: " + line(repo) + ". Repo tasks, ⚡ (a later run): " + line(fast_repo) + ". Times are indicative on a loaded host.",
+        sol_fast_repo=counts(fast_repo["sol61-high"]),
+        pooled_interval_note=("The Terra and Astra vs Neon tables use Wilson and Newcombe intervals on pooled attempts. These treat attempts on one problem "
+                              f"as independent, so they are narrower when misses cluster on a problem (terra61-high: {len(hm)} of {len(hm)} pooled misses on {hm[0][:3]})."),
         terra_priority_p04=f"p04 weak spot not established: low {counts(p04['terra61-low'])} vs Sol {counts(p04['sol61-high'])}; interval {100 * plo:+.1f} to {100 * phi:+.1f} points.",
         terra_priority_cost=f"Low ⚡ cost per pass is about {cheaper:.0f}× lower than sol61-high ⚡ (list price, priority multiplier included).")
 
@@ -751,6 +764,7 @@ def _facts(s, arms):
     F["pilot_luna_k"] = f"{pr['luna/noshell']['passes']}/{pr['luna/noshell']['n']}"
     SLOW_X = 10
     q = [r for r in quality_rows() if r["outcome"] == "pass" and r["phase"] in ("main", "exploratory", "escalation") and r.get("time_ratio") is not None]
+    F["q_date"] = json.load(open(os.path.join(RES, "quality_meta.json")))["generated"][:10]
     F["q_rows"] = str(len([r for r in quality_rows() if r["outcome"] == "pass" and r["phase"] in ("main", "exploratory", "escalation")]))
     if q:
         w = max(q, key=lambda r: r["time_ratio"])
@@ -841,7 +855,7 @@ def _facts(s, arms):
     rerun_rows = [r for r in rest if not r["config"].startswith("terra") and r["ts"][:10] != "2026-10-22"]
     F["codex_orig_usd"] = usd(sum(map(cost, orig_rows))); F["codex_rerun_usd"] = usd(sum(map(cost, rerun_rows))); F["codex_terra_usd"] = usd(sum(map(cost, terra_rows)))
     F["codex_rerun_date"] = max(r["ts"] for r in rerun_rows)[:10] if rerun_rows else ""
-    F["terra_dates"] = " and ".join(sorted({r["ts"][:10] for r in terra_rows}))
+    td = sorted({r["ts"][:10] for r in terra_rows}); F["terra_dates"] = ", ".join(td[:-1]) + (" and " if td[1:] else "") + td[-1]
     need(abs(sum(map(cost, orig_rows)) + sum(map(cost, rerun_rows)) + sum(map(cost, terra_rows)) + nu + ffu + sp['codex_fastmode_usd'] - sp['codex_proxy_usd']) < 1e-3, "the Codex spend buckets sum to the Codex total")
     F["date_last"] = max(r["ts"] for r in rows + agent + summarize.inkling_rows() + summarize.colab_rows())[:10]
     import glob as _glob
@@ -955,9 +969,12 @@ def _facts(s, arms):
     need(every['haiku-high']['usd_per_pass'] < min(every[c]['usd_per_pass'] for c in tied + ('sol61-high-fast', 'astra-medium-fast') if c != 'haiku-high'),
          "haiku-high is the cheapest of these")
     word = {3: "Three", 4: "Four", 5: "Five"}[len(tied)]
-    F['winner_intro'] = (f"{word} configs passed every try in every set. "
+    sf = 'sol61-high-fast'
+    F['winner_intro'] = (f"{word} configs passed every try on the {configs.set_label('main ladder')}, L7 and the original repo tasks. "
                          "They were haiku-high, sonnet-medium, sol61-high and astra-medium. "
-                         "Repo tasks counted as task complete: hidden and visible tests both pass.")
+                         "Repo tasks counted as task complete: hidden and visible tests both pass. "
+                         f"{DISP(sf)}, the Default pick, also passed every try it ran: {every[sf]['passes']}/{every[sf]['n']}, "
+                         f"{hard[sf]['passes']}/{hard[sf]['n']} on L7 and {F['sol_fast_repo']} repo tasks in a later run.")
     F['winner_price'] = f"haiku-high is the cheapest, at {F['hh_upp']} per pass."
     F['winner_line'] = F['winner_intro'] + ' ' + F['winner_price']
     F['winner_default'] = f"With Codex quota, use {DISP('sol61-high-fast')}."
@@ -1058,8 +1075,8 @@ def _tables(s, arms):
                            [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})"), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
                              latency_text(c, median_seconds(v)), latency_text(c, v['latency_s']['p90']), price_text(v, v["usd_per_pass"]), price_text(v, v["usd_total"]), v["cost_kind"]]
                             for c, v in {**cfg, **ex}.items()])
-    T["result_detail"] = md_table(["config", "pass rate 95% CI", "slow-call time s", "total $ (all calls)"],
-                                  [[DISP(c) + (" †" if c in ex else ""), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
+    T["result_detail"] = md_table(["config", "tries", "pass rate 95% CI", "slow-call time s", "total $ (all calls)"],
+                                  [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{v['passes']}/{v['n']}"), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
                                     latency_text(c, v['latency_s']['p90']), "unmetered" if v["cost_kind"] == "unmetered" else ("~" if v["cost_kind"] == "proxy" else "") + price_text(v, v["usd_total"])]
                                    for c, v in sorted({**cfg, **ex}.items(), key=lambda pair: configs.low_context(pair[0]))])
     T["tokens"] = md_table(["config", "mean input", "of which cached", "mean output", "of which reasoning", "$ per 1k tokens"],
@@ -1678,10 +1695,34 @@ def explorer_facets(r):
             "complete_marker": f"{r['task_complete']}/{r['n']} complete ({r['hidden_pass']}/{r['n']} hidden)" if "task_complete" in r else None}
 
 
-def explorer_frontier(rows, view, quota=False, floor=0):
+def explorer_coverage(r):
+    """(problems or tasks covered, fewest finished tries on any of them)."""
+    groups = r["by_group"]
+    return len(groups), min((g["n"] for g in groups.values()), default=0)
+
+
+def explorer_unranked(rows, pooled=False):
+    """{row key: reason} for rows that get no frontier mark in a set. One rule for every lane: a set compares rows at its
+    reference coverage, the most common (problems, tries each) among its rows (ties go to the larger); a row with fewer
+    problems or fewer tries on any problem is drawn but not ranked. A set that pools unlike tasks ranks nothing."""
+    if pooled: return {r["key"]: "Not ranked: this set pools unlike tasks and coverage." for r in rows}
+    if not rows: return {}
+    seen = defaultdict(int)
+    for r in rows: seen[explorer_coverage(r)] += 1
+    ref = max(seen, key=lambda c: (seen[c], c))
+    out = {}
+    for r in rows:
+        got = explorer_coverage(r)
+        if got[0] < ref[0] or got[1] < ref[1]:
+            out[r["key"]] = (f"Not ranked: {got[0]} problems or tasks, at least {got[1]} finished {'try' if got[1] == 1 else 'tries'} on each; "
+                             f"this set compares at {ref[0]}, with {ref[1]} on each.")
+    return out
+
+
+def explorer_frontier(rows, view, quota=False, floor=0, unranked=()):
     spec = EXPLORER_VIEWS[view]; objectives = spec["objectives"]
     eligible = [dict(r, cost=r["quota_usd_per_pass"] if quota else r["usd_per_pass"]) for r in rows
-                if r["pass_rate"] >= max(floor, spec.get("min_pass", 0)) and not r.get("not_measured")
+                if r["pass_rate"] >= max(floor, spec.get("min_pass", 0)) and not r.get("not_measured") and r["key"] not in unranked
                 and r["config"] not in configs.HETZNER_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS  # free lanes, raw API and GPT-6.2: off the frontier; Inkling joins it on its estimated box-hour cost
                 and (not any(k == "cost" for k, _ in objectives) or r["cost_kind"] != "unmetered" and r["usd_per_pass"] is not None)]
     beaten = {r["key"]: [a["key"] for a in eligible if strict_dominates(a, r, objectives)] for r in eligible}
@@ -1715,36 +1756,39 @@ def explorer_data(ds):
                  derived_note=arm["derived_note"], derived_from=ref)
         r.update(explorer_facets(r)); r["key"] = r["id"] + "@" + r["set"]; rows.append(r)
     pooled = defaultdict(list)
-    repo = defaultdict(list)
-    for src, name, st, r in _rows(include_grok_repo=True):
+    for src, name, st, r in _rows():
         if name in configs.INKLING_CONFIGS + (configs.INKLING_LADDER, configs.COLAB_CONFIG): continue  # 15 tasks, one repeat: not pooled with the other sets
         if st not in DERIVED: pooled[(src, name)].append(r)
-        if src == "grok-repo": repo[name].append(r)
-    for name, rr in repo.items():
-        r = _row("grok-repo", name, "repo tasks", rr)
-        r["category"] = "repo tasks"; r.update(explorer_facets(r))
-        r["key"] = r["id"] + "@repo tasks"; rows.append(r)
     for (src, name), rr in pooled.items():
         r = _row(src, name, "everything pooled", rr); r.update(explorer_facets(r))
         r.update(derived=True, key=r["id"] + "@everything pooled"); rows.append(r)
+    full = REPORT_PROBLEMS * REPEATS
     sets = [{"id": "main", "label": "Main ladder + partial runs", "rows": [r["key"] for r in rows if r["set"] in ("main ladder", "partial ladder")],
-             "note": "Partial runs are labelled per config; their rates are not like-for-like with the full ladder."},
+             "note": f"This set adds complete {full}-try ladders from the Grok and Gemini lanes, and partial runs. Only full-coverage rows get a frontier mark."},
             {"id": "retest", "label": "Retest set + pipelines", "rows": [r["key"] for r in rows if r["set"] in ("rescue set", "rescue arms")],
              "note": "Chosen from luna's misses. Rates do not compare with the main ladder. Derived pipelines are flagged."}]
-    labels = {"repo tasks": "Repo tasks (with tools)", "pilot": "Pilot (well-known problems)", "everything pooled": "Everything pooled"}
+    labels = {"repo tasks": "Repo tasks (with tools)", "pilot": "Pilot (well-known problems)", "everything pooled": "Everything pooled (not ranked)",
+              "all runs": "All runs (pooled)", configs.SIDE_SET: "Side comparisons (Astra low/high ⚡, Opus)"}
+    nl7 = len({g for r in rows if r["set"] == "L7 set" for g in r["by_group"]})
+    notes = {"everything pooled": "Pooled across unlike sets, rules and tasks: a rough map with no frontier marks. Sources remain separate.",
+             "all runs": f"Pooled per config: main ladder, L7, extra repeats and calibration. Some rows include the {nl7} L7 problems, others do not. "
+                         "Only rows that cover all of them get a frontier mark.",
+             "partial ladder": f"Complete {full}-try ladders from the Grok and Gemini lanes, kept off the main frontier, plus partial runs.",
+             "repo tasks": "The original run, plus later Terra, ⚡ and Grok runs under their own sources. Tries per task differ; see each config.",
+             configs.SIDE_SET: "Run for the Astra vs Neon and price and speed questions. Kept off the Winner and the main frontier."}
     for st in sorted({r["set"] for r in rows} | {"repo tasks", "pilot", "trim probe", "everything pooled"}):
         sets.append({"id": st, "label": labels.get(st, configs.set_label(st, capital=True)), "rows": [r["key"] for r in rows if r["set"] == st],
-                     "note": "Mixed sets, rules and tasks; a rough map, not a like-for-like comparison. Sources remain separate." if st == "everything pooled" else
-                             "Function sets only; overlapping retest slices excluded." if st == "all runs" else ""})
+                     "note": notes.get(st, "")})
     by_key = {r["key"]: r for r in rows}
     for st in sets:
         rr = [by_key[k] for k in st["rows"]]
         st["empty_reason"] = None if rr else "No recorded attempts for this problem set."
+        st["unranked"] = explorer_unranked(rr, pooled=st["id"] == "everything pooled")
         st["views"] = {}
         for pricing in ("list", "quota"):
             quota = pricing == "quota"; views = {}
             for v in EXPLORER_VIEWS:
-                membership = explorer_frontier(rr, v, quota)
+                membership = explorer_frontier(rr, v, quota, unranked=st["unranked"])
                 panels = {}
                 for panel in sorted({r["panel"] for r in rr}):
                     group = [r for r in rr if r["panel"] == panel]
@@ -1761,6 +1805,7 @@ def explorer_data(ds):
             "floors": [0, MIN_PASS, 1], "tie": {"abs_s": configs.TIE_ABS_S, "rel": configs.TIE_REL},
             "rule": "Strict dominance: at least as good on every objective, strictly better on one; no tolerance.",
             "legacy_rule": f"Earlier charts only: speed gaps below both {configs.TIE_ABS_S:g} s and {configs.TIE_REL:.0%} count as ties.",
+            "quota_tie": "Tied at $0 quota cost",
             "winner_picks": WINNER_PICKS, "winner_pricing": "Winner picks assume list price. On quota, Claude picks apply when Codex is out."}
 
 
@@ -1863,7 +1908,7 @@ def build(summary=None):
             (f"{', '.join(short)} covers {sorted(s['grok'][short[0]]['by_problem'])[0][:3]}–{sorted(s['grok'][short[0]]['by_problem'])[-1][:3]} only, "
              "so its cells for the other problems are dashes. ") if short else "") + "A dash means no attempt, not a failure."
     ds["tables"]["grok_catalog"] = md_table(["name", "what it was"],
-        [[r["display"], r["what"]] for r in catalog_rows(ds) if r["config"] in configs.GROK_CONFIGS])
+        [[r["display"], r["what"]] for r in sorted(catalog_rows(ds), key=lambda r: r["source"] != "main") if r["config"] in configs.GROK_CONFIGS])
     _devin(ds, s)
     _hetzner(ds, s)
     _ergo(ds, s)

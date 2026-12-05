@@ -154,3 +154,77 @@ def test_partial_ladder_coverage_label():
     assert dataset.coverage(rows([(1, 12), (2, 12)]), 12) == ''
     assert dataset.coverage(rows([(1, 6)]), 12) == ' (p01–p06 only)'
     assert dataset.coverage(rows([(1, 12), (2, 9)]), 12) == ' (1 full repeat, then 9 of 12)'
+
+
+def test_run_file_outside_sources_cannot_hide_a_config(tmp_path):
+    """make audit fails on a graded config that is in no registry entry, and on a run file no source lists."""
+    assert configs.unregistered_runs(str(ROOT / 'results')) == []
+    row = json.dumps({'config': 'ghost-high', 'problem': 'p01', 'passed': True})
+    (tmp_path / '2026-12-05-ghost-function.jsonl').write_text(row + '\n')
+    (tmp_path / '2026-12-05-ghost-repo.jsonl').write_text(json.dumps({'config': 'haiku-low'}) + '\n')
+    (tmp_path / 'quality.jsonl').write_text(row + '\n')  # not a run file: ignored
+    fails = configs.unregistered_runs(str(tmp_path))
+    assert any('ghost-high has graded rows' in f for f in fails)
+    assert sum('in neither SOURCES nor EXTRA_FILES' in f for f in fails) == 2
+    assert not any('quality' in f for f in fails)
+
+
+def test_every_results_run_file_is_marked_used(ds):
+    unused = [g['path'] for g in ds['generated_from'] if configs.RUN_FILE.search(g['path']) and not g['used']]
+    assert unused == []
+
+
+def test_terra_l7_rows_join_the_l7_set_without_the_p04_repeats(ds):
+    for config, passes in (('terra61-low', 14), ('terra61-high', 15)):
+        row = dataset.get(ds, config, 'L7 set')
+        assert (row['passes'], row['n'], row['groups']) == (passes, 15, 3)
+        assert dataset.get(ds, config, 'main ladder')['n'] == 60
+    assert dataset.get(ds, 'sol61-high', 'all runs')['n'] == 110  # the follow-up file's sol61-high p04 rows stay out
+
+
+def test_later_runs_keep_their_own_sources(ds):
+    """Later repo runs and side comparisons are listed and explorable; the canonical repo set and the main ladder do not change."""
+    repo = {(r['source'], r['config']): r['n'] for r in ds['rows'] if r['set'] == 'repo tasks'}
+    assert sum(1 for s, _ in repo if s == 'agentic') == 7 and all(n == 12 for (s, _), n in repo.items() if s == 'agentic')
+    assert {c: n for (s, c), n in repo.items() if s == 'repo-later'} == {c: 20 for c in ('terra61-low', 'terra61-high', 'terra61-low-fast', 'terra61-high-fast', 'sol61-high-fast')}
+    assert {c: n for (s, c), n in repo.items() if s == 'grok-repo'} == {'grok47-low': 8, 'grok47-high': 8}
+    side = {r['config']: (r['passes'], r['n']) for r in ds['rows'] if r['set'] == configs.SIDE_SET}
+    assert side == {'astra-low-fast': (75, 75), 'astra-high-fast': (75, 75), 'opus-medium': (45, 45)}
+    assert not [r for r in ds['rows'] if r['source'] in configs.SIDE_SOURCES and r['set'] != configs.SIDE_SET]
+
+
+def test_explorer_marks_need_comparable_coverage(ds):
+    exp = ds['explorer']; rows = {r['key']: r for r in exp['rows']}
+    sets = {s['id']: s for s in exp['sets']}
+    for st in exp['sets']:
+        for pricing in ('list', 'quota'):
+            for view in exp['views']:
+                for key, m in st['views'][pricing][view]['membership'].items():
+                    assert not (m['eligible'] and key in st['unranked']), (st['id'], key)
+    main = sets['main']
+    assert all(rows[k]['n'] >= 60 and rows[k]['groups'] == 12 for k, m in main['views']['quota']['front']['membership'].items() if m['on_frontier'])
+    assert {'main/terra56-high@partial ladder', 'main/sol61-xhigh@partial ladder'} <= set(main['unranked'])
+    assert 'main/grok47-low@partial ladder' not in main['unranked']  # a complete ladder from another lane is still ranked
+    assert all(rows[k]['groups'] == 15 for k, m in sets['all runs']['views']['list']['front']['membership'].items() if m['eligible'])
+    assert set(sets['everything pooled']['unranked']) == set(sets['everything pooled']['rows'])
+
+
+def test_results_table_claude_dollars_come_from_the_dataset(ds):
+    s = dataset.view(ds)
+    for c, v in page.every(s).items():
+        if v['cost_kind'] == 'proxy' and c in page.ORDER:
+            assert v['claude_usd_per_pass'] == 0.0, c
+    table = re.search(r'<section id="results">.*?</section>', HTML, re.S)[0]
+    for name in ('terra61-high', 'terra61-low'):
+        cells = re.search(r'<tr[^>]*>(?:(?!</tr>).)*?>' + name + r'</(?:(?!</tr>).)*</tr>', table, re.S)[0]
+        assert re.sub(r'<[^>]*>', ' ', cells).split().count('$0') == 1, name
+
+
+def test_unrun_grid_cells_are_dashes_not_zero_tries():
+    assert '>0/0<' not in HTML
+
+
+def test_generated_side_reports_are_current():
+    from analysis import agy_slice, terra_priority
+    assert (ROOT / 'results/report/agy_slice.md').read_text() == agy_slice.render()
+    assert (ROOT / 'results/report/terra_priority.md').read_text() == terra_priority.render()

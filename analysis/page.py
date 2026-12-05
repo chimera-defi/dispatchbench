@@ -628,10 +628,11 @@ def grid(s, grok=None):
                    f'<span class="lc {LC[p].lower()}" title="{LC[p]}: my LeetCode difficulty guess">{LC[p][0]}</span></div>')
         for c in cols:
             k, n = cell(p, c)
-            if k is None:
-                out.append('<div class="muted">–</div>'); continue
             group = (s["grok"].get(c) if c in grok else E.get(c) if p in main else s["hard"].get(c)) or {}
-            if cut := group.get("by_group", {}).get(p, {}).get("not_measured"):
+            cut = group.get("by_group", {}).get(p, {}).get("not_measured")
+            if k is None or (not n and not cut):  # no try made: an unrun cell, never a 0/0 "pass"
+                out.append('<div class="muted">–</div>'); continue
+            if cut:
                 label = f"{k}/{n} finished; {cut} not measured" if n else f"{cut} not measured"
                 out.append(f'<div class="muted" title="{label}">{label}</div>'); continue
             cls = "pass" if k == n else "part" if k * 2 > n else "fail"
@@ -924,7 +925,7 @@ CODEX = lambda c: any(x in c for x in ("luna", "sol", "astra"))
 def short_table(s, need):
     """One table grouped by measured problem coverage; each group sorts separately."""
     E = every(s); a = rescue_arms(s)
-    top = [(c, row(DISP(c), FAM(c), E[c]["passes"], E[c]["n"], E[c]["usd_per_pass"], 0.0 if CODEX(c) or c in ("terra61-low-fast", "terra61-high-fast") else E[c]["usd_per_pass"],
+    top = [(c, row(DISP(c), FAM(c), E[c]["passes"], E[c]["n"], E[c]["usd_per_pass"], E[c]["claude_usd_per_pass"],
                dataset.median_seconds(E[c]), verdict(c, E[c], need, E, a) + ("; " + s["facts"]["terra_noise_caveat"] if c in ("terra61-high", "terra61-high-fast") else ""),
                E[c]["cost_kind"] == "proxy", rate=E[c]["pass_at_1"], key=s["facts"]["verdict_key"],
                set_name=configs.set_label("main ladder") if configs.low_context(c) else "")) for c in ORDER]
@@ -990,18 +991,19 @@ def result_notes(s):
 
 
 def full_table(ds):
-    """Retain every interval, tail latency and total in a compact grouped table."""
-    spec = ds["tables"]["result_detail"]
-    label = configs.set_label("main ladder", capital=True)
+    """Retain every interval, tail latency and total in a compact table grouped by coverage, with the tries beside each interval."""
+    spec = ds["tables"]["result_detail"]; span = len(spec["head"])
     low_names = {configs.display(c) + " †" for source, c in configs.REGISTRY if source == "main" and configs.low_context(c)}
-    def rows(low):
-        return "".join('<tr>' + "".join(f'<td>{configs.cell_markup(esc(cell))}</td>' for cell in r) + '</tr>'
-                       for r in spec["rows"] if (r[0] in low_names) == low)
+    full = {name for r in ds["rows"] if r["source"] == "main" and r["set"] == "main ladder" for name in (r["display"], r["display"] + " †")}
+    groups = [(configs.set_label("main ladder", capital=True), "", lambda n: n not in low_names and n in full),
+              (configs.set_label("partial ladder", capital=True) + ": tries differ by row", "", lambda n: n not in low_names and n not in full),
+              ("Low context: trimmed prompt", ' class="low-context"', lambda n: n in low_names)]
+    body = ""
+    for label, cls, keep in groups:
+        rows = "".join('<tr>' + "".join(f'<td>{configs.cell_markup(esc(cell))}</td>' for cell in r) + '</tr>' for r in spec["rows"] if keep(r[0]))
+        if rows: body += f'<tbody{cls}><tr class="grp"><th colspan="{span}">{esc(label)}</th></tr>{rows}</tbody>'
     return ('<div class="tablewrap"><table class="sortable"><thead><tr>'
-            + "".join(f'<th>{esc(h)}</th>' for h in spec["head"]) + '</tr></thead>'
-            f'<tbody><tr class="grp"><th colspan="4">{esc(label)}</th></tr>{rows(False)}</tbody>'
-            f'<tbody class="low-context"><tr class="grp"><th colspan="4">Low context: trimmed prompt</th></tr>{rows(True)}</tbody>'
-            '</table></div>')
+            + "".join(f'<th>{esc(h)}</th>' for h in spec["head"]) + '</tr></thead>' + body + '</table></div>')
 
 
 

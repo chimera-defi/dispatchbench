@@ -290,6 +290,7 @@ Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the sam
 - Every pass rate names its rule. Function track: {{rule_function}}. Repo tasks: {{rule_complete}} (the single definition is in Method; the hidden-suite count is its bracketed secondary).
 - Intervals are {{d_ci_level}}% hierarchical bootstrap intervals, {{n_boot}} resamples. Each resample draws problems, then attempts within each problem, so five attempts at one problem do not count as five independent data points ([Miller 2024](https://arxiv.org/abs/2411.00640)).
 - When every attempt passes, the bootstrap interval collapses to {{d_ci_collapsed}}. The table then shows the one-sided {{d_ci_level}}% lower bound {{d_bound_formula}}, with m the number of problems ({{n_problems}}, giving ≥{{bound_problems}}) or tasks ({{n_tasks}}, giving ≥{{bound_tasks}}), not attempts, so that repeats of one problem are not counted as independent.
+- {{pooled_interval_note}} Slow-call time is the same interpolated {{p90_percent}} point in every table.
 - Differences between configs are paired on the same problems.
 - The breaking point of a config is the lowest rung where it passes {{break_at}} or less.
 

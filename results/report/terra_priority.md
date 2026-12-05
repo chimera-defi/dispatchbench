@@ -2,12 +2,12 @@
 
 | config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list, ⚡ ×2) | infra errors |
 |---|---|---|---|---|---|---|
-| terra61-low (standard) | 60/60 | 100.0% (94.0%–100.0%) | 10.3 | 20.8 | $0.010 | 0 |
+| terra61-low (standard) | 60/60 | 100.0% (94.0%–100.0%) | 10.3 | 20.9 | $0.010 | 0 |
 | terra61-low ⚡ | 60/60 | 100.0% (94.0%–100.0%) | 6.0 | 8.2 | $0.011 | 0 |
 | terra61-high (standard) | 58/60 | 96.7% (88.6%–99.1%) | 11.9 | 19.5 | $0.0079 | 0 |
-| terra61-high ⚡ | 58/60 | 96.7% (88.6%–99.1%) | 6.9 | 9.8 | $0.012 | 0 |
-| sol61-high (standard) | 60/60 | 100.0% (94.0%–100.0%) | 27.4 | 49.7 | $0.019 | 0 |
-| sol61-high ⚡ | 60/60 | 100.0% (94.0%–100.0%) | 17.4 | 27.8 | $0.036 | 0 |
+| terra61-high ⚡ | 58/60 | 96.7% (88.6%–99.1%) | 6.9 | 10.0 | $0.012 | 0 |
+| sol61-high (standard) | 60/60 | 100.0% (94.0%–100.0%) | 27.4 | 50.2 | $0.019 | 0 |
+| sol61-high ⚡ | 60/60 | 100.0% (94.0%–100.0%) | 17.4 | 27.9 | $0.036 | 0 |
 
 ## 2. Noise check, standard tier: terra61-low vs terra61-high
 
@@ -41,15 +41,15 @@ Terra p13–p15 repeats 1–5 against existing sol61-high L7 repeats 1–5. Func
 
 | config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list) | infra errors |
 |---|---|---|---|---|---|---|
-| terra61-low | 14/15 | 93.3% (70.2%–98.8%) | 8.6 | 11.9 | $0.0057 | 0 |
-| terra61-high | 15/15 | 100.0% (79.6%–100.0%) | 11.7 | 13.5 | $0.0059 | 0 |
-| sol61-high | 15/15 | 100.0% (79.6%–100.0%) | 52.7 | 76.9 | $0.024 | 0 |
+| terra61-low | 14/15 | 93.3% (70.2%–98.8%) | 8.6 | 12.8 | $0.0057 | 0 |
+| terra61-high | 15/15 | 100.0% (79.6%–100.0%) | 11.7 | 15.0 | $0.0059 | 0 |
+| sol61-high | 15/15 | 100.0% (79.6%–100.0%) | 52.7 | 78.1 | $0.024 | 0 |
 
 ## Follow-up: L7 at priority tier (deviation 27)
 
 | config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list, ⚡ ×2) | infra errors |
 |---|---|---|---|---|---|---|
-| terra61-low ⚡ | 14/15 | 93.3% (70.2%–98.8%) | 7.1 | 8.0 | $0.015 | 0 |
+| terra61-low ⚡ | 14/15 | 93.3% (70.2%–98.8%) | 7.1 | 9.1 | $0.015 | 0 |
 
 ## 5. Follow-up: repo track, standard tier (exploratory, deviation 26)
 
@@ -67,9 +67,9 @@ Terra repeats 1–35; Sol repeats 1–30, including standard-tier phase=fastmode
 
 | config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list) | infra errors |
 |---|---|---|---|---|---|---|
-| terra61-low | 34/35 | 97.1% (85.5%–99.5%) | 5.1 | 7.3 | $0.0035 | 0 |
-| terra61-high | 29/35 | 82.9% (67.3%–91.9%) | 5.4 | 6.7 | $0.0046 | 0 |
-| sol61-high | 30/30 | 100.0% (88.6%–100.0%) | 18.0 | 24.0 | $0.010 | 0 |
+| terra61-low | 34/35 | 97.1% (85.5%–99.5%) | 5.1 | 8.1 | $0.0035 | 0 |
+| terra61-high | 29/35 | 82.9% (67.3%–91.9%) | 5.4 | 7.3 | $0.0046 | 0 |
+| sol61-high | 30/30 | 100.0% (88.6%–100.0%) | 18.0 | 24.3 | $0.010 | 0 |
 
 terra61-low − sol61-high: -2.9 points; 95% Newcombe interval -14.5 to +8.7 points. Per the fixed reading rule, the p04 weak spot is **not established as real** (the interval contains 0).
 

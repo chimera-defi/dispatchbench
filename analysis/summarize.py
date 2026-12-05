@@ -57,15 +57,23 @@ def selected_rows(rows, tracks, cell_fields, item_fields):
     return rows
 
 
+TERRA_L7_FOLLOWUP = "2026-11-02-terra-followup-function.jsonl"  # standard-tier terra61 L7 (p13-p15, repeats 1-5) plus p04 repeats 16-35, PLAN.md deviation 26
+TERRA_L7_CONFIGS = ("terra61-low", "terra61-high")
+
+
 def function_rows():
     # Clean-home replacements apply only to repo tasks.
     from bench import problems
-    return [dict(row, phase="hard") if name == "2026-11-02-terra-l7-fast-function.jsonl" else row
+    rows = [dict(row, phase="hard") if name == "2026-11-02-terra-l7-fast-function.jsonl" else row
             for name in SOURCES["main"] for row in _sourced(os.path.join(RES, name))
             if row["config"] not in INKLING_CONFIGS + (COLAB_CONFIG,)  # Inkling has its own block (inkling_rows, colab_rows), outside the per-config statistics
             and name not in ("2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl")
             or (row["config"] in ("terra61-low-fast", "terra61-high-fast")
                 and row["problem"] in (problems.HARD if name == "2026-11-02-terra-l7-fast-function.jsonl" else problems.MAIN) and row["repeat"] in range(1, 6))]
+    # The follow-up file's L7 rows join the L7 set the same way (relabelled in memory; raw rows untouched).
+    # Its p04 repeats 16-35 and its sol61-high rows stay out: they are the Terra appendix's noise check.
+    return rows + [dict(row, phase="hard") for row in _sourced(os.path.join(RES, TERRA_L7_FOLLOWUP))
+                   if row["config"] in TERRA_L7_CONFIGS and row["problem"] in problems.HARD and row["repeat"] in range(1, 6)]
 
 
 def inkling_rows():
