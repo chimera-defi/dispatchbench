@@ -93,7 +93,9 @@ def stats(rs, fam=None, lst=None):
     t_in = [r["in_tok"] for r in rs if r.get("in_tok")]; t_out = [r["out_tok"] for r in rs if r.get("out_tok")]
     cut = sum(r.get("finish_reason") == "length" for r in rs)
     capped = any(r.get("max_tokens") for r in rs)
-    return dict(n=len(rs), capped=capped, k=sum(bool(r["passed"]) for r in rs), cut=cut, fin=len(rs) - cut, med=st.median(w), p90=p90(w),
+    finished = len(rs) - cut
+    passed = sum(bool(r["passed"]) for r in rs if r.get("finish_reason") != "length")
+    return dict(n=len(rs), capped=capped, k=passed, cut=cut, fin=finished, rate=passed / finished if finished else None, med=st.median(w), p90=p90(w),
                 usd=(sum(c) / len(c)) if all(x is not None for x in c) else None,
                 tin=st.mean(t_in) if t_in else None, tout=st.mean(t_out) if t_out else None, maxout=max(t_out) if t_out else None,
                 caps=sorted({r["max_tokens"] for r in rs if r.get("max_tokens")}), lanes=sorted({r.get("lanes") for r in rs}), cfg=rs[0]["config"], model=rs[0].get("model"))
@@ -201,19 +203,21 @@ def tables(data=None):
     return res
 
 
-def fin(s):
+def fin(s, *, rates=False):
     if not s: return "not run"
-    if s["fin"] == 0: return f"none finished; {s['cut']} cut at cap, not measured"
+    cut = f"; {s['cut']} cut at cap, not measured" if s["cut"] else ""
+    if s["fin"] == 0: return "none finished" + cut
+    if rates: return f"{s['rate']:.1%} ({s['k']}/{s['fin']}){cut}"
     if not s["cut"] and not s["capped"]: return f"{s['k']}/{s['n']}"
-    return f"{s['fin']} finished, {s['k']} passed" + (f"; {s['cut']} cut at cap, not measured" if s["cut"] else "")
+    return f"{s['fin']} finished, {s['k']} passed" + cut
 
 
-def result_rows(res):
+def result_rows(res, *, rates=False):
     out = []
     for name, cfg, fam, short, kind in MODELS:
         m, h = res[cfg]
         n = f"{m['n']}" + (f" + {h['n']}" if h else "")
-        out.append([name + (" (cap-limited, not comparable)" if kind == "inkling" and cfg != "inkling2mini-colab-l4-64k" else ""), n, fin(m), fin(h), f"{m['med']:.1f}", f"{m['p90']:.1f}", cap_text(kind, m), ",".join(map(str, m["lanes"]))])
+        out.append([name + (" (cap-limited, not comparable)" if kind == "inkling" and cfg != "inkling2mini-colab-l4-64k" else ""), n, fin(m, rates=rates), fin(h, rates=rates), f"{m['med']:.1f}", f"{m['p90']:.1f}", cap_text(kind, m), ",".join(map(str, m["lanes"]))])
     return out
 
 

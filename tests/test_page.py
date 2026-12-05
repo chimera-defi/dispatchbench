@@ -55,6 +55,7 @@ class Charts(HTMLParser):
 
     def __init__(self):
         super().__init__(); self.stack = []; self.charts = 0; self.xfig = False; self.explorer = False; self.explorer_pareto = False
+        self.price_speed = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -65,6 +66,7 @@ class Charts(HTMLParser):
             self.charts += 1
         if a.get('id') == 'ex-chart' and 'pareto' in ids and not closed: self.explorer = True
         if tag == 'figure' and a.get('id') == 'xfig' and 'extras' in ids: self.xfig = True
+        if a.get('id') == 'ergo-plot' and 'results' in ids and not closed: self.price_speed = True
 
     def handle_endtag(self, tag):
         for i in range(len(self.stack) - 1, -1, -1):
@@ -292,6 +294,39 @@ def test_ergo_chart_has_every_table_row_and_an_axis_switch():
     assert sorted(p['short'] for p in pts if not p['elig']) == sorted(['Ergo-1.0', 'Qwen3 Coder', 'Mistral L3', 'DeepSeek V3.2', 'gpt-oss-120b', 'Kimi K2.5', 'SubQ Savant']) and not any(p['eff'] for p in pts if not p['elig'])  # cap-limited and one-pass rows stay off the frontier
     assert 'id="ergo-x"' in ergo and 'id="ergo-y"' in ergo and 'ergo-plot' in ergo
     assert not re.search(r'<link[^>]+href="(?!https?:)', ergo) and not re.search(r'<script[^>]+src=', ergo)  # self-contained: no relative CSS or JS
+
+
+def test_front_page_price_speed_rows_match_the_comparison_cohort():
+    comparison = re.search(r'<h3 id="price-speed">.*?</section>', HTML, re.S)
+    assert comparison is not None, "Results needs a visible price and speed comparison"
+    table = re.search(r'<table class="sortable">(.*?)</table>', comparison[0], re.S)[1]
+    rows = [re.findall(r'<td>(.*?)</td>', row) for row in re.findall(r'<tr>(.*?)</tr>', table)]
+    cells = [[unescape(re.sub(r'<[^>]+>', '', cell)) for cell in row] for row in rows if row]
+    source = (ROOT / 'docs/PRICE_SPEED.md').read_text().split('## Results\n')[1].split('## Dollars')[0]
+    names = re.findall(r'^\| ([^|]+?) \| \d', source, re.M)
+    assert len(names) == 19 and [row[0] for row in cells] == names
+    by_name = {row[0]: row[1:] for row in cells}
+    ergo = by_name['Amazon Ergo-1.0']
+    assert ergo[:5] == ['36 + 9', '100.0% (35/35); 1 cut at cap, not measured', '88.9% (8/9)', '28.2', '104.9']
+    assert ergo[5].startswith('$0.0506 (cap-limited)') and 'US CRIS' in ergo[5]
+    assert ergo[7].startswith('131,072')
+    assert 'CA$0.0073 per call (assumed;' in by_name['Gemini 4 Neon (medium)'][6]
+    assert by_name['Devin SWE-2 Flash (medium, free tier)'][2] == 'not run'
+    assert by_name['Inkling 2 Mini, local CPU (cap-limited, not comparable)'][2] == 'none finished; 3 cut at cap, not measured'
+    assert 'href="ergo.html#fit-and-failure-mode"' in comparison[0]
+
+
+def test_front_page_price_speed_chart_reuses_the_ergo_chart():
+    ergo = (ROOT / 'results/report/ergo.html').read_text()
+    parsed = Charts(); parsed.feed(HTML)
+    assert parsed.price_speed
+    pattern = r'<script type="application/json" id="ergo-chart">.*?</script>'
+    assert re.findall(pattern, HTML, re.S) == [re.search(pattern, ergo, re.S)[0]]
+    for markup in ('id="ergo-x"', 'id="ergo-y"', 'id="ergo-plot"'):
+        assert HTML.count(markup) == 1
+    assert '#ergo-plot .front{fill:none;stroke:var(--frontier)' in HTML
+    script = (ROOT / 'docs/page/ergo_chart.js').read_text().strip()
+    assert script in HTML and script in ergo
 
 
 def test_no_zero_dollar_labels_for_subscription_models():

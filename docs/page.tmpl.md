@@ -34,6 +34,7 @@
 <section id="results">
 <h2><span class="num"></span>Results</h2>
 <p class="small">Verdicts: {{verdict_key}}</p>
+<p class="small"><a href="#price-speed">Jump to the all-model price and speed comparison</a>.</p>
 {{w_short_table}}
 <details><summary>Intervals and slow-call time</summary>
 {{w_full_table}}
@@ -62,6 +63,13 @@
 </ul>
 {{w_result_notes}}
 </details>
+<h3 id="price-speed">All models in the price and speed comparison</h3>
+<p class="small">{{ergo_basis}} Pass rates use finished calls only. Seconds and list-price dollars per task cover the main ladder and include cut calls. See the Ergo page for <a href="ergo.html#fit-and-failure-mode">model fit and failure modes</a> and <a href="ergo.html#price-sources">price sources and subscription assumptions</a>.</p>
+{{w_price_speed_chart}}
+<p class="small muted price-speed-scroll-hint">Scroll sideways to see every column.</p>
+<div class="price-speed-table">
+{{table:price_speed}}
+</div>
 </section>
 <section id="fail">
 <h2><span class="num"></span>Where they fail</h2>

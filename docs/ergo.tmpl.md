@@ -8,12 +8,7 @@
 </section>
 <section>
 <script type="application/json" id="data">__DATA__</script>
-<script type="application/json" id="ergo-chart">{{ergo_chart_json}}</script>
-<div class="chart"><h3>Pick two axes</h3>
-<p class="sub">{{ergo_chart_note}}</p>
-<div class="ergo-ctl"><label>Across <select id="ergo-x"></select></label><label>Up <select id="ergo-y"></select></label></div>
-<div id="ergo-plot" role="img" aria-label="Scatter chart of the priced models in the table below, with selectable axes and a dashed efficient line"></div>
-<div class="ergo-key" id="ergo-key"></div></div>
+{{w_price_speed_chart}}
 </section>
 <section>
 <h2>Results</h2>
@@ -44,7 +39,7 @@
 <li>{{ergo_wall}}</li>
 </ul>
 </details>
-<details class="small"><summary>Price sources, dates and subscription arithmetic</summary>
+<details class="small" id="price-sources"><summary>Price sources, dates and subscription arithmetic</summary>
 <ul class="tight">
 <li>{{ergo_sources}}</li>
 </ul>
