@@ -1,15 +1,18 @@
 <header class="head">
+<p class="ds-kicker">Benchmark · __BENCHMARK_DATES__</p>
 <h1>DispatchBench: which model should a coding task go to?</h1>
-<nav class="toc" aria-label="Contents"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Grok and Devin</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems</a><a href="#tokens">Input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality</a><a href="#credits">Credits</a></nav>
 </header>
+<div class="contents">
+<nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Grok and Devin</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems</a><a href="#tokens">Input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality</a><a href="#credits">Credits</a></nav>
+</div>
 <section class="verdict" id="winner">
 <h2 class="eyebrow"><span class="num"></span>WINNER</h2>
-<p class="small winner-context">LeetCode-style problems, written fresh for this bench. {{run_dates}}</p>
+<p class="small winner-context">LeetCode-style problems, written fresh for this bench.</p>
 {{w_picks}}
 <p class="winner-checks">{{winner_checks}}</p>
+<details class="small"><summary>Picks, cheapest matches and model names</summary>
 <p class="small muted">{{winner_claude_to_codex}}</p>
 <p class="small muted">{{winner_codex_to_claude}}</p>
-<details class="small"><summary>Picks and model names</summary>
 <p>{{winner_intro}}</p>
 <p>{{winner_price}}</p>
 <p class="small">Against haiku-high, sol61-high takes {{s61h_hh_t}} the time and ~{{s61h_hh_c}} the $ per pass. ⚡ makes that {{s61f_hh_t}} the time at ~{{s61f_hh_c}} the $.</p>
@@ -35,6 +38,12 @@
 <h2><span class="num"></span>Results</h2>
 <p class="small">Verdicts: {{verdict_key}}</p>
 {{w_short_table}}
+<details><summary>Calls not measured</summary>
+<p>{{cut_rule}}</p>
+{{table:calls_not_measured}}
+<p>{{cut_price_basis}}</p>
+<p>{{cut_ergo_rerun}}</p>
+</details>
 <details><summary>Intervals and slow-call time</summary>
 {{w_full_table}}
 </details>
@@ -333,6 +342,8 @@
 <li>{{set_label_title}}: {{n_rescue_problems}} problems cheap luna configs missed.</li>
 <li>Repo tasks: {{n_tasks}} edits, {{agent_repeats}} tries each.</li>
 <li>Hidden tests combine fixed cases, random reference checks, and large inputs.</li>
+<li>Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the same for every lane.</li>
+<li>{{cut_harness_note}}</li>
 </ul>
 <details><summary>Models and versions</summary>
 <ul class="tight small"><li>{{versions_claude}}</li><li>{{versions_codex}}</li><li>{{versions_extra}}</li></ul>

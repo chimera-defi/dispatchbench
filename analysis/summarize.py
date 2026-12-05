@@ -4,7 +4,7 @@ Every number in the README and the report comes from dataset.json, and every sum
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
 import json, os, statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from analysis.stats import hier_boot, paired_boot, p90
 from analysis.labels import DISP, plabel, pshort
@@ -134,11 +134,47 @@ def cost(r):
     return scale(list_cost(r), fast_mult(r))
 
 
+def not_measured(r):
+    """A generation stopped by the runner, not a solution that failed grading."""
+    c = r.get("config", "")
+    if c.startswith("inkling2mini-") or r.get("phase") == "warmup":
+        return None
+    if r.get("finish_reason") == "length":
+        return "output cap"
+    if r.get("is_error") and ("wall cap" in (r.get("error") or "")
+                              or (r.get("cli") == "grok" and r.get("outcome") == "timeout"
+                                  and "timed out after 1200 seconds" in (r.get("error") or ""))):
+        return "wall limit"
+    return None
+
+
+def cut_fields(reasons, passes, dollars):
+    """Keep the original denominator and price alongside any corrected aggregate."""
+    counts = Counter(reasons)
+    if not counts:
+        return {}
+    return {"not_measured": sum(counts.values()), "not_measured_reasons": dict(sorted(counts.items())),
+            "graded_passes": passes, "graded_n": len(dollars), "graded_pass_rate": round(passes / len(dollars), 4),
+            "usd_per_pass_all_calls": usd(dollars, passes)}
+
+
+def calls_made(v):
+    return v.get("graded_n", v["n"])
+
+
+def finished_text(v, default):
+    cuts = {"output cap": "cut at cap", "wall limit": "killed at wall limit"}
+    if not v.get("not_measured"):
+        return default
+    why = ", ".join(f"{n} {cuts[reason]}" for reason, n in v["not_measured_reasons"].items())
+    return f"{v['passes']}/{v['n']} finished calls; {why}, not measured"
+
+
 def list_cost(r):
     """CLI-measured for Claude and Grok; token-price proxy for Codex."""
     if measured(r):
         got = r.get("cost_usd") if r.get("cost_usd") is not None else r.get("total_cost_usd")
-        # A Grok call killed at the 20-minute limit returns no bill. It counts as a failed attempt at $0, so Grok $ per pass is a floor by those calls.
+        # A killed Grok call returns no bill; the recorded all-call spend excludes unknown charges.
         return 0.0 if got is None and r["cli"] == "grok" and r.get("is_error") else got
     if r.get("is_error") or r["cli"] in ("devin", "agy", "hetzner", "llama.cpp", "llama.cpp-cuda"): return None  # free tiers have no published list price
     p = PRICES[r["model"]]
@@ -228,25 +264,30 @@ def colab_block(rows):
 
 
 def config_block(rows):
-    walls = [r["wall_s"] for r in rows]; dollars = [cost(r) for r in rows]; passes = sum(r["passed"] for r in rows)
-    pt, lo, hi = hier_boot(cells(rows))
+    walls = [r["wall_s"] for r in rows]; dollars = [cost(r) for r in rows]
+    finished = [r for r in rows if not not_measured(r)]; passes = sum(r["passed"] for r in finished)
+    observed = cells(finished)
+    pt, lo, hi = hier_boot(observed) if observed else (0, 0, 0)
     by_rung = {}
     for g in sorted({r["rung"] for r in rows}):
-        rr = [r for r in rows if r["rung"] == g]
+        rr = [r for r in finished if r["rung"] == g]
         by_rung[f"L{g}"] = {"passed": sum(r["passed"] for r in rr), "n": len(rr)}
-    broke = next((k for k, v in by_rung.items() if v["passed"] / v["n"] <= BREAK_AT), None)
+    broke = next((k for k, v in by_rung.items() if v["n"] and v["passed"] / v["n"] <= BREAK_AT), None)
     outcomes = defaultdict(int)
-    for r in rows: outcomes[r["outcome"]] += 1
-    l12 = [r for r in rows if r["rung"] in (1, 2)]
+    for r in finished: outcomes[r["outcome"]] += 1
+    l12 = [r for r in finished if r["rung"] in (1, 2)]
+    cuts = cut_fields((reason for r in rows if (reason := not_measured(r))), sum(r["passed"] for r in rows), dollars)
+    if cuts:
+        cuts["tries_by_problem"] = {p: len(observed.get(p, ())) for p in sorted({r["problem"] for r in rows})}
     return {
-        "cli": rows[0]["cli"], "model": rows[0]["model"], "effort": rows[0]["effort"], "n": len(rows), "passes": passes,
+        **cuts, "cli": rows[0]["cli"], "model": rows[0]["model"], "effort": rows[0]["effort"], "n": len(finished), "passes": passes,
         "pass_at_1": round(pt, 4), "ci95": [round(lo, 4), round(hi, 4)], "by_rung": by_rung, "breaking_point": broke,
         "outcomes": dict(outcomes),
         "latency_s": {"median": round(statistics.median(walls), 2), "p25": round(statistics.quantiles(walls, n=4)[0], 2), "p75": round(statistics.quantiles(walls, n=4)[2], 2), "p90": round(p90(walls), 2), "max": round(max(walls), 2)},
         "tokens_mean": {k: round(statistics.mean(r[k] or 0 for r in rows)) for k in ("in_tok", "cached_tok", "out_tok", "reasoning_tok")},
         "input_floor": min((r["in_tok"], r["cached_tok"]) for r in rows),
         "usd_per_call": usd(dollars, len(dollars)), "usd_total": usd(dollars, digits=4),
-        "usd_per_pass": usd(dollars, passes),
+        "usd_per_pass": usd(map(cost, finished), passes),
         "usd_per_pass_L1_L2": usd(map(cost, l12), sum(r["passed"] for r in l12)) if l12 and any(r["passed"] for r in l12) else None,
         "pass_L1_L2": [sum(r["passed"] for r in l12), len(l12)],
         "cost_kind": "free-tier" if rows[0]["cli"] == "hetzner" else "unmetered" if rows[0]["cli"] in ("devin", "agy") else "measured" if measured(rows[0]) else "proxy",
@@ -445,11 +486,10 @@ def build():
               or (r["phase"] == "calibration" and c in HETZNER_CONFIGS))]; blk = config_block(rr); blk["vs"] = []
         for base in ("luna-low", "haiku-low", "luna-medium"):
             cb = cells([r for r in main_rows if r["config"] == base])
-            if cb:
+            if cb and not blk.get("not_measured"):
                 d, lo, hi, n = paired_boot(cells(rr), cb)
                 blk["vs"].append({"b": base, "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)], "problems": n})
-        er = [r for r in rr if r["passed"]]
-        blk["usd_per_pass_uncached"] = usd(map(cost_uncached, rr), len(er))
+        blk["usd_per_pass_uncached"] = usd((cost_uncached(r) for r in rr if not not_measured(r)), blk["passes"])
         blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}  # heatmap columns
         if c in AGY_CONFIGS + CODEX62_PARTIAL: blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial ladder: the heatmap cell says passes/tries
         (s["hetzner"] if c in HETZNER_CONFIGS else s["exploratory"])[c] = blk
@@ -466,7 +506,7 @@ def build():
                               (r["phase"] in ("main", "exploratory", "escalation", "hard")
                                or (r["phase"] == "fastmode" and r["config"] == "sol61-high-fast"))])  # full-ladder configs only
     cfg = s["configs"]
-    s["pareto"] = pareto({c: (v["usd_per_pass"], v["pass_at_1"]) for c, v in cfg.items() if v["usd_per_pass"]})
+    s["pareto"] = pareto({c: (v["usd_per_pass"], v["pass_at_1"]) for c, v in cfg.items() if v["usd_per_pass"] and not v.get("not_measured")})
     s["agentic"] = agentic_block(agent) if agent else {}
     s["agentic_counts"] = agentic_counts()
     s["pilot_reprice"] = pilot_reprice()
@@ -629,10 +669,11 @@ def tables(s):
               else f"## Grok (first half, {wide} of {len(s['problems'])} problems)", "",
               "Exploratory function lane, added 2026-10-26 at operator request and completed 2026-10-28 (PLAN.md deviation 23): "
               "p01–p12 (L1–L6), 5 repeats per problem for every config except grok47-medium, which stayed on p01–p06 and was not extended. "
-              "CLI-reported cost; list price not used. A call killed at the time limit has no bill and counts as a miss at $0.", "",
+              "CLI-reported cost; list price not used. Cuts are not measured. Median wall times and total costs include all calls.", "",
               "| config | coverage | passed | $ per pass | total $ | median s |", "|---|---|---|---|---|---|"]
         for c, v in s["grok"].items():
-            L.append(f"| {DISP(c)} | {len(v['by_problem'])} of {len(s['problems'])} problems | {pct(v['pass_at_1'])} ({v['passes']}/{v['n']}) | "
+            rate = finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})")
+            L.append(f"| {DISP(c)} | {len(v['by_problem'])} of {len(s['problems'])} problems | {rate} | "
                      f"{money(v['usd_per_pass'])} | {money(v['usd_total'])} | {v['latency_s']['median']} |")
     L += ["", "## Paired differences in pass@1 (a − b, same problems)", "", "| a | b | diff | 95% CI |", "|---|---|---|---|"]
     for d in s["paired"]:
@@ -655,7 +696,7 @@ def tables(s):
         L += ["", f"## Exploratory, not pre-registered: {DISP(c)} ({what}, {'one repeat on the full ladder' if c in ONE_REPEAT + HETZNER_CONFIGS else 'partial ladder, n per cell in the results table' if c in AGY_CONFIGS else 'full ladder'})", "",
               "By rung: " + ", ".join(f"{g} {b['passed']}/{b['n']}" for g, b in v["by_rung"].items()), "",
               "| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |", "|---|---|---|---|---|---|---|---|---|---|---|",
-              f"| {DISP(c)} | {pct(v['pass_at_1'])} ({v['passes']}/{v['n']}) | {ci_text(v['passes'], v['n'], v['ci95'], len(v.get('by_problem') or ()) or len(s['problems']))} | {v['breaking_point'] or ('not reached' if c in AGY_CONFIGS else 'none ≤ L6')} | "
+              f"| {DISP(c)} | {finished_text(v, f'{pct(v["pass_at_1"])} ({v["passes"]}/{v["n"]})')} | {ci_text(v['passes'], v['n'], v['ci95'], len(v.get('by_problem') or ()) or len(s['problems']))} | {v['breaking_point'] or ('not reached' if c in AGY_CONFIGS or v.get('not_measured') else 'none ≤ L6')} | "
               f"{v['latency_s']['median']} | {v['latency_s']['p90']} | {v['tokens_mean']['in_tok']} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_call'])} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_pass'])} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_pass_uncached'])} | {v['cost_kind']} |", "",
               "| a | b | diff | 95% CI |", "|---|---|---|---|"]
         for d in v["vs"]:
@@ -668,7 +709,8 @@ def tables(s):
               "|---|---|---|" + "---|" * len(probs) + "---|---|---|---|---|---|---|"]
         for c, v in s["hard"].items():
             oc = ", ".join(f"{k} {n}" for k, n in sorted(v["outcomes"].items()))
-            L.append(f"| {DISP(c)} | {pct(v['pass_at_1'])} ({v['passes']}/{v['n']}) | {ci_text(v['passes'], v['n'], v['ci95'], len(probs))} | "
+            rate = finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})")
+            L.append(f"| {DISP(c)} | {rate} | {ci_text(v['passes'], v['n'], v['ci95'], len(probs))} | "
                      + " | ".join(("–" if p not in v.get("tries_by_problem", {p: 5}) else f"{v['by_problem'].get(p, 0)}/{v.get('tries_by_problem', {p: 5})[p]}") for p in probs)
                      + f" | {oc} | {v['latency_s']['median']} | {v['latency_s']['p90']} | {v['tokens_mean']['reasoning_tok']} | {money(v['usd_per_call'])} | "
                      + (money(v["usd_per_pass"]) if v["passes"] else "no pass") + f" | {v['cost_kind']} |")

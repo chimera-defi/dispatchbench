@@ -331,7 +331,7 @@ def where(e, rest, chart_bodies):
 
 def section(rest, ds, root, chart_bodies=None, grok_only=False, entries=None):
     """Render selected catalog entries; rest supplies the 'where it appears' column."""
-    from analysis.dataset import catalog_rows, median_seconds, usd as money, price_text
+    from analysis.dataset import catalog_rows, finished_text, median_seconds, usd as money, price_text
     chart_bodies = chart_bodies or {}
     by = {}
     grok_categories = set()
@@ -357,7 +357,7 @@ def section(rest, ds, root, chart_bodies=None, grok_only=False, entries=None):
             spend = None if e["unknown_usd"] else e["spend"]
             proxy = "~" if e["cost_kind"] == "proxy" else ""
             mark = (f"{e['task_complete']}/{e['n']} complete ({e['hidden_pass']}/{e['n']} hidden)"
-                    if e["rule"] == "task_complete" else f"{e['passes']}/{e['n']}")
+                    if e["rule"] == "task_complete" else finished_text(e, f"{e['passes']}/{e['n']}"))
             out.append(f"<tr><td title=\"{html.escape(', '.join(e['files']))}\">{html.escape(e['display'])}</td><td>{mark}</td>"
                        f"<td>{cell_markup((proxy if e['usd_per_pass'] is not None else '') + price_text(e, e['usd_per_pass']))}</td><td>{median_seconds(e):.1f}</td><td>{cell_markup((proxy if spend is not None else '') + price_text(e, spend))}</td><td>{where(e, rest, chart_bodies)}</td></tr>")
         out.append("</tbody></table></div></details>")

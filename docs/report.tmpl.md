@@ -12,7 +12,17 @@ The main run was on 2026-10-22; the runs on this page span 2026-10-22 to {{date_
 
 {{table:result}}
 
-Function track: {{n_problems}} problems × {{repeats}} attempts for most configs (exceptions: {{calls_exceptions_why}}). Click a column header on the page version to sort. "$ per pass" is total spend divided by passing attempts. Claude dollars are the CLI's reported `total_cost_usd`; Codex dollars are token counts times list price ([results/prices.json](results/prices.json)), a proxy. The exploratory rows were added after the main run: luna-high is luna at high effort on all {{n_problems}} problems, luna-low-bare is luna-low with the Codex harness stripped to its smallest prompt (next section), and the other five are later Codex models (finding 5).
+Function track: {{n_problems}} problems × {{repeats}} attempts for most configs (exceptions: {{calls_exceptions_why}}). Click a column header on the page version to sort. "$ per pass" divides spend by passing attempts, using finished calls only where noted. Claude dollars are the CLI's reported `total_cost_usd`; Codex dollars are token counts times list price ([results/prices.json](results/prices.json)), a proxy. The exploratory rows were added after the main run: luna-high is luna at high effort on all {{n_problems}} problems, luna-low-bare is luna-low with the Codex harness stripped to its smallest prompt (next section), and the other five are later Codex models (finding 5).
+
+### Calls not measured
+
+{{cut_rule}}
+
+{{table:calls_not_measured}}
+
+{{cut_price_basis}}
+
+{{cut_ergo_rerun}}
 
 ## Grok
 
@@ -227,6 +237,8 @@ Three more problems, written and checked before any model saw them (PLAN.md, dev
 
 {{table:l7}}
 
+Ergo’s L7 median includes all calls, including the output-cap stops.
+
 - **Of the four configs first run on L7, only haiku-low failed, and only on speed.** All {{l7_hl_fail}} misses are timeouts on the same p15 paint_erase case: {{d_p15_comb}} single cells painted with a high colour, then {{d_p15_comb}} paints across the whole strip. The failing solutions keep a sorted list of coloured intervals and visit every interval a paint covers, which is quadratic on that case; the {{l7_hl_pass_p15}} passing attempts used a segment tree. None of haiku-low's answers was wrong.
 - **The other three stayed tied.** With three problems, a perfect score only bounds the pass rate at ≥{{l7_lo}} (one-sided {{d_ci_level}}%; the {{n_l7}} problems are the clusters), so this says L7 is still not hard enough for them, not that they are equally strong. What does separate them is price and time: luna-high costs {{l7_luna_high_upp}} per pass (proxy) against {{l7_dear}} for sol61-medium and sonnet-medium, and sonnet-medium is the fastest at {{l7_sonnet_medium_med}} s.
 - Both effort-adaptive configs spent more reasoning on L7 than on L1–L6: haiku-low {{l7_haiku_low_rsn_x}} ({{l7_haiku_low_rsn_a}} → {{l7_haiku_low_rsn_b}} tokens), luna-high {{l7_luna_high_rsn_x}} ({{l7_luna_high_rsn_a}} → {{l7_luna_high_rsn_b}}).
@@ -256,7 +268,11 @@ The design was pre-registered in [PLAN.md](PLAN.md) and committed before the fir
 - an independently written brute force that must agree with the reference on {{d_brute_inputs}} random small inputs;
 - at least two planted wrong solutions (greedy, off-by-one, float rounding, too slow, a missed rule) that the checker must reject.
 
-`make selftest` checks all three. Candidates run in a separate `python3 -I` process with a {{d_mem_gb}} GB memory cap. Large cases get max({{d_large_floor_s}} s, {{d_large_mult}} × the reference's time). Grading happens after generation, one problem at a time, so parallel model calls cannot cause false timeouts. The L6 problems were written after a calibration run showed three configs passing all of L1–L5 (PLAN.md, deviation 5).
+`make selftest` checks all three. Candidates run in a separate `python3 -I` process. Large cases get max({{d_large_floor_s}} s, {{d_large_mult}} × the reference's time). Grading happens after generation, one problem at a time, so parallel model calls cannot cause false timeouts. The L6 problems were written after a calibration run showed three configs passing all of L1–L5 (PLAN.md, deviation 5).
+
+Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the same for every lane.
+
+{{cut_harness_note}}
 
 **Repo tasks.** {{n_tasks}} small repo tasks: add a feature, fix four bugs, add config interpolation, add a retry queue. Each has visible tests plus hidden tests that are copied in only after the agent exits. Both CLIs get shell and file-edit tools, and no user settings or MCP servers. One pass rule is the headline: a run is "task complete" when the hidden suite (our tests, copied in after the agent exits, with the same collected test ids as the reference) and the delivered `tests/` directory (the shipped visible tests plus any the agent added) both pass. Every task prompt told the agent to add tests and that all tests must pass. {{repo_legend}}. Counts read like "{{ag_k}}": the hidden-suite count is shown beside the headline, never instead of it. Every repo-task comparison, cost per complete task and cross-vendor comparison on this page uses the headline rule. The harness also records whether the agent edited the original tests (none did) and whether it wrote the regression test the task asked for.
 

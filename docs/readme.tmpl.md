@@ -34,6 +34,8 @@ Codex dollars estimate tokens at list prices; subscriptions use quota.
 Problem labels show number, name, and rung.
 
 The [interactive report](results/report/page.html) contains every config, uncertainty intervals, findings, and method.
+
+{{cut_rule}} See [Calls not measured](docs/REPORT.md#calls-not-measured) for the affected counts and the original figures.
 The [full report](docs/REPORT.md) explains pipelines, additional experiments, and grading.
 [PLAN.md](PLAN.md) records the original plan and deviations.
 

@@ -170,8 +170,9 @@ function revealHash(hash){
  updateAll();persist();target.scrollIntoView({block:"start"})
 }
 function anchorOffset(){
- var bar=document.querySelector(".ds-topbar");
- document.documentElement.style.setProperty("--anchor-offset",((bar?bar.getBoundingClientRect().height:0)+16)+"px")
+ var height=16;
+ document.querySelectorAll(".ds-header,.contents").forEach(function(bar){height+=bar.getBoundingClientRect().height});
+ document.documentElement.style.setProperty("--anchor-offset",height+"px")
 }
 anchorOffset();window.addEventListener("resize",anchorOffset);
 updateAll();revealHash(location.hash);
@@ -194,7 +195,7 @@ document.addEventListener("click",function(ev){
 // Wide tables scroll inside their box; fade the edge that hides columns, so a narrow screen shows there is more.
 (function(){
 function edge(w){var more=w.scrollWidth>w.clientWidth+2;w.classList.toggle("more-r",more&&w.scrollLeft+w.clientWidth<w.scrollWidth-2);w.classList.toggle("more-l",more&&w.scrollLeft>2)}
-var ws=document.querySelectorAll(".tablewrap,.wrap,.svgscroll");
+var ws=document.querySelectorAll(".tablewrap,.wrap,.svgscroll,.contents .toc");
 ws.forEach(function(w){w.addEventListener("scroll",function(){edge(w)},{passive:true})});
 function all(){ws.forEach(edge)}
 all();window.addEventListener("resize",all);document.addEventListener("toggle",all,true);
