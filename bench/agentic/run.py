@@ -249,7 +249,7 @@ def one(config, task, rep, lanes, regrade=False):
         orig_tests = {f: open(os.path.join(w, "tests", f), "rb").read() for f in os.listdir(os.path.join(w, "tests"))}
         t0 = time.monotonic()
         try:
-            if cli == "grok": raise SystemExit("the grok caller was removed; use the runner at commit 7e946a6")
+            if cli == "grok": raise SystemExit("the grok caller was removed; use the runner at commit 216aba0^")
             runners = {"claude": run_claude, "codex": (lambda *a: run_codex(*a, config=config)) if config in TIER else run_codex, "agy": run_agy}
             if cli not in runners: raise SystemExit(f"unsupported agentic CLI: {cli} (config={config})")
             res, raw = runners[cli](mid, eff, prompt, w)

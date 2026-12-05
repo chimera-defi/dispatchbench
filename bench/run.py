@@ -449,7 +449,7 @@ def one(config, pid, rep, phase, lanes):
         elif cli == "subq" and RETRY_LIMITS: res, raw = call_subq_stream(mid, prompt)  # deviation 40 outcome: the infra-faulted cells rerun once over SSE
         elif cli in ("bedrock", "subq"): res, raw = call_bedrock(mid, eff, prompt, cwd, cli)
         elif cli in ("grok", "devin", "hetzner"):
-            raise SystemExit("the grok/devin/hetzner callers were removed; use the runner at commit 7e946a6")
+            raise SystemExit("the grok/devin/hetzner callers were removed; use the runner at commit 216aba0^")
         else: res, raw = call_codex(mid, eff, prompt, cwd, codex_flags(config))
     except SpendLimit as exc:
         return str(exc)

@@ -10,7 +10,11 @@ The main run was on 2026-10-22; the runs on this page span 2026-10-22 to {{date_
 
 ## Result
 
+See the luna-low harness comparison in [Method](#method) before attributing small gaps across CLIs to the models.
+
 {{table:result}}
+
+{{hetzner_timing_note}}
 
 Function track: {{n_problems}} problems × {{repeats}} attempts for most configs (exceptions: {{calls_exceptions_why}}). Click a column header on the page version to sort. "$ per pass" divides spend by passing attempts, using finished calls only where noted. Claude dollars are the CLI's reported `total_cost_usd`; Codex dollars are token counts times list price ([results/prices.json](results/prices.json)), a proxy. The exploratory rows were added after the main run: luna-high is luna at high effort on all {{n_problems}} problems, luna-low-bare is luna-low with the Codex harness stripped to its smallest prompt (next section), and the other five are later Codex models (finding 5).
 
@@ -25,6 +29,8 @@ Function track: {{n_problems}} problems × {{repeats}} attempts for most configs
 {{cut_ergo_rerun}}
 
 ## Grok
+
+See the luna-low harness comparison in [Method](#method) before attributing small gaps across CLIs to the models.
 
 {{table:grok_lead}}
 
