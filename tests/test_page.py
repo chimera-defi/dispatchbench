@@ -158,7 +158,7 @@ def test_grok_section_bytes_pinned():
     import hashlib
     body = re.search(r'<section id="grok">.*?</section>', HTML, re.S)[0]
     original, restored = body.split('<details class="small"><summary>Grok comparisons and methods</summary>', 1)
-    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == 'fe3a64b84e8d74ff99510944e34f6b8aa5b27f8ab34dd54405ec322a08c597a4'
+    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == '555db93d87e65b5d3bfc284e337d868051495112e4a5c908fa91ebb89e8f101b'
     assert 'id="closest-lanes-by-pass-rate"' in restored and 'id="devin"' in restored
 
 

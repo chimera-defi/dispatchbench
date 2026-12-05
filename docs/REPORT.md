@@ -10,6 +10,8 @@ The main run was on 2026-10-22; the runs on this page span 2026-10-22 to 2026-12
 
 ## Result
 
+See the luna-low harness comparison in [Method](#method) before attributing small gaps across CLIs to the models.
+
 | config | pass rate (function tests) | 95% CI | median s | slow-call time s | $ per pass | total $ (all calls) | $ kind |
 |---|---|---|---|---|---|---|---|
 | haiku-low | 95% (57/60) | 85%–100% | 10.0 | 16.0 | $0.0011 | $0.064 | measured |
@@ -64,11 +66,13 @@ The main run was on 2026-10-22; the runs on this page span 2026-10-22 to 2026-12
 | terra61-high ⚡ † | 97% (58/60) | 88%–100% | 6.9 | 10.0 | $0.012 | $0.72 | proxy |
 | terra61-low † | 100% (60/60) | ≥78% (all passed) | 10.3 | 20.9 | $0.010 | $0.62 | proxy |
 | terra61-low ⚡ † | 100% (60/60) | ≥78% (all passed) | 6.0 | 8.2 | $0.011 | $0.64 | proxy |
-| hetzner-qwen36 † | 83% (10/12) | 58%–100% | 341.5 | 736.8 | free tier | free tier | free-tier |
-| hetzner-qwen38 † | 9/10 finished calls; 2 killed at wall limit, not measured | 70%–100% | 820.6 | 1768.9 | free tier | free tier | free-tier |
+| hetzner-qwen36 † | 83% (10/12) | 58%–100% | not comparable | not comparable | free tier | free tier | free-tier |
+| hetzner-qwen38 † | 9/10 finished calls; 2 killed at wall limit, not measured | 70%–100% | not comparable | not comparable | free tier | free tier | free-tier |
 | inkling2mini-default † | 47% (7/15) | 20%–73% | 2881.3 | 3028.5 | est. $0.099 from box-hours | est. $0.69 from box-hours | box-hours |
 | inkling2mini-ladder † | 87% (13/15) | 67%–100% | 4630.4 | 9403.7 | est. $0.12 from box-hours | est. $1.54 from box-hours | box-hours |
 | Inkling 2 Mini, Colab L4 † | 60% (9/15) | 33%–87% | 353.6 | 386.9 | est. $0.030 from compute units | est. $0.27 from compute units | colab-units |
+
+Qwen wall times include the free service's queueing, so they are not comparable as model speed.
 
 Function track: 12 problems × 5 attempts for most configs (exceptions: terra56-low 12 calls (one repeat); terra56-high 12 calls (one repeat); grok47-medium 21 calls (p01–p06 only); devin16slow-default 12 calls (one repeat); neon-high 36 calls (a partial ladder); carbon-medium 12 calls (one repeat); orch-neon-medium 12 calls (one repeat); agy-sonnet46-default 9 calls (a partial ladder); agy-opus46-default 6 calls (a partial ladder); agy-gptoss120b-medium 21 calls (a partial ladder); agy-opus55-medium 12 calls (one repeat); agy-sonnet55-default 12 calls (one repeat); qwen3coder-default 12 calls (one repeat); mistral-large3-default 12 calls (one repeat); deepseek-v32-default 12 calls (one repeat); gptoss120b-default 12 calls (one repeat); kimi-k25-default 12 calls (one repeat); subq-savant14-default 12 calls (one repeat); hetzner-qwen36 12 calls (one repeat); hetzner-qwen38 12 calls (one repeat); sol61-xhigh 35 calls (a partial ladder); astra62-xhigh-fast 31 calls (a partial ladder); astra62-ultra-fast 28 calls (a partial ladder)). Click a column header on the page version to sort. "$ per pass" divides spend by passing attempts, using finished calls only where noted. Claude dollars are the CLI's reported `total_cost_usd`; Codex dollars are token counts times list price ([results/prices.json](../results/prices.json)), a proxy. The exploratory rows were added after the main run: luna-high is luna at high effort on all 12 problems, luna-low-bare is luna-low with the Codex harness stripped to its smallest prompt (next section), and the other five are later Codex models (finding 5).
 
@@ -88,6 +92,8 @@ Ergo's stored rows use $1/$3 per 1M input/output tokens. AWS lists $1.10/$3.30 f
 Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks.
 
 ## Grok
+
+See the luna-low harness comparison in [Method](#method) before attributing small gaps across CLIs to the models.
 
 Grok got through all six rungs, L1–L6. Every config missed somewhere. grok47-high passed 57/59 finished calls; 1 killed at wall limit, not measured. Its finished misses were at L4 and L6. grok47-low passed 53/60 and missed at L3 and L6. grok47fast-low passed 51/60 and missed at L3, L4 and L6. L1, L2 and L5 were clean for all three.
 
@@ -472,12 +478,12 @@ Endpoint: https://inference.hetzner.com/api/v1 (OpenAI-compatible). Free experim
 
 | config | model | pass n/12 | median wall s | output tokens (total) |
 |---|---|---|---|---|
-| hetzner-qwen36 | Qwen/Qwen3.6-35B-A3B-FP8 | 10/12 | 341.5 | 330,518 |
-| hetzner-qwen38 | Qwen/Qwen3.8-27B | 9/10 finished calls; 2 killed at wall limit, not measured | 820.6 | 210,746 |
+| hetzner-qwen36 | Qwen/Qwen3.6-35B-A3B-FP8 | 10/12 | not comparable | 330,518 |
+| hetzner-qwen38 | Qwen/Qwen3.8-27B | 9/10 finished calls; 2 killed at wall limit, not measured | not comparable | 210,746 |
 
 Operator note (results/2026-11-01-hetzner-notes.json): the first non-streaming attempt hit the gateway's 300 s HTTP 504 on 21 of 23 calls. The first-attempt rows are not in the repo cache. Streaming bypassed that gateway limit. Source: results/2026-11-01-hetzner-notes.json (operator observation).
 
-Qwen3.8 passed 9 of 10 finished calls. 2 were killed at the 1800 s wall limit and not measured. The table keeps wall times over all calls. They include the free service's own queueing, so we do not compare speed.
+Qwen3.8 passed 9 of 10 finished calls. 2 were killed at the 1800 s wall limit and not measured. Qwen wall times include the free service's queueing, so they are not comparable as model speed. The raw times over all calls remain in results/dataset.json.
 
 Verdict: not measured well enough to say, with only one repeat. Off dollar charts, the Winner and the frontier.
 
@@ -495,11 +501,11 @@ The box runs it on a CPU, so its times do not match API lanes.
 
 | lane | passed (function tests) | median min per task | mean min per task | total wall |
 |---|---|---|---|---|
-| hetzner-qwen36 | 10/12 | 5.7 | 6.7 | 1.33 h |
 | Inkling 2 Mini, Colab L4 GPU | 9/15 | 5.9 | 4.6 | 1.15 h |
-| hetzner-qwen38 | 9/10 finished calls; 2 killed at wall limit, not measured | 13.7 | 14.9 | 2.98 h |
 | Inkling 2 Mini primary (frozen) | 7/15 | 48.0 | 36.0 | 9.01 h |
 | Inkling 2 Mini retry ladder (secondary) | 13/15 | 77.2 | 80.3 | 20.08 h |
+| hetzner-qwen36 | 10/12 | not comparable | not comparable | 1.33 h |
+| hetzner-qwen38 | 9/10 finished calls; 2 killed at wall limit, not measured | not comparable | not comparable | 2.98 h |
 
 Cost is estimated from box-hours on Hetzner auction box eth2-3, EUR 52.17 a month. That box costs EUR 0.0701 an hour, or $0.0767 an hour. The exchange rate is 1.0939 dollars per euro, from the ECB on 2026-11-23. Estimated per pass: $0.099 primary, $0.12 ladder. The Hetzner API lanes are free, so they have no price.
 

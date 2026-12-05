@@ -37,6 +37,7 @@
 <section id="results">
 <h2><span class="num"></span>Results</h2>
 <p class="small">Verdicts: {{verdict_key}}</p>
+<p class="small">{{hetzner_timing_note}}</p>
 {{w_short_table}}
 <details><summary>Calls not measured</summary>
 <p>{{cut_rule}}</p>
@@ -106,6 +107,7 @@
 </section>
 <section id="equiv">
 <h2><span class="num"></span>Codex vs Claude</h2>
+<p class="small">See the <a href="#fair">luna-low harness comparison</a> before attributing small gaps across CLIs to the models.</p>
 <p class="small">Matches use the cheapest other-vendor config passing at least as often.</p>
 <p><b>{{equiv_takeaway}}</b></p>
 {{table:equiv_all}}
@@ -170,6 +172,7 @@
 
 <section id="grok">
 <h2 id="grok-and-devin"><span class="num"></span>Grok and Devin</h2>
+<p class="small">See the <a href="#fair">luna-low harness comparison</a> before attributing small gaps across CLIs to the models.</p>
 {{w_grok_summary}}
 <details class="small"><summary>Grok comparisons and methods</summary>
 {{table:grok_lead}}
