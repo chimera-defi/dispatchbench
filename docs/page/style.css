@@ -199,7 +199,6 @@ section.collapsible > h2 > .sec-toggle{
 section.collapsible .sec-chevron{color:var(--muted);margin-left:auto;flex-shrink:0}
 section.collapsible > h2 > .sec-toggle > .num{white-space:nowrap}
 section.collapsible > .sec-body{min-width:0}
-section.collapsible > .sec-body[hidden]{display:none}
 .sec-toggle-all{
  flex:none;font:500 13px var(--body);color:var(--muted);background:transparent;
  border:0;border-inline-start:1px solid var(--line);padding-inline:var(--space-3);min-height:44px;white-space:nowrap;cursor:pointer;
@@ -209,7 +208,7 @@ section.collapsible > h2 > .sec-toggle:focus-visible,.sec-toggle-all:focus-visib
  outline:2px solid var(--accent);outline-offset:3px;
 }
 @media print{
- section.collapsible > .sec-body[hidden]{display:block!important}
+ section.collapsible > .sec-body[hidden]{display:block!important;content-visibility:visible}
  section.collapsible .sec-chevron,.sec-toggle-all{display:none}
   .contents{position:static}.toc{flex-wrap:wrap;overflow:visible}
  .ex-excluded::details-content,.verdict details::details-content{content-visibility:visible;block-size:auto}
