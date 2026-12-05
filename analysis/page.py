@@ -957,7 +957,7 @@ def short_table(s, need):
     ink_cut = lambda b: {"passes": b["finished_passes"], "n": b["finished"], "not_measured": b["cut"], "not_measured_problems": b["cut_problems"]}
     ink_rows = [row(DISP(c) + extra, FAM(configs.COLAB_CONFIG if extra else c), b["finished_passes"], b["finished"], None, None, b["median_s"],
                     f"cap-limited: {b['cut']} of {ink['n']} cut" if b["cut"] > 1 else verdict, rate=b["finished_passes"] / b["finished"], key=s["facts"]["verdict_key"],
-                    cost_label=f"est. {s['facts'][fact]} from " + ("compute units" if c == configs.COLAB_CONFIG else "box-hours"), set_name=name, pass_label=pill_label(ink_cut(b)))
+                    cost_label=f"est. {s['facts'][fact]}" + (dataset.FINISHED_ONLY if b["cut"] else "") + " from " + ("compute units" if c == configs.COLAB_CONFIG else "box-hours"), set_name=name, pass_label=pill_label(ink_cut(b)))
                 for c, extra, b, name, verdict, fact in (
                     (configs.INKLING_PRIMARY, "", ink.get("primary"), "primary, frozen", "primary, no retries", "inkling_pp_primary"),
                     (configs.INKLING_LADDER, "", ink.get("ladder"), "retry ladder, secondary", "secondary", "inkling_pp_ladder"),

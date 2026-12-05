@@ -2684,7 +2684,8 @@ def _fairness(ds, s):
          "re-called cells: Ergo cap stops, SubQ, agy and Codex; no wall-limit cell was retried")
     by_cfg = Counter(r["config"] for r in killed)
     F["cut_retries"] = (f"Re-calls after a stop were uneven. Ergo's {again['bedrock']} cap cells and SubQ's {again['subq']} gateway-dropped cells were called again once, "
-                        f"as were {again['agy']} agy and {again['codex']} Codex cells that first ended in a quota or connection error. "
+                        f"The {again['agy']} agy cells had {sum(cache[r['key']].get('retry_count') or 0 for r in rows if r['cli'] == 'agy')} retries; their prior errors included quota, capacity and invalid orchestrator effort/model selections. "
+                        f"{again['codex']} Codex cells that first ended in a quota or connection error were called again once. "
                         f"The {len(killed)} wall-limit cells ({both(f'{k} {c}' for c, k in sorted(by_cfg.items()))}) were not retried; those callers are retired.")
     cut_rows = [r for r in ds["rows"] if r.get("not_measured") and r["set"] in ("main ladder", "partial ladder", "L7 set")]
     need({r["config"] for r in cut_rows} >= {"ergo10-default", "grok47-high", "hetzner-qwen38", configs.INKLING_PRIMARY, configs.COLAB_CONFIG}, "every cut lane, Inkling included, is in the not-measured table")

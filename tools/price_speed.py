@@ -8,6 +8,8 @@ import glob, json, statistics as st, os, sys
 from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path: sys.path.insert(0, ROOT)
+from analysis.stats import p90 as interpolated_p90
 REPS = {1, 2, 3}
 PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
@@ -85,7 +87,7 @@ def cost(r, fam=None, lst=None):
 
 
 def p90(v):
-    v = sorted(v); return v[min(len(v) - 1, int(round(0.9 * (len(v) - 1))))]
+    return interpolated_p90(v)
 
 
 def span(problems):
