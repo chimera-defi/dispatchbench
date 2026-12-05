@@ -1909,7 +1909,13 @@ def build(summary=None):
     odd = [r for r in fr if calls_made(r) != nominal and r["config"] not in configs.INKLING_CONFIGS + (configs.INKLING_LADDER, configs.COLAB_CONFIG)]  # Inkling ran p01–p15: described in its own section
     ds["facts"]["calls_exceptions"] = "; ".join(f"{r['config']} {calls_made(r)} calls" for r in odd)
     ds["facts"]["calls_exceptions_why"] = "; ".join(f"{r['config']} {calls_made(r)} calls ({'p01–p06 only' if r['config'] == 'grok47-medium' else 'one repeat' if calls_made(r) == int(ds['facts']['n_problems']) else 'a partial ladder'})" for r in odd)
-    ds["facts"]["n_configs_all"] = str(len({r["config"] for r in fr if r["config"] not in configs.FREE_TIER_CONFIGS}))  # model-and-effort configs; the Devin lane runs its default
+    # One config count for README and REPORT. Every config with function-track rows outside the pilot and appendix arms: the ladder sets plus the
+    # side comparisons. "Priced" = a dollar figure per call exists (CLI-reported or tokens at list price). The rest are FREE_TIER_CONFIGS:
+    # Devin's free tier, the Antigravity CLI's subscription quota, Hetzner's free experimental tier and the local or Colab Inkling runs.
+    fn_rows = fr + [r for r in ds["rows"] if r["source"] in configs.SIDE_SOURCES and r["set"] == configs.SIDE_SET]
+    fn = {r["config"] for r in fn_rows}; unpriced = fn & set(configs.FREE_TIER_CONFIGS); prereg = int(ds["facts"]["n_configs"])
+    need(all(not r["unknown_usd"] for r in fn_rows if r["config"] not in unpriced) and prereg <= len(fn - unpriced), "every config counted as priced has a dollar figure on each of its rows")
+    ds["facts"].update(n_configs_function=str(len(fn)), n_configs_priced=str(len(fn - unpriced)), n_configs_unpriced=str(len(unpriced)), n_configs_added=str(len(fn) - prereg))
     odd_page = [r for r in odd if r["config"] not in configs.GROK_CONFIGS]
     ds["facts"]["calls_exceptions_page"] = "; ".join(f"{r['config']} {calls_made(r)} calls" for r in odd_page) + ("; the Grok configs are counted in the Grok section" if len(odd_page) != len(odd) else "")
     hm = [get(ds, "haiku-medium", st) for st in ("main ladder", "L7 set")]

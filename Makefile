@@ -36,6 +36,7 @@ report:              ## render existing results; grading/export is explicit to p
 	$(PY) -m analysis.report
 	$(PY) -m analysis.raw_runs
 	$(PY) -m analysis.og
+	$(PY) -m analysis.docs_index
 
 audit: contrast      ## fail if any committed number, table, chart, README or page differs from what the data give
 	$(PY) -m analysis.audit

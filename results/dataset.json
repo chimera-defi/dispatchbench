@@ -66376,10 +66376,28 @@
    "display": "terra56-low 12 calls (one repeat); terra56-high 12 calls (one repeat); grok47-medium 21 calls (p01–p06 only); devin16slow-default 12 calls (one repeat); neon-high 36 calls (a partial ladder); carbon-medium 12 calls (one repeat); orch-neon-medium 12 calls (one repeat); agy-sonnet46-default 9 calls (a partial ladder); agy-opus46-default 6 calls (a partial ladder); agy-gptoss120b-medium 21 calls (a partial ladder); agy-opus55-medium 12 calls (one repeat); agy-sonnet55-default 12 calls (one repeat); qwen3coder-default 12 calls (one repeat); mistral-large3-default 12 calls (one repeat); deepseek-v32-default 12 calls (one repeat); gptoss120b-default 12 calls (one repeat); kimi-k25-default 12 calls (one repeat); subq-savant14-default 12 calls (one repeat); hetzner-qwen36 12 calls (one repeat); hetzner-qwen38 12 calls (one repeat); sol61-xhigh 35 calls (a partial ladder); astra62-xhigh-fast 31 calls (a partial ladder); astra62-ultra-fast 28 calls (a partial ladder)",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "n_configs_all": {
-   "value": 40,
+  "n_configs_function": {
+   "value": 68,
    "unit": "count",
-   "display": "40",
+   "display": "68",
+   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
+  },
+  "n_configs_priced": {
+   "value": 43,
+   "unit": "count",
+   "display": "43",
+   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
+  },
+  "n_configs_unpriced": {
+   "value": 25,
+   "unit": "count",
+   "display": "25",
+   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
+  },
+  "n_configs_added": {
+   "value": 62,
+   "unit": "count",
+   "display": "62",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "calls_exceptions_page": {

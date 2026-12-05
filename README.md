@@ -6,8 +6,9 @@ Which model should a coding task go to?
 
 ## What it measures
 
-We compare 40 model-and-effort configs on fresh Python problems.
-The main run used 6 of them on 12 problems.
+68 model-and-effort configs ran the function problems, all fresh Python problems.
+43 of them have a dollar price; the other 25 ran on a free tier, a subscription quota or a local machine.
+The main run pre-registered 6 of them on 12 problems; the other 62 were added later and are exploratory.
 The set contains 15 problems and 4 small repository tasks.
 Function tasks ask for one answer and tell the model not to use tools; how that was enforced differs by lane.
 Repository tasks use agent CLIs, with code execution and retries.
@@ -43,6 +44,7 @@ Output-cap and harness wall-limit stops are not measured, not losses, in every l
 Lanes did not all run under the same conditions: see [Where conditions differed](docs/REPORT.md#where-conditions-differed).
 The [full report](docs/REPORT.md) explains pipelines, additional experiments, and grading.
 [PLAN.md](PLAN.md) records the original plan and deviations.
+Later lanes: the [price and speed comparison](docs/PRICE_SPEED.md) covers Opus 5.5, Ergo, the five open-weights models on Bedrock and SubQ ([Ergo page](results/report/ergo.html)); the [SubQ probes](docs/SUBQ_PROBES.md) say what SubQ is good for.
 
 ## Setup and raw runs
 
@@ -75,13 +77,15 @@ python3 -m analysis.landcheck --base HEAD
 | `bench/problems/` | Problem statements, references, and planted bugs |
 | `bench/agentic/` | Repository tasks, tests, and runner |
 | `cache/` | Cached calls, completions, and verdicts |
-| `results/*.jsonl` | Graded rows |
+| `results/*.jsonl` | Graded rows; [results/README.md](results/README.md) lists every file with its row count |
+| `reruns/` | Dated reruns kept apart from the first rows |
 | `results/*isolated*` | Selected clean-home repository reruns |
 | `results/agentic_tests.json` | Retained transcript metrics |
 | `results/prices.json` | Pricing inputs |
 | `results/dataset.json` | Computed facts and tables |
 | `results/manifest.json` | Input provenance |
 | `analysis/` | Offline analysis, charts, rendering, and audits |
+| `tools/` | One-off runners and checks for the later lanes |
 | `docs/*.tmpl.md` | Editable report templates |
 | `results/report/` | Generated charts and interactive page |
 

@@ -1,0 +1,57 @@
+"""The hand-written docs stay in line with the tree: generated index blocks, the PLAN ledger, and commands that exist."""
+import re
+from pathlib import Path
+
+from analysis import docs_index
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_results_index_names_every_file_with_its_row_count():
+    assert docs_index.problems() == []
+    text = (ROOT / "results/README.md").read_text()
+    assert text == docs_index.render(docs_index.README)
+    for path in docs_index.entries():
+        assert f"| `{path}" in text, path
+        if path.endswith(".jsonl"):
+            rows = sum(1 for line in open(ROOT / path) if line.strip())
+            assert re.search(rf"\| `{re.escape(path)}` \| {rows} \|", text), (path, rows)
+
+
+def test_setup_lanes_table_covers_every_cli_and_model_with_rows():
+    text = (ROOT / "docs/SETUP.md").read_text()
+    assert text == docs_index.render(docs_index.SETUP)
+    lanes, _ = docs_index.lane_rows()
+    assert len({cli for cli, _ in lanes}) >= 13
+    for cli, model in lanes:
+        assert f"| `{cli}` | `{model}` |" in text, (cli, model)
+
+
+def test_plan_ledger_has_every_number_once_and_the_retroactive_entries():
+    plan = (ROOT / "PLAN.md").read_text().split("## Deviations\n", 1)[1]
+    numbers = [int(n) for n in re.findall(r"^(\d+)\. ", plan, flags=re.M)]
+    assert numbers == list(range(1, len(numbers) + 1)), "deviation headings are numbered 1..n with none glued to another entry"
+    retro = [line for line in plan.splitlines() if "Recorded retroactively on 2026-12-05" in line]
+    assert len(retro) == 5
+    for line in retro:
+        assert "the run happened on 20" in line or "run happened on 20" in line
+        for path in re.findall(r"`(results/[^`]+\.jsonl?)`", line):
+            assert (ROOT / path).exists(), path
+
+
+def test_docs_name_no_make_target_or_module_that_is_gone():
+    targets = set(re.findall(r"^([a-z][a-z-]*):", (ROOT / "Makefile").read_text(), flags=re.M))
+    for name in ("README.md", "docs/REPORT.md", "docs/SETUP.md", "results/README.md", "AGENTS.md"):
+        text = (ROOT / name).read_text()
+        for target in re.findall(r"`make ([a-z][a-z-]*)", text):
+            assert target in targets, (name, target)
+        for module in re.findall(r"python3 -m ((?:analysis|bench|tools)\.[a-z_.0-9]+)", text):
+            assert (ROOT / (module.rstrip(".").replace(".", "/") + ".py")).exists(), (name, module)
+
+
+def test_entry_points_link_the_later_lane_writeups():
+    for name in ("README.md", "docs/REPORT.md"):
+        text = (ROOT / name).read_text()
+        assert "PRICE_SPEED.md" in text and "SUBQ_PROBES.md" in text, name
+    probes = (ROOT / "docs/SUBQ_PROBES.md").read_text()
+    assert "secrets" not in probes and "staffing" not in probes
