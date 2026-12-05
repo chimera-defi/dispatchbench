@@ -1,3 +1,18 @@
+.ergo-ctl{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 8px;font:600 13px var(--body)}
+.ergo-ctl label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.ergo-ctl select{font:600 14px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:36px}
+#ergo-plot svg{display:block;width:100%;max-width:none;height:auto;overflow:visible}
 .tablewrap td:first-child{white-space:normal;min-width:190px;text-align:left}
-.tablewrap td,.tablewrap th{white-space:normal;text-align:left;vertical-align:top;overflow-wrap:anywhere;font-size:12px;line-height:1.35}
+#ergo-plot .ax{stroke:var(--line);fill:none}.ergo-grid{stroke:var(--data-grid)}
+#ergo-plot text{font:12px var(--body);fill:var(--muted)}
+#ergo-plot .tick{font-family:var(--mono);font-size:12px}
+#ergo-plot .nm{fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+#ergo-plot .nm.em{font-weight:700;font-size:13px}
+#ergo-plot .axt{fill:var(--fg);font-weight:600}
+.ergo-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:12px var(--body);color:var(--muted)}
+.ergo-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#ergo-plot .front{fill:none;stroke:var(--frontier);stroke-width:2px;stroke-dasharray:6 4}
+.tablewrap td,.tablewrap th{white-space:normal;text-align:left;vertical-align:top;overflow-wrap:break-word;font-size:12px;line-height:1.35}
 .tablewrap td{font-family:var(--body)}
+/* Eight columns need room on a phone: the table scrolls instead of stacking words. */
+@media screen{.tablewrap table:has(th:nth-child(8)){min-width:860px}}

@@ -20,13 +20,13 @@ Paired vs haiku-low: -15.0 pts (-33.3 to +0.0). By rung L1 10/10, L2 9/10, L3 8/
 
 | task | via | result | time |
 |---|---|---|---|
-| 1. results/README.md: list 3 missing jsonl files | `devin-delegate`, as shipped | FAIL: edit rejected, no change | 18 s |
-| 2. new pytest for `analysis.summarize.ci_text` | `devin-delegate`, as shipped | FAIL: file write rejected | 15 s |
-| 3. crss README: add the `crss adopt` example | `devin-delegate`, as shipped | FAIL: edits rejected | 52 s |
+| 1. results/README.md: list 3 missing jsonl files | `devin-delegate`, as shipped | not measured (harness): the wrapper's permission mode rejected the edit | 18 s |
+| 2. new pytest for `analysis.summarize.ci_text` | `devin-delegate`, as shipped | not measured (harness): file write rejected | 15 s |
+| 3. crss README: add the `crss adopt` example | `devin-delegate`, as shipped | not measured (harness): edits rejected | 52 s |
 | 1 again | `devin -p --permission-mode accept-edits` | PASS: 3 entries match the files' configs and phases; omits that followup-function also holds 20 sol61-high rows | 23 s |
 | 2 again | `devin -p --permission-mode smart` | PASS: 3 tests, `pytest` 3 passed | 20 s |
 | 3 again | `devin -p --permission-mode accept-edits` | PASS: correct line and alignment; copies the full usage sentence, so the line is long and says "such a transcript" with no antecedent | 200 s |
 
-Fault in the first three: the wrapper passes `--permission-mode auto`, which in `-p` mode rejects edits ("warning: rejected a tool call that requires confirmation"). Repair: call `devin` with `accept-edits` (or `smart` when the task runs a command); the wrapper has no passthrough. Cost: not reported by the free tier (no tokens, no dollars). Which model ran is not named by the CLI for the default (no `--model`).
+The first three are harness faults, not model failures (relabelled 2026-12-04, PLAN.md deviation 42): the wrapper passes `--permission-mode auto`, which in `-p` mode rejects edits ("warning: rejected a tool call that requires confirmation"). Repair: call `devin` with `accept-edits` (or `smart` when the task runs a command); the wrapper has no passthrough. Cost: not reported by the free tier (no tokens, no dollars). Which model ran is not named by the CLI for the default (no `--model`).
 
-Raw outputs, stderr and diffs: results/devin/ (the three FAIL receipts are in attempt1-receipt.txt; task*-attempt2.err.txt is stderr from the passing reruns).
+Raw outputs, stderr and diffs: results/devin/ (the three rejected-edit receipts are in attempt1-receipt.txt; task*-attempt2.err.txt is stderr from the passing reruns).

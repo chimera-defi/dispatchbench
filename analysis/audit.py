@@ -137,7 +137,7 @@ def main():
     catalog_page = re.sub(r'<(abbr|tspan) class="notation-use"[^>]*>(.*?)</\1>', r'\2', page)
     for e in pagew.catalog_rows(ds):  # The short page retains current evidence; raw_runs audits the archive.
         mark = (f"{e['task_complete']}/{e['n']} complete ({e['hidden_pass']}/{e['n']} hidden)"
-                if e["rule"] == dataset.RULE_COMPLETE else f"{e['passes']}/{e['n']}")
+                if e["rule"] == dataset.RULE_COMPLETE else dataset.finished_text(e, f"{e['passes']}/{e['n']}"))
         cell = f">{html.escape(e['display'])}</td><td>{mark}</td>"
         if cell not in catalog_page: fails.append(f"page: {e['id']} is missing from the page's evidence catalog, or its pass count differs from the dataset")
     if "https://github.com/chimera-defi/dispatchbench/blob/main/docs/RAW_RUNS.md" not in page:

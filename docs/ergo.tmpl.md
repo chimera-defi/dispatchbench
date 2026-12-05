@@ -1,4 +1,5 @@
 <header class="head">
+<p class="ds-kicker">Benchmark</p>
 <h1>Amazon Ergo-1.0 on a coding benchmark</h1>
 </header>
 <section class="verdict">
