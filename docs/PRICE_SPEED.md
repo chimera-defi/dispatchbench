@@ -6,25 +6,25 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 
 | model | n main + L7 | main | L7 | median s | p90 s | max output cap | lanes in flight |
 |---|---|---|---|---|---|---|---|
-| Claude Opus 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.4 | 16.4 | none set; largest reply 3,262 | 1 |
-| Claude Sonnet 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.1 | 22.5 | none set; largest reply 3,106 | 4 |
-| Claude Haiku 5.5 (medium) | 36 + 9 | 35/36 | 7/9 | 12.9 | 26.8 | none set; largest reply 12,166 | 4 |
-| Amazon Ergo-1.0 | 36 + 9 | 35 finished, 35 passed; 1 cut at cap (p11), not measured | 9 finished, 8 passed | 28.2 | 104.9 | 131,072, the documented max (first run 32,000; its cut cells were rerun once) | 1,4 |
-| Qwen3 Coder 480B A35B | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 5.5 | 13.5 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
-| Mistral Large 3 (675B) | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 3.5 | 6.6 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
-| DeepSeek V3.2 | 12 + 3 | 12 finished, 7 passed | 3 finished, 0 passed | 28.4 | 135.0 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
-| gpt-oss-120b | 12 + 3 | 12 finished, 10 passed | 3 finished, 1 passed | 23.2 | 50.9 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
-| Kimi K2.5 | 12 + 3 | 12 finished, 9 passed | 3 finished, 1 passed | 10.6 | 185.1 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
-| SubQ Savant 1.4 | 12 + 3 | 12/12 | 3/3 | 150.2 | 446.4 | none sent: SubQ documents no maximum (4M window shared with input) | 1 |
-| Gemini 4 Neon (medium) | 36 + 9 | 36/36 | 9/9 | 37.2 | 79.5 | none set; largest reply 21,486 | 2 |
-| Gemini 4 Argon (medium) | 36 + 9 | 35/36 | 9/9 | 12.1 | 23.4 | none set; largest reply 2,344 | 2,3,4 |
-| Devin SWE-2 Flash (medium, free tier) | 36 | 29/36 | not run | 17.4 | 222.2 | none set; tokens not reported | 1 |
-| GPT-6.2 Sol (high, Fast) | 36 + 9 | 36/36 | 9/9 | 13.6 | 30.2 | none set; largest reply 3,217 | 4 |
-| GPT-6.1 Terra (low, Fast) | 36 + 9 | 36/36 | 8/9 | 6.2 | 8.7 | none set; largest reply 2,061 | 2 |
-| GPT-6.2 Astra (high, Fast) | 36 + 9 | 36/36 | 9/9 | 41.8 | 69.3 | none set; largest reply 3,814 | 4,12 |
-| Inkling 2 Mini, local CPU (cap-limited, not comparable) | 12 + 3 | 7 finished, 7 passed; 5 cut at cap (p06, p09–p12), not measured | none finished; 3 cut at cap (p13–p15), not measured | 1935.1 | 3005.3 | 12,288 | 1 |
-| Inkling 2 Mini, Colab L4 (cap-limited, not comparable) | 12 + 3 | 9 finished, 9 passed; 3 cut at cap (p10–p12), not measured | none finished; 3 cut at cap (p13–p15), not measured | 319.5 | 385.8 | 12,288 | 1 |
-| Inkling 2 Mini, Colab L4 (63,488 cap) | 12 + 3 | 12 finished, 11 passed | 2 finished, 2 passed; 1 cut at cap (p15), not measured | 255.6 | 806.3 | 63,488 | 1 |
+| Claude Opus 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.4 | 15.9 | none set; largest reply 3,262 | 1 |
+| Claude Sonnet 5.5 (medium) | 36 + 9 | 36/36 | 9/9 | 10.1 | 19.9 | none set; largest reply 3,106 | 4 |
+| Claude Haiku 5.5 (medium) | 36 + 9 | 35/36 | 7/9 | 12.9 | 24.5 | none set; largest reply 12,166 | 4 |
+| Amazon Ergo-1.0 | 36 + 9 | 35 finished, 35 passed; 1 cut at cap (p11), not measured | 9 finished, 8 passed | 28.2 | 96.2 | 131,072, the documented max (first run 32,000; its cut cells were rerun once) | 1,4 |
+| Qwen3 Coder 480B A35B | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 5.5 | 13.1 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| Mistral Large 3 (675B) | 12 + 3 | 12 finished, 4 passed | 3 finished, 0 passed | 3.5 | 6.5 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| DeepSeek V3.2 | 12 + 3 | 12 finished, 7 passed | 3 finished, 0 passed | 28.4 | 126.8 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| gpt-oss-120b | 12 + 3 | 12 finished, 10 passed | 3 finished, 1 passed | 23.2 | 49.3 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| Kimi K2.5 | 12 + 3 | 12 finished, 9 passed | 3 finished, 1 passed | 10.6 | 169.0 | 32,000 on every graded call, none cut (later calls would use the documented max minus 2,048, PLAN.md 37b) | 1 |
+| SubQ Savant 1.4 | 12 + 3 | 12/12 | 3/3 | 150.2 | 440.5 | none sent: SubQ documents no maximum (4M window shared with input) | 1 |
+| Gemini 4 Neon (medium) | 36 + 9 | 36/36 | 9/9 | 37.2 | 73.5 | none set; largest reply 21,486 | 2 |
+| Gemini 4 Argon (medium) | 36 + 9 | 35/36 | 9/9 | 12.1 | 22.3 | none set; largest reply 2,344 | 2,3,4 |
+| Devin SWE-2 Flash (medium, free tier) | 36 | 29/36 | not run | 17.4 | 196.6 | none set; tokens not reported | 1 |
+| GPT-6.2 Sol (high, Fast) | 36 + 9 | 36/36 | 9/9 | 13.6 | 25.4 | none set; largest reply 3,217 | 4 |
+| GPT-6.1 Terra (low, Fast) | 36 + 9 | 36/36 | 8/9 | 6.2 | 8.4 | none set; largest reply 2,061 | 2 |
+| GPT-6.2 Astra (high, Fast) | 36 + 9 | 36/36 | 9/9 | 41.8 | 68.3 | none set; largest reply 3,814 | 4,12 |
+| Inkling 2 Mini, local CPU (cap-limited, not comparable) | 12 + 3 | 7 finished, 7 passed; 5 cut at cap (p06, p09–p12), not measured | none finished; 3 cut at cap (p13–p15), not measured | 1935.1 | 2996.9 | 12,288 | 1 |
+| Inkling 2 Mini, Colab L4 (cap-limited, not comparable) | 12 + 3 | 9 finished, 9 passed; 3 cut at cap (p10–p12), not measured | none finished; 3 cut at cap (p13–p15), not measured | 319.5 | 385.7 | 12,288 | 1 |
+| Inkling 2 Mini, Colab L4 (63,488 cap) | 12 + 3 | 12 finished, 11 passed | 2 finished, 2 passed; 1 cut at cap (p15), not measured | 255.6 | 800.5 | 63,488 | 1 |
 
 ## Dollars per task, by basis
 
