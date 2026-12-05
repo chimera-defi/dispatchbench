@@ -7,7 +7,7 @@ import unicodedata
 from analysis import charts, configs, dataset
 from html.parser import HTMLParser
 from analysis.charts import FAMILY, MIN_PASS
-from analysis.labels import TESTS, DISP, plabel, plabel_html
+from analysis.labels import TESTS, DISP, plabel, plabel_html, span
 
 # Plot order and family colour (a CSS variable of the page). luna-high is the exploratory full-ladder run.
 ORDER = ["haiku-low", "haiku-medium", "haiku-high", "sonnet-medium", "sol61-medium", "luna-high", "luna-medium", "luna-low", "luna-low-bare",
@@ -479,7 +479,8 @@ def ladder_repairs(free, stat, arms=None):
 
 
 def pill_label(v):
-    return f"{v['passes']}/{v['n']}; {v['not_measured']} not measured" if v.get("not_measured") else None
+    where = f": {span(v['not_measured_problems'])}" if v.get("not_measured_problems") else ""  # which cells the rate leaves out
+    return f"{v['passes']}/{v['n']}; {v['not_measured']} not measured{where}" if v.get("not_measured") else None
 
 
 def grok_pass_label(v):
@@ -605,6 +606,8 @@ def grid(s, grok=None):
     grok = grok or {}; ink = s.get("inkling") or {}
     inkling = {configs.INKLING_PRIMARY: {p: x["passed"] for p, x in ink["primary"]["tasks"].items()}, configs.INKLING_LADDER: ink["ladder"]["tasks"],
                                 **({configs.COLAB_CONFIG: {p: x["passed"] for p, x in ink["colab"]["tasks"].items()}} if ink.get("colab") else {})} if ink else {}  # 1 try per task, like the Hetzner lanes
+    ink_cut = {configs.INKLING_PRIMARY: {p: x["cut"] for p, x in ink["primary"]["tasks"].items()}, configs.INKLING_LADDER: ink["ladder"]["cut_tasks"],
+               **({configs.COLAB_CONFIG: {p: x["cut"] for p, x in ink["colab"]["tasks"].items()}} if ink.get("colab") else {})} if ink else {}  # a call cut at the cap is not measured
     cols = ORDER + [c for c in GROK_ORDER if c in grok] + list(configs.DEVIN_CONFIGS) + list(configs.DEVIN_FLASH) + list(hetzner(s)) + list(inkling) + [c for c in configs.AGY_CONFIGS if c in s['exploratory']]
     E = {**every(s), **devin(s), **{c: v for c, v in s['exploratory'].items() if c in configs.DEVIN_FLASH}, **hetzner(s)}; probs = sorted(s["problems"], key=lambda p: (s["problems"][p]["rung"], p))
     main = set(probs)
@@ -612,7 +615,7 @@ def grid(s, grok=None):
     def cell(p, c):
         if c in grok:
             k, n = grok[c].get(p, (None, None)); return (k, n)
-        if c in inkling: return (int(inkling[c][p]), 1) if p in inkling[c] else (None, None)
+        if c in inkling: return (None, None) if p not in inkling[c] else (0, 0) if ink_cut[c].get(p) else (int(inkling[c][p]), 1)
         if c in configs.AGY_CONFIGS:  # partial ladder: passes out of the tries made so far
             b = s['exploratory'][c] if p in main else s['hard'].get(c, {}); return (b['by_problem'][p], b['tries_by_problem'][p]) if p in b.get('by_problem', {}) else (None, None)
         v = E.get(c) if p in main else s["hard"].get(c)
@@ -628,10 +631,11 @@ def grid(s, grok=None):
                    f'<span class="lc {LC[p].lower()}" title="{LC[p]}: my LeetCode difficulty guess">{LC[p][0]}</span></div>')
         for c in cols:
             k, n = cell(p, c)
-            if k is None:
-                out.append('<div class="muted">–</div>'); continue
             group = (s["grok"].get(c) if c in grok else E.get(c) if p in main else s["hard"].get(c)) or {}
-            if cut := group.get("by_group", {}).get(p, {}).get("not_measured"):
+            cut = group.get("by_group", {}).get(p, {}).get("not_measured") or (1 if ink_cut.get(c, {}).get(p) else None)
+            if k is None or (not n and not cut):  # no try made: an unrun cell, never a 0/0 "pass"
+                out.append('<div class="muted">–</div>'); continue
+            if cut:
                 label = f"{k}/{n} finished; {cut} not measured" if n else f"{cut} not measured"
                 out.append(f'<div class="muted" title="{label}">{label}</div>'); continue
             cls = "pass" if k == n else "part" if k * 2 > n else "fail"
@@ -781,7 +785,7 @@ def explorer_data(s):
             "pass_rate", "ci95_plot", "usd_per_pass", "quota_usd_per_pass",
             "cost_kind", "median_s", "winner_pick", "panel", "complete_marker",
             "coverage_note", "rule", "derived", "derived_note",
-            "not_measured"}
+            "not_measured", "cut_note"}
     def rounded(value):
         if isinstance(value, float): return float(f"{value:.8g}")
         if isinstance(value, list): return [rounded(v) for v in value]
@@ -904,7 +908,8 @@ def grok_results(s, full=None):
             and dataset.median_seconds(o) < dataset.median_seconds(v)
             and o["usd_per_pass"] is not None and v["usd_per_pass"] is not None
             and o["usd_per_pass"] < v["usd_per_pass"] for o in every(s).values())
-        verdict = ("beaten; " if beaten else "partial ladder; " if not is_full else "") + (
+        low = is_full and not v.get("not_measured") and v["pass_at_1"] < MIN_PASS  # the key's "avoid" rule, the same in every lane
+        verdict = ("avoid; " if low else "beaten; " if beaten else "partial ladder; " if not is_full else "") + (
             f"missed {missed}" if missed else "0 misses")
         floor = bool(v.get("outcomes", {}).get("timeout")) and v["usd_per_pass"] is not None and not v.get("not_measured")
         note = "Unbilled timeout; cost per pass is a lower bound." if floor else ""
@@ -924,7 +929,7 @@ CODEX = lambda c: any(x in c for x in ("luna", "sol", "astra"))
 def short_table(s, need):
     """One table grouped by measured problem coverage; each group sorts separately."""
     E = every(s); a = rescue_arms(s)
-    top = [(c, row(DISP(c), FAM(c), E[c]["passes"], E[c]["n"], E[c]["usd_per_pass"], 0.0 if CODEX(c) or c in ("terra61-low-fast", "terra61-high-fast") else E[c]["usd_per_pass"],
+    top = [(c, row(DISP(c), FAM(c), E[c]["passes"], E[c]["n"], E[c]["usd_per_pass"], E[c]["claude_usd_per_pass"],
                dataset.median_seconds(E[c]), verdict(c, E[c], need, E, a) + ("; " + s["facts"]["terra_noise_caveat"] if c in ("terra61-high", "terra61-high-fast") else ""),
                E[c]["cost_kind"] == "proxy", rate=E[c]["pass_at_1"], key=s["facts"]["verdict_key"],
                set_name=configs.set_label("main ladder") if configs.low_context(c) else "")) for c in ORDER]
@@ -935,21 +940,29 @@ def short_table(s, need):
                 dataset.median_seconds(a[c]), hv(c), CODEX(c), a[c].get("derived_note", ""), rate=a[c]["pass_rate"], key=s["facts"]["verdict_key"],
                 set_name=configs.set_label("rescue set") if configs.low_context(c, "rescue") else "")) for c, name in HARD if c not in duplicates]
     dv = devin(s)
-    dv_rows = [(c, row(DISP(c), FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), "not a delegate (free tier)",
+    dv_rows = [(c, row(DISP(c), FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), f"missed {v['n'] - v['passes']} of {v['n']}, one try each (free tier)",
                        rate=v["pass_at_1"], key=s["facts"]["verdict_key"])) for c, v in dv.items()]
-    devin_rows = ('<tr class="grp"><th colspan="6">' + esc("Devin: " + configs.DEVIN_NOTE) + '</th></tr>' if dv_rows else "") + "".join(b for _, b in dv_rows)
+    flash = {c: v for c, v in s["exploratory"].items() if c in configs.DEVIN_FLASH}  # the second free-tier Devin model, five repeats (PLAN.md deviation 28)
+    dv_rows += [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.median_seconds(v), ("avoid; " if v["pass_at_1"] < MIN_PASS else "") + f"missed {v['n'] - v['passes']} (free tier)",
+                        rate=v["pass_at_1"], key=s["facts"]["verdict_key"])) for c, v in flash.items()]
+    devin_note = "; ".join(f"{DISP(c)} {note}" for cs, note in ((dv, configs.DEVIN_NOTE.split(",")[0]), (flash, configs.DEVIN_FLASH_NOTE.split(",")[0])) for c in cs)
+    devin_rows = ('<tr class="grp"><th colspan="6">' + esc(f"Devin, free tier, no token data: {devin_note}") + '</th></tr>' if dv_rows else "") + "".join(b for _, b in dv_rows)
     hz = hetzner(s)
     hetzner_rows = [(c, row(DISP(c) + " †", FAM(c), v["passes"], v["n"], None, None, dataset.latency_text(c, dataset.median_seconds(v)),
                     "not measured well enough to say", derived=configs.HETZNER_NOTE,
                     rate=v["pass_at_1"], key=s["facts"]["verdict_key"], cost_label="free tier",
                     pass_label=pill_label(v))) for c, v in hz.items()]
     ink = s.get("inkling") or {}  # local CPU lane: the frozen primary and the secondary ladder, each its own row
-    ink_rows = [row(DISP(c), FAM(c), b["passes"], ink["n"], None, None, b["median_s"], verdict, rate=b["passes"] / ink["n"], key=s["facts"]["verdict_key"],
-                    cost_label=f"est. {s['facts']['inkling_colab_pp' if c == configs.COLAB_CONFIG else 'inkling_pp_primary' if c == configs.INKLING_PRIMARY else 'inkling_pp_ladder']} from "
-                               + ("compute units" if c == configs.COLAB_CONFIG else "box-hours"), set_name=name)
-                for c, b, name, verdict in ((configs.INKLING_PRIMARY, ink.get("primary"), "primary, frozen", "primary, no retries"),
-                                            (configs.INKLING_LADDER, ink.get("ladder"), "retry ladder, secondary", "secondary"),
-                                            (configs.COLAB_CONFIG, ink.get("colab"), "Colab L4 GPU, same file", "same model on a GPU")) if b]
+    # One rule for every lane: a call cut at the cap is not measured, so the pill counts finished calls and names what was cut.
+    ink_cut = lambda b: {"passes": b["finished_passes"], "n": b["finished"], "not_measured": b["cut"], "not_measured_problems": b["cut_problems"]}
+    ink_rows = [row(DISP(c) + extra, FAM(configs.COLAB_CONFIG if extra else c), b["finished_passes"], b["finished"], None, None, b["median_s"],
+                    f"cap-limited: {b['cut']} of {ink['n']} cut" if b["cut"] > 1 else verdict, rate=b["finished_passes"] / b["finished"], key=s["facts"]["verdict_key"],
+                    cost_label=f"est. {s['facts'][fact]}" + (dataset.FINISHED_ONLY if b["cut"] else "") + " from " + ("compute units" if c == configs.COLAB_CONFIG else "box-hours"), set_name=name, pass_label=pill_label(ink_cut(b)))
+                for c, extra, b, name, verdict, fact in (
+                    (configs.INKLING_PRIMARY, "", ink.get("primary"), "primary, frozen", "primary, no retries", "inkling_pp_primary"),
+                    (configs.INKLING_LADDER, "", ink.get("ladder"), "retry ladder, secondary", "secondary", "inkling_pp_ladder"),
+                    (configs.COLAB_CONFIG, "", ink.get("colab"), "Colab L4 GPU, same file", "same model on a GPU", "inkling_colab_pp"),
+                    (configs.COLAB_CONFIG, f" ({s['facts']['inkling_big_cap']} cap)", ink.get("colab64k"), "Colab L4 GPU, larger cap", "larger cap, one try", "inkling_big_pp")) if b]
     problems = sorted(s["problems"])
     def group(label, rows, source, extra=""):
         regular = "".join(body for c, body in rows if not configs.low_context(c, source))
@@ -986,22 +999,23 @@ def result_notes(s):
     problems = sorted(s["problems"]); rungs = [v["rung"] for v in s["problems"].values()]
     return ('<ul class="tight small">'
             f'<li>Ladder problems: {problems[0][:3]}–{problems[-1][:3]}. Rungs: L{min(rungs)}–L{max(rungs)}.</li>'
-            '<li>Low-context rows use trimmed prompts. Other variants: Notes → Everything we tried.</li></ul>')
+            '<li>Low-context rows use trimmed prompts. Other variants: <a href="#notes">Evidence by config</a>.</li></ul>')
 
 
 def full_table(ds):
-    """Retain every interval, tail latency and total in a compact grouped table."""
-    spec = ds["tables"]["result_detail"]
-    label = configs.set_label("main ladder", capital=True)
+    """Retain every interval, tail latency and total in a compact table grouped by coverage, with the tries beside each interval."""
+    spec = ds["tables"]["result_detail"]; span = len(spec["head"])
     low_names = {configs.display(c) + " †" for source, c in configs.REGISTRY if source == "main" and configs.low_context(c)}
-    def rows(low):
-        return "".join('<tr>' + "".join(f'<td>{configs.cell_markup(esc(cell))}</td>' for cell in r) + '</tr>'
-                       for r in spec["rows"] if (r[0] in low_names) == low)
+    full = {name for r in ds["rows"] if r["source"] == "main" and r["set"] == "main ladder" for name in (r["display"], r["display"] + " †")}
+    groups = [(configs.set_label("main ladder", capital=True), "", lambda n: n not in low_names and n in full),
+              (configs.set_label("partial ladder", capital=True) + ": tries differ by row", "", lambda n: n not in low_names and n not in full),
+              ("Low context: trimmed prompt", ' class="low-context"', lambda n: n in low_names)]
+    body = ""
+    for label, cls, keep in groups:
+        rows = "".join('<tr>' + "".join(f'<td>{configs.cell_markup(esc(cell))}</td>' for cell in r) + '</tr>' for r in spec["rows"] if keep(r[0]))
+        if rows: body += f'<tbody{cls}><tr class="grp"><th colspan="{span}">{esc(label)}</th></tr>{rows}</tbody>'
     return ('<div class="tablewrap"><table class="sortable"><thead><tr>'
-            + "".join(f'<th>{esc(h)}</th>' for h in spec["head"]) + '</tr></thead>'
-            f'<tbody><tr class="grp"><th colspan="4">{esc(label)}</th></tr>{rows(False)}</tbody>'
-            f'<tbody class="low-context"><tr class="grp"><th colspan="4">Low context: trimmed prompt</th></tr>{rows(True)}</tbody>'
-            '</table></div>')
+            + "".join(f'<th>{esc(h)}</th>' for h in spec["head"]) + '</tr></thead>' + body + '</table></div>')
 
 
 
@@ -1165,8 +1179,8 @@ def winner_table(ds, need):
     pipeline = dataset.get(ds, "sol61-high+haiku-on-fail", "rescue arms", "rescue")
     clean = [r for r in ds["rows"] if r["set"] == "main ladder" and r["passes"] == r["n"]]
     need(budget["usd_per_pass"] == min(r["usd_per_pass"] for r in clean), "Winner budget pick is the cheapest with no misses")
-    for pick in (plain, budget, speed, default):  # sol61-high ⚡ has no repo-task run; plain sol61-high covers that model
-        for set_, source in (("main ladder", "main"), ("L7 set", "main"), ("repo tasks", "agentic"))[:2 if pick is default else 3]:
+    for pick in (plain, budget, speed, default):  # sol61-high ⚡ ran the repo tasks in a later run (source repo-later), the others in the original one
+        for set_, source in (("main ladder", "main"), ("L7 set", "main"), ("repo tasks", "repo-later" if pick is default else "agentic")):
             r = dataset.get(ds, pick["config"], set_, source)
             need(r["passes"] == r["n"], f"Winner {pick['config']} never missed on {set_}")
     need(speed["median_s"] < budget["median_s"], "Winner speed pick is faster than the budget pick")
@@ -1203,7 +1217,7 @@ def winner_table(ds, need):
             f'<caption>{esc(caption)}</caption><thead><tr>{th}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>'
             '<ul class="tight small">' + "".join(f'<li>{esc(route)}</li>' for route in ds["facts"]["winner_other_routes"])
-            + '</ul><p class="small">Caveat: sonnet-medium\'s code read worst in a blind review (see Notes).</p>')
+            + '</ul><p class="small">Caveat: sonnet-medium\'s code read worst in a blind review (see <a href="#notes">Code quality</a>).</p>')
 
 
 def catalog_rows(ds):
@@ -1222,10 +1236,10 @@ def grok_summary(s, ds):
         rows.append([DISP(c), dataset.finished_text(r, f"{r['passes']}/{r['n']}"),
                      f"{dataset.median_seconds(r):.1f}", dataset.usd(r["usd_per_pass"]),
                      "full ladder" if r["groups"] == len(s["problems"]) else f"{r['groups']} problems"])
-    for c in devin(s):
+    for c in list(devin(s)) + [c for c in configs.DEVIN_FLASH if c in measurements]:
         r = measurements[c]
         rows.append([DISP(c), f"{r['passes']}/{r['n']}",
-                     f"{dataset.median_seconds(r):.1f}", "unmetered", "one try/problem"])
+                     f"{dataset.median_seconds(r):.1f}", "unmetered", f"{r['n'] // r['groups']} tr{'y' if r['n'] == r['groups'] else 'ies'}/problem"])
     from analysis import report
     table = report.to_html(report.md_table(["config", "passed", "median s", "$ per pass", "coverage"], rows), dots=True)
     repo = [r for r in ds["explorer"]["rows"] if r["source"] == "grok-repo" and r["set"] == "repo tasks"]
@@ -1238,15 +1252,26 @@ def grok_summary(s, ds):
                          and m[o]["usd_per_pass"] < m[c]["usd_per_pass"]
                          for o in comparison["lanes"]) for c in full if not lane[c].get("not_measured")),
                  "comparable lanes beat every uncut full-ladder Grok config on all three measures")
-    bullets = ["Every full-ladder Grok config missed somewhere.",
-               "Comparable Claude and Codex configs beat the uncut full-ladder Grok rows on accuracy, speed, and cost."]
-    bullets += [f"Repo tasks: {DISP(r['config'])} completed {r['task_complete']}/{r['n']} with all hidden tests passing."
-                for r in repo]
-    bullets += ["Grok's repository results allow tools; function results disable them.",
-                "The killed high-effort Grok call was unbilled and not measured. Median wall times include all calls.",
-                "Devin used the free tier; it reports no tokens or cost.",
-                "Devin has one attempt per problem, so its coverage differs."]
-    return table + '<ul class="tight small">' + ''.join(f'<li>{esc(t)}</li>' for t in bullets) + '</ul>'
+    dv = list(devin(s)) + [c for c in configs.DEVIN_FLASH if c in measurements]
+    dataset.need(all(measurements[c]["passes"] < measurements[c]["n"] for c in dv), "both free-tier Devin models missed")
+    dataset.need("one repeat" in ds["facts"]["hetzner_verdict"] and "cut at the cap" in ds["facts"]["inkling_answer"],
+                 "the Other models lead rests on the Hetzner and Inkling answers")
+    # Section shape: who it is for, the answer, three bullets, the table, then the run notes collapsed.
+    lead = ('<p class="small">For anyone asking whether Grok, Devin, Hetzner\'s free Qwen tier, a local open model or Amazon Ergo should take coding tasks.</p>'
+            '<p><b>None of them replaces a Claude or Codex pick here: each one missed, was cut short, or ran too few tries to judge.</b></p>'
+            '<ul class="tight">'
+            '<li>Grok: every full-ladder config missed somewhere. Comparable Claude and Codex configs beat the uncut full-ladder Grok rows on accuracy, speed, and cost.</li>'
+            '<li><a href="#devin">Devin</a>, free tier: ' + " and ".join(f"{esc(DISP(c))} passed {measurements[c]['passes']}/{measurements[c]['n']}" for c in reversed(dv))
+            + '; neither reports tokens or cost.</li>'
+            '<li><a href="#hetzner">Hetzner</a>\'s free Qwen tier ran one repeat, too few to judge. <a href="#inkling">' + esc(ds["facts"]["inkling_name"]) + '</a> is limited by its output cap. '
+            '<a href="#ergo">Amazon Ergo-1.0</a> has its own page.</li></ul>')
+    notes = [f"Repo tasks: {DISP(r['config'])} completed {r['task_complete']}/{r['n']} with all hidden tests passing."
+             for r in repo]
+    notes += ["Grok's repository results allow tools; function results disable them.",
+              "The killed high-effort Grok call was unbilled and not measured. Median wall times include all calls.",
+              "Devin coverage differs by model: " + "; ".join(f"{DISP(c)} made {measurements[c]['n'] // measurements[c]['groups']} per problem" for c in dv) + "."]
+    return (lead + table + '<details class="small"><summary>Grok and Devin run notes</summary><ul class="tight small">'
+            + ''.join(f'<li>{esc(t)}</li>' for t in notes) + '</ul></details>')
 
 
 def main_ladder_rows(s):

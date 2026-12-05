@@ -173,7 +173,7 @@ def pareto_chart(s, hero=False):
         else:
             b.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{7 if on else 5.5}' fill='{col}' stroke='{INK if on else PLATE}' stroke-width='1.5'/>")
         right = x > W - R - 170 or c in LABEL_LEFT
-        rate = f"{v['passes']}/{v['n']} finished" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
+        rate = f"{v['passes']}/{v['n']} finished; $ of finished calls only" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
         label = f"{DISP(c)} ({rate}){' *' if v['cost_kind'] == 'proxy' else ''}{', exploratory' if c in extra else ''}"
         if hero:
             if not (on or c in WINNER_PICKS): continue
@@ -206,7 +206,7 @@ def pareto_chart(s, hero=False):
         col = FAMILY(c)
         b.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{Y(max(lo, y0)):.1f}' y2='{Y(hi):.1f}' stroke='{col}' stroke-width='2' opacity='0.35'/>")
         b.append(grok_mark(x, y))
-        rate = f"{v['passes']}/{v['n']} finished" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
+        rate = f"{v['passes']}/{v['n']} finished; $ of finished calls only" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
         label = f"{DISP(c)} ({rate})"
         tw = 6.4 * len(label)
         spot = free_spot(((10, -8, "start"), (-10, -8, "end"), (10, 14, "start"), (-10, 14, "end"),
@@ -280,7 +280,8 @@ def cost_time_chart(s):
         taken.append((px, py))
         col = FAMILY(c)
         b.append(f"<circle cx='{px:.1f}' cy='{py:.1f}' r='6' fill='{PLATE if hollow else col}' stroke='{PURPLE if c in front else col if hollow else PLATE}' stroke-width='{3 if c in front else 2 if hollow else 1.5}'/>")
-        put_label(px, py, col, f"{DISP(c)} ({100 * allc[c]['pass_at_1']:.0f}%){' *' if allc[c]['cost_kind'] == 'proxy' else ''}", MUTED if hollow else INK)
+        cut_label = f"{allc[c]['passes']}/{allc[c]['n']} finished; $ of finished calls only" if allc[c].get("not_measured") else f"{100 * allc[c]['pass_at_1']:.0f}%"  # a cut lane's x position leaves out its cut calls
+        put_label(px, py, col, f"{DISP(c)} ({cut_label}){' *' if allc[c]['cost_kind'] == 'proxy' else ''}", MUTED if hollow else INK)
     for c, v in grok.items():  # after the other labels, so their lanes stay where they were
         py = Y(v["latency_s"]["median"])
         px = dodge(X(v["usd_per_pass"]), py, taken)
@@ -367,7 +368,12 @@ def heatmap(s):
     if ink:
         cols += [(c, {p: int(ok) for p, ok in tasks.items()}, True) for c, tasks in ((configs.INKLING_PRIMARY, {p: x["passed"] for p, x in ink["primary"]["tasks"].items()}), (configs.INKLING_LADDER, ink["ladder"]["tasks"]))]
         if ink.get("colab"): cols.append((configs.COLAB_CONFIG, {p: int(x["passed"]) for p, x in ink["colab"]["tasks"].items()}, True))
-    dv = {**dv, **{c: None for c in (configs.INKLING_PRIMARY, configs.INKLING_LADDER, configs.COLAB_CONFIG)}}
+    # A cut Inkling call is not measured (NM), like every other cut cell: never drawn as a red 0.
+    ink_cut = {configs.INKLING_PRIMARY: [p for p, x in ink["primary"]["tasks"].items() if x["cut"]], configs.INKLING_LADDER: [p for p, x in ink["ladder"]["cut_tasks"].items() if x],
+               configs.COLAB_CONFIG: [p for p, x in (ink.get("colab") or {"tasks": {}})["tasks"].items() if x["cut"]]} if ink else {}
+    for c, ps in ink_cut.items():
+        for p in ps: AGY_N[c, p] = 0
+    dv = {**dv, **{c: {"by_group": {p: {"not_measured": 1} for p in ink_cut.get(c, ())}} for c in (configs.INKLING_PRIMARY, configs.INKLING_LADDER, configs.COLAB_CONFIG)}}
     probs = sorted(s["problems"], key=lambda q: (s["problems"][q]["rung"], q)); cw, ch, L, T, gap = 50, 24, 250, 130, 14
     X = lambda j: L + j * cw + (gap if cols[j][2] else 0)
     W, H = X(len(cols) - 1) + cw + 20, T + ch * len(probs) + 40

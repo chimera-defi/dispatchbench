@@ -95,7 +95,7 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 
 | File | SHA-256 |
 |---|---|
-| [results/manifest.json](../results/manifest.json) | `4855fda03e2b33967189781fbc46202244643d1cf8bea3d6a56026d3c3c65ce3` |
+| [results/manifest.json](../results/manifest.json) | `99627d3b49a852696a7b7a903a2fac0bb21b6ad1dd25bb29587cd0dff8dbf37b` |
 | [results/prices.json](../results/prices.json) | `3d37a1cc874249e31f827419998878cc6cf78a54854a455fe0511aaf6f333055` |
 | [results/agentic_tests.json](../results/agentic_tests.json) | `bbf0dda405ca67a8da3139325b59fdd780073888359b54382adb739bddada3b5` |
 | [results/quality.jsonl](../results/quality.jsonl) | `67a5f24651a2366f5f37ead0250d9eb59131ab37c76c85e533b5e76eec8ea747` |

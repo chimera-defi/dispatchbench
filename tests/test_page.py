@@ -160,7 +160,7 @@ def test_grok_section_bytes_pinned():
     import hashlib
     body = re.search(r'<section id="grok">.*?</section>', HTML, re.S)[0]
     original, restored = body.split('<details class="small"><summary>Grok comparisons and methods</summary>', 1)
-    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == '555db93d87e65b5d3bfc284e337d868051495112e4a5c908fa91ebb89e8f101b'
+    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == '7d85b01148aeb2930db6a309d84ccb05f90afa9e87652648a6eb685064aead85'  # 2026-12-05: section renamed Other models; it opens with who it is for, the answer and three bullets, then the table and collapsed run notes
     assert 'id="closest-lanes-by-pass-rate"' in restored and 'id="devin"' in restored
 
 
@@ -307,12 +307,12 @@ def test_front_page_price_speed_rows_match_the_comparison_cohort():
     assert len(names) == 19 and [row[0] for row in cells] == names
     by_name = {row[0]: row[1:] for row in cells}
     ergo = by_name['Amazon Ergo-1.0']
-    assert ergo[:5] == ['36 + 9', '100.0% (35/35); 1 cut at cap, not measured', '88.9% (8/9)', '28.2', '104.9']
+    assert ergo[:5] == ['36 + 9', '100.0% (35/35); 1 cut at cap (p11), not measured', '88.9% (8/9)', '28.2', '96.2']
     assert ergo[5].startswith('$0.0506 (cap-limited)') and 'US CRIS' in ergo[5]
     assert ergo[7].startswith('131,072')
     assert 'CA$0.0073 per call (assumed;' in by_name['Gemini 4 Neon (medium)'][6]
     assert by_name['Devin SWE-2 Flash (medium, free tier)'][2] == 'not run'
-    assert by_name['Inkling 2 Mini, local CPU (cap-limited, not comparable)'][2] == 'none finished; 3 cut at cap, not measured'
+    assert by_name['Inkling 2 Mini, local CPU (cap-limited, not comparable)'][2] == 'none finished; 3 cut at cap (p13–p15), not measured'
     assert 'href="ergo.html#fit-and-failure-mode"' in comparison[0]
 
 

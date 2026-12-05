@@ -4,6 +4,7 @@ Reads results/2026-11-02-terra-*.jsonl plus the earlier Terra and Sol rows. No m
 Prints markdown. Run: python3 -m analysis.terra_priority"""
 import json, math, os, statistics
 from analysis.summarize import cost, ROOT, money as usd, load
+from analysis.stats import p90  # the same slow-call definition as every other table
 
 RES = os.path.join(ROOT, "results")
 FAST_FN = "2026-11-02-terra-priority-function.jsonl"   # terra61-{low,high}-fast, repeats 1-5
@@ -56,7 +57,7 @@ def main_ladder(rs, config, reps=None):
 def stats(rs):
     n = len(rs); k = sum(r["passed"] for r in rs); tot = sum(cost(r) or 0 for r in rs)
     return dict(n=n, k=k, ci=wilson(k, n), med=statistics.median(r["wall_s"] for r in rs),
-                p90=sorted(r["wall_s"] for r in rs)[int(0.9 * (n - 1))], usd_pass=tot / k if k else None,
+                p90=p90([r["wall_s"] for r in rs]), usd_pass=tot / k if k else None,
                 tot=tot, errs=sum(bool(r["is_error"]) for r in rs))
 
 
@@ -77,7 +78,10 @@ def page_summary():
                 rr = [dict(r, passed=bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"]))) for r in rr]
             followup[label][c] = stats(rr)
     p, q = (followup["p04"][c] for c in ("terra61-low", "sol61-high"))
-    return dict(pooled=pooled, standard=standard, fast=fast, followup=followup,
+    fast_repo = {c: stats([dict(r, passed=bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"]))) for r in rows(FAST_AG) if r["config"] == c + "-fast"])
+                 for c in arms + ("sol61-high",)}
+    high_misses = sorted(r["problem"] for r in main_ladder(old + noise, "terra61-high", range(1, 16)) if not r["passed"])
+    return dict(pooled=pooled, standard=standard, fast=fast, followup=followup, fast_repo=fast_repo, high_misses=high_misses,
                 l7_fast=stats(rows(L7_FAST_FN)),
                 noise_interval=newcombe(a["k"], a["n"], b["k"], b["n"]),
                 p04_interval=newcombe(p["k"], p["n"], q["k"], q["n"]),
@@ -221,5 +225,9 @@ def followup_tables():
     return out
 
 
+def render():
+    return "\n".join(function_tables() + repo_tables() + followup_tables()) + "\n"
+
+
 if __name__ == "__main__":
-    print("\n".join(function_tables() + repo_tables() + followup_tables()))
+    print(render(), end="")

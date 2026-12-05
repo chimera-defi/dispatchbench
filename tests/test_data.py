@@ -154,3 +154,135 @@ def test_partial_ladder_coverage_label():
     assert dataset.coverage(rows([(1, 12), (2, 12)]), 12) == ''
     assert dataset.coverage(rows([(1, 6)]), 12) == ' (p01–p06 only)'
     assert dataset.coverage(rows([(1, 12), (2, 9)]), 12) == ' (1 full repeat, then 9 of 12)'
+
+
+def test_run_file_outside_sources_cannot_hide_a_config(tmp_path):
+    """make audit fails on a graded config that is in no registry entry, and on a run file no source lists."""
+    assert configs.unregistered_runs(str(ROOT / 'results')) == []
+    row = json.dumps({'config': 'ghost-high', 'problem': 'p01', 'passed': True})
+    (tmp_path / '2026-12-05-ghost-function.jsonl').write_text(row + '\n')
+    (tmp_path / '2026-12-05-ghost-repo.jsonl').write_text(json.dumps({'config': 'haiku-low'}) + '\n')
+    (tmp_path / 'quality.jsonl').write_text(row + '\n')  # not a run file: ignored
+    fails = configs.unregistered_runs(str(tmp_path))
+    assert any('ghost-high has graded rows' in f for f in fails)
+    assert sum('in neither SOURCES nor EXTRA_FILES' in f for f in fails) == 2
+    assert not any('quality' in f for f in fails)
+
+
+def test_every_results_run_file_is_marked_used(ds):
+    unused = [g['path'] for g in ds['generated_from'] if configs.RUN_FILE.search(g['path']) and not g['used']]
+    assert unused == []
+
+
+def test_terra_l7_rows_join_the_l7_set_without_the_p04_repeats(ds):
+    for config, passes in (('terra61-low', 14), ('terra61-high', 15)):
+        row = dataset.get(ds, config, 'L7 set')
+        assert (row['passes'], row['n'], row['groups']) == (passes, 15, 3)
+        assert dataset.get(ds, config, 'main ladder')['n'] == 60
+    assert dataset.get(ds, 'sol61-high', 'all runs')['n'] == 110  # the follow-up file's sol61-high p04 rows stay out
+
+
+def test_later_runs_keep_their_own_sources(ds):
+    """Later repo runs and side comparisons are listed and explorable; the canonical repo set and the main ladder do not change."""
+    repo = {(r['source'], r['config']): r['n'] for r in ds['rows'] if r['set'] == 'repo tasks'}
+    assert sum(1 for s, _ in repo if s == 'agentic') == 7 and all(n == 12 for (s, _), n in repo.items() if s == 'agentic')
+    assert {c: n for (s, c), n in repo.items() if s == 'repo-later'} == {c: 20 for c in ('terra61-low', 'terra61-high', 'terra61-low-fast', 'terra61-high-fast', 'sol61-high-fast')}
+    assert {c: n for (s, c), n in repo.items() if s == 'grok-repo'} == {'grok47-low': 8, 'grok47-high': 8}
+    side = {r['config']: (r['passes'], r['n']) for r in ds['rows'] if r['set'] == configs.SIDE_SET}
+    assert side == {'astra-low-fast': (75, 75), 'astra-high-fast': (75, 75), 'opus-medium': (45, 45)}
+    assert not [r for r in ds['rows'] if r['source'] in configs.SIDE_SOURCES and r['set'] != configs.SIDE_SET]
+
+
+def test_explorer_marks_need_comparable_coverage(ds):
+    exp = ds['explorer']; rows = {r['key']: r for r in exp['rows']}
+    sets = {s['id']: s for s in exp['sets']}
+    for st in exp['sets']:
+        for pricing in ('list', 'quota'):
+            for view in exp['views']:
+                for key, m in st['views'][pricing][view]['membership'].items():
+                    assert not (m['eligible'] and key in st['unranked']), (st['id'], key)
+    main = sets['main']
+    assert all(rows[k]['n'] >= 60 and rows[k]['groups'] == 12 for k, m in main['views']['quota']['front']['membership'].items() if m['on_frontier'])
+    assert {'main/terra56-high@partial ladder', 'main/sol61-xhigh@partial ladder'} <= set(main['unranked'])
+    assert 'main/grok47-low@partial ladder' not in main['unranked']  # a complete ladder from another lane is still ranked
+    assert all(rows[k]['groups'] == 15 for k, m in sets['all runs']['views']['list']['front']['membership'].items() if m['eligible'])
+    assert set(sets['everything pooled']['unranked']) == set(sets['everything pooled']['rows'])
+
+
+def test_results_table_claude_dollars_come_from_the_dataset(ds):
+    s = dataset.view(ds)
+    for c, v in page.every(s).items():
+        if v['cost_kind'] == 'proxy' and c in page.ORDER:
+            assert v['claude_usd_per_pass'] == 0.0, c
+    table = re.search(r'<section id="results">.*?</section>', HTML, re.S)[0]
+    for name in ('terra61-high', 'terra61-low'):
+        cells = re.search(r'<tr[^>]*>(?:(?!</tr>).)*?>' + name + r'</(?:(?!</tr>).)*</tr>', table, re.S)[0]
+        assert re.sub(r'<[^>]*>', ' ', cells).split().count('$0') == 1, name
+
+
+def test_unrun_grid_cells_are_dashes_not_zero_tries():
+    assert '>0/0<' not in HTML
+
+
+def test_generated_side_reports_are_current():
+    from analysis import agy_slice, terra_priority
+    assert (ROOT / 'results/report/agy_slice.md').read_text() == agy_slice.render()
+    assert (ROOT / 'results/report/terra_priority.md').read_text() == terra_priority.render()
+
+
+def test_retired_caller_constants_match_the_commit_that_held_them():
+    """docs/SETUP.md and the conditions table quote the retired callers from configs.RETIRED_CALLERS; this checks them against git history."""
+    gone = configs.RETIRED_CALLERS
+    shown = subprocess.run(["git", "show", f"{gone['commit']}^:bench/run.py"], cwd=ROOT, capture_output=True, text=True)
+    if shown.returncode:
+        pytest.skip("shallow clone: the commit that held the retired callers is not present")
+
+    def body(name):
+        return re.search(rf"^def {name}\(.*?(?=^def )", shown.stdout, re.S | re.M).group(0)
+
+    assert f"timeout={gone['grok_timeout_s']}" in body("call_grok")
+    devin = body("call_devin")
+    assert f"timeout={gone['devin_timeout_s']}" in devin and all(f'"{a}"' in devin for a in gone["devin_argv"])
+    hetzner = body("call_hetzner")
+    assert f"{gone['hetzner_wall_s']} - " in hetzner
+    sent = re.search(r"json\.dumps\(\{(.*?)\}\)\.encode\(\)", hetzner, re.S).group(1)
+    assert set(re.findall(r'"(\w+)":', sent)) - {"role", "content", "include_usage"} == set(gone["hetzner_body_keys"])
+    assert "call_grok" not in (ROOT / "bench" / "run.py").read_text() and gone["commit"] in (ROOT / "docs" / "SETUP.md").read_text()
+
+
+def test_winner_picks_are_still_supported_by_the_rows(ds):
+    """The picks are a typed dict (dataset.WINNER_PICKS). This fails when the rows stop backing one: a miss on any set,
+    a set it never ran, or another pool config that now wins under the pick's own rule."""
+    import copy
+    assert dataset.pick_failures(ds) == []
+    pool = dataset.pick_pool(ds)
+    assert set(dataset.WINNER_PICKS) <= set(pool) and all(set(v) == set(dataset.PICK_SETS) for v in pool.values())
+    sources = ('main', 'agentic') + tuple(configs.LATER_REPO_SOURCES)
+    find = lambda d, c, st: next(r for r in d['rows'] if r['config'] == c and r['set'] == st and r['source'] in sources)
+    for c, role in dataset.WINNER_PICKS.items():
+        for st in dataset.PICK_SETS:  # one miss anywhere ends the pick
+            broken = copy.deepcopy(ds); find(broken, c, st)['passes'] -= 1
+            assert any(f.startswith(f'{role} pick {c} missed on {st}') for f in dataset.pick_failures(broken)), (c, st)
+        gone = copy.deepcopy(ds); gone['rows'].remove(find(gone, c, 'repo tasks'))  # a pick with no repo-task run is out of the pool
+        assert any(f.startswith(f'{role} pick {c} did not run') for f in dataset.pick_failures(gone)), c
+    rival = copy.deepcopy(ds); r = find(rival, 'sol61-high', 'main ladder')  # a no-miss pool config that turns faster and cheaper than every pick
+    r['median_s'] = r['median_s_raw'] = 1.0; r['usd_per_pass'] = 0.0001
+    assert sorted(f.split()[0] for f in dataset.pick_failures(rival)) == ['budget', 'default', 'speed']
+    facts = ds['facts']
+    text = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', HTML))
+    for key in ('winner_pool', 'winner_not_eligible', 'speed_faster_note'):  # the page says which pool the picks were chosen from
+        assert facts[key]['display'].replace('&', '&amp;') in text or facts[key]['display'] in text, key
+    assert 'host default' not in text and 'under audit' not in text and 'Only swe-1-6-slow ran' not in text
+
+
+def test_not_eligible_list_names_every_full_no_miss_config_without_repo_tasks(ds):
+    """Side-comparison configs with every main-ladder and L7 cell at repeats 1-5 and no miss are named; fewer repeats are not."""
+    text = ds['facts']['winner_not_eligible']['value'].split('. Each passed')[0]
+    assert 'astra-low ⚡' in text and 'astra-high ⚡' in text and 'opus-medium' not in text
+
+
+def test_avoid_is_one_rule_for_every_full_main_ladder_row():
+    """Every 60-try main-ladder row under 90% reads avoid, whichever lane it is in."""
+    rows = re.findall(r'<tr[^>]*>(<td>.*?)</tr>', HTML)
+    low = [r for r in rows if 'verdict-cell' in r and (m := re.search(r'>(\d+)% \((\d+)/60\)<', r)) and int(m.group(2)) < 54]
+    assert len(low) >= 6 and all(re.search(r'verdict-cell"[^>]*>avoid', r) for r in low)

@@ -58,3 +58,14 @@ def DISP(c):
 # Rung of each problem: 2 per rung, p01-p12 on L1-L6, then p13-p15 on L7.
 RUNG = {f"p{i:02d}": (i + 1) // 2 for i in range(1, 13)}
 RUNG.update({"p13": 7, "p14": 7, "p15": 7})
+
+
+def span(problems):
+    """Short problem names with runs of three or more joined: p06, p09–p15."""
+    nums = sorted({int(p.split("_")[0][1:]) for p in problems}); out = []; i = 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1: j += 1
+        out += [f"p{nums[i]:02d}–p{nums[j]:02d}"] if j - i >= 2 else [f"p{x:02d}" for x in nums[i:j + 1]]
+        i = j + 1
+    return ", ".join(out)

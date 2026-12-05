@@ -3,16 +3,18 @@
 1. results/report/tables.md and results/manifest.json equal what analysis.summarize computes now
    from the graded rows.
 2. Every chart in results/report/charts equals what analysis.charts draws from that summary.
-3. results/report/luna_rescue.md equals the table analysis.luna_rescue computes from the appendix rows.
+3. results/report/luna_rescue.md equals the table analysis.luna_rescue computes from the appendix rows; results/report/agy_slice.md and
+   results/report/terra_priority.md equal what analysis.agy_slice and analysis.terra_priority render.
 4. README.md, docs/REPORT.md, results/report/page.html and results/report/facts_used.json equal what analysis.report renders from the
-   template; docs/RAW_RUNS.md equals analysis.raw_runs; results/dataset.json
+   template; docs/RAW_RUNS.md equals analysis.raw_runs; the generated blocks of results/README.md (file index, row counts) and
+   docs/SETUP.md (lanes and CLI versions) equal analysis.docs_index, and every results entry has a note there; results/dataset.json
    equals what analysis.dataset builds from the jsonl files (results/report/og.png needs a browser and is not compared).
 5. The templates (README, report, page and docs/page/*.html text) hold no digit of their own outside {{facts}}, code spans and link targets,
    except the categories listed with a reason in docs/audit_allow.json (versions, years, deviation and finding ids, the name pass@1).
 """
 import html, json, os, re, sys
 
-from analysis import charts, configs, dataset, luna_rescue, page as pagew, raw_runs, report, summarize
+from analysis import agy_slice, charts, configs, dataset, docs_index, luna_rescue, page as pagew, raw_runs, report, summarize, terra_priority
 from analysis.summarize import ROOT, RES
 
 ALLOW = os.path.join(ROOT, "docs", "audit_allow.json")
@@ -118,6 +120,8 @@ def main():
     for name, body in charts.build(ds).items():
         if body: checked += same("chart", body, os.path.join(charts.OUT, name), fails)
     checked += same("luna rescue", luna_rescue.table(luna_rescue.arms()) + "\n", os.path.join(RES, "report", "luna_rescue.md"), fails)
+    checked += same("agy slice", agy_slice.render(), os.path.join(RES, "report", "agy_slice.md"), fails)
+    checked += same("terra priority", terra_priority.render(), os.path.join(RES, "report", "terra_priority.md"), fails)
     used = set()
     readme, full, page = report.render(used_facts=used)
     ergo_used = set()
@@ -131,8 +135,12 @@ def main():
     raw = raw_runs.OUTPUT.read_text() if raw_runs.OUTPUT.exists() else ""
     if raw != raw_runs.render(): fails.append("raw runs: docs/RAW_RUNS.md differs from what the data give (run make report)")
     checked += 1
+    for path in docs_index.BLOCKS:  # the results/ index and the SETUP lanes tables are rebuilt from the row files
+        checked += same("docs index", docs_index.render(path), path, fails)
+    fails += docs_index.problems()  # every results entry has a note, every cli a label
     checked += same("dataset", dataset.text(ds), dataset.PATH, fails)  # the cached table equals what the rows give
     fails += configs.check_registry(dataset.keys(ds))  # every config with rows is registered, and every entry has rows
+    fails += configs.unregistered_runs(RES)  # and no results file outside SOURCES can hide a config
     # Tooltip wrappers preserve the original catalog cell text and values.
     catalog_page = re.sub(r'<(abbr|tspan) class="notation-use"[^>]*>(.*?)</\1>', r'\2', page)
     for e in pagew.catalog_rows(ds):  # The short page retains current evidence; raw_runs audits the archive.

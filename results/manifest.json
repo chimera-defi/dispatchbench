@@ -381,7 +381,7 @@
   "escalation": 15,
   "exploratory": 1857,
   "fastmode": 105,
-  "hard": 392,
+  "hard": 422,
   "main": 561,
   "warmup": 7
  },
@@ -391,10 +391,10 @@
   "claude_measured_usd": 2.4624,
   "claude_function_usd": 1.6128,
   "claude_agentic_usd": 0.8496,
-  "codex_proxy_usd": 72.0456,
+  "codex_proxy_usd": 72.2136,
   "codex_fastmode_usd": 3.4069,
   "calls": {
-   "function": 2991,
+   "function": 3021,
    "agentic": 84
   },
   "grok_measured_usd": 22.3741
@@ -426,6 +426,7 @@
   "results/2026-10-28-grok-spectrum-function.jsonl",
   "results/2026-10-28-terra-function.jsonl",
   "results/2026-11-01-hetzner-function.jsonl",
+  "results/2026-11-02-terra-followup-function.jsonl",
   "results/2026-11-02-terra-l7-fast-function.jsonl",
   "results/2026-11-02-terra-priority-function.jsonl",
   "results/2026-11-25-agy-function.jsonl",

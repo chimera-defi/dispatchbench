@@ -57,7 +57,7 @@ const {chromium}=require('playwright');
    const grokIds=await page.locator('#grok h2,#grok h3').evaluateAll(hs=>hs.map(h=>h.id));
    assert.deepEqual(grokIds,['grok-and-devin','closest-lanes-by-pass-rate','is-grok-better-at-anything',
     'first-run-2-repeats-p01p06','key-numbers','first-run-where-it-got-to','first-run-closest-lanes',
-    'repository-tasks','devin','hetzner','inkling']);
+    'repository-tasks','grok-configs-tried','devin','hetzner','inkling','ergo']);
    const ids=await page.locator('[id]').evaluateAll(els=>els.map(el=>el.id));assert.equal(new Set(ids).size,ids.length,'live ids must not collide');
    assert(!ids.some(id=>id.includes('accuracyone')),'heading words must not glue together');
    for(const id of ['results','pareto','grok','conclusion','interesting']){
@@ -161,12 +161,27 @@ const {chromium}=require('playwright');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${width} horizontal overflow`);
    assert.deepEqual(errors,[]);
    await context.close();
+   // The Ergo page reuses the hash reveal: a link from the main page opens the closed price-sources block.
+   const ergoBase=pathToFileURL(path.resolve('results/report/ergo.html')).href;
+   const ergoContext=await browser.newContext({viewport:{width,height:900}});
+   await ergoContext.route('**/*',route=>route.request().url().startsWith(ergoBase)?route.continue():route.abort());
+   const ergo=await ergoContext.newPage();const ergoErrors=[];ergo.on('pageerror',error=>ergoErrors.push(error.message));
+   await ergo.goto(ergoBase+'#price-sources');
+   await ergo.waitForFunction(()=>{const d=document.getElementById('price-sources'),r=d.getBoundingClientRect();return d.open&&r.top>=0&&r.top<innerHeight});
+   assert.equal(await ergo.locator('main > section.collapsible').count(),0,'the Ergo page keeps its sections open');
+   await ergo.goto(ergoBase+'?fresh=fit');
+   assert.equal(await ergo.locator('#price-sources').evaluate(d=>d.open),false);
+   await ergo.evaluate(()=>{location.hash='price-sources'});
+   await ergo.waitForFunction(()=>document.getElementById('price-sources').open);
+   assert.equal(await ergo.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${width} Ergo horizontal overflow`);
+   assert.deepEqual(ergoErrors,[]);
+   await ergoContext.close();
   }
   const touch=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await touch.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
   const page=await touch.newPage();await page.goto(base+'#problems');
   assert.equal(await page.locator('a.hlink[href="#p07"]').evaluate(el=>getComputedStyle(el).opacity),'1','touch links always visible');
   await touch.close();
-  console.log('deep links: fresh config and cross-set hashes, all headings including Grok, any-pair keyboard, p07, method disclosure, existing nested hash, keyboard focus, clipboard success/failure/unavailable, touch and 390px overflow pass');
+  console.log('deep links: fresh config and cross-set hashes, Ergo price-sources reveal, all headings including Grok, any-pair keyboard, p07, method disclosure, existing nested hash, keyboard focus, clipboard success/failure/unavailable, touch and 390px overflow pass');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -6,10 +6,11 @@ Which model should a coding task go to?
 
 ## What it measures
 
-We compare {{n_configs_all}} model-and-effort configs on fresh Python problems.
-The main run used {{n_configs}} of them on {{n_problems}} problems.
+{{n_configs_function}} model-and-effort configs ran the function problems, all fresh Python problems.
+{{n_configs_priced}} of them have a dollar price; the other {{n_configs_unpriced}} ran on a free tier, a subscription quota or a local machine.
+The main run pre-registered {{n_configs}} of them on {{n_problems}} problems; the other {{n_configs_added}} were added later and are exploratory.
 The set contains {{n_all_problems}} problems and {{n_tasks}} small repository tasks.
-Function tasks ask for one answer, with no tool use allowed.
+Function tasks ask for one answer and tell the model not to use tools; how that was enforced differs by lane.
 Repository tasks use agent CLIs, with code execution and retries.
 
 ## The answer
@@ -18,11 +19,15 @@ Repository tasks use agent CLIs, with code execution and retries.
 |---|---|---|---|---|
 | sol61-high ⚡ | Default with Codex quota | {{ff_s61_k}} | ~{{ff_s61_upp}} | {{ff_s61_med}} |
 | haiku-high | Cheapest config without misses | {{hh_k}} | {{hh_upp}} | {{hh_med}} |
-| sonnet-medium | Speed first | {{sonnet_medium_k}} | {{sonnet_medium_upp}} | {{sonnet_medium_med}} |
+| sonnet-medium | Fastest with no miss on any set | {{sonnet_medium_k}} | {{sonnet_medium_upp}} | {{sonnet_medium_med}} |
+
+{{winner_pool}}
+{{speed_faster_note}}
+{{haiku_cache_short}} {{picks_noise_short}}
 
 Main ladder: {{n_problems}} problems, each attempted {{repeats}} times per config.
 
-Total spend, by kind: Claude {{claude_total_usd}} (CLI-reported), Codex {{codex_total_usd}} (list-price proxy), Grok {{grok_cli_usd}} (CLI-reported). Includes pilot and appendix arms: Claude {{claude_aux_usd}}, Codex {{codex_aux_usd}} ({{codex_pilot_usd}} pilot, {{codex_appendix_usd}} appendix and trim).
+Recorded spend, every call counted once: {{spend_short}} The [full report](docs/REPORT.md) splits it by run.
 
 ## How to read it
 
@@ -36,8 +41,10 @@ Problem labels show number, name, and rung.
 The [interactive report](results/report/page.html) contains every config, uncertainty intervals, findings, and method.
 
 {{cut_rule}} See [Calls not measured](docs/REPORT.md#calls-not-measured) for the affected counts and the original figures.
+Lanes did not all run under the same conditions: see [Where conditions differed](docs/REPORT.md#where-conditions-differed).
 The [full report](docs/REPORT.md) explains pipelines, additional experiments, and grading.
 [PLAN.md](PLAN.md) records the original plan and deviations.
+Later lanes: the [price and speed comparison](docs/PRICE_SPEED.md) covers Opus 5.5, Ergo, the five open-weights models on Bedrock and SubQ ([Ergo page](results/report/ergo.html)); the [SubQ probes](docs/SUBQ_PROBES.md) say what SubQ is good for.
 
 ## Setup and raw runs
 
@@ -70,13 +77,15 @@ python3 -m analysis.landcheck --base HEAD
 | `bench/problems/` | Problem statements, references, and planted bugs |
 | `bench/agentic/` | Repository tasks, tests, and runner |
 | `cache/` | Cached calls, completions, and verdicts |
-| `results/*.jsonl` | Graded rows |
+| `results/*.jsonl` | Graded rows; [results/README.md](results/README.md) lists every file with its row count |
+| `reruns/` | Dated reruns kept apart from the first rows |
 | `results/*isolated*` | Selected clean-home repository reruns |
 | `results/agentic_tests.json` | Retained transcript metrics |
 | `results/prices.json` | Pricing inputs |
 | `results/dataset.json` | Computed facts and tables |
 | `results/manifest.json` | Input provenance |
 | `analysis/` | Offline analysis, charts, rendering, and audits |
+| `tools/` | One-off runners and checks for the later lanes |
 | `docs/*.tmpl.md` | Editable report templates |
 | `results/report/` | Generated charts and interactive page |
 

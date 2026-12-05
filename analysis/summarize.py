@@ -7,7 +7,7 @@ import json, os, statistics
 from collections import Counter, defaultdict
 
 from analysis.stats import hier_boot, paired_boot, p90
-from analysis.labels import DISP, plabel, pshort
+from analysis.labels import DISP, plabel, pshort, span
 from analysis.configs import AGY_CONFIGS, CODEX62_CONFIGS, CODEX62_PARTIAL, ERGO_CONFIGS, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, GROK_PARTIAL, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,15 +57,23 @@ def selected_rows(rows, tracks, cell_fields, item_fields):
     return rows
 
 
+TERRA_L7_FOLLOWUP = "2026-11-02-terra-followup-function.jsonl"  # standard-tier terra61 L7 (p13-p15, repeats 1-5) plus p04 repeats 16-35, PLAN.md deviation 26
+TERRA_L7_CONFIGS = ("terra61-low", "terra61-high")
+
+
 def function_rows():
     # Clean-home replacements apply only to repo tasks.
     from bench import problems
-    return [dict(row, phase="hard") if name == "2026-11-02-terra-l7-fast-function.jsonl" else row
+    rows = [dict(row, phase="hard") if name == "2026-11-02-terra-l7-fast-function.jsonl" else row
             for name in SOURCES["main"] for row in _sourced(os.path.join(RES, name))
             if row["config"] not in INKLING_CONFIGS + (COLAB_CONFIG,)  # Inkling has its own block (inkling_rows, colab_rows), outside the per-config statistics
             and name not in ("2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl")
             or (row["config"] in ("terra61-low-fast", "terra61-high-fast")
                 and row["problem"] in (problems.HARD if name == "2026-11-02-terra-l7-fast-function.jsonl" else problems.MAIN) and row["repeat"] in range(1, 6))]
+    # The follow-up file's L7 rows join the L7 set the same way (relabelled in memory; raw rows untouched).
+    # Its p04 repeats 16-35 and its sol61-high rows stay out: they are the Terra appendix's noise check.
+    return rows + [dict(row, phase="hard") for row in _sourced(os.path.join(RES, TERRA_L7_FOLLOWUP))
+                   if row["config"] in TERRA_L7_CONFIGS and row["problem"] in problems.HARD and row["repeat"] in range(1, 6)]
 
 
 def inkling_rows():
@@ -77,6 +85,22 @@ def colab_rows():
     return [r for name in SOURCES["main"] for r in _sourced(os.path.join(RES, name)) if r["config"] == COLAB_CONFIG]
 
 
+INKLING_64K = os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")  # the Colab lane again at a 63,488 cap (PLAN.md deviation 38)
+INKLING_64K_CONFIG = "inkling2mini-colab-l4-64k"
+
+
+def inkling_64k_rows():
+    """The 63,488-cap Colab rerun, one try per task. Read at report time only: the file sits outside results/ and no row is copied."""
+    rows = [json.loads(l) for l in open(INKLING_64K)] if os.path.exists(INKLING_64K) else []
+    return [r for r in rows if r["config"] == INKLING_64K_CONFIG and r["repeat"] == 1 and not r.get("is_error")]
+
+
+def cut_split(rows):
+    """Finished and cut counts for a one-try lane, under the same not_measured rule as every other lane."""
+    cut = sorted(r["problem"] for r in rows if not_measured(r))
+    return {"finished": len(rows) - len(cut), "finished_passes": sum(r["passed"] for r in rows if not not_measured(r)), "cut": len(cut), "cut_problems": cut}
+
+
 def inkling_ladder_rows(rows=None):
     """The retry ladder as one lane, one row per task: it passes if any stage passed, and its time is the sum over the stages that ran it."""
     rows = inkling_rows() if rows is None else rows
@@ -85,9 +109,11 @@ def inkling_ladder_rows(rows=None):
     out = []
     for p, rr in sorted(by.items()):
         prim = next(r for r in rr if r["config"] == INKLING_CONFIGS[0])
-        out.append(dict(prim, config=INKLING_LADDER, passed=any(r["passed"] for r in rr), wall_s=sum(r["wall_s"] for r in rr),
-                        in_tok=sum(r["in_tok"] for r in rr), out_tok=sum(r["out_tok"] for r in rr), outcome="pass" if any(r["passed"] for r in rr) else prim["outcome"],
-                        max_tokens=None))
+        last = max(rr, key=lambda r: INKLING_CONFIGS.index(r["config"]))  # the last stage that ran the task decides whether the ladder finished it
+        won = any(r["passed"] for r in rr)
+        out.append(dict(prim, config=INKLING_LADDER, passed=won, wall_s=sum(r["wall_s"] for r in rr),
+                        in_tok=sum(r["in_tok"] for r in rr), out_tok=sum(r["out_tok"] for r in rr), outcome="pass" if won else last["outcome"],
+                        finish_reason="stop" if won else last.get("finish_reason"), max_tokens=None))
     return out
 
 
@@ -136,8 +162,7 @@ def cost(r):
 
 def not_measured(r):
     """A generation stopped by the runner, not a solution that failed grading."""
-    c = r.get("config", "")
-    if c.startswith("inkling2mini-") or r.get("phase") == "warmup":
+    if r.get("phase") == "warmup":  # one rule for every lane (PLAN.md deviation 44 ends the Inkling carve-out of deviation 42)
         return None
     if r.get("finish_reason") == "length":
         return "output cap"
@@ -148,12 +173,13 @@ def not_measured(r):
     return None
 
 
-def cut_fields(reasons, passes, dollars):
-    """Keep the original denominator and price alongside any corrected aggregate."""
+def cut_fields(reasons, passes, dollars, problems=()):
+    """Keep the original denominator and price alongside any corrected aggregate; problems names the cells that were dropped."""
     counts = Counter(reasons)
     if not counts:
         return {}
     return {"not_measured": sum(counts.values()), "not_measured_reasons": dict(sorted(counts.items())),
+            "not_measured_problems": sorted({p.split("_")[0] for p in problems}),
             "graded_passes": passes, "graded_n": len(dollars), "graded_pass_rate": round(passes / len(dollars), 4),
             "usd_per_pass_all_calls": usd(dollars, passes)}
 
@@ -167,7 +193,8 @@ def finished_text(v, default):
     if not v.get("not_measured"):
         return default
     why = ", ".join(f"{n} {cuts[reason]}" for reason, n in v["not_measured_reasons"].items())
-    return f"{v['passes']}/{v['n']} finished calls; {why}, not measured"
+    where = f" on {span(v['not_measured_problems'])}" if v.get("not_measured_problems") else ""  # the dropped cells, so the rate is read beside what it left out
+    return f"{v['passes']}/{v['n']} finished calls; {why}{where}, not measured"
 
 
 def list_cost(r):
@@ -224,6 +251,14 @@ def ci_text(k, n, ci, clusters):
     return f"{pct(ci[0])}–{pct(ci[1])}"
 
 
+def ci_clusters(v, default):
+    """Problems behind a row's interval. A row with cut calls counts only the problems with a finished call, so a cap-limited lane
+    never borrows the bound of a full ladder."""
+    if v.get("not_measured"):
+        return sum(1 for t in v["tries_by_problem"].values() if t)
+    return len(v.get("by_problem") or ()) or default
+
+
 def cells(rows, rungs=None):
     c = defaultdict(list)
     for r in rows:
@@ -239,28 +274,29 @@ def inkling_block(rows):
     if not prim: return {}
     tasks = sorted(prim)
     stages = [{"config": c, "effort": next(iter(by[c].values()))["effort"], "max_tokens": next(iter(by[c].values()))["max_tokens"],
-               "passes": sum(r["passed"] for r in by[c].values()), "n": len(by[c]), "wall_s": round(sum(r["wall_s"] for r in by[c].values()), 1),
-               "tasks": {p: {"passed": r["passed"], "outcome": r["outcome"], "wall_s": r["wall_s"]} for p, r in sorted(by[c].items())}}
+               "passes": sum(r["passed"] for r in by[c].values()), "n": len(by[c]), "wall_s": round(sum(r["wall_s"] for r in by[c].values()), 1), **cut_split(list(by[c].values())),
+               "tasks": {p: {"passed": r["passed"], "outcome": r["outcome"], "wall_s": r["wall_s"], "cut": bool(not_measured(r))} for p, r in sorted(by[c].items())}}
               for c in INKLING_CONFIGS[1:] if by[c]]
     final = {p: any(by[c][p]["passed"] for c in INKLING_CONFIGS if p in by[c]) for p in tasks}
     cum = {p: sum(by[c][p]["wall_s"] for c in INKLING_CONFIGS if p in by[c]) for p in tasks}  # a task's time on the ladder: every stage that ran it
-    return {"n": len(tasks), "primary": {"passes": sum(r["passed"] for r in prim.values()), "wall_s": round(sum(r["wall_s"] for r in prim.values()), 1),
+    lad_rows = inkling_ladder_rows(rows)
+    return {"n": len(tasks), "primary": {**cut_split(list(prim.values())), "passes": sum(r["passed"] for r in prim.values()), "wall_s": round(sum(r["wall_s"] for r in prim.values()), 1),
             "median_s": statistics.median(r["wall_s"] for r in prim.values()), "max_s": max(r["wall_s"] for r in prim.values()),
             "max_tokens": prim[tasks[0]]["max_tokens"], "effort": prim[tasks[0]]["effort"], "model": prim[tasks[0]]["model"], "cli_version": prim[tasks[0]]["cli_version"],
             "tasks": {p: {"passed": r["passed"], "outcome": r["outcome"], "wall_s": r["wall_s"], "out_tok": r["out_tok"], "finish_reason": r.get("finish_reason"),
-                          "gen_tok_per_s": r.get("gen_tok_per_s")} for p, r in prim.items()}},
-            "stages": stages, "ladder": {"passes": sum(final.values()), "tasks": final, "task_wall_s": cum, "median_s": statistics.median(cum.values()), "max_s": max(cum.values()),
+                          "gen_tok_per_s": r.get("gen_tok_per_s"), "cut": bool(not_measured(r))} for p, r in prim.items()}},
+            "stages": stages, "ladder": {**cut_split(lad_rows), "cut_tasks": {r["problem"]: bool(not_measured(r)) for r in lad_rows}, "passes": sum(final.values()), "tasks": final, "task_wall_s": cum, "median_s": statistics.median(cum.values()), "max_s": max(cum.values()),
             "wall_s": round(sum(r["wall_s"] for c in INKLING_CONFIGS for r in by[c].values()), 1)}}
 
 
 def colab_block(rows):
     """Colab L4 lane summary, same shape as the CPU primary block."""
     by = {r["problem"]: r for r in rows}
-    return {"passes": sum(r["passed"] for r in rows), "n": len(rows), "wall_s": round(sum(r["wall_s"] for r in rows), 1), "median_s": statistics.median(r["wall_s"] for r in rows),
+    return {**cut_split(rows), "passes": sum(r["passed"] for r in rows), "n": len(rows), "wall_s": round(sum(r["wall_s"] for r in rows), 1), "median_s": statistics.median(r["wall_s"] for r in rows),
             "max_s": max(r["wall_s"] for r in rows), "max_tokens": rows[0]["max_tokens"], "effort": rows[0]["effort"], "model": rows[0]["model"], "cli_version": rows[0]["cli_version"],
             "gen_tok_per_s": statistics.median(r["gen_tok_per_s"] for r in rows),
             "tasks": {p: {"passed": r["passed"], "outcome": r["outcome"], "wall_s": r["wall_s"], "out_tok": r["out_tok"], "finish_reason": r.get("finish_reason"),
-                          "gen_tok_per_s": r.get("gen_tok_per_s")} for p, r in sorted(by.items())}}
+                          "gen_tok_per_s": r.get("gen_tok_per_s"), "cut": bool(not_measured(r))} for p, r in sorted(by.items())}}
 
 
 def config_block(rows):
@@ -276,7 +312,8 @@ def config_block(rows):
     outcomes = defaultdict(int)
     for r in finished: outcomes[r["outcome"]] += 1
     l12 = [r for r in finished if r["rung"] in (1, 2)]
-    cuts = cut_fields((reason for r in rows if (reason := not_measured(r))), sum(r["passed"] for r in rows), dollars)
+    cuts = cut_fields((reason for r in rows if (reason := not_measured(r))), sum(r["passed"] for r in rows), dollars,
+                      [r["problem"] for r in rows if not_measured(r)])
     if cuts:
         cuts["tries_by_problem"] = {p: len(observed.get(p, ())) for p in sorted({r["problem"] for r in rows})}
     return {
@@ -495,6 +532,7 @@ def build():
         (s["hetzner"] if c in HETZNER_CONFIGS else s["exploratory"])[c] = blk
     s["inkling"] = inkling_block(inkling_rows())
     if s["inkling"] and colab_rows(): s["inkling"]["colab"] = colab_block(colab_rows())
+    if s["inkling"] and inkling_64k_rows(): s["inkling"]["colab64k"] = colab_block(inkling_64k_rows())
     hr = [r for r in rows if r["phase"] == "hard"]
     s["hard"] = {}
     for c in sorted({r["config"] for r in hr}, key=lambda c: (-sum(r["passed"] for r in hr if r["config"] == c), c)):
@@ -642,7 +680,7 @@ def tables(s):
     L = ["# Tables", "", "Generated by `analysis/summarize.py` from `results/`. Codex $ are proxies (tokens × list price); Claude $ are measured.", ""]
     L += ["## Function track, main run", "", "| config | pass@1 | 95% CI | breaking point | median s | p90 s | $/call | $/pass | $ kind |", "|---|---|---|---|---|---|---|---|---|"]
     for c, v in s["configs"].items():
-        L.append(f"| {c} | {pct(v['pass_at_1'])} ({v['passes']}/{v['n']}) | {ci_text(v['passes'], v['n'], v['ci95'], len(v.get('by_problem') or ()) or len(s['problems']))} | {v['breaking_point'] or ('not reached' if c in AGY_CONFIGS else 'none ≤ L6')} | "
+        L.append(f"| {c} | {pct(v['pass_at_1'])} ({v['passes']}/{v['n']}) | {ci_text(v['passes'], v['n'], v['ci95'], ci_clusters(v, len(s['problems'])))} | {v['breaking_point'] or ('not reached' if c in AGY_CONFIGS else 'none ≤ L6')} | "
                  f"{v['latency_s']['median']} | {v['latency_s']['p90']} | {money(v['usd_per_call'])} | {money(v['usd_per_pass'])} | {v['cost_kind']} |")
     ex = s.get("exploratory") or {}
     fast_cols = {c: ex[c] for c in FAST_COLS if c in ex}  # the Codex pairs: default tier next to fast mode
@@ -674,7 +712,7 @@ def tables(s):
         for c, v in s["grok"].items():
             rate = finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})")
             L.append(f"| {DISP(c)} | {len(v['by_problem'])} of {len(s['problems'])} problems | {rate} | "
-                     f"{money(v['usd_per_pass'])} | {money(v['usd_total'])} | {v['latency_s']['median']} |")
+                     f"{money(v['usd_per_pass'])}{' (finished calls only)' if v.get('not_measured') else ''} | {money(v['usd_total'])} | {v['latency_s']['median']} |")
     L += ["", "## Paired differences in pass@1 (a − b, same problems)", "", "| a | b | diff | 95% CI |", "|---|---|---|---|"]
     for d in s["paired"]:
         L.append(f"| {d['a']} | {d['b']} | {100 * d['diff']:+.1f} pts | {100 * d['ci95'][0]:+.1f} to {100 * d['ci95'][1]:+.1f} |")
@@ -696,8 +734,8 @@ def tables(s):
         L += ["", f"## Exploratory, not pre-registered: {DISP(c)} ({what}, {'one repeat on the full ladder' if c in ONE_REPEAT + HETZNER_CONFIGS else 'partial ladder, n per cell in the results table' if c in AGY_CONFIGS else 'full ladder'})", "",
               "By rung: " + ", ".join(f"{g} {b['passed']}/{b['n']}" for g, b in v["by_rung"].items()), "",
               "| config | pass@1 | 95% CI | breaking point | median s | p90 s | mean input | $/call | $/pass | $/pass, no cache discount | $ kind |", "|---|---|---|---|---|---|---|---|---|---|---|",
-              f"| {DISP(c)} | {finished_text(v, f'{pct(v["pass_at_1"])} ({v["passes"]}/{v["n"]})')} | {ci_text(v['passes'], v['n'], v['ci95'], len(v.get('by_problem') or ()) or len(s['problems']))} | {v['breaking_point'] or ('not reached' if c in AGY_CONFIGS or v.get('not_measured') else 'none ≤ L6')} | "
-              f"{v['latency_s']['median']} | {v['latency_s']['p90']} | {v['tokens_mean']['in_tok']} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_call'])} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_pass'])} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_pass_uncached'])} | {v['cost_kind']} |", "",
+              f"| {DISP(c)} | {finished_text(v, f'{pct(v["pass_at_1"])} ({v["passes"]}/{v["n"]})')} | {ci_text(v['passes'], v['n'], v['ci95'], ci_clusters(v, len(s['problems'])))} | {v['breaking_point'] or ('not reached' if c in AGY_CONFIGS or v.get('not_measured') else 'none ≤ L6')} | "
+              f"{v['latency_s']['median']} | {v['latency_s']['p90']} | {v['tokens_mean']['in_tok']} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_call'])} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_pass']) + (' (finished calls only)' if v.get('not_measured') else '')} | {'free tier' if c in HETZNER_CONFIGS else money(v['usd_per_pass_uncached'])} | {v['cost_kind']} |", "",
               "| a | b | diff | 95% CI |", "|---|---|---|---|"]
         for d in v["vs"]:
             L.append(f"| {DISP(c)} | {d['b']} | {100 * d['diff']:+.1f} pts | {100 * d['ci95'][0]:+.1f} to {100 * d['ci95'][1]:+.1f} |")
@@ -713,7 +751,7 @@ def tables(s):
             L.append(f"| {DISP(c)} | {rate} | {ci_text(v['passes'], v['n'], v['ci95'], len(probs))} | "
                      + " | ".join(("–" if p not in v.get("tries_by_problem", {p: 5}) else f"{v['by_problem'].get(p, 0)}/{v.get('tries_by_problem', {p: 5})[p]}") for p in probs)
                      + f" | {oc} | {v['latency_s']['median']} | {v['latency_s']['p90']} | {v['tokens_mean']['reasoning_tok']} | {money(v['usd_per_call'])} | "
-                     + (money(v["usd_per_pass"]) if v["passes"] else "no pass") + f" | {v['cost_kind']} |")
+                     + ((money(v["usd_per_pass"]) + (" (finished calls only)" if v.get("not_measured") else "")) if v["passes"] else "no pass") + f" | {v['cost_kind']} |")
     if s.get("failures"):
         cfgs = list(dict.fromkeys(c for f in s["failures"].values() for c in f["cells"]))
         L += ["", "## Where they fail", "",

@@ -4,10 +4,12 @@ python3 tools/price_speed.py > docs/PRICE_SPEED.md
 Set: repeats 1-3 of the main ladder p01-p12 (n=36 per model) and, where run, the L7 problems p13-p15 (n=9).
 Dollars are shown on named bases, never as $0: API list-price equivalent (what the tokens would cost at public list price) and, where the repo
 has the data, a subscription basis. Rows with calls cut by an output cap (finish_reason=length) are "cap-limited: not measured" and stay out of the frontier."""
-import glob, json, statistics as st, os
+import glob, json, statistics as st, os, sys
 from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path: sys.path.insert(0, ROOT)
+from analysis.stats import p90 as interpolated_p90
 REPS = {1, 2, 3}
 PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
@@ -85,7 +87,18 @@ def cost(r, fam=None, lst=None):
 
 
 def p90(v):
-    v = sorted(v); return v[min(len(v) - 1, int(round(0.9 * (len(v) - 1))))]
+    return interpolated_p90(v)
+
+
+def span(problems):
+    """Short problem names, runs of three or more joined: p06, p09–p15 (the rule of analysis.summarize.span)."""
+    nums = sorted({int(p[1:3]) for p in problems}); out = []; i = 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1: j += 1
+        out += [f"p{nums[i]:02d}–p{nums[j]:02d}"] if j - i >= 2 else [f"p{x:02d}" for x in nums[i:j + 1]]
+        i = j + 1
+    return ", ".join(out)
 
 
 def stats(rs, fam=None, lst=None):
@@ -96,7 +109,7 @@ def stats(rs, fam=None, lst=None):
     capped = any(r.get("max_tokens") for r in rs)
     finished = len(rs) - cut
     passed = sum(bool(r["passed"]) for r in rs if r.get("finish_reason") != "length")
-    return dict(n=len(rs), capped=capped, k=passed, cut=cut, fin=finished, rate=passed / finished if finished else None, med=st.median(w), p90=p90(w),
+    return dict(n=len(rs), capped=capped, k=passed, cut=cut, cutp=span(r["problem"] for r in rs if r.get("finish_reason") == "length"), fin=finished, rate=passed / finished if finished else None, med=st.median(w), p90=p90(w),
                 usd=(sum(c) / len(c)) if all(x is not None for x in c) else None,
                 tin=st.mean(t_in) if t_in else None, tout=st.mean(t_out) if t_out else None, maxout=max(t_out) if t_out else None,
                 caps=sorted({r["max_tokens"] for r in rs if r.get("max_tokens")}), lanes=sorted({r.get("lanes") for r in rs}), cfg=rs[0]["config"], model=rs[0].get("model"))
@@ -158,7 +171,13 @@ def bedrock_spend_note():
                     if row.get("cli") == "bedrock":
                         calls += 1
                         total += row["cost_usd"]
-    return f"Total recorded Bedrock benchmark cost (AWS list-price estimate): ${total:f} across {calls:,} calls, summed from stored cost_usd, including original attempts and reruns."
+    if ROOT not in sys.path: sys.path.insert(0, ROOT)  # run as a script, the repo root is not on the path
+    from analysis import dataset  # lazy: dataset imports this module
+    led = [(k, u) for _, kind, k, u in dataset.spend_ledger() if kind == "bedrock"]
+    every, every_calls = sum(Decimal(str(u or 0)) for _, u in led), sum(k for k, _ in led)
+    assert every_calls > calls and every > total, "the main page's Bedrock total counts calls outside the function files"
+    return (f"Recorded Bedrock function-call cost (stored list-price estimate): ${total:.2f} across {calls:,} calls, original attempts and reruns included. "
+            f"The main page's Bedrock total is ${every:.2f}: it also counts {every_calls - calls} probe call{'s' if every_calls - calls != 1 else ''}.")
 
 
 def sources():
@@ -196,7 +215,7 @@ def pareto(pts):
 
 NOTES = """## Not measured, and why
 
-- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
+- **Cap-limited (Ergo-1.0, Inkling):** calls that ended with `finish_reason=length` hit the output cap, so they measure the cap, not the model. They are not counted as losses and stay out of the frontier. The cut cells are named beside each rate: they are the hardest problems, so a finished-call rate is not like-for-like with a row that finished every problem. The full report applies the same rule to Inkling (PLAN.md deviation 44). Ergo's first run used a 32,000 cap; its 7 cut cells in this set were rerun once at the documented 131,072 and replace the old cells here (one, p11 repeat 2, was cut again). Inkling’s separate Colab L4 rerun uses a 63,488 cap; one call was cut again.
 - **Wall-clock kills:** Qwen3.8 (two rows, 1800 s) and Grok 4.7 high p12 r5 (1200 s) were stopped by the harness, not graded on merit. Neither lane is in this table.
 - **Devin SWE-2.1: not measured.** `devin --model swe-2-1-low` returned `Error: Upgrade to Pro to access this model (https://devin.ai/pricing)` on 2026-11-25 and 2026-12-02 (PLAN.md deviation 28). Only SWE-2 Flash runs on the free tier.
 - **SubQ Savant 1.4 transport:** 5 non-streaming first attempts were dropped by the gateway at exactly 340.0 s (the cause is not shown; the reruns took 34 to 316 s) (5 `RemoteDisconnected`, 1 HTTP 502 of 15 cells, infrastructure faults, not wrong answers). Those 6 cells reran once over streaming (PLAN.md deviation 40); the other 9 stayed non-streaming. Seconds mix both transports. No output cap was sent (none documented) and every call ended `stop`.
@@ -204,6 +223,7 @@ NOTES = """## Not measured, and why
 
 ## Read this before comparing
 
+- **Standard library only was not in the prompt.** Answers run on the grading host's Python, which has no third-party packages. One answer in this table failed only on `import sortedcontainers` (DeepSeek V3.2, p15); it finished, so it stays a graded miss. `docs/REPORT.md` (Where conditions differed) names both such rows and gives the run conditions lane by lane.
 - **Output caps.** Ergo, Inkling and the five open-weights models set one; SubQ sends none (none documented); the CLI lanes none. The CLI lanes do not record finish_reason, so "no cap hit" there rests on the largest reply shown, not on a stop reason.
 - **Unequal footing.** Time depends on calls in flight (last column). Astra ran 12 at once as the Codex weekly window closed (PLAN.md deviation 35). Ergo time is HTTP time with no CLI start-up. n differs per row (shown).
 - **Same model, different harness.** luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (`results/appendix/harness_bias.md`).
@@ -222,7 +242,7 @@ def tables(data=None):
 
 def fin(s, *, rates=False):
     if not s: return "not run"
-    cut = f"; {s['cut']} cut at cap, not measured" if s["cut"] else ""
+    cut = f"; {s['cut']} cut at cap ({s['cutp']}), not measured" if s["cut"] else ""  # the cut cells are named: they are the hardest ones
     if s["fin"] == 0: return "none finished" + cut
     if rates: return f"{s['rate']:.1%} ({s['k']}/{s['fin']}){cut}"
     if not s["cut"] and not s["capped"]: return f"{s['k']}/{s['n']}"
@@ -248,13 +268,23 @@ def dollar_rows(res):
     return out
 
 
+def review_track(reviewer):
+    """The reviewer track that landed (PLAN.md deviation 38): one pass over 12 graded answers, 6 failing and 6 passing, from reruns/2026-12-03/review-<reviewer>.jsonl."""
+    rr = [json.loads(line) for line in open(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{reviewer}.jsonl"))]
+    bad = [r for r in rr if r["truth"] == "fails"]; good = [r for r in rr if r["truth"] != "fails"]
+    caught = sum(r["result"] == "catch" for r in bad); alarms = sum(r["result"] == "false alarm" for r in good)
+    assert len(rr) == len(bad) + len(good) and caught + sum(r["result"] == "missed" for r in bad) == len(bad) and alarms + sum(r["result"] == "correct accept" for r in good) == len(good)
+    return (f"one pass over {len(rr)} graded answers (PLAN.md deviation 38): caught {caught} of {len(bad)} failing ones, {alarms} false alarm on the {len(good)} passing ones. "
+            f"n={len(rr)}, so a first look, not a rate")
+
+
 FIT = {  # only where the repo supports it; everything else is "not measured"
-    "bedrock": "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit: not tested",
+    "bedrock": "after the rerun at the 131,072 maximum only one call is still cut (p11), and it is not measured; the first run at 32,000 had cut 7 of 45. Reviewer fit, " + review_track("ergo"),
     "bopen": "one pass (n=12 + 3), so a gap of one or two tries is noise. Not measured: reviewer fit, repeat stability",
     "inkling": "finishes easy tasks; the rest hit the 12,288-token cap. Lane stopped; fit not measured",
     "inkling-cpu": "finishes easy tasks; the rest hit the 12,288-token cap. Retries on this local CPU lane went up to 16,384 and 24,576 (the 16,384 config is inkling2mini-medium16k): 5 passed (p06, p09, p10, p13, p14), p15 finished and failed, p11 and p12 cut again. Lane stopped; fit not measured",
 }
-FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"], "inkling2mini-colab-l4-64k": "Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer: not tested."}
+FIT_CFG = {"inkling2mini-default": FIT["inkling-cpu"], "inkling2mini-colab-l4-64k": "Good for: 13 of 15 coding tasks passed in one try, including two L7 tasks. How it fails: p06 crashed; p15 hit the cap and was not measured. Delegate: one-pass coding results only; repeat stability not measured. Reviewer, " + review_track("inkling") + "."}
 WORDS = {"wrong": "wrong answer", "crash": "crashed", "timeout": "timed out", "no_code": "no code"}
 
 

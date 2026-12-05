@@ -1,6 +1,6 @@
 """The one registry of every config that has rows under results/: display name, family, category, source file, one-line description.
 
-Names come from here (analysis.labels.DISP delegates to display()). The page's "Everything we tried" section is built from it
+Names come from here (analysis.labels.DISP delegates to display()). The page's "Evidence by config" block is built from it
 (section()), and analysis.audit fails when a config with rows is missing from it, when an active entry has no rows, or when the page does not
 show every active entry. Grok declarations activate when their first rows arrive. Standard library only, no model calls.
 
@@ -10,7 +10,8 @@ import html, json, os, re
 
 
 SET_LABELS = {"rescue set": "retest set", "rescue arms": "retest pipelines",
-              "rescue pipeline": "retest pipeline", "main ladder": "main ladder", "L7 set": "L7 set"}
+              "rescue pipeline": "retest pipeline", "main ladder": "main ladder", "L7 set": "L7 set",
+              "partial ladder": "other lanes and partial runs"}  # also holds complete ladders from the Grok and Gemini lanes, kept off the main frontier
 
 
 def set_label(key, capital=False):
@@ -47,7 +48,22 @@ SOURCES = {  # source id -> files under results/ that hold its rows
              "2026-10-28-terra-function.jsonl", "2026-10-28-devin-function.jsonl", "2026-11-01-hetzner-function.jsonl", "2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl",
              "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl", "2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl", "2026-12-02-bedrock-open-function.jsonl", "2026-12-02-bedrock-open-hard-function.jsonl", "2026-12-03-subq-function.jsonl", "2026-12-02-neon-hard-function.jsonl", "2026-12-02-codex62-function.jsonl", "2026-12-02-codex62-hard-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
     "rescue": ["appendix/luna_rescue.jsonl"], "pilot": ["2026-10-22-pilot.jsonl"], "pilot-agentic": ["2026-10-22-pilot-agentic.jsonl"],
-    "harness-bias": ["appendix/harness_bias.jsonl", "appendix/codex_harness.jsonl"]}  # the last two land with the codex-own-harness branch
+    "harness-bias": ["appendix/harness_bias.jsonl", "appendix/codex_harness.jsonl"],  # the last two land with the codex-own-harness branch
+    # Later runs with their own question. Each keeps its own source id, so the canonical main-ladder and repo-task populations
+    # (and the Winner statistics built on them) do not change when one lands.
+    "repo-later": ["2026-11-02-terra-followup-repo.jsonl", "2026-11-02-terra-priority-repo.jsonl"],  # 4 tasks x 5 repeats (PLAN.md deviations 25, 26)
+    "grok-repo": ["2026-10-27-grok-agentic.jsonl"],  # 4 tasks x 2 repeats
+    "astra-neon": ["2026-12-02-astra-function.jsonl"],  # PLAN.md deviation 34
+    "price-speed": ["2026-12-02-opus-function.jsonl"]}  # PLAN.md deviation 36
+LATER_REPO_SOURCES = ("repo-later", "grok-repo")
+SIDE_SOURCES = ("astra-neon", "price-speed")
+SIDE_SET = "side comparisons"  # function rows of SIDE_SOURCES: listed and explorable, never on the Winner, the static frontier or a $ chart
+# Results files that hold more rows of registered configs and are read by a named analysis instead of being a source of their own.
+# analysis.audit fails on a results/*-function.jsonl, *-agentic.jsonl or *-repo.jsonl that is in neither SOURCES nor this table.
+EXTRA_FILES = {
+    "2026-10-25-isolated-agentic.jsonl": "clean-home replacements for repo-task cells (summarize.selected_rows)",
+    "2026-11-02-terra-followup-function.jsonl": "terra61 L7 rows join the L7 set (summarize.function_rows); the p04 repeats feed the Terra appendix (analysis.terra_priority)",
+    "2026-11-02-terra-noise-function.jsonl": "terra61 repeats 6 and up, pooled in the Terra noise check (analysis.terra_priority)"}
 CATEGORIES = ["main ladder", "exploratory", "fast mode and xhigh", "rescue pipeline", "repo tasks", "trim", "pilot", "harness-bias", "low context"]
 
 R = []
@@ -154,6 +170,10 @@ def est_usd(r):
     return colab_usd(r["wall_s"]) if r["config"] == COLAB_CONFIG else r["wall_s"] / 3600 * BOX_USD_PER_HOUR
 
 
+# The Grok, Devin and Hetzner callers left bench/run.py in commit 216aba0; these are the values of its parent (docs/SETUP.md, "Retired callers").
+# tests/test_data.py compares them with that source when the history is present, so the report needs no git access.
+RETIRED_CALLERS = {"commit": "216aba0", "grok_timeout_s": 1200, "devin_timeout_s": 1200, "hetzner_wall_s": 1800,
+                   "hetzner_body_keys": ("model", "messages", "stream", "stream_options"), "devin_argv": ("--model", "--permission-mode", "auto", "-p")}
 INKLING_SHOWN = (INKLING_PRIMARY, INKLING_LADDER)  # the two Inkling lanes that join tables and charts, like the Hetzner lanes
 FREE_TIER_CONFIGS = DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS + HETZNER_CONFIGS + INKLING_CONFIGS + (INKLING_LADDER, COLAB_CONFIG)  # Inkling's box-hour estimate is not a list price: it is priced only in the explorer. Others: no published $ comparison: off all $ charts, Winner and frontier
 CHART_HIDDEN = CHART_HIDDEN + FREE_TIER_CONFIGS
@@ -194,6 +214,19 @@ add("agentic", "repo tasks",
     ("haiku-low", "Repo tasks with tools: Claude Haiku, low"), ("haiku-high", "Repo tasks: Claude Haiku, high"), ("sonnet-medium", "Repo tasks: Claude Sonnet, medium"),
     ("luna-low", "Repo tasks: gpt-6-luna, low"), ("sol61-medium", "Repo tasks: gpt-6.1-sol, medium"), ("sol61-high", "Repo tasks: gpt-6.1-sol, high"),
     ("astra-medium", "Repo tasks: gpt-6-astra, medium"))
+add("repo-later", "repo tasks",
+    ("terra61-low", "Repo tasks: gpt-6.1-terra, low; later run, 4 tasks, 5 repeats (PLAN.md deviation 26)"),
+    ("terra61-high", "Repo tasks: gpt-6.1-terra, high; later run, 4 tasks, 5 repeats (PLAN.md deviation 26)"),
+    ("terra61-low-fast", "Repo tasks: terra61-low on the Codex priority tier; later run, 4 tasks, 5 repeats (PLAN.md deviation 25)"),
+    ("terra61-high-fast", "Repo tasks: terra61-high on the Codex priority tier; later run, 4 tasks, 5 repeats (PLAN.md deviation 25)"),
+    ("sol61-high-fast", "Repo tasks: sol61-high on the Codex priority tier; later run, 4 tasks, 5 repeats (PLAN.md deviation 25)"))
+add("grok-repo", "repo tasks",
+    ("grok47-high", "Repo tasks: Grok grok-4.7, high; 4 tasks, 2 repeats"), ("grok47-low", "Repo tasks: Grok grok-4.7, low; 4 tasks, 2 repeats"))  # file order
+add("astra-neon", "fast mode and xhigh",
+    ("astra-low-fast", "gpt-6-astra, low effort, Codex priority tier; p01–p15, 5 repeats, run for the Astra vs Neon comparison (PLAN.md deviation 34); off the Winner and frontier charts"),
+    ("astra-high-fast", "gpt-6-astra, high effort, Codex priority tier; p01–p15, 5 repeats, run for the Astra vs Neon comparison (PLAN.md deviation 34); off the Winner and frontier charts"))
+add("price-speed", "exploratory",
+    ("opus-medium", "Claude Opus 5.5, medium effort, tools off; p01–p15, 3 repeats, run for the price and speed comparison (PLAN.md deviation 36); off the Winner and frontier charts"))
 add("trim", "trim",
     ("luna/base", "Codex harness floor probe: luna, stock harness"), ("luna/nofeat", "luna, tool features stripped"), ("luna/noshell", "luna, features, shell and base instructions stripped"),
     ("luna/mininst", "luna, minimal instructions (one call)"), ("luna/noctx", "luna, no project context (one call)"), ("luna/nodoc", "luna, no docs (one call)"),
@@ -278,7 +311,7 @@ def family(name):
     if name.startswith(("hydrogen", "gemini", "neon", "carbon", "argon", "orch-neon")): return "Gemini"
     if name.startswith("agy-"): return "Antigravity"
     if name.startswith("inkling"): return "Inkling"
-    return "Claude" if name.split("-")[0] in ("haiku", "sonnet") or name.startswith("pipeline C") else "Codex"
+    return "Claude" if name.split("-")[0] in ("haiku", "sonnet", "opus") or name.startswith("pipeline C") else "Codex"
 
 
 # Page names of the rescue-set rows (arms and baselines), shared by every chart and table.
@@ -303,6 +336,25 @@ def entry(source, name):
     return dict(e, id=f"{source}/{name}", display=display(name), family=family(name), files=["results/" + f for f in SOURCES[source]])
 
 
+RUN_FILE = re.compile(r"-(function|agentic|repo)\.jsonl$")
+
+
+def unregistered_runs(res_dir):
+    """Failures for graded run files the registry cannot see: a results/*-function.jsonl, *-agentic.jsonl or *-repo.jsonl that is in
+    neither SOURCES nor EXTRA_FILES, or a config with rows in any of them that has no registry entry under any source."""
+    listed = {f for files in SOURCES.values() for f in files} | set(EXTRA_FILES)
+    names = {n for _, n in DECLARED}
+    fails = []
+    for f in sorted(os.listdir(res_dir)):
+        if not RUN_FILE.search(f): continue
+        if f not in listed:
+            fails.append(f"configs: results/{f} holds graded rows but is in neither SOURCES nor EXTRA_FILES in analysis/configs.py")
+        with open(os.path.join(res_dir, f)) as rows:
+            seen = {r["config"] if "config" in r else f"pipeline {r['pipeline']}" for r in map(json.loads, filter(str.strip, rows))}
+        fails += [f"configs: {c} has graded rows in results/{f} but is not in the registry (analysis/configs.py)" for c in sorted(seen - names)]
+    return fails
+
+
 def check_registry(keys):
     """keys = {(source, name)} that have rows (dataset.keys()). Failures: rows but no entry, or an active entry with no rows."""
     fails = [f"configs: {s}/{n} has rows in results/ but is not in analysis/configs.py" for s, n in sorted(set(keys) - set(REGISTRY))]
@@ -322,6 +374,10 @@ def where(e, rest, chart_bodies):
         repo = re.search(r'<div class="compact-bars" id="repo-chart">.*?</details>', rest, re.S)  # the page's repo-task bars and table
         shown = e["config"] in (chart_bodies.get("agentic.svg") or "") or (repo is not None and _seen(repo[0], e["config"]))
         return "repo-task chart" if shown else "only here"
+    if e["source"] == "repo-later": return "Terra61 at priority tier (#equiv)"
+    if e["source"] == "grok-repo": return "Grok section (#grok)"
+    if e["source"] == "astra-neon": return "Astra vs Neon section (#astra-neon)"
+    if e["source"] == "price-speed": return "price and speed table (#price-speed)"
     if e["source"] == "rescue":
         from analysis import page  # lazy: page imports labels, which imports this module
         shown = page.NAME.get(e["config"])
@@ -331,7 +387,7 @@ def where(e, rest, chart_bodies):
 
 def section(rest, ds, root, chart_bodies=None, grok_only=False, entries=None):
     """Render selected catalog entries; rest supplies the 'where it appears' column."""
-    from analysis.dataset import catalog_rows, finished_text, latency_text, median_seconds, usd as money, price_text
+    from analysis.dataset import catalog_rows, finished_text, latency_text, median_seconds, usd as money, price_text, pass_price_text
     chart_bodies = chart_bodies or {}
     by = {}
     grok_categories = set()
@@ -359,7 +415,7 @@ def section(rest, ds, root, chart_bodies=None, grok_only=False, entries=None):
             mark = (f"{e['task_complete']}/{e['n']} complete ({e['hidden_pass']}/{e['n']} hidden)"
                     if e["rule"] == "task_complete" else finished_text(e, f"{e['passes']}/{e['n']}"))
             out.append(f"<tr><td title=\"{html.escape(', '.join(e['files']))}\">{html.escape(e['display'])}</td><td>{mark}</td>"
-                       f"<td>{cell_markup((proxy if e['usd_per_pass'] is not None else '') + price_text(e, e['usd_per_pass']))}</td><td>{latency_text(e['config'], median_seconds(e))}</td><td>{cell_markup((proxy if spend is not None else '') + price_text(e, spend))}</td><td>{where(e, rest, chart_bodies)}</td></tr>")
+                       f"<td>{cell_markup((proxy if e['usd_per_pass'] is not None else '') + pass_price_text(e))}</td><td>{latency_text(e['config'], median_seconds(e))}</td><td>{cell_markup((proxy if spend is not None else '') + price_text(e, spend))}</td><td>{where(e, rest, chart_bodies)}</td></tr>")
         out.append("</tbody></table></div></details>")
     out += [f"<details><summary>unregistered</summary><p>{html.escape(r['display'])} ({r['source']})</p></details>" for es in by.values() for r in es]
     if not grok_only:

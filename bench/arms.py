@@ -1,6 +1,6 @@
 """Constants and the row export that report-side code still imports from the retired one-off appendix runners.
 
-Runner code (trim_probe, plan_first, gated_repair) was removed in the 2026-11 shrink; see git tag pre-shrink.
+Runner code (trim_probe, plan_first, gated_repair) was removed in the 2026-11 shrink (commit 2e798f2); the last commit with it is b9fc17b. No pre-shrink tag exists.
   trim levels: cumulative Codex config knobs (bench.run.codex_flags uses them for the luna-low-bare cache key)
   PLANNER, BUILDERS, CONFIGS: model and effort of appendix arms F and G (summarize.py prints them)
 python3 -m bench.arms export-trim    # cache/trim/*.json -> results/2026-10-22b-trim.jsonl (make grade)"""
