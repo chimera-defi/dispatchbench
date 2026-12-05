@@ -378,12 +378,13 @@ def fairness_facts():
         facts[f'hb_{key}_change'] = f"{sum(r['passed'] for r in one)}→{sum(r['passed'] for r in agent)}"
         facts[f'hb_{key}_n'] = str(len(one))
     if lo > 0:
-        facts['hb_answer'] = f"Slightly: the gap moved {facts['hb_diff_points']} points."
+        facts['hb_answer'] = (f"Slightly: luna-low gained {facts['hb_luna_low_gain']} of {facts['hb_luna_low_n']} passes and haiku-low {facts['hb_haiku_low_gain']} of {facts['hb_haiku_low_n']}, "
+                              f"so the gap moved {facts['hb_diff_points']} percentage points.")
         facts['hb_takeaway'] = (
             f"luna-low: {facts['hb_luna_low_change']} of {facts['hb_luna_low_n']} inside Codex CLI. "
             f"haiku-low: {facts['hb_haiku_low_change']} of {facts['hb_haiku_low_n']} inside Claude Code.")
         facts['hb_detail'] = (
-            f"Gap moved {facts['hb_diff_points']} points "
+            f"Gap moved {facts['hb_diff_points']} percentage points "
             f"({95}% range {facts['hb_range_points']}); bias threshold was {facts['hb_bar_points']}.")
         facts['hb_uncertainty'] = "A bigger bias is possible."
     facts['hb_summary'] = " ".join(facts[k] for k in ('hb_takeaway', 'hb_detail'))
@@ -392,8 +393,8 @@ def fairness_facts():
         f"to {facts['hb_codex_luna_low'].split('/')[0]} passes.",
         f"Inside Claude Code, haiku-low went from {facts['hb_claude_haiku_low'].split('/')[0]} "
         f"to {facts['hb_codex_haiku_low'].split('/')[0]} passes.",
-        f"The gap moved {facts['hb_diff_points']} points, below our {facts['hb_bar_points']}-point bias threshold.",
-        f"The {95}% range is {facts['hb_range_points']} points.",
+        f"The gap moved {facts['hb_diff_points']} percentage points, below our {facts['hb_bar_points']}-point bias threshold.",
+        f"The {95}% range is {facts['hb_range_points']} percentage points.",
         "A larger bias is possible."] if lo > 0 else [facts['hb_answer']])
     facts['hb_conclusion'] = ("Vendor agent CLIs improved both models." if improved
                               else "The runner comparison uses paired attempts.")
@@ -1039,8 +1040,9 @@ def _facts(s, arms):
                                 f"{configs.set_label('rescue set')}, one run; sample tests are a weak gate. Haiku never ran.")
     gain = {m: int(F[f'hb_codex_{m}'].split('/')[0]) - int(F[f'hb_claude_{m}'].split('/')[0]) for m in ('luna_low', 'haiku_low')}
     need(gain['luna_low'] > gain['haiku_low'] > 0, "Codex CLI lifted luna-low more than Claude Code lifted haiku-low")
-    F['hb_conclusion_copy'] = (f"luna-low passed {gain['luna_low']} more on Codex's bench; haiku-low gained {gain['haiku_low']}, near its ceiling. "
-                               "Bench and harness both differ, so the cause is not isolated. No pick changes; the range crosses the bias threshold, so a larger bias is not ruled out.")
+    F['hb_conclusion_copy'] = (f"A Codex-built bench moved the luna-low to haiku-low gap by {F['hb_diff_points']} percentage points and changed no pick; "
+                               'a larger bias is not ruled out (<a href="#fair">Whose bench?</a>).')
+    F['hb_cause'] = (f"Bench and harness both differ, so the cause is not isolated. haiku-low was near its ceiling before the change ({F['hb_claude_haiku_low']}), which caps its gain at {int(F['hb_claude_haiku_low'].split('/')[1]) - int(F['hb_claude_haiku_low'].split('/')[0])}.")
     lo_pts, hi_pts = map(int, F['hb_range_points'].split(" to "))
     need(lo_pts < int(F['hb_bar_points']) < hi_pts and int(F['hb_diff_points']) < int(F['hb_bar_points']), "the bias point estimate is under the threshold and its range crosses it")
     F['l7_set_description'] = (f"{configs.set_label('L7 set')}: " + ", ".join(plabel(p) for p in probs)
@@ -1508,19 +1510,21 @@ def _interesting(ds):
     misses = sorted((r["problem"], r["repeat"]) for r in summarize.function_rows() if r["config"] == "terra61-high" and not r["passed"])
     miss_problems = sorted({p for p, _ in misses}); mplabel = ", ".join(pshort(p) for p in miss_problems)
     t56 = {c: get(ds, c, "partial ladder") for c in configs.ONE_REPEAT}
-    F["int_terra"] = " ".join([
-        "Sol 6.1 high on fast was slower than Sol 5.6 high — does Terra high match or beat Sol 5.6 high on speed and pass rate?",
-        f'It is faster but misses. terra61-high takes {th["median_s"]:.1f} s to sol56-high\'s {s56["median_s"]:.1f} s, '
-        f'and passes {th["passes"]}/{th["n"]} to {s56["passes"]}/{s56["n"]}; {F["terra_noise_caveat"]}. '
-        f'The {th["n"] - th["passes"]} misses are on {mplabel} (repeats {", ".join(str(r) for _, r in misses)}).',
-        f'terra61-low matches sol56-high at {tl["passes"]}/{tl["n"]} and is faster, {tl["median_s"]:.1f} s.',
+    F["int_terra"] = (f'terra61-high is faster than sol56-high, {th["median_s"]:.1f} s to {s56["median_s"]:.1f} s, but passes {th["passes"]}/{th["n"]} to {s56["passes"]}/{s56["n"]}. '
+                      f'terra61-low matches sol56-high at {tl["passes"]}/{tl["n"]} and is faster, {tl["median_s"]:.1f} s '
+                      '(<a href="#terra61-at-priority-tier-exploratory">Terra61 at priority tier</a>).')
+    # The question, the misses, the costs and the pre-set trigger: shown once, collapsed, in the Terra61 block.
+    F["terra_question"] = " ".join([
+        "Why Terra was run: sol61-high ⚡ was slower than sol56-high, so we asked whether terra61-high matches or beats sol56-high on speed and pass rate. It is faster but misses.",
+        f'The {th["n"] - th["passes"]} misses are on {mplabel} (repeats {", ".join(str(r) for _, r in misses)}); {F["terra_noise_caveat"]}.',
         f'Cost per pass, list-price estimates: terra61-low ~{usd(tl["usd_per_pass"])}, terra61-high ~{usd(th["usd_per_pass"])}, '
-        f'sol56-high ~{usd(s56["usd_per_pass"])}.',
-        f'Fast mode was not tried in that run (see Terra61 at priority tier, above). The trigger was a low/high gap of {TERRA_TRIGGER["gap_points"]} points or more, '
-        f'or terra high outside {TERRA_TRIGGER["ratio"][0]:g}–{TERRA_TRIGGER["ratio"][1]:g}× of sol56-high\'s median. '
-        f'The gap is {gap:.1f} points and the ratio is {ratio:.2f}×, so it did not fire.',
+        f'sol56-high ~{usd(s56["usd_per_pass"])}.'])
+    F["terra_trigger"] = (
+        f'Fast mode was not tried in that first run. The trigger pre-set for it was a low/high gap of {TERRA_TRIGGER["gap_points"]} points or more, '
+        f'or terra61-high outside {TERRA_TRIGGER["ratio"][0]:g}–{TERRA_TRIGGER["ratio"][1]:g}× of sol56-high\'s median. '
+        f'The gap is {gap:.1f} points and the ratio is {ratio:.2f}×, so it did not fire. '
         f'Extra data, one repeat each: gpt-5.6-terra passed {t56["terra56-high"]["passes"]}/{t56["terra56-high"]["n"]} at high '
-        f'and {t56["terra56-low"]["passes"]}/{t56["terra56-low"]["n"]} at low.'])
+        f'and {t56["terra56-low"]["passes"]}/{t56["terra56-low"]["n"]} at low.')
     lo, hl = get(ds, "luna-low", ml), get(ds, "haiku-low", ml)
     need(lo["usd_per_pass"] < hl["usd_per_pass"] and lo["pass_rate"] < hl["pass_rate"], "luna-low is cheaper per pass than haiku-low but passes less")
     F["int_luna"] = (f'luna-low is cheaper per pass than haiku-low: ~{usd(lo["usd_per_pass"])} to {usd(hl["usd_per_pass"])}. '
@@ -1569,11 +1573,8 @@ def _interesting(ds):
     ho, ha, hc, ht = comparisons['haiku-low']
     need(2.5 <= lc < 3.5 and 2.5 <= lt < 3.5, "luna-low costs about three times per pass and takes about three times the median time")
     need(1 < hc < 1.2 and 0.95 < ht < 1.05, "haiku-low costs slightly more per pass with the same median time")
-    F["int_harness"] = ("On Codex's bench, both families gained. "
-                        f"luna-low rose from {lo['passes']} to {la['passes']} passes. "
-                        f"It cost ~{lc:.0f}× per pass and took ~{lt:.0f}× the median time. "
-                        f"haiku-low rose from {ho['passes']} to {ha['passes']} passes. "
-                        f"It cost ~{hc:.1f}× per pass, with the same median time.")
+    # Shown once, under Whose bench?; the pass counts and cost multiples are already there.
+    F["int_harness"] = f"Median call time on Codex's bench: ~{lt:.0f}× as long for luna-low, the same for haiku-low."
     # Recorded history from 71884b6:docs/page.tmpl.md#fair, not graded rows.
     # Keep the Interesting fact independent of the now-cut build-history prose.
     F["int_build"] = (f'Codex\'s bench dry runs missed {BENCH_BUILD_HISTORY["sandbox_bugs"]} sandbox bugs; a live call found them. '
@@ -2050,6 +2051,12 @@ def _ergo_table(ds, F):
         pts.append({"name": name, "short": short, "role": "ergo" if kind == "bedrock" else "", "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["rate"], 4),
                     "med": round(m["med"], 1), "usd": round(m["usd"], 4), "usd_label": f"${m['usd']:.4f} list-price equivalent", "p90": round(m["p90"], 1), "elig": m["cut"] == 0 and kind != "bopen"})
     eff = ps.pareto(pts)
+    ep, sp = (next(q for q in pts if q["name"] == nm) for nm in ("Amazon Ergo-1.0", "Claude Sonnet 5.5 (medium)"))
+    sm_, sh_ = res[next(cfg for name, cfg, *_ in ps.MODELS if name == sp["name"])]
+    need(sm_["k"] == sm_["n"] and sh_["k"] == sh_["n"] and sm_["cut"] == sh_["cut"] == 0 and sp["usd"] < ep["usd"] and sp["med"] < ep["med"] and eh["k"] < eh["n"],
+         "Sonnet medium passed every call on the Ergo page set, cheaper and quicker than Ergo, which missed on L7")
+    F["ergo_route"] = (f"Don't route coding tasks to Ergo-1.0 on this evidence. {sp['name']} passed every call on the same set at ${sp['usd']:.4f} per task and {sp['med']:.1f} s median; "
+                       f"Ergo cost ${ep['usd']:.4f} and took {ep['med']:.1f} s, missed one L7 call and had one cut at its cap.")
     for q in pts: q["eff"] = q["name"] in eff
     ds["tables"]["ergo_summary"] = md_table(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], ps.result_rows(res))
     dollar_rows = ps.dollar_rows(res)
@@ -2066,9 +2073,12 @@ def _ergo_table(ds, F):
         f"Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.")
     F["ergo_sources"] = "</li><li>".join(html.escape(x, quote=False) for x in ps.sources() + ps.gemini_note())
     F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). "
-        f"Time depends on calls in flight (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. "
+        f"Time depends on calls in flight, the number of calls running at once (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. "
         f"The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
-    F["ergo_harness"] = "Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md)."
+    need((F["hb_claude_luna_low"], F["hb_codex_luna_low"], F["hb_claude_haiku_low"], F["hb_codex_haiku_low"]) == ("36/60", "47/60", "57/60", "60/60"), "harness comparison counts quoted on the Ergo page")
+    F["ergo_harness"] = (f"A small gap between two CLIs is not a model gap: in another harness luna-low went {F['hb_claude_luna_low']} to {F['hb_codex_luna_low']} and haiku-low {F['hb_claude_haiku_low']} to {F['hb_codex_haiku_low']}, "
+                         f"which moved the gap between them by {F['hb_diff_points']} percentage points, under the {F['hb_bar_points']}-point bias threshold "
+                         '(<a href="./#fair">Whose bench?</a> on the main page; results/appendix/harness_bias.md).')
     F["ergo_wall"] = "Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page."
 
 
@@ -2165,7 +2175,8 @@ def _gpt62(ds, s):
             need(row["tokens_out_mean"] == round(exp["out"]), f"{c} {label} mean output tokens match codex62")
             need(math.isclose(row["usd_per_pass"], exp["usd_pass"], abs_tol=1e-6), f"{c} {label} $ per pass matches codex62")
         lanes_list = sorted({r.get("lanes") for r in m_raw + h_raw if r.get("lanes")})
-        lanes_str = "/".join(map(str, lanes_list))
+        at_once = lambda rr: " and ".join(map(str, sorted({r["lanes"] for r in rr if r.get("lanes")})))
+        lanes_str = f"{at_once(m_raw)} / {at_once(h_raw)}"
         need(lanes_list == sorted(set(exp_m["lanes"]) | set(exp_h["lanes"])), f"{c} in-flight lanes match codex62")
         rows_by[c] = (m_row, h_row, m_raw, h_raw, lanes_str)
 
@@ -2224,13 +2235,21 @@ def _gpt62(ds, s):
          "astra62-high ⚡ changed calls in flight part-way; the other four GPT-6.2 configs ran at one setting")
     F["gpt62_astra_cost"] = (
         f"astra62 costs about {a62h['usd_per_pass'] / s62h['usd_per_pass']:.0f}× as much per pass at high (~{usd(a62h['usd_per_pass'], 3)}) and ~{usd(a62u['usd_per_pass'], 3)}–{usd(a62x['usd_per_pass'], 3)} at ultra and xhigh, "
-        f"for the same pass rate on the tries it finished. Latency is not like-for-like: sol62-high ⚡ ran {sol_high_l6_lanes[0]} calls at once ({rows_by['sol62-high-fast'][3][0]['lanes']} on L7); astra62-high ⚡ made {a62_lanes[min(a62_lanes)]} of its {len(a62h_m)} main-ladder calls at {min(a62_lanes)} and the rest at {max(a62_lanes)}; the other {words62[len(configs.CODEX62_CONFIGS) - 2]} ran at {max(a62_lanes)}. "
-        f"Total spend, list-price proxy: {F['gpt62_total_spend']}."
+        f"for the same pass rate on the tries it finished."
     )
+    F["gpt62_load"] = (
+        f"Calls at once (also written calls in flight) is how many calls ran at the same time; more at once can slow each call, so latency here is not like-for-like. "
+        f"sol62-high ⚡ ran {sol_high_l6_lanes[0]} at once on L1–L6 and {rows_by['sol62-high-fast'][3][0]['lanes']} on L7; astra62-high ⚡ made {a62_lanes[min(a62_lanes)]} of its {len(a62h_m)} main-ladder calls at {min(a62_lanes)} and the rest at {max(a62_lanes)}; "
+        f"the other {words62[len(configs.CODEX62_CONFIGS) - 2]} ran at {max(a62_lanes)}."
+    )
+    F["gpt62_spend"] = f"Total spend, list-price proxy: {F['gpt62_total_spend']}."
+    F["gpt62_for"] = "For anyone deciding whether to move Codex tasks from sol61 to GPT-6.2 (sol62 or astra62)."
     F["gpt62_verdict"] = (
-        f"Same pass rate for about {a62h['usd_per_pass'] / s62h['usd_per_pass']:.0f}× the cost per pass, on a set where both sit at the ceiling. Kept off the Winner, frontier and Grok comparisons."
+        f"sol62 passed every try, and sol62-high ⚡ was a little quicker and cheaper per pass than sol61-high ⚡. "
+        f"astra62 passed as often for about {a62h['usd_per_pass'] / s62h['usd_per_pass']:.0f}× the cost per pass, on a set where both sit at the ceiling. "
+        f"Both are kept off the Winner, frontier and Grok comparisons."
     )
-    ds["tables"]["gpt62_summary"] = md_table(["config", "passed L1–L6", "passed L7", "median s", "$ per pass", "in flight"], table)
+    ds["tables"]["gpt62_summary"] = md_table(["config", "passed L1–L6", "passed L7", "median s", "$ per pass", "calls at once, L1–L6 / L7"], table)
 
 
 def _hetzner(ds, s):
@@ -2475,10 +2494,12 @@ def _astra_neon(ds, s):
     F["astra_neon_answer"] = (f"Same level on passes: gpt-6-astra and Gemini 4 Neon each passed every try at low, medium and high, on L1–L6 and on L7 ({tot} paired tries each). "
         f"Both sit at the bench's ceiling, so it cannot rank them on passes. Astra was quicker on L7 at every effort and used {min(ratios):.0f}–{max(ratios):.0f}× fewer output tokens.")
     F["astra_neon_b1"] = f"L7 median call time: {L('low')} at low, {L('medium')} at medium and {L('high')} at high (Astra first)."
-    F["astra_neon_b2"] = (f"L1–L6 at medium: Astra {med(mid[0]):.1f} s, Neon {med(mid[1]):.1f} s. At low and high, {len(stalled)} Astra calls on 2026-12-02 ({st[0]}–{st[-1]} UTC) each took "
-        f"{min(r['wall_s'] for r in stalled):.0f}–{max(r['wall_s'] for r in stalled):.0f} s before a normal answer, so those medians are not read as a speed result († marks the median without them). "
+    F["astra_neon_b2"] = (f"L1–L6 at medium: Astra {med(mid[0]):.1f} s, Neon {med(mid[1]):.1f} s. At low and high, L1–L6 speed is unresolved: {len(stalled)} Astra calls stalled "
+        "(† marks the median without them).")
+    F["astra_neon_stalls"] = (f"The {len(stalled)} stalled Astra calls ran on 2026-12-02 ({st[0]}–{st[-1]} UTC). Each took "
+        f"{min(r['wall_s'] for r in stalled):.0f}–{max(r['wall_s'] for r in stalled):.0f} s before a normal answer, so the low and high medians are not read as a speed result. "
         f"Stall-free repeats point both ways: on repeats 4–5, Astra low took {med(al):.1f} s against Neon low's {med(nl):.1f} s, and Astra high {med(ah):.1f} s against Neon high's {med(nh):.1f} s "
-        f"(Neon high ran repeats 1–3 only). Astra low itself took {med(e13):.1f} s on its stall-free repeats 1–3 against {med(al):.1f} s on repeats 4–5, so its speed changed during the night; speed on L1–L6 at low and high is unresolved.")
+        f"(Neon high ran repeats 1–3 only). Astra low itself took {med(e13):.1f} s on its stall-free repeats 1–3 against {med(al):.1f} s on repeats 4–5, so its speed changed during the night.")
     F["astra_neon_b3"] = (f"Cost: Codex bills a subscription, not per call. At list price ×2 for the priority tier, an Astra call would cost ${min(per_call):.2f}–${max(per_call):.2f} on average by cell, a proxy, not money spent. "
         f"Neon has no dollar price: 40 of its 41 L7 calls on 2026-12-02 (all but one calibration call) used at most {w} weekly and {h5} five-hour points of a Google AI Pro plan's Gemini allowance.")
     F["astra_neon_b4"] = "Effort labels are each vendor's own setting, not equal budgets. Every Astra − Neon difference in pass rate has a 95% interval (Newcombe) that includes zero."

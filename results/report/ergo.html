@@ -828,12 +828,12 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <h1>Amazon Ergo-1.0 on a coding benchmark</h1>
 </header>
 <section class="verdict">
-<p class="small winner-context">Amazon Ergo-1.0 on Bedrock, next to Claude and Codex, on coding tasks.</p>
-<b>Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured).</b>
-<p>The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).</p>
+<p class="small winner-context">For anyone deciding whether to send coding tasks to Amazon Ergo-1.0 on Bedrock instead of Claude or Codex.</p>
+<b>Don't route coding tasks to Ergo-1.0 on this evidence. Claude Sonnet 5.5 (medium) passed every call on the same set at $0.0126 per task and 10.1 s median; Ergo cost $0.0506 and took 28.2 s, missed one L7 call and had one cut at its cap.</b>
+<p>Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured). The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).</p>
 </section>
 <section>
-<script type="application/json" id="data">{"facts":{"ergo_basis":"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.","ergo_chart_json":"[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":1.0,\"med\":28.2,\"usd\":0.0506,\"usd_label\":\"$0.0506 list-price equivalent\",\"p90\":104.9,\"elig\":false,\"eff\":false},{\"name\":\"Qwen3 Coder 480B A35B\",\"short\":\"Qwen3 Coder\",\"role\":\"\",\"family\":\"qwen3coder\",\"pass\":0.3333,\"med\":5.5,\"usd\":0.0022,\"usd_label\":\"$0.0022 list-price equivalent\",\"p90\":13.5,\"elig\":false,\"eff\":false},{\"name\":\"Mistral Large 3 (675B)\",\"short\":\"Mistral L3\",\"role\":\"\",\"family\":\"mistral\",\"pass\":0.3333,\"med\":3.5,\"usd\":0.0012,\"usd_label\":\"$0.0012 list-price equivalent\",\"p90\":6.6,\"elig\":false,\"eff\":false},{\"name\":\"DeepSeek V3.2\",\"short\":\"DeepSeek V3.2\",\"role\":\"\",\"family\":\"deepseek\",\"pass\":0.5833,\"med\":28.4,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":135.0,\"elig\":false,\"eff\":false},{\"name\":\"gpt-oss-120b\",\"short\":\"gpt-oss-120b\",\"role\":\"\",\"family\":\"gptoss120b\",\"pass\":0.8333,\"med\":23.2,\"usd\":0.0016,\"usd_label\":\"$0.0016 list-price equivalent\",\"p90\":50.9,\"elig\":false,\"eff\":false},{\"name\":\"Kimi K2.5\",\"short\":\"Kimi K2.5\",\"role\":\"\",\"family\":\"kimi\",\"pass\":0.75,\"med\":10.6,\"usd\":0.0167,\"usd_label\":\"$0.0167 list-price equivalent\",\"p90\":185.1,\"elig\":false,\"eff\":false},{\"name\":\"SubQ Savant 1.4\",\"short\":\"SubQ Savant\",\"role\":\"\",\"family\":\"subq\",\"pass\":1.0,\"med\":150.2,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":446.4,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]","ergo_chart_note":"Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.","ergo_cost":"First-run calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds $1.81. Not an invoice.","ergo_harness":"Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md).","ergo_lead":"Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting. The first run used a 32,000-token output cap; the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output. Ergo's default reasoning effort, used when none is sent, is not documented.","ergo_result":"First run, all five tries, cap 32,000: 63 of 65 finished calls passed; 10 were cut at the cap and not measured. Rerun at 131,072 for the repeats 1-3 table: 35 of 35 finished calls on the main ladder and 8 of 9 on L7; one call was still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.","ergo_sources":"Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.<\/li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.<\/li><li>Total recorded Bedrock benchmark cost (AWS list-price estimate): $4.898576 across 161 calls, summed from stored cost_usd, including original attempts and reruns.<\/li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.<\/li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).<\/li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.<\/li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.<\/li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.<\/li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.","ergo_verdict":"Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured).","ergo_verdict_why":"The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).","ergo_wall":"Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page.","n_l7":"3","n_problems":"12","repeats":"5"},"numbers":["0","0.0012","0.0015","0.0016","0.0022","0.0043","0.0073","0.0091","0.0108","0.0126","0.0167","0.0275","0.0338","0.0506","0.0867","0.1","0.1206","0.1432","0.15","0.45","0.5","0.6","0.62","1","1,4","1.1","1.4","1.5","1.8","1.85","10","10.1","10.4","10.6","104.9","11","12","12,166","12,288","12.1","12.9","13","13.5","13.6","131,072","135.0","15","150.2","16","16,384","16.4","17.4","185.1","1935.1","2","2,048","2,061","2,3,4","2,344","20","21,486","22.5","222.2","23.2","23.4","24,576","255.6","26.8","28.2","28.4","29","3","3,106","3,217","3,262","3,814","3.3","3.5","30.2","3005.3","319.5","32,000","35","36","37","37.2","38","385.8","4","4,12","41.8","446.4","45","480","5","5.5","50.9","6","6.2","6.6","63,488","675","69.3","7","75","79.5","8","8.7","80","806.3","9"]}</script>
+<script type="application/json" id="data">{"facts":{"ergo_basis":"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight, the number of calls running at once (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.","ergo_chart_json":"[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":1.0,\"med\":28.2,\"usd\":0.0506,\"usd_label\":\"$0.0506 list-price equivalent\",\"p90\":104.9,\"elig\":false,\"eff\":false},{\"name\":\"Qwen3 Coder 480B A35B\",\"short\":\"Qwen3 Coder\",\"role\":\"\",\"family\":\"qwen3coder\",\"pass\":0.3333,\"med\":5.5,\"usd\":0.0022,\"usd_label\":\"$0.0022 list-price equivalent\",\"p90\":13.5,\"elig\":false,\"eff\":false},{\"name\":\"Mistral Large 3 (675B)\",\"short\":\"Mistral L3\",\"role\":\"\",\"family\":\"mistral\",\"pass\":0.3333,\"med\":3.5,\"usd\":0.0012,\"usd_label\":\"$0.0012 list-price equivalent\",\"p90\":6.6,\"elig\":false,\"eff\":false},{\"name\":\"DeepSeek V3.2\",\"short\":\"DeepSeek V3.2\",\"role\":\"\",\"family\":\"deepseek\",\"pass\":0.5833,\"med\":28.4,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":135.0,\"elig\":false,\"eff\":false},{\"name\":\"gpt-oss-120b\",\"short\":\"gpt-oss-120b\",\"role\":\"\",\"family\":\"gptoss120b\",\"pass\":0.8333,\"med\":23.2,\"usd\":0.0016,\"usd_label\":\"$0.0016 list-price equivalent\",\"p90\":50.9,\"elig\":false,\"eff\":false},{\"name\":\"Kimi K2.5\",\"short\":\"Kimi K2.5\",\"role\":\"\",\"family\":\"kimi\",\"pass\":0.75,\"med\":10.6,\"usd\":0.0167,\"usd_label\":\"$0.0167 list-price equivalent\",\"p90\":185.1,\"elig\":false,\"eff\":false},{\"name\":\"SubQ Savant 1.4\",\"short\":\"SubQ Savant\",\"role\":\"\",\"family\":\"subq\",\"pass\":1.0,\"med\":150.2,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":446.4,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]","ergo_chart_note":"Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.","ergo_cost":"First-run calls, warm-up included: $2.91 at US CRIS list price ($1.1 in / $3.3 out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds $1.81. Not an invoice.","ergo_harness":"A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points, under the 15-point bias threshold (<a href=\"./#fair\">Whose bench?<\/a> on the main page; results/appendix/harness_bias.md).","ergo_lead":"Run through Bedrock's OpenAI-compatible API, model us.amazon.ergo-1.0. One user message, no tools, no effort setting. The first run used a 32,000-token output cap; the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output. Ergo's default reasoning effort, used when none is sent, is not documented.","ergo_result":"First run, all five tries, cap 32,000: 63 of 65 finished calls passed; 10 were cut at the cap and not measured. Rerun at 131,072 for the repeats 1-3 table: 35 of 35 finished calls on the main ladder and 8 of 9 on L7; one call was still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.","ergo_route":"Don't route coding tasks to Ergo-1.0 on this evidence. Claude Sonnet 5.5 (medium) passed every call on the same set at $0.0126 per task and 10.1 s median; Ergo cost $0.0506 and took 28.2 s, missed one L7 call and had one cut at its cap.","ergo_sources":"Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.<\/li><li>Ergo: AWS Bedrock US CRIS list, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.md, read 2026-12-03 (the run used the us. profile; Global is $1.00 / $3.00). Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.<\/li><li>Total recorded Bedrock benchmark cost (AWS list-price estimate): $4.898576 across 161 calls, summed from stored cost_usd, including original attempts and reruns.<\/li><li>Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.<\/li><li>Codex: `results/prices.json` x2 for Fast, each model's own source and date: gpt-6.2-sol https://developers.openai.com/api/docs/models/gpt-6.2-sol (2026-12-02); gpt-6.1-terra https://developers.openai.com/api/docs/models/gpt-6.1-terra (2026-10-28); gpt-6.2-astra https://developers.openai.com/api/docs/models/gpt-6.2-astra (2026-12-02).<\/li><li>Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.<\/li><li>Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up.<\/li><li>Gemini 4 Neon: 2026-11-25-agy-quota.json: neon-medium 60 calls, weekly 19:21Z to 21:11Z, 91% to 84% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 60 calls.<\/li><li>Gemini 4 Argon: 2026-11-26-agy-quota-r3.json: argon-medium 48 calls, weekly 22:17Z to 22:28Z, 40% to 33% = 7 points; CA$26.99 x 12 / 52 = CA$6.23 a week; x 7% / 48 calls.","ergo_verdict":"Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured).","ergo_verdict_why":"The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned).","ergo_wall":"Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page.","n_l7":"3","n_problems":"12","repeats":"5"},"numbers":["0","0.0012","0.0015","0.0016","0.0022","0.0043","0.0073","0.0091","0.0108","0.0126","0.0167","0.0275","0.0338","0.0506","0.0867","0.1","0.1206","0.1432","0.15","0.45","0.5","0.6","0.62","1","1,4","1.1","1.4","1.5","1.8","1.85","10","10.1","10.4","10.6","104.9","11","12","12,166","12,288","12.1","12.9","13","13.5","13.6","131,072","135.0","15","150.2","16","16,384","16.4","17.4","185.1","1935.1","2","2,048","2,061","2,3,4","2,344","20","21,486","22.5","222.2","23.2","23.4","24,576","255.6","26.8","28.2","28.4","29","3","3,106","3,217","3,262","3,814","3.3","3.5","30.2","3005.3","319.5","32,000","35","36","37","37.2","38","385.8","4","4,12","41.8","446.4","45","480","5","5.5","50.9","6","6.2","6.6","63,488","675","69.3","7","75","79.5","8","8.7","80","806.3","9"]}</script>
 <script type="application/json" id="ergo-chart">[{"name":"Claude Opus 5.5 (medium)","short":"Opus 5.5","role":"","family":"opus","pass":1.0,"med":10.4,"usd":0.0275,"usd_label":"$0.0275 list-price equivalent","p90":16.4,"elig":true,"eff":false},{"name":"Claude Sonnet 5.5 (medium)","short":"Sonnet 5.5","role":"","family":"sonnet","pass":1.0,"med":10.1,"usd":0.0126,"usd_label":"$0.0126 list-price equivalent","p90":22.5,"elig":true,"eff":false},{"name":"Claude Haiku 5.5 (medium)","short":"Haiku 5.5","role":"","family":"haiku","pass":0.9722,"med":12.9,"usd":0.0015,"usd_label":"$0.0015 list-price equivalent","p90":26.8,"elig":true,"eff":true},{"name":"Amazon Ergo-1.0","short":"Ergo-1.0","role":"ergo","family":"ergo","pass":1.0,"med":28.2,"usd":0.0506,"usd_label":"$0.0506 list-price equivalent","p90":104.9,"elig":false,"eff":false},{"name":"Qwen3 Coder 480B A35B","short":"Qwen3 Coder","role":"","family":"qwen3coder","pass":0.3333,"med":5.5,"usd":0.0022,"usd_label":"$0.0022 list-price equivalent","p90":13.5,"elig":false,"eff":false},{"name":"Mistral Large 3 (675B)","short":"Mistral L3","role":"","family":"mistral","pass":0.3333,"med":3.5,"usd":0.0012,"usd_label":"$0.0012 list-price equivalent","p90":6.6,"elig":false,"eff":false},{"name":"DeepSeek V3.2","short":"DeepSeek V3.2","role":"","family":"deepseek","pass":0.5833,"med":28.4,"usd":0.0043,"usd_label":"$0.0043 list-price equivalent","p90":135.0,"elig":false,"eff":false},{"name":"gpt-oss-120b","short":"gpt-oss-120b","role":"","family":"gptoss120b","pass":0.8333,"med":23.2,"usd":0.0016,"usd_label":"$0.0016 list-price equivalent","p90":50.9,"elig":false,"eff":false},{"name":"Kimi K2.5","short":"Kimi K2.5","role":"","family":"kimi","pass":0.75,"med":10.6,"usd":0.0167,"usd_label":"$0.0167 list-price equivalent","p90":185.1,"elig":false,"eff":false},{"name":"SubQ Savant 1.4","short":"SubQ Savant","role":"","family":"subq","pass":1.0,"med":150.2,"usd":0.0043,"usd_label":"$0.0043 list-price equivalent","p90":446.4,"elig":false,"eff":false},{"name":"Gemini 4 Neon (medium)","short":"Neon","role":"","family":"neon","pass":1.0,"med":37.2,"usd":0.1206,"usd_label":"$0.1206 list-price equivalent","p90":79.5,"elig":true,"eff":false},{"name":"Gemini 4 Argon (medium)","short":"Argon","role":"","family":"argon","pass":0.9722,"med":12.1,"usd":0.0867,"usd_label":"$0.0867 list-price equivalent","p90":23.4,"elig":true,"eff":false},{"name":"GPT-6.2 Sol (high, Fast)","short":"Sol 6.2 Fast","role":"","family":"sol","pass":1.0,"med":13.6,"usd":0.0338,"usd_label":"$0.0338 list-price equivalent","p90":30.2,"elig":true,"eff":false},{"name":"GPT-6.1 Terra (low, Fast)","short":"Terra 6.1 low Fast","role":"","family":"terra","pass":1.0,"med":6.2,"usd":0.0108,"usd_label":"$0.0108 list-price equivalent","p90":8.7,"elig":true,"eff":true},{"name":"GPT-6.2 Astra (high, Fast)","short":"Astra 6.2 Fast","role":"","family":"astra","pass":1.0,"med":41.8,"usd":0.1432,"usd_label":"$0.1432 list-price equivalent","p90":69.3,"elig":true,"eff":false}]</script>
 <div class="chart"><h3 id="pick-two-axes">Pick two axes<a class="hlink" href="#pick-two-axes" aria-label="Link to this section: Pick two axes">#</a></h3>
 <p class="sub">Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses 8 rows that are measured, uncapped and have a list price. It is not a ranking. Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.</p>
@@ -841,7 +841,7 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <div id="ergo-plot" role="img" aria-label="Scatter chart of the priced models, with selectable axes and a dashed efficient line"></div>
 <div class="ergo-key" id="ergo-key"></div></div>
 <script>
-// Ergo page scatter: axes picked from the select boxes, every model labelled, the dashed line joins the rows nothing beats on both axes. Data: #ergo-chart (table rows with a main-ladder price; Devin and Inkling are not plotted).
+// Ergo page scatter: axes picked from the select boxes, every model labelled where a label fits (the rest are named under the chart), the dashed line joins the rows nothing beats on both axes. Data: #ergo-chart (table rows with a main-ladder price; Devin and Inkling are not plotted).
 (function(){
 var el=document.getElementById("ergo-plot"),raw=document.getElementById("ergo-chart");if(!el||!raw)return;
 var pts=JSON.parse(raw.textContent),NS="http://www.w3.org/2000/svg",css=getComputedStyle(document.documentElement);
@@ -877,21 +877,36 @@ function draw(width){
  mk("rect",{x:m.l,y:m.t,width:iw,height:ih,class:"ax"},svg);
  mk("text",{x:m.l+iw/2,y:H-6,"text-anchor":"middle",class:"axt"},svg).textContent=ax.n;
  var yt=mk("text",{transform:"translate(12,"+(m.t+ih/2)+") rotate(-90)","text-anchor":"middle",class:"axt"},svg);yt.textContent=ay.n;
- var boxes=[],em=function(p){return p.role!==""};
- var order=pts.slice().sort(function(a,b){return em(b)-em(a)}); // emphasised rows pick label spots first
- var lab={};order.forEach(function(p){
-  var t=mk("text",{class:"nm"+(em(p)?" em":"")},svg);t.textContent=W<520?p.short.replace(' Fast',''):p.short;var w=t.getComputedTextLength(),h=14,x=X(p),y=Y(p),r=em(p)?9:6,best=null;
-  var opts=[[r+4,4,"start"],[-r-4,4,"end"],[0,-r-6,"middle"],[0,r+15,"middle"],[r+4,-r-2,"start"],[-r-4,-r-2,"end"],[r+4,r+12,"start"],[-r-4,r+12,"end"],[0,-r-20,"middle"],[0,r+29,"middle"],[r+4,-r-16,"start"],[-r-4,-r-16,"end"],[r+4,r+26,"start"],[-r-4,r+26,"end"]];
-  for(var i=0;i<opts.length&&!best;i++){var o=opts[i],bx=x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0),by=y+o[1]-h+3,b={x:bx,y:by,w:w,h:h};
-   if(bx<m.l+2||bx+w>W-2||by<0||by+h>H-4)continue;
-   if(boxes.some(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}))continue;
-   if(pts.some(function(q){var qx=X(q),qy=Y(q);var g=7;return qx>b.x-g&&qx<b.x+b.w+g&&qy>b.y-g&&qy<b.y+b.h+g&&q!==p}))continue;best=[o,b]}
-  if(!best){var o2=opts[0],bs=1e9;opts.forEach(function(o){var bx=Math.max(m.l+2,Math.min(W-2-w,x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0))),b={x:bx,y:y+o[1]-h+3,w:w,h:h},sc2=boxes.filter(function(q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}).length;if(sc2<bs){bs=sc2;o2=o;best=[[bx-x+(o[2]==="end"?w:o[2]==="middle"?w/2:0),o[1],o[2]],b]}})}
-  boxes.push(best[1]);t.setAttribute("x",x+best[0][0]);t.setAttribute("y",y+best[0][1]);t.setAttribute("text-anchor",best[0][2]);lab[p.name]=t});
+ var em=function(p){return p.role!==""},fr=[];
  if(xs.value!==ys.value){var G={pass:1,usd:-1,med:-1},kx=xs.value,ky=ys.value,el2=pts.filter(function(p){return p.elig}),
-  gd=function(p,k){return G[k]*AX[k].f(p)},dm=function(a,b){return gd(a,kx)>=gd(b,kx)&&gd(a,ky)>=gd(b,ky)&&(gd(a,kx)>gd(b,kx)||gd(a,ky)>gd(b,ky))},
+  gd=function(p,k){return G[k]*AX[k].f(p)},dm=function(a,b){return gd(a,kx)>=gd(b,kx)&&gd(a,ky)>=gd(b,ky)&&(gd(a,kx)>gd(b,kx)||gd(a,ky)>gd(b,ky))};
   fr=el2.filter(function(p){return !el2.some(function(q){return dm(q,p)})}).sort(function(a,b){return X(a)-X(b)});
   if(fr.length>1)mk("polyline",{points:fr.map(function(p){return X(p)+","+Y(p)}).join(" "),class:"front"},svg)}
+ // Labels keep clear of every marker, of each other, of the dashed line and of the tick labels under the plot.
+ // A row with no clear spot gets no label: it is named in the line under the chart instead. Emphasised rows are always labelled.
+ var boxes=[],line=[],skipped=[];
+ for(var fi=1;fi<fr.length;fi++){var ax0=X(fr[fi-1]),ay0=Y(fr[fi-1]),ax1=X(fr[fi]),ay1=Y(fr[fi]),steps=Math.ceil(Math.max(Math.abs(ax1-ax0),Math.abs(ay1-ay0))/6);
+  for(var k2=1;k2<steps;k2++)line.push([ax0+(ax1-ax0)*k2/steps,ay0+(ay1-ay0)*k2/steps])}
+ function hit(b,q){return b.x<q.x+q.w&&q.x<b.x+b.w&&b.y<q.y+q.h&&q.y<b.y+b.h}
+ function near(b,qx,qy,g){return qx>b.x-g&&qx<b.x+b.w+g&&qy>b.y-g&&qy<b.y+b.h+g}
+ var rank=function(p){return em(p)?2:fr.indexOf(p)>=0?1:0};
+ var order=pts.slice().sort(function(a,b){return rank(b)-rank(a)}); // emphasised rows pick label spots first, then the rows on the line
+ order.forEach(function(p){
+  var t=mk("text",{class:"nm"+(em(p)?" em":"")},svg);t.textContent=W<520?p.short.replace(' Fast',''):p.short;var w=t.getComputedTextLength(),h=16,x=X(p),y=Y(p),r=em(p)?9:6,best=null;
+  var opts=[[r+4,4,"start"],[-r-4,4,"end"],[0,-r-6,"middle"],[0,r+15,"middle"],[r+4,-r-2,"start"],[-r-4,-r-2,"end"],[r+4,r+12,"start"],[-r-4,r+12,"end"],[0,-r-20,"middle"],[0,r+29,"middle"],[r+4,-r-16,"start"],[-r-4,-r-16,"end"],[r+4,r+26,"start"],[-r-4,r+26,"end"]];
+  function box(o){return {x:x+o[0]-(o[2]==="end"?w:o[2]==="middle"?w/2:0),y:y+o[1]-h+3,w:w,h:h}}
+  function inside(b){return b.x>=m.l+2&&b.x+w<=W-2&&b.y>=0&&b.y+h<=m.t+ih-2}
+  for(var i=0;i<opts.length&&!best;i++){var o=opts[i],b=box(o);
+   if(!inside(b)||boxes.some(function(q){return hit(b,q)}))continue;
+   if(pts.some(function(q){return q!==p&&near(b,X(q),Y(q),em(q)?11:7)}))continue;
+   if(line.some(function(q){return near(b,q[0],q[1],2)}))continue;best=[o,b]}
+  if(!best&&em(p)){var bs=1e9;opts.forEach(function(o){var b=box(o);if(!inside(b))return;
+   var sc2=boxes.filter(function(q){return hit(b,q)}).length*4+pts.filter(function(q){return q!==p&&near(b,X(q),Y(q),4)}).length;if(sc2<bs){bs=sc2;best=[o,b]}})}
+  if(!best){skipped.push(t.textContent);svg.removeChild(t);return}
+  boxes.push(best[1]);t.setAttribute("x",x+best[0][0]);t.setAttribute("y",y+best[0][1]);t.setAttribute("text-anchor",best[0][2])});
+ var note=document.getElementById("ergo-unlabelled");
+ if(!note){note=document.createElement("p");note.id="ergo-unlabelled";note.className="small muted";el.insertAdjacentElement("afterend",note)}
+ note.hidden=!skipped.length;note.textContent=skipped.length?"No room for a label: "+skipped.sort().join(", ")+". Every row is in the table below.":"";
  pts.forEach(function(p){var x=X(p),y=Y(p),c="var("+(FAM[p.family]||"--muted")+")",g=mk("g",{},svg);
   mk("title",{},g).textContent=p.name+": pass "+Math.round(p.pass*100)+"%, median "+p.med+" s, "+p.usd_label+" per task";
   if(p.role==="ergo")mk("path",{d:"M"+x+" "+(y-10)+"L"+(x+10)+" "+y+"L"+x+" "+(y+10)+"L"+(x-10)+" "+y+"Z",fill:"none",stroke:c,"stroke-width":3},g);
@@ -930,8 +945,8 @@ var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeou
 </ul>
 <details class="small"><summary>Same-footing notes</summary>
 <ul class="tight">
-<li>Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their "no cap hit" rests on the largest reply shown.</li>
-<li>Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md).</li>
+<li>Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight, the number of calls running at once (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their "no cap hit" rests on the largest reply shown.</li>
+<li>A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points, under the 15-point bias threshold (<a href="./#fair">Whose bench?</a> on the main page; results/appendix/harness_bias.md).</li>
 <li>Not measured (wall cap): Qwen3.8 (two rows killed at 1800 s) and Grok 4.7 high p12 r5 (killed at 1200 s). Neither is on this page.</li>
 </ul>
 </details>
@@ -950,7 +965,11 @@ var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeou
 .tablewrap td,.tablewrap th{white-space:normal;text-align:left;vertical-align:top;overflow-wrap:break-word;font-size:12px;line-height:1.35}
 .tablewrap td{font-family:var(--body)}
 /* Eight columns need room on a phone: the table scrolls instead of stacking words. */
-@media screen{.tablewrap table:has(th:nth-child(8)){min-width:860px}}</style>
+@media screen{.tablewrap table:has(th:nth-child(8)){min-width:860px}}
+/* The four-column fit table has one long text column: on a phone it scrolls sideways instead of wrapping one word a line. */
+@media screen{.tablewrap table:has(th:nth-child(4)):not(:has(th:nth-child(5))){min-width:640px}}
+/* Long source URLs wrap inside the notes instead of widening a phone page. */
+details li{overflow-wrap:anywhere}</style>
 </main>
 <div class="link-status" role="status" aria-live="polite"></div>
 <script>
@@ -977,6 +996,104 @@ document.querySelectorAll("table.sortable").forEach(function(tb){
    if(x===null||y===null){var s=ta.localeCompare(tb2);return desc?-s:s}
    return desc?y-x:x-y});
   rows.forEach(function(r){body.appendChild(r)})})}})})})();
+// Progressive section disclosure; stored choices yield to an explicit hash target.
+(function(){
+// First visit: the answer, the charts and the results are open; the detail sections start closed.
+var storageKey="bench-report-collapsed-sections-2",collapsed="equiv gpt62 gemini grok extras fair interesting method problems tokens limits notes credits".split(" "),sections=[];
+try{var saved=JSON.parse(localStorage.getItem(storageKey));if(Array.isArray(saved))collapsed=saved}catch(e){}
+function uniqueId(base){
+ var id=base,n=2;while(document.getElementById(id))id=base+"-"+n++;return id
+}
+function setOpen(item,open){
+ item.body.hidden=open?false:"until-found";
+ item.button.setAttribute("aria-expanded",String(open));
+ item.chevron.textContent=open?"▾":"▸";
+}
+// Older browsers give charts in a closed section no width, so redraw them once after opening any.
+function openSections(items){
+ var opened=items.filter(function(item){return item.body.hidden});
+ opened.forEach(function(item){setOpen(item,true)});
+ if(opened.length)window.dispatchEvent(new Event("resize"))
+}
+function persist(){
+ try{localStorage.setItem(storageKey,JSON.stringify(sections.filter(function(item){return item.body.hidden}).map(function(item){return item.section.id})))}catch(e){}
+}
+function updateAll(){
+ if(allButton)allButton.textContent=sections.some(function(item){return item.body.hidden})?"Expand all":"Collapse all"
+}
+// Only a page with a contents strip folds its sections; the Ergo page keeps them open and uses the hash reveal below.
+var toc=document.querySelectorAll("main nav.toc")[0],allButton;
+(toc?document.querySelectorAll("main > section"):[]).forEach(function(section,i){
+ var heading=section.querySelector("h1,h2,h3,h4,h5,h6");
+ if(!heading||heading.tagName!=="H2"||section.classList.contains("collapsible"))return;
+ if(!section.id)section.id=uniqueId("bench-section-"+(i+1));
+ var button=document.createElement("button"),chevron=document.createElement("span"),body=document.createElement("div");
+ button.type="button";button.className="sec-toggle";
+ body.className="sec-body";body.id=uniqueId(section.id+"-body");
+ button.setAttribute("aria-controls",body.id);
+ var permalink=heading.querySelector(".hlink");
+ Array.prototype.slice.call(heading.childNodes).forEach(function(node){if(node!==permalink)button.appendChild(node)});
+ chevron.className="sec-chevron";chevron.setAttribute("aria-hidden","true");button.appendChild(chevron);
+ heading.insertBefore(button,permalink);
+ if(heading.parentNode!==section)section.insertBefore(heading,section.firstChild);
+ Array.prototype.slice.call(section.childNodes).forEach(function(node){if(node!==heading)body.appendChild(node)});
+ section.appendChild(body);section.classList.add("collapsible");
+ var item={section:section,button:button,chevron:chevron,body:body};sections.push(item);
+ setOpen(item,collapsed.indexOf(section.id)===-1);
+ body.addEventListener("beforematch",function(){setOpen(item,true);updateAll();persist()}); // no redraw: it would replace the matched text
+ button.addEventListener("click",function(){document.documentElement.classList.add("sec-anim");body.hidden?openSections([item]):setOpen(item,false);updateAll();persist()})
+});
+if(!sections.length&&!document.querySelectorAll("main details").length)return; // nothing to fold and nothing a hash could open
+if(toc&&sections.length){
+ allButton=document.createElement("button");allButton.type="button";allButton.className="sec-toggle-all";
+ toc.insertAdjacentElement("afterend",allButton);
+ allButton.addEventListener("click",function(){
+  document.documentElement.classList.add("sec-anim");var open=sections.some(function(item){return item.body.hidden});
+  open?openSections(sections):sections.forEach(function(item){setOpen(item,false)});updateAll();persist()
+ });
+ toc.addEventListener("click",function(ev){
+  var link=ev.target.closest("a[href]");
+  if(!link||ev.defaultPrevented||ev.button!==0||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+  if(link.getAttribute("href").charAt(0)==="#")revealHash(link.hash)
+ })
+}
+function revealHash(hash){
+ if(!hash||hash==="#")return;
+ var id=hash.slice(1);try{id=decodeURIComponent(id)}catch(e){}
+ var explorer=document.getElementById('pareto-explorer');
+ if(id.indexOf('config-')===0&&explorer&&explorer.resolveConfigHash)explorer.resolveConfigHash(id);
+ var pair=document.getElementById('xfig'),speed=id==='speed-vs-per-pass';
+ if(pair&&pair.selectPreset&&(speed||id==='xfig'))pair.selectPreset(speed?'speed':'custom');
+ var target=speed?pair:document.getElementById(id);if(!target)return;
+ openSections(sections.filter(function(item){return item.section.contains(target)}));
+ if(!speed)target=document.getElementById(id)||target; // the redraw may have replaced it
+ for(var d=target;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true;
+ var row=target.closest(".prow");if(row){var statement=row.querySelector(".problem-try");if(statement)statement.open=true}
+ updateAll();persist();target.scrollIntoView({block:"start"})
+}
+function anchorOffset(){
+ var height=16;
+ document.querySelectorAll(".ds-header,.contents").forEach(function(bar){height+=bar.getBoundingClientRect().height});
+ document.documentElement.style.setProperty("--anchor-offset",height+"px")
+}
+anchorOffset();window.addEventListener("resize",anchorOffset);
+updateAll();revealHash(location.hash);
+window.addEventListener("hashchange",function(){revealHash(location.hash)})
+window.addEventListener("load",function(){revealHash(location.hash)});
+// Preserve native navigation (including keyboard activation). Copying is optional.
+var status=document.querySelector(".link-status"),statusTimer;
+document.addEventListener("click",function(ev){
+ var link=ev.target.closest("a.hlink");
+ if(!link||ev.defaultPrevented||ev.button!==0||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+ revealHash(link.hash);
+ if(!navigator.clipboard||!navigator.clipboard.writeText)return;
+ try{Promise.resolve(navigator.clipboard.writeText(link.href)).then(function(){
+  if(!status)return;
+  clearTimeout(statusTimer);status.textContent="Link copied";
+  statusTimer=setTimeout(function(){status.textContent=""},1800)
+ }).catch(function(){})}catch(e){}
+});
+})();
 // Wide tables scroll inside their box; fade the edge that hides columns, so a narrow screen shows there is more.
 (function(){
 function edge(w){var more=w.scrollWidth>w.clientWidth+2;w.classList.toggle("more-r",more&&w.scrollLeft+w.clientWidth<w.scrollWidth-2);w.classList.toggle("more-l",more&&w.scrollLeft>2)}

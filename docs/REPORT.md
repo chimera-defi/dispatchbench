@@ -177,7 +177,7 @@ In this first run, cost per pass was $0.054 to $0.111. Claude haiku and the Code
 - Against the closest lanes, Grok is slower and costs more per pass. The tables below give the multiples.
 - Repo tasks: grok47-high 8/8 complete (8/8 hidden) at 442.1 s median. grok47-low 8/8 complete (8/8 hidden) at 98.9 s median.
 - The repo sample is small and ran on a shared host.
-- Per the routing rule, Claude Haiku stays the first fallback when Codex is out. These runs show Grok is usable after that on small repo tasks.
+- Our routing keeps Claude Haiku as the first fallback when Codex is out. These runs show Grok is usable after that on small repo tasks.
 
 <details><summary>Ranges across every lane</summary>
 

@@ -3,9 +3,9 @@
 <h1>Amazon Ergo-1.0 on a coding benchmark</h1>
 </header>
 <section class="verdict">
-<p class="small winner-context">Amazon Ergo-1.0 on Bedrock, next to Claude and Codex, on coding tasks.</p>
-<b>{{ergo_verdict}}</b>
-<p>{{ergo_verdict_why}}</p>
+<p class="small winner-context">For anyone deciding whether to send coding tasks to Amazon Ergo-1.0 on Bedrock instead of Claude or Codex.</p>
+<b>{{ergo_route}}</b>
+<p>{{ergo_verdict}} {{ergo_verdict_why}}</p>
 </section>
 <section>
 <script type="application/json" id="data">__DATA__</script>

@@ -1251,16 +1251,26 @@ def grok_summary(s, ds):
                          and m[o]["usd_per_pass"] < m[c]["usd_per_pass"]
                          for o in comparison["lanes"]) for c in full if not lane[c].get("not_measured")),
                  "comparable lanes beat every uncut full-ladder Grok config on all three measures")
-    bullets = ["Every full-ladder Grok config missed somewhere.",
-               "Comparable Claude and Codex configs beat the uncut full-ladder Grok rows on accuracy, speed, and cost."]
-    bullets += [f"Repo tasks: {DISP(r['config'])} completed {r['task_complete']}/{r['n']} with all hidden tests passing."
-                for r in repo]
-    bullets += ["Grok's repository results allow tools; function results disable them.",
-                "The killed high-effort Grok call was unbilled and not measured. Median wall times include all calls.",
-                "Devin used the free tier; it reports no tokens or cost.",
-                "Devin coverage differs by model: " + "; ".join(f"{DISP(c)} made {measurements[c]['n'] // measurements[c]['groups']} per problem"
-                                                                for c in list(devin(s)) + [c for c in configs.DEVIN_FLASH if c in measurements]) + "."]
-    return table + '<ul class="tight small">' + ''.join(f'<li>{esc(t)}</li>' for t in bullets) + '</ul>'
+    dv = list(devin(s)) + [c for c in configs.DEVIN_FLASH if c in measurements]
+    dataset.need(all(measurements[c]["passes"] < measurements[c]["n"] for c in dv), "both free-tier Devin models missed")
+    dataset.need("one repeat" in ds["facts"]["hetzner_verdict"] and "cut at the cap" in ds["facts"]["inkling_answer"],
+                 "the Other models lead rests on the Hetzner and Inkling answers")
+    # Section shape: who it is for, the answer, three bullets, the table, then the run notes collapsed.
+    lead = ('<p class="small">For anyone asking whether Grok, Devin, Hetzner\'s free Qwen tier, a local open model or Amazon Ergo should take coding tasks.</p>'
+            '<p><b>None of them replaces a Claude or Codex pick here: each one missed, was cut short, or ran too few tries to judge.</b></p>'
+            '<ul class="tight">'
+            '<li>Grok: every full-ladder config missed somewhere. Comparable Claude and Codex configs beat the uncut full-ladder Grok rows on accuracy, speed, and cost.</li>'
+            '<li><a href="#devin">Devin</a>, free tier: ' + " and ".join(f"{esc(DISP(c))} passed {measurements[c]['passes']}/{measurements[c]['n']}" for c in reversed(dv))
+            + '; neither reports tokens or cost.</li>'
+            '<li><a href="#hetzner">Hetzner</a>\'s free Qwen tier ran one repeat, too few to judge. <a href="#inkling">' + esc(ds["facts"]["inkling_name"]) + '</a> is limited by its output cap. '
+            '<a href="#ergo">Amazon Ergo-1.0</a> has its own page.</li></ul>')
+    notes = [f"Repo tasks: {DISP(r['config'])} completed {r['task_complete']}/{r['n']} with all hidden tests passing."
+             for r in repo]
+    notes += ["Grok's repository results allow tools; function results disable them.",
+              "The killed high-effort Grok call was unbilled and not measured. Median wall times include all calls.",
+              "Devin coverage differs by model: " + "; ".join(f"{DISP(c)} made {measurements[c]['n'] // measurements[c]['groups']} per problem" for c in dv) + "."]
+    return (lead + table + '<details class="small"><summary>Grok and Devin run notes</summary><ul class="tight small">'
+            + ''.join(f'<li>{esc(t)}</li>' for t in notes) + '</ul></details>')
 
 
 def main_ladder_rows(s):

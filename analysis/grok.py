@@ -273,7 +273,7 @@ def at_a_glance(comparison, lane, repository):
             ranges += [f"**{configs.display(c)} on repo tasks**"] + ["- " + sentence for sentence in
                        perfect_ranges(rm, [c], sorted(set(rm) - set(repository["grok"])))]
         perfect = [c for c in repository["grok"] if rm[c]["passes"] == rm[c]["n"]]
-        bullets.append("Per the routing rule, Claude Haiku stays the first fallback when Codex is out. " +
+        bullets.append("Our routing keeps Claude Haiku as the first fallback when Codex is out. " +
                        ("These runs show Grok is usable after that on small repo tasks." if perfect else
                         "These runs show Grok was less reliable on small repo tasks."))
     return ("### Key numbers\n\n" + "\n".join("- " + b for b in bullets) +

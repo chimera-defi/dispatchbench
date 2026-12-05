@@ -3,3 +3,7 @@
 .tablewrap td{font-family:var(--body)}
 /* Eight columns need room on a phone: the table scrolls instead of stacking words. */
 @media screen{.tablewrap table:has(th:nth-child(8)){min-width:860px}}
+/* The four-column fit table has one long text column: on a phone it scrolls sideways instead of wrapping one word a line. */
+@media screen{.tablewrap table:has(th:nth-child(4)):not(:has(th:nth-child(5))){min-width:640px}}
+/* Long source URLs wrap inside the notes instead of widening a phone page. */
+details li{overflow-wrap:anywhere}

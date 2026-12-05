@@ -3,7 +3,7 @@
 <h1>DispatchBench: which model should a coding task go to?</h1>
 </header>
 <div class="contents">
-<nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Grok and Devin</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems</a><a href="#tokens">Input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality</a><a href="#credits">Credits</a></nav>
+<nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Other models</a><a href="ergo.html">Ergo-1.0 page</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems: try them yourself</a><a href="#tokens">Baseline input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality and evidence</a><a href="#credits">Credits</a></nav>
 </div>
 <section class="verdict" id="winner">
 <h2 class="eyebrow"><span class="num"></span>WINNER</h2>
@@ -24,7 +24,7 @@
 <li>Config = one model at one effort level, e.g. haiku-low.</li>
 <li>Claude models: haiku, sonnet and opus.</li>
 <li>Codex models: luna, sol, astra and terra (OpenAI).</li>
-<li>Suffix = effort: low / medium / high / xhigh (a step above high); the GPT-6.2 rows also have ultra.</li>
+<li>Suffix = effort: low / medium / high / xhigh (a step above high) / ultra (a step above xhigh, GPT-6.2 rows only).</li>
 <li>{{model_names}}.</li>
 <li>Grok, Devin, Ergo, the open-weights models, SubQ, Hetzner and Inkling are named in their own sections.</li>
 </ul>
@@ -64,6 +64,7 @@
 <li>Pass rate: single attempts passing every hidden function test.</li>
 <li>Repo tasks require task completion, including visible and hidden tests.</li>
 <li>Slow-call time: {{p90_percent}} of calls finished within this time.</li>
+<li>Calls in flight (or calls at once) = how many calls ran at the same time. More at once can slow each call.</li>
 <li>{{ci_level}} intervals resample whole problems.</li>
 <li>† marks configs added after seeing results.</li>
 <li>Claude $ counts only Claude's share; pipeline rows split costs.</li>
@@ -139,16 +140,29 @@
 <li>{{terra_priority_p04}}</li>
 <li>{{terra_priority_cost}}</li>
 </ul>
+<details class="small"><summary>Why Terra was run, and the fast-mode trigger</summary>
+<ul class="tight small">
+<li>{{terra_question}}</li>
+<li>{{terra_trigger}}</li>
+</ul>
+</details>
 </section>
 <section id="gpt62">
 <h2><span class="num"></span>GPT-6.2</h2>
-{{table:gpt62_summary}}
+<p class="small">{{gpt62_for}}</p>
+<p><b>{{gpt62_verdict}}</b></p>
 <ul class="tight small">
 <li>{{gpt62_lead}}</li>
 <li>{{gpt62_vs_sol61}}</li>
 <li>{{gpt62_astra_cost}}</li>
-<li>{{gpt62_verdict}}</li>
 </ul>
+{{table:gpt62_summary}}
+<details class="small"><summary>Calls at once, and spend</summary>
+<ul class="tight small">
+<li>{{gpt62_load}}</li>
+<li>{{gpt62_spend}}</li>
+</ul>
+</details>
 </section>
 <section id="gemini">
 <h2><span class="num"></span>Gemini</h2>
@@ -183,15 +197,20 @@
 <li>{{astra_neon_b1}}</li>
 <li>{{astra_neon_b2}}</li>
 <li>{{astra_neon_b3}}</li>
+</ul>
+<details class="small"><summary>Stalled Astra calls, effort labels and scope</summary>
+<ul class="tight small">
+<li>{{astra_neon_stalls}}</li>
 <li>{{astra_neon_b4}}</li>
 <li>{{astra_neon_note}}</li>
 </ul>
+</details>
 </section>
 
 <section id="grok">
-<h2 id="grok-and-devin"><span class="num"></span>Grok and Devin</h2>
-<p class="small">See the <a href="#fair">luna-low harness comparison</a> before attributing small gaps across CLIs to the models.</p>
+<h2 id="grok-and-devin"><span class="num"></span>Other models</h2>
 {{w_grok_summary}}
+<p class="small">See the <a href="#fair">luna-low harness comparison</a> before attributing small gaps across CLIs to the models.</p>
 <details class="small"><summary>Grok comparisons and methods</summary>
 {{table:grok_lead}}
 <h3>Closest lanes by pass rate</h3>
@@ -199,6 +218,7 @@
 <p class="small">{{grok_full_note}}</p>
 <h3>Is Grok better at anything?</h3>
 {{table:grok_better}}
+<details class="small"><summary>First run (superseded by the full run above)</summary>
 <h3>{{grok_first_title}}</h3>
 {{table:grok_summary}}
 {{table:grok_at_glance}}
@@ -211,25 +231,28 @@
 <p>{{grok_match_rule}}</p>
 <p class="small">{{grok_scope}}</p>
 {{table:grok_verdict}}
+</details>
 {{table:grok_repository}}
 <h3>Grok configs tried</h3>
 {{table:grok_catalog}}
 </details>
 <h3 id="devin">Devin on the free tier</h3>
 <p>{{devin_lead}}</p>
+<details class="small"><summary>How the Devin rows were run</summary>
 <ul class="tight small">
 <li>{{devin_why}}</li>
 <li>{{devin_bypass}}</li>
 <li>{{devin_stage2}}</li>
 </ul>
+</details>
 
 <h3 id="hetzner">Hetzner free tier</h3>
+<p><b>{{hetzner_verdict}}</b></p>
 {{table:hetzner_summary}}
 <ul class="tight small">
 <li><a href="{{hetzner_endpoint}}">{{hetzner_endpoint}}</a> (OpenAI-compatible). {{hetzner_lead}}</li>
 <li>{{hetzner_gateway_note}}</li>
 <li>{{hetzner_scope}}</li>
-<li>{{hetzner_verdict}}</li>
 </ul>
 <h3 id="inkling">{{inkling_name}} on a local CPU and a Colab GPU</h3>
 <p>{{inkling_for}}</p>
@@ -261,6 +284,7 @@
 <li>{{inkling_colab_price}}</li>
 </ul>
 </details>
+<h3 id="ergo">Amazon Ergo-1.0</h3>
 <p>Amazon Ergo-1.0 has its own short page: <a href="ergo.html">Ergo-1.0 on a coding benchmark</a>.</p>
 <p class="small">{{review_track}}</p>
 </section>
@@ -295,7 +319,8 @@
 <li>luna-low went {{hb_luna_low_change}}.</li>
 <li>haiku-low went {{hb_haiku_low_change}}.</li>
 <li>haiku-low led on both benches; routing picks stay unchanged.</li>
-<li>The gap moved {{hb_diff_points}} points ({{ci_level}} range {{hb_range_points}}). The point estimate is below the {{hb_bar_points}}-point bias threshold, but the range crosses it. {{hb_uncertainty}}</li>
+<li>{{hb_cause}}</li>
+<li>The gap moved {{hb_diff_points}} percentage points ({{ci_level}} range {{hb_range_points}}). The point estimate is below the {{hb_bar_points}}-point bias threshold, but the range crosses it. {{hb_uncertainty}}</li>
 </ul>
 <details class="small"><summary>How the two benches differ</summary>
 <h4>The benches</h4>
@@ -308,6 +333,7 @@
 <ul class="tight small">
 <li>Running code cut luna-low's wrong outputs from {{hb_luna_wrong_one}} to {{hb_luna_wrong_agent}}. Crashes fell from {{hb_luna_crash_one}} to {{hb_luna_crash_agent}}.</li>
 <li>{{hb_luna_cost}} {{hb_haiku_cost}} Overall, Codex's bench cost {{hb_total_x}} as much per pass.</li>
+<li>{{int_harness}}</li>
 <li>Luna-low variants B1 and B2 are listed under <a href="#notes">Evidence by config</a>. luna-low-noshell-B1 removes shell context and asks for edge cases first. luna-low-noshell-B2 also asks for a detailed reasoning summary. {{noshell_comparison}}</li>
 </ul>
 <p class="small">Time per pass = summed call seconds divided by passes.</p>
@@ -326,17 +352,22 @@
 </section>
 <section id="interesting">
 <h2><span class="num"></span>Interesting findings</h2>
+<p class="small">For readers who want the surprises, not the routing answer.</p>
+<p><b>Newer, dearer or leaner was not always better.</b></p>
 <ul class="tight">
 <li>{{int_sol}}</li>
+<li>{{int_l7}}</li>
+<li>{{int_trim}}</li>
+</ul>
+<details class="small"><summary>More findings</summary>
+<ul class="tight small">
 <li>{{int_terra}}</li>
 <li>{{int_luna}}</li>
 <li>{{int_semi}}</li>
-<li>{{int_harness}}</li>
-<li>{{int_build}}</li>
-<li>{{int_l7}}</li>
-<li>{{int_trim}}</li>
 <li>{{int_repo}}</li>
+<li>How the bench itself moved the results is told once, under <a href="#fair">Whose bench?</a></li>
 </ul>
+</details>
 </section>
 <section class="verdict conclusion" id="conclusion">
 <h2 class="eyebrow"><span class="num"></span>CONCLUSION</h2>
@@ -364,7 +395,7 @@
 <li>Repo tasks: {{n_tasks}} edits, {{agent_repeats}} tries each.</li>
 <li>Hidden tests combine fixed cases, random reference checks, and large inputs.</li>
 <li>Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the same for every lane.</li>
-<li>{{cut_harness_note}}</li>
+<li>A small gap between two CLIs cannot be put down to the model alone: see <a href="#fair">Whose bench?</a></li>
 </ul>
 <h3 id="conditions">Where conditions differed</h3>
 <p class="small">{{conditions_for}}</p>

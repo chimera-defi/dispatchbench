@@ -178,10 +178,10 @@ def dated_kicker(body, facts):
 
 
 def ergo_script(script):
-    """Keep only table sorting and wide-table scroll fades for the Ergo page; fail if the markers in sort.js move."""
-    hover, scroll = "// Chart hover:", "// Wide tables scroll"
-    if hover not in script or scroll not in script: raise SystemExit(f"sort.js lost the {hover!r} or {scroll!r} marker; update ergo_script")
-    return "\n".join((script.split(hover, 1)[0].strip(), script[script.index(scroll):].strip()))
+    """Keep table sorting, the hash reveal (a deep link opens its closed block) and wide-table scroll fades for the Ergo page; fail if the markers in sort.js move."""
+    hover, reveal = "// Chart hover:", "// Progressive section disclosure"
+    if hover not in script or reveal not in script: raise SystemExit(f"sort.js lost the {hover!r} or {reveal!r} marker; update ergo_script")
+    return "\n".join((script.split(hover, 1)[0].strip(), script[script.index(reveal):].strip()))
 
 
 def render(used_facts=None):

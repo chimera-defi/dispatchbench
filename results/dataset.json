@@ -62477,15 +62477,15 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_answer": {
-   "value": "Slightly: the gap moved 13 points.",
+   "value": "Slightly: luna-low gained 11 of 60 passes and haiku-low 3 of 60, so the gap moved 13 percentage points.",
    "unit": "text",
-   "display": "Slightly: the gap moved 13 points.",
+   "display": "Slightly: luna-low gained 11 of 60 passes and haiku-low 3 of 60, so the gap moved 13 percentage points.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_detail": {
-   "value": "Gap moved 13 points (95% range 3 to 23); bias threshold was 15.",
+   "value": "Gap moved 13 percentage points (95% range 3 to 23); bias threshold was 15.",
    "unit": "text",
-   "display": "Gap moved 13 points (95% range 3 to 23); bias threshold was 15.",
+   "display": "Gap moved 13 percentage points (95% range 3 to 23); bias threshold was 15.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_diff": {
@@ -62603,27 +62603,27 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_summary": {
-   "value": "luna-low: 36→47 of 60 inside Codex CLI. haiku-low: 57→60 of 60 inside Claude Code. Gap moved 13 points (95% range 3 to 23); bias threshold was 15.",
+   "value": "luna-low: 36→47 of 60 inside Codex CLI. haiku-low: 57→60 of 60 inside Claude Code. Gap moved 13 percentage points (95% range 3 to 23); bias threshold was 15.",
    "unit": "text",
-   "display": "luna-low: 36→47 of 60 inside Codex CLI. haiku-low: 57→60 of 60 inside Claude Code. Gap moved 13 points (95% range 3 to 23); bias threshold was 15.",
+   "display": "luna-low: 36→47 of 60 inside Codex CLI. haiku-low: 57→60 of 60 inside Claude Code. Gap moved 13 percentage points (95% range 3 to 23); bias threshold was 15.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_qa": {
    "value": [
-    "A: Slightly: the gap moved 13 points.",
+    "A: Slightly: luna-low gained 11 of 60 passes and haiku-low 3 of 60, so the gap moved 13 percentage points.",
     "Inside Codex CLI, luna-low went from 36 to 47 passes.",
     "Inside Claude Code, haiku-low went from 57 to 60 passes.",
-    "The gap moved 13 points, below our 15-point bias threshold.",
-    "The 95% range is 3 to 23 points.",
+    "The gap moved 13 percentage points, below our 15-point bias threshold.",
+    "The 95% range is 3 to 23 percentage points.",
     "A larger bias is possible."
    ],
    "unit": "list",
    "display": [
-    "A: Slightly: the gap moved 13 points.",
+    "A: Slightly: luna-low gained 11 of 60 passes and haiku-low 3 of 60, so the gap moved 13 percentage points.",
     "Inside Codex CLI, luna-low went from 36 to 47 passes.",
     "Inside Claude Code, haiku-low went from 57 to 60 passes.",
-    "The gap moved 13 points, below our 15-point bias threshold.",
-    "The 95% range is 3 to 23 points.",
+    "The gap moved 13 percentage points, below our 15-point bias threshold.",
+    "The 95% range is 3 to 23 percentage points.",
     "A larger bias is possible."
    ],
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
@@ -66329,9 +66329,15 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_conclusion_copy": {
-   "value": "luna-low passed 11 more on Codex's bench; haiku-low gained 3, near its ceiling. Bench and harness both differ, so the cause is not isolated. No pick changes; the range crosses the bias threshold, so a larger bias is not ruled out.",
+   "value": "A Codex-built bench moved the luna-low to haiku-low gap by 13 percentage points and changed no pick; a larger bias is not ruled out (<a href=\"#fair\">Whose bench?</a>).",
    "unit": "text",
-   "display": "luna-low passed 11 more on Codex's bench; haiku-low gained 3, near its ceiling. Bench and harness both differ, so the cause is not isolated. No pick changes; the range crosses the bias threshold, so a larger bias is not ruled out.",
+   "display": "A Codex-built bench moved the luna-low to haiku-low gap by 13 percentage points and changed no pick; a larger bias is not ruled out (<a href=\"#fair\">Whose bench?</a>).",
+   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
+  },
+  "hb_cause": {
+   "value": "Bench and harness both differ, so the cause is not isolated. haiku-low was near its ceiling before the change (57/60), which caps its gain at 3.",
+   "unit": "text",
+   "display": "Bench and harness both differ, so the cause is not isolated. haiku-low was near its ceiling before the change (57/60), which caps its gain at 3.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "l7_set_description": {
@@ -66760,6 +66766,12 @@
    "display": "$0.0506",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
+  "ergo_route": {
+   "value": "Don't route coding tasks to Ergo-1.0 on this evidence. Claude Sonnet 5.5 (medium) passed every call on the same set at $0.0126 per task and 10.1 s median; Ergo cost $0.0506 and took 28.2 s, missed one L7 call and had one cut at its cap.",
+   "unit": "text",
+   "display": "Don't route coding tasks to Ergo-1.0 on this evidence. Claude Sonnet 5.5 (medium) passed every call on the same set at $0.0126 per task and 10.1 s median; Ergo cost $0.0506 and took 28.2 s, missed one L7 call and had one cut at its cap.",
+   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
+  },
   "ergo_chart_json": {
    "value": "[{\"name\":\"Claude Opus 5.5 (medium)\",\"short\":\"Opus 5.5\",\"role\":\"\",\"family\":\"opus\",\"pass\":1.0,\"med\":10.4,\"usd\":0.0275,\"usd_label\":\"$0.0275 list-price equivalent\",\"p90\":16.4,\"elig\":true,\"eff\":false},{\"name\":\"Claude Sonnet 5.5 (medium)\",\"short\":\"Sonnet 5.5\",\"role\":\"\",\"family\":\"sonnet\",\"pass\":1.0,\"med\":10.1,\"usd\":0.0126,\"usd_label\":\"$0.0126 list-price equivalent\",\"p90\":22.5,\"elig\":true,\"eff\":false},{\"name\":\"Claude Haiku 5.5 (medium)\",\"short\":\"Haiku 5.5\",\"role\":\"\",\"family\":\"haiku\",\"pass\":0.9722,\"med\":12.9,\"usd\":0.0015,\"usd_label\":\"$0.0015 list-price equivalent\",\"p90\":26.8,\"elig\":true,\"eff\":true},{\"name\":\"Amazon Ergo-1.0\",\"short\":\"Ergo-1.0\",\"role\":\"ergo\",\"family\":\"ergo\",\"pass\":1.0,\"med\":28.2,\"usd\":0.0506,\"usd_label\":\"$0.0506 list-price equivalent\",\"p90\":104.9,\"elig\":false,\"eff\":false},{\"name\":\"Qwen3 Coder 480B A35B\",\"short\":\"Qwen3 Coder\",\"role\":\"\",\"family\":\"qwen3coder\",\"pass\":0.3333,\"med\":5.5,\"usd\":0.0022,\"usd_label\":\"$0.0022 list-price equivalent\",\"p90\":13.5,\"elig\":false,\"eff\":false},{\"name\":\"Mistral Large 3 (675B)\",\"short\":\"Mistral L3\",\"role\":\"\",\"family\":\"mistral\",\"pass\":0.3333,\"med\":3.5,\"usd\":0.0012,\"usd_label\":\"$0.0012 list-price equivalent\",\"p90\":6.6,\"elig\":false,\"eff\":false},{\"name\":\"DeepSeek V3.2\",\"short\":\"DeepSeek V3.2\",\"role\":\"\",\"family\":\"deepseek\",\"pass\":0.5833,\"med\":28.4,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":135.0,\"elig\":false,\"eff\":false},{\"name\":\"gpt-oss-120b\",\"short\":\"gpt-oss-120b\",\"role\":\"\",\"family\":\"gptoss120b\",\"pass\":0.8333,\"med\":23.2,\"usd\":0.0016,\"usd_label\":\"$0.0016 list-price equivalent\",\"p90\":50.9,\"elig\":false,\"eff\":false},{\"name\":\"Kimi K2.5\",\"short\":\"Kimi K2.5\",\"role\":\"\",\"family\":\"kimi\",\"pass\":0.75,\"med\":10.6,\"usd\":0.0167,\"usd_label\":\"$0.0167 list-price equivalent\",\"p90\":185.1,\"elig\":false,\"eff\":false},{\"name\":\"SubQ Savant 1.4\",\"short\":\"SubQ Savant\",\"role\":\"\",\"family\":\"subq\",\"pass\":1.0,\"med\":150.2,\"usd\":0.0043,\"usd_label\":\"$0.0043 list-price equivalent\",\"p90\":446.4,\"elig\":false,\"eff\":false},{\"name\":\"Gemini 4 Neon (medium)\",\"short\":\"Neon\",\"role\":\"\",\"family\":\"neon\",\"pass\":1.0,\"med\":37.2,\"usd\":0.1206,\"usd_label\":\"$0.1206 list-price equivalent\",\"p90\":79.5,\"elig\":true,\"eff\":false},{\"name\":\"Gemini 4 Argon (medium)\",\"short\":\"Argon\",\"role\":\"\",\"family\":\"argon\",\"pass\":0.9722,\"med\":12.1,\"usd\":0.0867,\"usd_label\":\"$0.0867 list-price equivalent\",\"p90\":23.4,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.2 Sol (high, Fast)\",\"short\":\"Sol 6.2 Fast\",\"role\":\"\",\"family\":\"sol\",\"pass\":1.0,\"med\":13.6,\"usd\":0.0338,\"usd_label\":\"$0.0338 list-price equivalent\",\"p90\":30.2,\"elig\":true,\"eff\":false},{\"name\":\"GPT-6.1 Terra (low, Fast)\",\"short\":\"Terra 6.1 low Fast\",\"role\":\"\",\"family\":\"terra\",\"pass\":1.0,\"med\":6.2,\"usd\":0.0108,\"usd_label\":\"$0.0108 list-price equivalent\",\"p90\":8.7,\"elig\":true,\"eff\":true},{\"name\":\"GPT-6.2 Astra (high, Fast)\",\"short\":\"Astra 6.2 Fast\",\"role\":\"\",\"family\":\"astra\",\"pass\":1.0,\"med\":41.8,\"usd\":0.1432,\"usd_label\":\"$0.1432 list-price equivalent\",\"p90\":69.3,\"elig\":true,\"eff\":false}]",
    "unit": "text",
@@ -66779,15 +66791,15 @@
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_basis": {
-   "value": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
+   "value": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight, the number of calls running at once (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
    "unit": "text",
-   "display": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
+   "display": "Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). Time depends on calls in flight, the number of calls running at once (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_harness": {
-   "value": "Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md).",
+   "value": "A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points, under the 15-point bias threshold (<a href=\"./#fair\">Whose bench?</a> on the main page; results/appendix/harness_bias.md).",
    "unit": "text",
-   "display": "Same model, different harness: luna-low moved 11 of 60 rows (36/60 to 47/60), haiku-low 3 of 60 (57/60 to 60/60). The file's own rule reads NOT 'yes' (results/appendix/harness_bias.md).",
+   "display": "A small gap between two CLIs is not a model gap: in another harness luna-low went 36/60 to 47/60 and haiku-low 57/60 to 60/60, which moved the gap between them by 13 percentage points, under the 15-point bias threshold (<a href=\"./#fair\">Whose bench?</a> on the main page; results/appendix/harness_bias.md).",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_wall": {
@@ -67115,15 +67127,33 @@
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_astra_cost": {
-   "value": "astra62 costs about 4× as much per pass at high (~$0.131) and ~$0.162–$0.184 at ultra and xhigh, for the same pass rate on the tries it finished. Latency is not like-for-like: sol62-high ⚡ ran 4 calls at once (3 on L7); astra62-high ⚡ made 16 of its 60 main-ladder calls at 4 and the rest at 12; the other four ran at 12. Total spend, list-price proxy: $32.75.",
+   "value": "astra62 costs about 4× as much per pass at high (~$0.131) and ~$0.162–$0.184 at ultra and xhigh, for the same pass rate on the tries it finished.",
    "unit": "text",
-   "display": "astra62 costs about 4× as much per pass at high (~$0.131) and ~$0.162–$0.184 at ultra and xhigh, for the same pass rate on the tries it finished. Latency is not like-for-like: sol62-high ⚡ ran 4 calls at once (3 on L7); astra62-high ⚡ made 16 of its 60 main-ladder calls at 4 and the rest at 12; the other four ran at 12. Total spend, list-price proxy: $32.75.",
+   "display": "astra62 costs about 4× as much per pass at high (~$0.131) and ~$0.162–$0.184 at ultra and xhigh, for the same pass rate on the tries it finished.",
+   "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
+  },
+  "gpt62_load": {
+   "value": "Calls at once (also written calls in flight) is how many calls ran at the same time; more at once can slow each call, so latency here is not like-for-like. sol62-high ⚡ ran 4 at once on L1–L6 and 3 on L7; astra62-high ⚡ made 16 of its 60 main-ladder calls at 4 and the rest at 12; the other four ran at 12.",
+   "unit": "text",
+   "display": "Calls at once (also written calls in flight) is how many calls ran at the same time; more at once can slow each call, so latency here is not like-for-like. sol62-high ⚡ ran 4 at once on L1–L6 and 3 on L7; astra62-high ⚡ made 16 of its 60 main-ladder calls at 4 and the rest at 12; the other four ran at 12.",
+   "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
+  },
+  "gpt62_spend": {
+   "value": "Total spend, list-price proxy: $32.75.",
+   "unit": "text",
+   "display": "Total spend, list-price proxy: $32.75.",
+   "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
+  },
+  "gpt62_for": {
+   "value": "For anyone deciding whether to move Codex tasks from sol61 to GPT-6.2 (sol62 or astra62).",
+   "unit": "text",
+   "display": "For anyone deciding whether to move Codex tasks from sol61 to GPT-6.2 (sol62 or astra62).",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_verdict": {
-   "value": "Same pass rate for about 4× the cost per pass, on a set where both sit at the ceiling. Kept off the Winner, frontier and Grok comparisons.",
+   "value": "sol62 passed every try, and sol62-high ⚡ was a little quicker and cheaper per pass than sol61-high ⚡. astra62 passed as often for about 4× the cost per pass, on a set where both sit at the ceiling. Both are kept off the Winner, frontier and Grok comparisons.",
    "unit": "text",
-   "display": "Same pass rate for about 4× the cost per pass, on a set where both sit at the ceiling. Kept off the Winner, frontier and Grok comparisons.",
+   "display": "sol62 passed every try, and sol62-high ⚡ was a little quicker and cheaper per pass than sol61-high ⚡. astra62 passed as often for about 4× the cost per pass, on a set where both sit at the ceiling. Both are kept off the Winner, frontier and Grok comparisons.",
    "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "agy_for": {
@@ -67241,9 +67271,15 @@
    "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
   },
   "astra_neon_b2": {
-   "value": "L1–L6 at medium: Astra 9.9 s, Neon 37.4 s. At low and high, 32 Astra calls on 2026-12-02 (00:42–03:02 UTC) each took 430–615 s before a normal answer, so those medians are not read as a speed result († marks the median without them). Stall-free repeats point both ways: on repeats 4–5, Astra low took 45.6 s against Neon low's 20.7 s, and Astra high 18.2 s against Neon high's 61.8 s (Neon high ran repeats 1–3 only). Astra low itself took 11.7 s on its stall-free repeats 1–3 against 45.6 s on repeats 4–5, so its speed changed during the night; speed on L1–L6 at low and high is unresolved.",
+   "value": "L1–L6 at medium: Astra 9.9 s, Neon 37.4 s. At low and high, L1–L6 speed is unresolved: 32 Astra calls stalled († marks the median without them).",
    "unit": "text",
-   "display": "L1–L6 at medium: Astra 9.9 s, Neon 37.4 s. At low and high, 32 Astra calls on 2026-12-02 (00:42–03:02 UTC) each took 430–615 s before a normal answer, so those medians are not read as a speed result († marks the median without them). Stall-free repeats point both ways: on repeats 4–5, Astra low took 45.6 s against Neon low's 20.7 s, and Astra high 18.2 s against Neon high's 61.8 s (Neon high ran repeats 1–3 only). Astra low itself took 11.7 s on its stall-free repeats 1–3 against 45.6 s on repeats 4–5, so its speed changed during the night; speed on L1–L6 at low and high is unresolved.",
+   "display": "L1–L6 at medium: Astra 9.9 s, Neon 37.4 s. At low and high, L1–L6 speed is unresolved: 32 Astra calls stalled († marks the median without them).",
+   "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
+  },
+  "astra_neon_stalls": {
+   "value": "The 32 stalled Astra calls ran on 2026-12-02 (00:42–03:02 UTC). Each took 430–615 s before a normal answer, so the low and high medians are not read as a speed result. Stall-free repeats point both ways: on repeats 4–5, Astra low took 45.6 s against Neon low's 20.7 s, and Astra high 18.2 s against Neon high's 61.8 s (Neon high ran repeats 1–3 only). Astra low itself took 11.7 s on its stall-free repeats 1–3 against 45.6 s on repeats 4–5, so its speed changed during the night.",
+   "unit": "text",
+   "display": "The 32 stalled Astra calls ran on 2026-12-02 (00:42–03:02 UTC). Each took 430–615 s before a normal answer, so the low and high medians are not read as a speed result. Stall-free repeats point both ways: on repeats 4–5, Astra low took 45.6 s against Neon low's 20.7 s, and Astra high 18.2 s against Neon high's 61.8 s (Neon high ran repeats 1–3 only). Astra low itself took 11.7 s on its stall-free repeats 1–3 against 45.6 s on repeats 4–5, so its speed changed during the night.",
    "source": "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"
   },
   "astra_neon_b3": {
@@ -67757,9 +67793,21 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "int_terra": {
-   "value": "Sol 6.1 high on fast was slower than Sol 5.6 high — does Terra high match or beat Sol 5.6 high on speed and pass rate? It is faster but misses. terra61-high takes 11.9 s to sol56-high's 14.5 s, and passes 58/60 to 60/60; low/high gap is noise at n=180. The 2 misses are on p04 taller_within (repeats 1, 3). terra61-low matches sol56-high at 60/60 and is faster, 10.3 s. Cost per pass, list-price estimates: terra61-low ~$0.010, terra61-high ~$0.0079, sol56-high ~$0.042. Fast mode was not tried in that run (see Terra61 at priority tier, above). The trigger was a low/high gap of 10 points or more, or terra high outside 0.5–2× of sol56-high's median. The gap is 3.3 points and the ratio is 0.82×, so it did not fire. Extra data, one repeat each: gpt-5.6-terra passed 12/12 at high and 9/12 at low.",
+   "value": "terra61-high is faster than sol56-high, 11.9 s to 14.5 s, but passes 58/60 to 60/60. terra61-low matches sol56-high at 60/60 and is faster, 10.3 s (<a href=\"#terra61-at-priority-tier-exploratory\">Terra61 at priority tier</a>).",
    "unit": "text",
-   "display": "Sol 6.1 high on fast was slower than Sol 5.6 high — does Terra high match or beat Sol 5.6 high on speed and pass rate? It is faster but misses. terra61-high takes 11.9 s to sol56-high's 14.5 s, and passes 58/60 to 60/60; low/high gap is noise at n=180. The 2 misses are on p04 taller_within (repeats 1, 3). terra61-low matches sol56-high at 60/60 and is faster, 10.3 s. Cost per pass, list-price estimates: terra61-low ~$0.010, terra61-high ~$0.0079, sol56-high ~$0.042. Fast mode was not tried in that run (see Terra61 at priority tier, above). The trigger was a low/high gap of 10 points or more, or terra high outside 0.5–2× of sol56-high's median. The gap is 3.3 points and the ratio is 0.82×, so it did not fire. Extra data, one repeat each: gpt-5.6-terra passed 12/12 at high and 9/12 at low.",
+   "display": "terra61-high is faster than sol56-high, 11.9 s to 14.5 s, but passes 58/60 to 60/60. terra61-low matches sol56-high at 60/60 and is faster, 10.3 s (<a href=\"#terra61-at-priority-tier-exploratory\">Terra61 at priority tier</a>).",
+   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
+  },
+  "terra_question": {
+   "value": "Why Terra was run: sol61-high ⚡ was slower than sol56-high, so we asked whether terra61-high matches or beats sol56-high on speed and pass rate. It is faster but misses. The 2 misses are on p04 taller_within (repeats 1, 3); low/high gap is noise at n=180. Cost per pass, list-price estimates: terra61-low ~$0.010, terra61-high ~$0.0079, sol56-high ~$0.042.",
+   "unit": "text",
+   "display": "Why Terra was run: sol61-high ⚡ was slower than sol56-high, so we asked whether terra61-high matches or beats sol56-high on speed and pass rate. It is faster but misses. The 2 misses are on p04 taller_within (repeats 1, 3); low/high gap is noise at n=180. Cost per pass, list-price estimates: terra61-low ~$0.010, terra61-high ~$0.0079, sol56-high ~$0.042.",
+   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
+  },
+  "terra_trigger": {
+   "value": "Fast mode was not tried in that first run. The trigger pre-set for it was a low/high gap of 10 points or more, or terra61-high outside 0.5–2× of sol56-high's median. The gap is 3.3 points and the ratio is 0.82×, so it did not fire. Extra data, one repeat each: gpt-5.6-terra passed 12/12 at high and 9/12 at low.",
+   "unit": "text",
+   "display": "Fast mode was not tried in that first run. The trigger pre-set for it was a low/high gap of 10 points or more, or terra61-high outside 0.5–2× of sol56-high's median. The gap is 3.3 points and the ratio is 0.82×, so it did not fire. Extra data, one repeat each: gpt-5.6-terra passed 12/12 at high and 9/12 at low.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "int_luna": {
@@ -67793,9 +67841,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "int_harness": {
-   "value": "On Codex's bench, both families gained. luna-low rose from 36 to 47 passes. It cost ~3× per pass and took ~3× the median time. haiku-low rose from 57 to 60 passes. It cost ~1.1× per pass, with the same median time.",
+   "value": "Median call time on Codex's bench: ~3× as long for luna-low, the same for haiku-low.",
    "unit": "text",
-   "display": "On Codex's bench, both families gained. luna-low rose from 36 to 47 passes. It cost ~3× per pass and took ~3× the median time. haiku-low rose from 57 to 60 passes. It cost ~1.1× per pass, with the same median time.",
+   "display": "Median call time on Codex's bench: ~3× as long for luna-low, the same for haiku-low.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "int_build": {
@@ -70808,7 +70856,7 @@
     ]
    ]
   },
-  "grok_at_glance": "### Key numbers\n\n- grok47-low, grok47-medium and grok47fast-low cleared L1–L2. Each first missed at L3.\n- grok47-high cleared L1–L3. It was not run further.\n- Against the closest lanes, Grok is slower and costs more per pass. The tables below give the multiples.\n- Repo tasks: grok47-high 8/8 complete (8/8 hidden) at 442.1 s median. grok47-low 8/8 complete (8/8 hidden) at 98.9 s median.\n- The repo sample is small and ran on a shared host.\n- Per the routing rule, Claude Haiku stays the first fallback when Codex is out. These runs show Grok is usable after that on small repo tasks.\n\n<details><summary>Ranges across every lane</summary>\n\n**grok47-low, grok47-medium and grok47fast-low (cleared through L2)**\n- Against Claude haiku-medium, Grok takes 1.8–2.5× as long and costs 50.1–103.4× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Against Codex luna-high, Grok takes 2.2–2.9× as long and costs 58.7–121.1× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Across all Claude 100% lanes, Grok takes 1.6–4.0× as long and costs 5.4–169.3× as much per pass.\n- Across all Codex 100% lanes, Grok takes 1.1–4.7× as long and costs 0.4–9.2× as much per pass.\n\n**grok47-high (cleared through L3)**\n- Against Claude haiku-high, Grok takes 3.5× as long and costs 33.1× as much per pass.\n- Against Codex sol61-high, Grok takes 2.4× as long and costs 4.7× as much per pass.\n- Across all Claude 100% lanes, Grok takes 3.5–5.0× as long and costs 7.2–109.3× as much per pass.\n- Across all Codex 100% lanes, Grok takes 2.4–6.0× as long and costs 0.6–5.9× as much per pass.\n\n**grok47-high on repo tasks**\n- Across all Claude 100% lanes, Grok takes 7.6–15.9× as long and costs 10.0–105.5× as much per pass.\n- Across all Codex 100% lanes, Grok takes 3.7–6.7× as long and costs 1.2–6.7× as much per pass.\n\n**grok47-low on repo tasks**\n- Across all Claude 100% lanes, Grok takes 1.7–3.6× as long and costs 3.5–37.0× as much per pass.\n- Across all Codex 100% lanes, Grok takes 0.8–1.5× as long and costs 0.4–2.4× as much per pass.\n\n</details>",
+  "grok_at_glance": "### Key numbers\n\n- grok47-low, grok47-medium and grok47fast-low cleared L1–L2. Each first missed at L3.\n- grok47-high cleared L1–L3. It was not run further.\n- Against the closest lanes, Grok is slower and costs more per pass. The tables below give the multiples.\n- Repo tasks: grok47-high 8/8 complete (8/8 hidden) at 442.1 s median. grok47-low 8/8 complete (8/8 hidden) at 98.9 s median.\n- The repo sample is small and ran on a shared host.\n- Our routing keeps Claude Haiku as the first fallback when Codex is out. These runs show Grok is usable after that on small repo tasks.\n\n<details><summary>Ranges across every lane</summary>\n\n**grok47-low, grok47-medium and grok47fast-low (cleared through L2)**\n- Against Claude haiku-medium, Grok takes 1.8–2.5× as long and costs 50.1–103.4× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Against Codex luna-high, Grok takes 2.2–2.9× as long and costs 58.7–121.1× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Across all Claude 100% lanes, Grok takes 1.6–4.0× as long and costs 5.4–169.3× as much per pass.\n- Across all Codex 100% lanes, Grok takes 1.1–4.7× as long and costs 0.4–9.2× as much per pass.\n\n**grok47-high (cleared through L3)**\n- Against Claude haiku-high, Grok takes 3.5× as long and costs 33.1× as much per pass.\n- Against Codex sol61-high, Grok takes 2.4× as long and costs 4.7× as much per pass.\n- Across all Claude 100% lanes, Grok takes 3.5–5.0× as long and costs 7.2–109.3× as much per pass.\n- Across all Codex 100% lanes, Grok takes 2.4–6.0× as long and costs 0.6–5.9× as much per pass.\n\n**grok47-high on repo tasks**\n- Across all Claude 100% lanes, Grok takes 7.6–15.9× as long and costs 10.0–105.5× as much per pass.\n- Across all Codex 100% lanes, Grok takes 3.7–6.7× as long and costs 1.2–6.7× as much per pass.\n\n**grok47-low on repo tasks**\n- Across all Claude 100% lanes, Grok takes 1.7–3.6× as long and costs 3.5–37.0× as much per pass.\n- Across all Codex 100% lanes, Grok takes 0.8–1.5× as long and costs 0.4–2.4× as much per pass.\n\n</details>",
   "grok_repository": "### Repository tasks\n\nGrok is a usable fallback for these small repo tasks when Codex is out. Claude is faster and cheaper. grok47-low 8/8 complete (8/8 hidden) at 98.9 s median. Today’s Claude fallback lanes (haiku-high 12/12 complete (12/12 hidden), haiku-low 12/12 complete (12/12 hidden), sonnet-medium 12/12 complete (12/12 hidden)) took 27.7–58.4 s median.\n\nCounts use the repo-task marker defined under Method (Repo tasks): complete first, our hidden suite alone in brackets. Red-suite runs (task_complete false) with no label in results/annotations.json show 'cause unconfirmed' beside their cells. Counts are raw: no run was dropped or reclassified. The labelling pass planned in October was not done; the Repo-task findings say what was and was not checked.\n\n| Grok config | family | closest lane | Grok time / lane | Grok $ per pass / lane |\n|---|---|---|---|---|\n| grok47-high | Claude | haiku-high | 7.57× | 44.34× |\n| grok47-high | Codex | sol61-high | 3.75× | 5.50× |\n| grok47-low | Claude | haiku-high | 1.69× | 15.55× |\n| grok47-low | Codex | sol61-medium | 1.17× | 2.36× |\n\nEach family shows the lane with the closest pass rate. Ties use the closest median time, then cost per pass.\n\n<details><summary>All comparable lanes</summary>\n\n| Grok config | existing lane | Grok time / lane | Grok $ per pass / lane |\n|---|---|---|---|\n| grok47-high | astra-medium | 6.74× | 1.20× |\n| grok47-high | haiku-high | 7.57× | 44.34× |\n| grok47-high | haiku-low | 15.63× | 105.53× |\n| grok47-high | luna-low | 18.33× | 95.85× |\n| grok47-high | sol61-high | 3.75× | 5.50× |\n| grok47-high | sol61-medium | 5.23× | 6.74× |\n| grok47-high | sonnet-medium | 15.94× | 9.97× |\n| grok47-low | astra-medium | 1.51× | 0.42× |\n| grok47-low | haiku-high | 1.69× | 15.55× |\n| grok47-low | haiku-low | 3.50× | 37.01× |\n| grok47-low | luna-low | 4.10× | 33.62× |\n| grok47-low | sol61-high | 0.84× | 1.93× |\n| grok47-low | sol61-medium | 1.17× | 2.36× |\n| grok47-low | sonnet-medium | 3.57× | 3.50× |\n\n</details>\n\n<details><summary>Run conditions and measurements</summary>\n\n4 tasks (t1_discount, t2_cache_bugs, t3_config_refs, t4_retry_queue); Grok: 2 repeats per task and config, 4 parallel lanes, tools on, no web or subagents, 1,500 s timeout; all 16 runs retained with no performance stop rule. Existing lanes: 3 repeats per task; clean-home Codex replacements are used where available. Hidden tests run after the agent exits.\n\n| config | task complete (hidden alone in brackets) | median wall s | $ per complete task | median turns |\n|---|---|---|---|---|\n| grok47-high | 8/8 complete (8/8 hidden) | 442.1 | $0.54 | 9 |\n| grok47-low | 8/8 complete (8/8 hidden) | 98.9 | $0.19 | 5 |\n| astra-medium | 12/12 complete (12/12 hidden) | 65.6 | $0.45 | 1 |\n| haiku-high | 12/12 complete (12/12 hidden) | 58.4 | $0.012 | 10 |\n| haiku-low | 12/12 complete (12/12 hidden) | 28.3 | $0.0051 | 5 |\n| luna-low | 7/12 complete (12/12 hidden) (cause unconfirmed) | 24.1 | $0.0056 | 1 |\n| sol61-high | 12/12 complete (12/12 hidden) | 117.9 | $0.097 | 1 |\n| sol61-medium | 12/12 complete (12/12 hidden) | 84.5 | $0.079 | 1 |\n| sonnet-medium | 12/12 complete (12/12 hidden) | 27.7 | $0.054 | 3 |\n\nGrok repo-task spend: $5.78 of that track's $15 budget. Grok and Claude costs are CLI-reported; Codex costs are token-price proxies. Multiples use median wall time and total cost per passing attempt, respectively. Turns use each CLI’s convention and are not directly comparable across CLIs. This is a small exploratory sample on a shared host, not a general repo-work guarantee. Sources: `results/2026-10-22b-agentic.jsonl`, `results/2026-10-25-isolated-agentic.jsonl`, `results/2026-10-27-grok-agentic.jsonl`.\n\n</details>",
   "grok_selection_note": "Each family shows the lane with the closest pass rate. Ties use the closest median time, then cost per pass.",
   "grok_reach": {
@@ -72321,7 +72369,7 @@
     "passed L7 (function tests)",
     "median s",
     "$ per pass",
-    "in flight"
+    "calls at once, L1–L6 / L7"
    ],
    "rows": [
     [
@@ -72330,7 +72378,7 @@
      "15/15",
      "13.8",
      "$0.0332",
-     "3/4"
+     "4 / 3"
     ],
     [
      "astra62-high ⚡",
@@ -72338,7 +72386,7 @@
      "15/15",
      "24.9",
      "$0.131",
-     "4/12"
+     "4 and 12 / 12"
     ],
     [
      "sol62-xhigh ⚡",
@@ -72346,7 +72394,7 @@
      "15/15",
      "16.9",
      "$0.0364",
-     "12"
+     "12 / 12"
     ],
     [
      "astra62-xhigh ⚡",
@@ -72354,7 +72402,7 @@
      "15/15",
      "27.6",
      "$0.184",
-     "12"
+     "12 / 12"
     ],
     [
      "sol62-ultra ⚡",
@@ -72362,7 +72410,7 @@
      "15/15",
      "16.7",
      "$0.0320",
-     "12"
+     "12 / 12"
     ],
     [
      "astra62-ultra ⚡",
@@ -72370,7 +72418,7 @@
      "14/14 (4 full repeats, then 2 of 3)",
      "29.4",
      "$0.162",
-     "12"
+     "12 / 12"
     ],
     [
      "sol61-high ⚡",
@@ -72378,7 +72426,7 @@
      "15/15",
      "17.4",
      "$0.0359",
-     "2/3"
+     "2 and 3 / 2"
     ],
     [
      "sol61-high",
@@ -72386,7 +72434,7 @@
      "15/15",
      "27.4",
      "$0.0186",
-     "4"
+     "4 / 4"
     ]
    ]
   },

@@ -130,7 +130,9 @@ function persist(){
 function updateAll(){
  if(allButton)allButton.textContent=sections.some(function(item){return item.body.hidden})?"Expand all":"Collapse all"
 }
-document.querySelectorAll("main > section").forEach(function(section,i){
+// Only a page with a contents strip folds its sections; the Ergo page keeps them open and uses the hash reveal below.
+var toc=document.querySelectorAll("main nav.toc")[0],allButton;
+(toc?document.querySelectorAll("main > section"):[]).forEach(function(section,i){
  var heading=section.querySelector("h1,h2,h3,h4,h5,h6");
  if(!heading||heading.tagName!=="H2"||section.classList.contains("collapsible"))return;
  if(!section.id)section.id=uniqueId("bench-section-"+(i+1));
@@ -150,9 +152,8 @@ document.querySelectorAll("main > section").forEach(function(section,i){
  body.addEventListener("beforematch",function(){setOpen(item,true);updateAll();persist()}); // no redraw: it would replace the matched text
  button.addEventListener("click",function(){document.documentElement.classList.add("sec-anim");body.hidden?openSections([item]):setOpen(item,false);updateAll();persist()})
 });
-if(!sections.length)return;
-var toc=document.querySelector("main nav.toc"),allButton;
-if(toc){
+if(!sections.length&&!document.querySelectorAll("main details").length)return; // nothing to fold and nothing a hash could open
+if(toc&&sections.length){
  allButton=document.createElement("button");allButton.type="button";allButton.className="sec-toggle-all";
  toc.insertAdjacentElement("afterend",allButton);
  allButton.addEventListener("click",function(){

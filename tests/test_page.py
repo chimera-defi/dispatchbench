@@ -160,7 +160,7 @@ def test_grok_section_bytes_pinned():
     import hashlib
     body = re.search(r'<section id="grok">.*?</section>', HTML, re.S)[0]
     original, restored = body.split('<details class="small"><summary>Grok comparisons and methods</summary>', 1)
-    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == 'abc73e9d9ffc5604d8c466a7bcf88b479ac9d1c402e1b13bf8daf37674941c28'  # 2026-12-05: the summary table and bullets list both Devin rows (devinflash-medium, 5 tries per problem)
+    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == '7d85b01148aeb2930db6a309d84ccb05f90afa9e87652648a6eb685064aead85'  # 2026-12-05: section renamed Other models; it opens with who it is for, the answer and three bullets, then the table and collapsed run notes
     assert 'id="closest-lanes-by-pass-rate"' in restored and 'id="devin"' in restored
 
 
