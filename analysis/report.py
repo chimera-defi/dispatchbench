@@ -3,6 +3,7 @@
 All numeric facts and table cells are prepared by analysis.dataset; this module only formats markup.
 """
 import html, json, os, re
+from datetime import date
 from analysis import charts, configs, dataset, og, page as pagew
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -173,7 +174,7 @@ def shell_page(body, *, title, og_title, og_desc, og_url, og_image_alt, script):
 def dated_kicker(body, facts):
     start, end = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", facts["run_dates"])
     return body.replace("__BENCHMARK_DATES__", " to ".join(
-        f'<time datetime="{day}">{day}</time>' for day in dict.fromkeys((start, end))))
+        f'<time datetime="{day}">{date.fromisoformat(day).day} {date.fromisoformat(day):%b %Y}</time>' for day in dict.fromkeys((start, end))))
 
 
 def ergo_script(script):

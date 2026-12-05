@@ -35,7 +35,7 @@ for(const width of [760,350]){element('ex-chart').clientWidth=width;
     const html=element('ex-chart').innerHTML;
     assert(html.includes(`viewBox="0 0 ${width} 480"`));
     assert(!/NaN|Infinity|undefined/.test(html),`${set.id}/${quota}/${view} invalid geometry`);
-    const projected=rr.filter(r=>!exp.views[view].objectives.some(([k])=>k==='cost')||r.cost_kind!=='unmetered'&&(quota?r.quota_usd_per_pass:r.usd_per_pass)!=null);
+    const projected=rr.filter(r=>r.family!=='Hetzner').filter(r=>!exp.views[view].objectives.some(([k])=>k==='cost')||r.cost_kind!=='unmetered'&&(quota?r.quota_usd_per_pass:r.usd_per_pass)!=null);
     assert.equal((html.match(/class="(?:ex-par )?ex-point/g)||[]).length,projected.length,`${set.id}/${view} missing points`);
     assert(!html.includes('ex-leader')&&!html.includes('ex-label-clip'),'no name column or leaders');
     const frontier=projected.filter(r=>m.get(r.key).on_frontier).sort((a,b)=>{

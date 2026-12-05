@@ -272,6 +272,11 @@ def median_seconds(v):
     return v.get("median_s_raw", v["median_s"])
 
 
+def latency_text(config, time):
+    """Hetzner's free service queues calls, so its wall time is not model speed."""
+    return "not comparable" if config in configs.HETZNER_CONFIGS else f"{time:.1f}"
+
+
 def price_text(row, value):
     """Free experimental access is a label, never a published zero-dollar price."""
     return "est. " + usd(value) + " from " + ("compute units" if row["cost_kind"] == configs.COLAB_COST_KIND else "box-hours") if row["cost_kind"] in configs.ESTIMATED_COST_KINDS and value is not None else "local, no price" if row["cost_kind"] == "local" else "free tier" if row["cost_kind"] == "free-tier" else usd(value)
@@ -1051,11 +1056,11 @@ def _tables(s, arms):
               usd(v["usd_per_pass"]), usd(v["usd_total"]), f'{median_seconds(v):.1f}'] for c, v in s["grok"].items()])
     T["result"] = md_table(["config", "pass rate", "95% CI", "median s", "slow-call time s", "$ per pass", "total $ (all calls)", "$ kind"],
                            [[DISP(c) + (" †" if c in ex else ""), finished_text(v, f"{pct(v['pass_at_1'])} ({v['passes']}/{v['n']})"), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
-                             f"{median_seconds(v):.1f}", f"{v['latency_s']['p90']:.1f}", price_text(v, v["usd_per_pass"]), price_text(v, v["usd_total"]), v["cost_kind"]]
+                             latency_text(c, median_seconds(v)), latency_text(c, v['latency_s']['p90']), price_text(v, v["usd_per_pass"]), price_text(v, v["usd_total"]), v["cost_kind"]]
                             for c, v in {**cfg, **ex}.items()])
     T["result_detail"] = md_table(["config", "pass rate 95% CI", "slow-call time s", "total $ (all calls)"],
                                   [[DISP(c) + (" †" if c in ex else ""), ci_text(v["passes"], v["n"], v["ci95"], len(v.get("by_problem") or ()) or nprob),
-                                    f"{v['latency_s']['p90']:.1f}", "unmetered" if v["cost_kind"] == "unmetered" else ("~" if v["cost_kind"] == "proxy" else "") + price_text(v, v["usd_total"])]
+                                    latency_text(c, v['latency_s']['p90']), "unmetered" if v["cost_kind"] == "unmetered" else ("~" if v["cost_kind"] == "proxy" else "") + price_text(v, v["usd_total"])]
                                    for c, v in sorted({**cfg, **ex}.items(), key=lambda pair: configs.low_context(pair[0]))])
     T["tokens"] = md_table(["config", "mean input", "of which cached", "mean output", "of which reasoning", "$ per 1k tokens"],
                            [[DISP(c) + (" †" if c in ex else "")] + (["–"] * 5 if v["cost_kind"] == "unmetered" and c not in configs.AGY_CONFIGS else [n(v["tokens_mean"]["in_tok"]), n(v["tokens_mean"]["cached_tok"]), n(v["tokens_mean"]["out_tok"]),
@@ -1688,7 +1693,7 @@ def explorer_extents(rows, quota=False):
     costs = [(r["quota_usd_per_pass"] if quota else r["usd_per_pass"]) for r in rows if r["cost_kind"] != "unmetered"]
     paid = [v for v in costs if v is not None and v > 0]
     rates = [v for r in rows for v in (*r["ci95_plot"], r["pass_rate"])]
-    times = [r["median_s"] for r in rows]
+    times = [r["median_s"] for r in rows if r["family"] != "Hetzner"]
     return {"cost": [min(paid) / 1.5, max(paid) * 1.5] if paid else None,
             "zero_lane": 0 in costs, "pass_rate": [max(0, min(rates) - .03), 1.03] if rates else None,
             "median_s": [min(times) / 1.5, max(times) * 1.12] if times and min(times) > 0 else None}
@@ -2153,7 +2158,7 @@ def _hetzner(ds, s):
         F[f"hetzner_{short}_median_s"] = f"{median_seconds(r):.1f}"
         F[f"hetzner_{short}_output_tokens"] = n(sum(x["out_tok"] for x in raw))
         F[f"hetzner_{short}_input_tokens"] = n(sum(x["in_tok"] for x in raw))
-        table.append([DISP(c), r["model"], F[f"hetzner_{short}_pass"], F[f"hetzner_{short}_median_s"],
+        table.append([DISP(c), r["model"], F[f"hetzner_{short}_pass"], latency_text(c, median_seconds(r)),
                       F[f"hetzner_{short}_output_tokens"]])
     q = get(ds, "hetzner-qwen38", "partial ladder")
     timeouts = [r for r in raw if summarize.not_measured(r) == "wall limit"]
@@ -2166,9 +2171,10 @@ def _hetzner(ds, s):
         f"Measured input totals: Qwen3.6 {F['hetzner_qwen36_input_tokens']}, Qwen3.8 {F['hetzner_qwen38_input_tokens']}. "
         "Output totals include reasoning; wall-cap calls report no usage, so totals are lower bounds.")
     wall = round(min(r["wall_s"] for r in timeouts))
+    F["hetzner_timing_note"] = "Qwen wall times include the free service's queueing, so they are not comparable as model speed."
     F["hetzner_scope"] = (
         f"Qwen3.8 passed {q['passes']} of {q['n']} finished calls. {len(timeouts)} were killed at the {wall} s wall limit and not measured. "
-        "The table keeps wall times over all calls. They include the free service's own queueing, so we do not compare speed.")
+        f"{F['hetzner_timing_note']} The raw times over all calls remain in results/dataset.json.")
     F["hetzner_verdict"] = "Verdict: not measured well enough to say, with only one repeat. Off dollar charts, the Winner and the frontier."
     ds["tables"]["hetzner_summary"] = md_table(["config", "model", f"pass n/{len(s['problems'])}", "median wall s", "output tokens (total)"], table)
 
@@ -2432,7 +2438,7 @@ def _inkling(ds, s):
                                     f"The balance went from {configs.COLAB_UNITS_BEFORE:.2f} to {configs.COLAB_UNITS_AFTER:.2f} units ({configs.COLAB_UNITS_BEFORE - configs.COLAB_UNITS_AFTER:.2f}) over setup, debugging and the run.")
         F["inkling_colab_model"] = f"Colab run: same {col['model']}, llama.cpp {col['cli_version']} CUDA 12.8 on an L4 (23 GB), -ngl 99, -c 32768, default effort, {F['inkling_cap']}-token cap, one repeat; {col['gen_tok_per_s']:.1f} generated tokens a second (median per task) against {p_tps:.1f} on the CPU."
     ds["tables"]["inkling_lanes"] = md_table(["lane", "passed", "median min per task", "mean min per task", "total wall"],
-                                             [[a, finished_text(s["hetzner"].get(a, {}), f"{b}/{c}"), f"{d / 60:.1f}", f"{e / c / 60:.1f}", hours(e)] for a, b, c, d, e in sorted(lanes, key=lambda r: r[3])])
+                                             [[a, finished_text(s["hetzner"].get(a, {}), f"{b}/{c}"), latency_text(a, d / 60), latency_text(a, e / c / 60), hours(e)] for a, b, c, d, e in sorted(lanes, key=lambda r: (r[0] in configs.HETZNER_CONFIGS, r[3]))])
     F["inkling_sec_a"] = f"Primary seconds per task: median {p['median_s']:,.0f}, mean {p['wall_s'] / k['n']:,.0f}."
     F["inkling_sec_b"] = f"Ladder seconds per task: median {lad['median_s']:,.0f}, mean {lad['wall_s'] / k['n']:,.0f}."
     short = lambda t: t.split("_")[0]
