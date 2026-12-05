@@ -107,15 +107,22 @@ document.querySelectorAll("#pair-speed .cwrap").forEach(function(w){
 
 // Progressive section disclosure; stored choices yield to an explicit hash target.
 (function(){
-var storageKey="bench-report-collapsed-sections",collapsed=[],sections=[];
+// First visit: the answer, the charts and the results are open; the detail sections start closed.
+var storageKey="bench-report-collapsed-sections-2",collapsed="equiv gpt62 gemini grok extras fair interesting method problems tokens limits notes credits".split(" "),sections=[];
 try{var saved=JSON.parse(localStorage.getItem(storageKey));if(Array.isArray(saved))collapsed=saved}catch(e){}
 function uniqueId(base){
  var id=base,n=2;while(document.getElementById(id))id=base+"-"+n++;return id
 }
 function setOpen(item,open){
- item.body.hidden=!open;
+ item.body.hidden=open?false:"until-found";
  item.button.setAttribute("aria-expanded",String(open));
- item.chevron.textContent=open?"▾":"▸"
+ item.chevron.textContent=open?"▾":"▸";
+}
+// Older browsers give charts in a closed section no width, so redraw them once after opening any.
+function openSections(items){
+ var opened=items.filter(function(item){return item.body.hidden});
+ opened.forEach(function(item){setOpen(item,true)});
+ if(opened.length)window.dispatchEvent(new Event("resize"))
 }
 function persist(){
  try{localStorage.setItem(storageKey,JSON.stringify(sections.filter(function(item){return item.body.hidden}).map(function(item){return item.section.id})))}catch(e){}
@@ -140,7 +147,8 @@ document.querySelectorAll("main > section").forEach(function(section,i){
  section.appendChild(body);section.classList.add("collapsible");
  var item={section:section,button:button,chevron:chevron,body:body};sections.push(item);
  setOpen(item,collapsed.indexOf(section.id)===-1);
- button.addEventListener("click",function(){document.documentElement.classList.add("sec-anim");setOpen(item,body.hidden);updateAll();persist()})
+ body.addEventListener("beforematch",function(){setOpen(item,true);updateAll();persist()}); // no redraw: it would replace the matched text
+ button.addEventListener("click",function(){document.documentElement.classList.add("sec-anim");body.hidden?openSections([item]):setOpen(item,false);updateAll();persist()})
 });
 if(!sections.length)return;
 var toc=document.querySelector("main nav.toc"),allButton;
@@ -149,7 +157,7 @@ if(toc){
  toc.insertAdjacentElement("afterend",allButton);
  allButton.addEventListener("click",function(){
   document.documentElement.classList.add("sec-anim");var open=sections.some(function(item){return item.body.hidden});
-  sections.forEach(function(item){setOpen(item,open)});updateAll();persist()
+  open?openSections(sections):sections.forEach(function(item){setOpen(item,false)});updateAll();persist()
  });
  toc.addEventListener("click",function(ev){
   var link=ev.target.closest("a[href]");
@@ -165,7 +173,8 @@ function revealHash(hash){
  var pair=document.getElementById('xfig'),speed=id==='speed-vs-per-pass';
  if(pair&&pair.selectPreset&&(speed||id==='xfig'))pair.selectPreset(speed?'speed':'custom');
  var target=speed?pair:document.getElementById(id);if(!target)return;
- sections.forEach(function(item){if(item.section.contains(target))setOpen(item,true)});
+ openSections(sections.filter(function(item){return item.section.contains(target)}));
+ if(!speed)target=document.getElementById(id)||target; // the redraw may have replaced it
  for(var d=target;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true;
  var row=target.closest(".prow");if(row){var statement=row.querySelector(".problem-try");if(statement)statement.open=true}
  updateAll();persist();target.scrollIntoView({block:"start"})
