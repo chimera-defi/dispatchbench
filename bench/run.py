@@ -405,7 +405,7 @@ def call_subq_stream(mid, prompt):
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
-    res.update(text="".join(parts), finish_reason=fin)
+    res.update(text=redact("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
     if not usage or "completion_tokens" not in usage:
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     out = usage["completion_tokens"]; rs = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
