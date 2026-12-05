@@ -794,8 +794,7 @@ def explorer_data(s):
                            heading_id="config-" + anchor_slug(r["display"])) for r in exp["rows"]])
 
 
-UNAVAILABLE = ": cost unavailable. Use Speed × Pass."
-QUEUED = ": not plotted. Free service, and its wall time is mostly queueing."  # same text in docs/page/explorer.html
+QUEUED = ": never plotted, its wall time is mostly queueing"  # same text in docs/page/explorer.html
 
 
 def explorer(s):
@@ -804,6 +803,7 @@ def explorer(s):
     rows = [r for r in exp["rows"] if r["key"] in st["rows"]]
     membership = st["views"]["list"]["front"]["membership"]
     plotted = [r for r in rows if r["cost_kind"] != "unmetered" and r["usd_per_pass"] is not None]
+    excluded = [r for r in rows if r not in plotted]
     legend = {charts.explorer_family_label(r):
               charts.explorer_colour(r) for r in plotted}
     fr = sorted([r for r in plotted if membership[r["key"]]["on_frontier"]], key=lambda r:(r["usd_per_pass"], r["key"]))
@@ -820,7 +820,9 @@ def explorer(s):
         "__SET_NOTE__": esc(st["note"]),
         "__LEGEND__": " · ".join(f'<span style="border-left:8px solid {colour};padding-left:6px;">{esc(label)}</span>' for label, colour in legend.items()),
         "__EXPLORER_SVG__": charts.explorer_svg(exp, width=320),
-        "__EXCLUDED__": " ".join(esc(r["display"] + (QUEUED if r["family"] == "Hetzner" else UNAVAILABLE)) for r in rows if r not in plotted),
+        "__EXCLUDED_HIDDEN__": "" if excluded else " hidden",
+        "__EXCLUDED_COUNT__": f"{len(excluded)} config{'' if len(excluded) == 1 else 's'}",
+        "__EXCLUDED_NAMES__": "".join(f'<li>{esc(r["display"])}{QUEUED if r["family"] == "Hetzner" else ""}</li>' for r in excluded),
         "__CHIPS__": "".join(f'<li><b>{i}</b>'+button(r)+"</li>" for i,r in enumerate(fr,1)),
         "__DETAIL__": detail,
         "__CONFIG_BUTTONS__": "".join(f'<button class="btn" data-config="{esc(r["key"])}" aria-pressed="true">{esc(r["display"])} · {charts.explorer_cost_label(r)}</button>' for r in rows),
