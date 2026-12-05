@@ -9,7 +9,7 @@ const {chromium}=require('playwright');
   for(const width of [1280,390]){
    const context=await browser.newContext({viewport:{width,height:900}});
    await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
-   await context.addInitScript(()=>localStorage.setItem('bench-report-collapsed-sections-2',JSON.stringify(['problems','method','grok','pareto'])));
+   await context.addInitScript(()=>localStorage.setItem('bench-report-collapsed-sections-2',JSON.stringify(['problems','method','grok','pareto','extras','interesting'])));
    const page=await context.newPage();
    const errors=[];page.on('pageerror',error=>errors.push(error.message));
    const visibleTarget=async(id)=>{
@@ -62,6 +62,7 @@ const {chromium}=require('playwright');
    assert(!ids.some(id=>id.includes('accuracyone')),'heading words must not glue together');
    for(const id of ['results','pareto','grok','conclusion','interesting']){
     await page.goto(base+'?fresh=section-'+id+'#'+id);await visibleTarget(id);
+    assert.equal(await page.locator('#'+id+' .sec-toggle').first().getAttribute('aria-expanded'),'true',`${width}/${id} link must open its section`);
     const position=await page.locator('#'+id+' > h2').evaluate(h=>({top:h.getBoundingClientRect().top,bar:Math.max(...Array.from(document.querySelectorAll('.ds-header,.contents'),e=>e.getBoundingClientRect().bottom))}));
     assert(position.top>=position.bar&&position.top<900,`${width}/${id} heading under bar or outside viewport`);
    }
