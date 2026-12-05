@@ -5,6 +5,7 @@ Set: repeats 1-3 of the main ladder p01-p12 (n=36 per model) and, where run, the
 Dollars are shown on named bases, never as $0: API list-price equivalent (what the tokens would cost at public list price) and, where the repo
 has the data, a subscription basis. Rows with calls cut by an output cap (finish_reason=length) are "cap-limited: not measured" and stay out of the frontier."""
 import glob, json, statistics as st, os
+from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPS = {1, 2, 3}
@@ -145,12 +146,28 @@ def api_basis(kind, model, fam=None):
     return "none: tokens not reported" if kind == "devin" else "none: no list price"
 
 
+def bedrock_spend_note():
+    # Count raw function calls, not the table cells that replace old attempts with reruns.
+    calls = 0
+    total = Decimal(0)
+    for folder in ("results", "reruns"):
+        for path in glob.glob(os.path.join(ROOT, folder, "**", "*-function.jsonl"), recursive=True):
+            with open(path) as f:
+                for line in f:
+                    row = json.loads(line, parse_float=Decimal)
+                    if row.get("cli") == "bedrock":
+                        calls += 1
+                        total += row["cost_usd"]
+    return f"Total recorded Bedrock benchmark cost (AWS list-price estimate): ${total:f} across {calls:,} calls, summed from stored cost_usd, including original attempts and reruns."
+
+
 def sources():
     import re
     v = lambda m: re.search(r"(https\S+?),\s*(\d{4}-\d\d-\d\d)", PRICES[m]["verified"]).groups()
     return [
         "Claude: the CLI's `total_cost_usd`. It is an API list-price equivalent, because we pay a subscription. Prices: https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02.",
         "Ergo: " + PUBLIC["us.amazon.ergo-1.0"][2] + ". Tokens are the stored ones; the dollars use the first-run calls plus the 10 cap-rerun calls of PLAN.md deviation 38.",
+        bedrock_spend_note(),
         "Gemini Neon and Argon: Standard list $3 / $15 and $4 / $20 per 1M, https://ai.google.dev/gemini-api/docs/pricing. Unverified: read through a page summarizer on 2026-12-03, no saved copy. Thinking tokens bill as output. No cached-input discount is applied, so these are upper bounds.",
         "Codex: `results/prices.json` x2 for Fast, each model's own source and date: " + "; ".join(f"{m} {v(m)[0]} ({v(m)[1]})" for m in ("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.2-astra")) + ".",
         "Subscription basis is assumed. Google AI Pro is CA$26.99 a month; CA$30.50 was charged on 2026-11-25 with tax (both in `results/2026-11-25-agy-quota.json`). Claude and Codex plan prices are not in the repo. The operator said about $20 or $100 a month on 2026-12-03. Only Devin Free is free.",
