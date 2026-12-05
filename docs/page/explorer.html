@@ -9,14 +9,14 @@
 <div class="seg ex-views" aria-label="Chart view">__VIEW_BUTTONS__</div>
 <button class="btn" id="ex-reset">Reset zoom</button>
 </div>
+<div class="ex-controls" hidden>
+<label class="field">Problem set <select class="input" id="ex-set">__SET_OPTIONS__</select></label>
+<div class="seg" aria-label="Codex pricing"><button class="btn" data-pricing="list" aria-pressed="true">List price</button><button class="btn" data-pricing="quota" aria-pressed="false">On quota</button></div>
+</div>
 <p id="ex-set-note" class="ex-meta">__SET_NOTE__</p>
 <details class="ex-filters" hidden><summary>Filters</summary>
 <div class="ex-controls ex-show" id="ex-show" hidden role="group" aria-label="Show families">
 <span class="pk-h">Show</span>__FAMILY_BUTTONS__<button class="btn" id="ex-show-all">All</button><button class="btn" id="ex-show-none">None</button><button class="btn" id="ex-show-reset">Reset</button>
-</div>
-<div class="ex-controls" hidden>
-<label class="field">Problem set <select class="input" id="ex-set">__SET_OPTIONS__</select></label>
-<div class="seg" aria-label="Codex pricing"><button class="btn" data-pricing="list" aria-pressed="true">List price</button><button class="btn" data-pricing="quota" aria-pressed="false">On quota</button></div>
 </div>
 <div class="ex-controls"><label class="field">Min pass <select class="input" id="ex-floor">__FLOOR_OPTIONS__</select></label>
 <label class="field">Colour by <select class="input" id="ex-colour"><option value="vendor">Vendor</option><option value="model">Model</option><option value="effort">Effort</option><option value="mode">Mode</option></select></label></div>
@@ -25,7 +25,7 @@
 </details>
 <details class="ex-configs" hidden><summary>Configs in this set</summary><div class="ex-controls"><button class="btn" id="ex-all">all</button><button class="btn" id="ex-none">none</button></div><div id="ex-config-list" class="ex-controls">__CONFIG_BUTTONS__</div></details>
 <details id="ex-excluded" class="ex-excluded"__EXCLUDED_HIDDEN__>
-<summary>Cost per pass unavailable for <span id="ex-excluded-count">__EXCLUDED_COUNT__</span> configs<span class="ex-js" hidden>; use Speed × Pass</span></summary>
+<summary>Cost per pass unavailable for <span id="ex-excluded-count">__EXCLUDED_COUNT__</span><span class="ex-js" hidden>; use Speed × Pass</span></summary>
 <ul id="ex-excluded-names" class="tight">__EXCLUDED_NAMES__</ul>
 </details></div>
 <aside class="ex-aside"><div class="card" id="ex-detail" aria-live="polite">__DETAIL__</div>
@@ -136,7 +136,7 @@ function render(rebuild=true,restoreFocus=true){const active=restoreFocus?docume
  $('#ex-chart').innerHTML=rows.length?chart(rows,mem,ext,Math.max(320,Math.min(760,$('#ex-chart').clientWidth))):'<p class="ex-empty">'+esc(set.empty_reason||'No configs match these filters or have the required measurements.')+'</p>';
  const excluded=rr.filter(r=>!rows.includes(r));
  $('#ex-excluded').hidden=!excluded.length;
- $('#ex-excluded-count').textContent=excluded.length;
+ $('#ex-excluded-count').textContent=excluded.length+(excluded.length===1?' config':' configs');
  $('#ex-excluded-names').innerHTML=excluded.map(r=>'<li>'+esc(r.display)+'</li>').join('');
  const front=frontierRows(rows,mem);
  const chip=r=>'<button class="btn" data-key="'+esc(r.key)+'">'+esc(r.display)+' · '+costLabel(r)+'</button>';

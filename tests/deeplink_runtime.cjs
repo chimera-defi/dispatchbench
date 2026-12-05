@@ -18,8 +18,8 @@ const {chromium}=require('playwright');
      const r=el.getBoundingClientRect();return r.top>=0&&r.top<innerHeight;
     },id);
     const result=await page.locator(`[id="${id}"]`).evaluate(el=>{
-     const r=el.getBoundingClientRect(),bar=document.querySelector('.ds-topbar').getBoundingClientRect();
-     return {top:r.top,bottom:r.bottom,barBottom:Math.max(0,bar.bottom),hidden:!!el.closest('[hidden]'),
+     const r=el.getBoundingClientRect(),barBottom=Math.max(...Array.from(document.querySelectorAll('.ds-header,.contents'),e=>e.getBoundingClientRect().bottom));
+     return {top:r.top,bottom:r.bottom,barBottom,hidden:!!el.closest('[hidden]'),
       closed:Array.from(document.querySelectorAll('details')).some(d=>d.contains(el)&&!d.open)};
     });
     assert(!result.hidden&&!result.closed,`${width}/${id} hidden: ${JSON.stringify(result)}`);
@@ -62,7 +62,7 @@ const {chromium}=require('playwright');
    assert(!ids.some(id=>id.includes('accuracyone')),'heading words must not glue together');
    for(const id of ['results','pareto','grok','conclusion','interesting']){
     await page.goto(base+'?fresh=section-'+id+'#'+id);await visibleTarget(id);
-    const position=await page.locator('#'+id+' > h2').evaluate(h=>({top:h.getBoundingClientRect().top,bar:Math.max(0,document.querySelector('.ds-topbar').getBoundingClientRect().bottom)}));
+    const position=await page.locator('#'+id+' > h2').evaluate(h=>({top:h.getBoundingClientRect().top,bar:Math.max(...Array.from(document.querySelectorAll('.ds-header,.contents'),e=>e.getBoundingClientRect().bottom))}));
     assert(position.top>=position.bar&&position.top<900,`${width}/${id} heading under bar or outside viewport`);
    }
    for(const id of ['closest-lanes-by-pass-rate','first-run-closest-lanes','repository-tasks','appendix']){

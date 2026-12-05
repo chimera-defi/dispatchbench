@@ -805,7 +805,7 @@ def explorer(s):
         "__LEGEND__": " · ".join(f'<span style="border-left:8px solid {colour};padding-left:6px;">{esc(label)}</span>' for label, colour in legend.items()),
         "__EXPLORER_SVG__": charts.explorer_svg(exp, width=320),
         "__EXCLUDED_HIDDEN__": "" if excluded else " hidden",
-        "__EXCLUDED_COUNT__": str(len(excluded)),
+        "__EXCLUDED_COUNT__": f"{len(excluded)} config{'' if len(excluded) == 1 else 's'}",
         "__EXCLUDED_NAMES__": "".join(f'<li>{esc(r["display"])}</li>' for r in excluded),
         "__CHIPS__": "".join(f'<li><b>{i}</b>'+button(r)+"</li>" for i,r in enumerate(fr,1)),
         "__DETAIL__": detail,

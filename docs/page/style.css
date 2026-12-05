@@ -211,6 +211,7 @@ section.collapsible > h2 > .sec-toggle:focus-visible,.sec-toggle-all:focus-visib
 @media print{
  section.collapsible > .sec-body[hidden]{display:block!important}
  section.collapsible .sec-chevron,.sec-toggle-all{display:none}
+  .contents{position:static}.toc{flex-wrap:wrap;overflow:visible}
  .ex-excluded::details-content,.verdict details::details-content{content-visibility:visible;block-size:auto}
 }
 
