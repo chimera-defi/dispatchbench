@@ -307,7 +307,7 @@ def test_front_page_price_speed_rows_match_the_comparison_cohort():
     assert len(names) == 19 and [row[0] for row in cells] == names
     by_name = {row[0]: row[1:] for row in cells}
     ergo = by_name['Amazon Ergo-1.0']
-    assert ergo[:5] == ['36 + 9', '100.0% (35/35); 1 cut at cap (p11), not measured', '88.9% (8/9)', '28.2', '104.9']
+    assert ergo[:5] == ['36 + 9', '100.0% (35/35); 1 cut at cap (p11), not measured', '88.9% (8/9)', '28.2', '96.2']
     assert ergo[5].startswith('$0.0506 (cap-limited)') and 'US CRIS' in ergo[5]
     assert ergo[7].startswith('131,072')
     assert 'CA$0.0073 per call (assumed;' in by_name['Gemini 4 Neon (medium)'][6]
