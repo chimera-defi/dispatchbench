@@ -344,6 +344,26 @@
         "page text: exploratory: 46 configs, ~$38.97 spent",
         "page text: ShowAmazonAntigravityClaudeCodexDevinGeminiGrokHetznerInklingAllNoneReset Cost × PassCost × SpeedSpeed × Pass3DParallel coordinates Problem set Main ladder + partial runsRetest set + pipelinesL7 setAll runsCalibrationEverything pooledExtra repeatsHarness biasMain ladderPartial ladderPilot (well-known problems)Pilot repo taskRepo tasks (with tools)Retest pipelinesRetest setTrim probe List priceOn quota Reset zoom"
       ]
+    },
+    "p90-interpolation": {
+      "reason": "The price-speed tables took p90 from a rounded index; PR 58 review: the report says every table interpolates linearly (analysis/stats.py), so tools/price_speed.py now uses the same function and these p90 seconds changed.",
+      "removals": [
+        "page text: 104.9",
+        "page text: 13.5",
+        "page text: 135.0",
+        "page text: 185.1",
+        "page text: 22.5",
+        "page text: 222.2",
+        "page text: 23.4",
+        "page text: 30.2",
+        "page text: 3005.3",
+        "page text: 385.8",
+        "page text: 446.4",
+        "page text: 50.9",
+        "page text: 69.3",
+        "page text: 79.5",
+        "page text: 806.3"
+      ]
     }
   },
   "removals": {
