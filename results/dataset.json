@@ -64313,10 +64313,16 @@
    "display": "Free experimental tier: no published list price or guarantees; may collect telemetry. Measured input totals: Qwen3.6 5,871, Qwen3.8 4,910. Output totals include reasoning; wall-cap calls report no usage, so totals are lower bounds.",
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
-  "hetzner_scope": {
-   "value": "Qwen3.8 passed 9 of 10 finished calls. 2 were killed at the 1800 s wall limit and not measured. The table keeps wall times over all calls. They include the free service's own queueing, so we do not compare speed.",
+  "hetzner_timing_note": {
+   "value": "Qwen wall times include the free service's queueing, so they are not comparable as model speed.",
    "unit": "text",
-   "display": "Qwen3.8 passed 9 of 10 finished calls. 2 were killed at the 1800 s wall limit and not measured. The table keeps wall times over all calls. They include the free service's own queueing, so we do not compare speed.",
+   "display": "Qwen wall times include the free service's queueing, so they are not comparable as model speed.",
+   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
+  },
+  "hetzner_scope": {
+   "value": "Qwen3.8 passed 9 of 10 finished calls. 2 were killed at the 1800 s wall limit and not measured. Qwen wall times include the free service's queueing, so they are not comparable as model speed. The raw times over all calls remain in results/dataset.json.",
+   "unit": "text",
+   "display": "Qwen3.8 passed 9 of 10 finished calls. 2 were killed at the 1800 s wall limit and not measured. Qwen wall times include the free service's queueing, so they are not comparable as model speed. The raw times over all calls remain in results/dataset.json.",
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
   "hetzner_verdict": {
@@ -65856,8 +65862,8 @@
      "hetzner-qwen36 †",
      "83% (10/12)",
      "58%–100%",
-     "341.5",
-     "736.8",
+     "not comparable",
+     "not comparable",
      "free tier",
      "free tier",
      "free-tier"
@@ -65866,8 +65872,8 @@
      "hetzner-qwen38 †",
      "9/10 finished calls; 2 killed at wall limit, not measured",
      "70%–100%",
-     "820.6",
-     "1768.9",
+     "not comparable",
+     "not comparable",
      "free tier",
      "free tier",
      "free-tier"
@@ -66221,13 +66227,13 @@
     [
      "hetzner-qwen36 †",
      "58%–100%",
-     "736.8",
+     "not comparable",
      "free tier"
     ],
     [
      "hetzner-qwen38 †",
      "70%–100%",
-     "1768.9",
+     "not comparable",
      "free tier"
     ],
     [
@@ -68849,14 +68855,14 @@
      "hetzner-qwen36",
      "Qwen/Qwen3.6-35B-A3B-FP8",
      "10/12",
-     "341.5",
+     "not comparable",
      "330,518"
     ],
     [
      "hetzner-qwen38",
      "Qwen/Qwen3.8-27B",
      "9/10 finished calls; 2 killed at wall limit, not measured",
-     "820.6",
+     "not comparable",
      "210,746"
     ]
    ]
@@ -69681,25 +69687,11 @@
    ],
    "rows": [
     [
-     "hetzner-qwen36",
-     "10/12",
-     "5.7",
-     "6.7",
-     "1.33 h"
-    ],
-    [
      "Inkling 2 Mini, Colab L4 GPU",
      "9/15",
      "5.9",
      "4.6",
      "1.15 h"
-    ],
-    [
-     "hetzner-qwen38",
-     "9/10 finished calls; 2 killed at wall limit, not measured",
-     "13.7",
-     "14.9",
-     "2.98 h"
     ],
     [
      "Inkling 2 Mini primary (frozen)",
@@ -69714,6 +69706,20 @@
      "77.2",
      "80.3",
      "20.08 h"
+    ],
+    [
+     "hetzner-qwen36",
+     "10/12",
+     "not comparable",
+     "not comparable",
+     "1.33 h"
+    ],
+    [
+     "hetzner-qwen38",
+     "9/10 finished calls; 2 killed at wall limit, not measured",
+     "not comparable",
+     "not comparable",
+     "2.98 h"
     ]
    ]
   },
@@ -128355,10 +128361,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -129514,10 +129517,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -130944,10 +130944,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -132215,10 +132212,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -133936,10 +133930,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -135735,10 +135726,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -136961,10 +136949,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -138274,10 +138259,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -139225,10 +139207,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -140176,10 +140155,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -163305,10 +163281,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -164449,10 +164422,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -165916,10 +165886,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -167192,10 +167159,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -168828,10 +168792,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -170530,10 +170491,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -171650,10 +171608,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -172955,10 +172910,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -173972,10 +173924,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -174989,10 +174938,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -176545,7 +176491,7 @@
        ],
        "median_s": [
         2.36,
-        919.0496000000002
+        495.19680000000005
        ]
       },
       "front": {
@@ -179809,10 +179755,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -182763,10 +182706,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -188089,10 +188029,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -191163,10 +191100,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -194312,10 +194246,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -194814,7 +194745,7 @@
        ],
        "median_s": [
         2.36,
-        919.0496000000002
+        495.19680000000005
        ]
       },
       "front": {
@@ -199431,10 +199362,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -205388,10 +205316,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -210606,10 +210531,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -214271,10 +214193,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -217936,10 +217855,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "luna · 5.6": {
@@ -227951,10 +227867,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -228368,10 +228281,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -228955,10 +228865,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -229393,10 +229300,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -229851,10 +229755,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -230330,10 +230231,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -230738,10 +230636,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -231316,10 +231211,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -231746,10 +231638,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
@@ -232196,10 +232085,7 @@
            0.5533,
            1.03
           ],
-          "median_s": [
-           227.65333333333334,
-           919.0496000000002
-          ]
+          "median_s": null
          }
         },
         "other": {
