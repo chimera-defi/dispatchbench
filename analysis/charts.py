@@ -154,7 +154,8 @@ def pareto_chart(s, hero=False):
         else:
             b.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{7 if on else 5.5}' fill='{col}' stroke='{INK if on else PLATE}' stroke-width='1.5'/>")
         right = x > W - R - 170 or c in LABEL_LEFT
-        label = f"{DISP(c)} ({100 * v['pass_at_1']:.0f}%){' *' if v['cost_kind'] == 'proxy' else ''}{', exploratory' if c in extra else ''}"
+        rate = f"{v['passes']}/{v['n']} finished" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
+        label = f"{DISP(c)} ({rate}){' *' if v['cost_kind'] == 'proxy' else ''}{', exploratory' if c in extra else ''}"
         if hero:
             if not (on or c in WINNER_PICKS): continue
             pick = WINNER_PICKS.get(c)
@@ -186,7 +187,8 @@ def pareto_chart(s, hero=False):
         col = FAMILY(c)
         b.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{Y(max(lo, y0)):.1f}' y2='{Y(hi):.1f}' stroke='{col}' stroke-width='2' opacity='0.35'/>")
         b.append(grok_mark(x, y))
-        label = f"{DISP(c)} ({100 * v['pass_at_1']:.0f}%)"
+        rate = f"{v['passes']}/{v['n']} finished" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
+        label = f"{DISP(c)} ({rate})"
         tw = 6.4 * len(label)
         spot = free_spot(((10, -8, "start"), (-10, -8, "end"), (10, 14, "start"), (-10, 14, "end"),
                           (10, -22, "start"), (-10, 28, "end"), (-10, 32, "end"), (10, 28, "start"),
@@ -217,7 +219,7 @@ def cost_time_chart(s):
     from analysis.dataset import speed_dominates
     allc = {**{c: v for c, v in s["configs"].items() if v["usd_per_pass"]}, **plotted(s.get("exploratory"))}
     pts = {c: (v["usd_per_pass"], v["latency_s"]["median"]) for c, v in allc.items()}
-    ok = {c: p for c, p in pts.items() if allc[c]["pass_at_1"] >= MIN_PASS}
+    ok = {c: p for c, p in pts.items() if allc[c]["pass_at_1"] >= MIN_PASS and not allc[c].get("not_measured")}
     front = [a for a, (x, y) in ok.items() if not any(speed_dominates({"x": y2, "y": x2}, {"x": y, "y": x}) for b, (x2, y2) in ok.items() if b != a)]
     front.sort(key=lambda c: pts[c][0])
     W, H, L, R, T, B = 760, 440, 96, 30, 50, 80
@@ -359,6 +361,11 @@ def heatmap(s):
         b.append(f"<g><title>{escape(TESTS.get(p, ''))}</title>" + text(L - 10, y + ch / 2 + 4, plabel(p, s["problems"][p]["rung"]), 11, "end", INK) + "</g>")
         for j, (c, bp, _) in enumerate(cols):
             k = bp.get(p)
+            if cut := (ex.get(c) or dv.get(c) or {}).get("by_group", {}).get(p, {}).get("not_measured"):
+                n = AGY_N[c, p]
+                b.append(f"<g><title>{k} of {n} finished passed; {cut} not measured</title>"
+                         + text(X(j) + cw / 2, y + ch / 2 + 4, f"{k}/{n}*" if n else "NM", 11, "middle", MUTED) + "</g>")
+                continue
             if k is None:
                 b.append(text(X(j) + cw / 2, y + ch / 2 + 4, "–", 11, "middle", MUTED)); continue
             if c in configs.AGY_CONFIGS:  # partial ladder: the cell says passes/attempts, shade by the share passed
@@ -511,7 +518,10 @@ def token_in_chart(s, ds=None):
 
 def check_design(s):
     """Chart titles and notes state the design (12 problems x 5 attempts = 60 calls per config, 10 per rung, 5 per cell). Fail if the data differ."""
-    bad = [c for c, v, _ in all_configs(s) if v["n"] != 60 or any(r["n"] != 10 for r in v["by_rung"].values())]
+    def covered(v, g):
+        return v["by_rung"][g]["n"] + sum(x.get("not_measured", 0) for p, x in v.get("by_group", {}).items()
+                                         if g == f"L{s['problems'][p]['rung']}")
+    bad = [c for c, v, _ in all_configs(s) if dataset.calls_made(v) != 60 or any(covered(v, g) != 10 for g in v["by_rung"])]
     if bad or len(s["problems"]) != 12:
         raise SystemExit(f"chart text assumes 12 problems, 60 calls per config and 10 per rung; check {bad or 'the problem count'}")
 
@@ -668,7 +678,8 @@ def explorer_svg(exp, width=760):
             b.append(f'<path class="ex-trail" stroke="{col}" stroke-dasharray="3 3" d="M{tx:.2f} {ty:.2f}L{x:.2f} {y:.2f}"/>')
         ci=r['ci95_plot']
         b.append(f'<path class="ex-ci" stroke="{col}" d="M{x:.2f} {Y(ci[0]):.2f}V{Y(ci[1]):.2f}"/>')
-        title=f'{r["display"]}: {r["passes"]}/{r["n"]}, {dataset.usd(r["usd_per_pass"])} per pass ({explorer_cost_label(r)}), {r["median_s"]:g} s; {r["coverage_note"]}'
+        passed = dataset.finished_text(r, f'{r["passes"]}/{r["n"]}')
+        title=f'{r["display"]}: {passed}, {dataset.usd(r["usd_per_pass"])} per pass ({explorer_cost_label(r)}), {r["median_s"]:g} s; {r["coverage_note"]}'
         b.append(f'<g class="ex-point" data-key="{escape(r["key"])}" data-x="{x:.2f}" data-y="{y:.2f}" tabindex="0" role="button" aria-label="{escape(title)}"><title>{escape(title)}</title>')
         if membership[r['key']]['on_frontier']: b.append(f'<circle class="ex-ring" cx="{x:.2f}" cy="{y:.2f}" r="11"/>')
         b += [explorer_marker(r,x,y),'</g>']
