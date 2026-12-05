@@ -883,7 +883,7 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <div class="link-status" role="status" aria-live="polite"></div>
 <script>
 // Activate a column header button to sort its table; activate again to reverse. Numbers sort as numbers ("95% (57/60)" sorts by 95,
-// "$0.00112" by 0.00112, "1,569" by 1569); a column whose cells are not numbers sorts as text; "–" goes last either way.
+// "$0.00112" by 0.00112, "1,569" by 1569); a column whose cells are not numbers sorts as text; "–" and "not comparable" go last either way.
 // Each tbody sorts on its own, under its "grp" heading row, so the all-problems and hard-set groups never mix.
 (function(){
 // A cell is numeric only when it starts with a number (after ≥, ~, $ or a sign), so "sol61-medium" sorts as text.
@@ -900,7 +900,8 @@ document.querySelectorAll("table.sortable").forEach(function(tb){
   var rows=Array.prototype.filter.call(body.rows,function(r){return !r.classList.contains("grp")});
   rows.sort(function(a,b){var x=key(a.cells[i]),y=key(b.cells[i]);
    var ta=a.cells[i].textContent.trim(),tb2=b.cells[i].textContent.trim();
-   if(ta==="–"||tb2==="–")return ta===tb2?0:ta==="–"?1:-1;
+   var last=function(t){return t==="–"||t==="not comparable"};
+   if(last(ta)||last(tb2))return last(ta)&&last(tb2)?0:last(ta)?1:-1;
    if(x===null||y===null){var s=ta.localeCompare(tb2);return desc?-s:s}
    return desc?y-x:x-y});
   rows.forEach(function(r){body.appendChild(r)})})}})})})();
