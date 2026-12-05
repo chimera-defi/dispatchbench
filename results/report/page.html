@@ -1113,9 +1113,16 @@ Object.keys(AX).forEach(function(k){[xs,ys].forEach(function(s){var o=document.c
 xs.value="usd";ys.value="pass";
 function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 function nice(lo,hi,n){var st=(hi-lo)/n,m=Math.pow(10,Math.floor(Math.log(st)/Math.LN10)),r=st/m,s=(r>5?10:r>2?5:r>1?2:1)*m,o=[];for(var v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(6));return o}
-function draw(){
- el.textContent="";var W=Math.max(300,el.clientWidth),H=W<520?380:440,m={l:W<520?44:58,r:16,t:26,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
- var svg=mk("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H},el),ax=AX[xs.value],ay=AX[ys.value];
+var svg,lastWidth=0;
+function draw(width){
+ if(!width)return;
+ lastWidth=width;
+ var W=Math.max(300,width),H=W<520?380:440,m={l:W<520?44:58,r:16,t:26,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ // Keep the sized SVG in the layout while rebuilding its contents, so later anchors don't move.
+ if(!svg)svg=mk("svg",{},el);
+ svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("width",W);svg.setAttribute("height",H);
+ svg.textContent="";
+ var ax=AX[xs.value],ay=AX[ys.value];
  function dom(a){var v=pts.map(a.f),lo=Math.min.apply(0,v),hi=Math.max.apply(0,v),pad=(hi-lo)*.08||1;
   if(a===AX.usd)return[0,hi*1.06];if(a===AX.pass)return[Math.floor((lo-.02)*20)/20,Math.min(1.04,hi+.03)];return[Math.max(0,lo-pad),hi+pad]}
  var dx=dom(ax),dy=dom(ay);
@@ -1150,7 +1157,11 @@ function draw(){
   else mk("circle",{cx:x,cy:y,r:em(p)?7:5.5,fill:c,stroke:"var(--panel)","stroke-width":1.5},g);})}
 var key=document.getElementById("ergo-key");
 [["Claude","--data-claude"],["Codex","--data-codex"],["Ergo","--accent"],["Gemini","--gemini"]].forEach(function(k){var s=document.createElement("span"),i=document.createElement("i");i.style.background="var("+k[1]+")";s.appendChild(i);s.appendChild(document.createTextNode(k[0]));key.appendChild(s)});
-xs.onchange=ys.onchange=draw;var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,120)});draw();
+xs.onchange=ys.onchange=function(){draw(el.clientWidth)};
+// Opening any disclosure can dispatch resize, even when this plot hasn't changed size.
+var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){
+ var width=el.clientWidth;if(width!==lastWidth)draw(width)
+},120)});draw(el.clientWidth);
 })();
 </script>
 <p class="small muted price-speed-scroll-hint">Scroll sideways to see every column.</p>
