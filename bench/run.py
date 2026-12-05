@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import http.client, argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import problems
@@ -207,15 +207,25 @@ def claude_spend(cache_root=None):
 class SpendLimit(RuntimeError): pass
 
 
+def redact(text, key):
+    for variant in (key, json.dumps(key)[1:-1], urllib.parse.quote(key, safe="")):
+        if variant: text = text.replace(variant, "[REDACTED]")
+    return text
+
+
 def subq_spend(cache_root=None):
     """SubQ $ across every cache row; a call with no usage counts at 200,000 output tokens."""
+    def amount(d):
+        if not isinstance(d, dict): return 0.0
+        own = 0.0
+        if d.get("cli") == "subq":
+            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
+        return own + amount(d.get("previous_attempt"))
     total = 0.0
     for base, _, files in os.walk(cache_root or CALLS):
         for f in files:
             if f.endswith(".json"):
-                with open(os.path.join(base, f)) as src: d = json.load(src)
-                if isinstance(d, dict) and d.get("cli") == "subq":
-                    total += d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
+                with open(os.path.join(base, f)) as src: total += amount(json.load(src))
     return total
 
 
@@ -329,7 +339,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
         # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
         try: text = json.dumps(json.loads(text), ensure_ascii=False)
         except (ValueError, TypeError): pass
-        return text.replace(key, "[REDACTED]").replace(json.dumps(key)[1:-1], "[REDACTED]") if key else text
+        return redact(text, key)
     cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
     req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
@@ -378,7 +388,7 @@ def call_subq_stream(mid, prompt):
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
     t = time.monotonic(); parts = []; usage = None; fin = None
-    scrub = lambda s: s.replace(key, "[REDACTED]")
+    scrub = lambda s: redact(s, key)
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
             res["http_status"] = r.status
