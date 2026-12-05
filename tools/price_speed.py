@@ -156,7 +156,7 @@ def bedrock_spend_note():
                     if row.get("cli") == "bedrock":
                         calls += 1
                         total += row["cost_usd"]
-    return f"Total Bedrock benchmark spend: ${total:f} across {calls:,} calls (AWS list price x tokens, read from stored tokens)."
+    return f"Total recorded Bedrock benchmark cost (AWS list-price estimate): ${total:f} across {calls:,} calls, summed from stored cost_usd, including original attempts and reruns."
 
 
 def sources():
