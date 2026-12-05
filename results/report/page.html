@@ -316,7 +316,7 @@ details>.wrap,details>ul{margin:6px 0 10px}
 .toc{display:flex;flex:1;min-width:0;gap:var(--space-6);overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
 .toc a{display:inline-flex;flex:none;align-items:center;min-height:44px;min-width:44px;text-decoration:none}
 .toc a:focus-visible,.toc:focus-visible{outline-offset:-2px}
-.contents .toc.more-r:not(:focus-within){mask-image:linear-gradient(to left,transparent,var(--mask-opaque) 32px)}
+@media screen{.contents .toc.more-r:not(:focus-within){mask-image:linear-gradient(to left,transparent,var(--mask-opaque) 32px)}}
 .conclusion{border-left-color:var(--frontier)}
 .muted{color:var(--muted);margin:4px 0 0}
 .grid .lc{min-width:0;padding:0 4px;margin:0 0 0 3px;font-size:10px}
