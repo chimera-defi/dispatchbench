@@ -117,7 +117,7 @@ function setOpen(item,open){
  item.button.setAttribute("aria-expanded",String(open));
  item.chevron.textContent=open?"▾":"▸";
 }
-// Charts in a closed section have no width, so redraw them once after opening any.
+// Older browsers give charts in a closed section no width, so redraw them once after opening any.
 function openSections(items){
  var opened=items.filter(function(item){return item.body.hidden});
  opened.forEach(function(item){setOpen(item,true)});
@@ -146,7 +146,7 @@ document.querySelectorAll("main > section").forEach(function(section,i){
  section.appendChild(body);section.classList.add("collapsible");
  var item={section:section,button:button,chevron:chevron,body:body};sections.push(item);
  setOpen(item,collapsed.indexOf(section.id)===-1);
- body.addEventListener("beforematch",function(){openSections([item]);updateAll();persist()});
+ body.addEventListener("beforematch",function(){setOpen(item,true);updateAll();persist()}); // no redraw: it would replace the matched text
  button.addEventListener("click",function(){document.documentElement.classList.add("sec-anim");body.hidden?openSections([item]):setOpen(item,false);updateAll();persist()})
 });
 if(!sections.length)return;

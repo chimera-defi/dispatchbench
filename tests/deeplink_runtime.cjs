@@ -9,7 +9,7 @@ const {chromium}=require('playwright');
   for(const width of [1280,390]){
    const context=await browser.newContext({viewport:{width,height:900}});
    await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
-   await context.addInitScript(()=>localStorage.setItem('bench-report-collapsed-sections',JSON.stringify(['problems','method','grok'])));
+   await context.addInitScript(()=>localStorage.setItem('bench-report-collapsed-sections-2',JSON.stringify(['problems','method','grok','pareto'])));
    const page=await context.newPage();
    const errors=[];page.on('pageerror',error=>errors.push(error.message));
    const visibleTarget=async(id)=>{
