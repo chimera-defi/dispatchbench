@@ -106,15 +106,18 @@ document.querySelectorAll("#pair-speed .cwrap").forEach(function(w){
 
 // Progressive section disclosure; stored choices yield to an explicit hash target.
 (function(){
-var storageKey="bench-report-collapsed-sections",collapsed=[],sections=[];
+// First visit: the answer, the charts and the results are open; the detail sections start closed.
+var storageKey="bench-report-collapsed-sections-2",collapsed="equiv gpt62 gemini grok extras fair interesting method problems tokens limits notes credits".split(" "),sections=[];
 try{var saved=JSON.parse(localStorage.getItem(storageKey));if(Array.isArray(saved))collapsed=saved}catch(e){}
 function uniqueId(base){
  var id=base,n=2;while(document.getElementById(id))id=base+"-"+n++;return id
 }
 function setOpen(item,open){
+ var reveal=open&&item.body.hidden;
  item.body.hidden=!open;
  item.button.setAttribute("aria-expanded",String(open));
- item.chevron.textContent=open?"▾":"▸"
+ item.chevron.textContent=open?"▾":"▸";
+ if(reveal)window.dispatchEvent(new Event("resize"))
 }
 function persist(){
  try{localStorage.setItem(storageKey,JSON.stringify(sections.filter(function(item){return item.body.hidden}).map(function(item){return item.section.id})))}catch(e){}
