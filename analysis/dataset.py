@@ -2063,15 +2063,35 @@ def _ergo_table(ds, F):
     F["ergo_route"] = (f"Don't route coding tasks to Ergo-1.0 on this evidence. {sp['name']} passed every call on the same set at ${sp['usd']:.4f} per task and {sp['med']:.1f} s median; "
                        f"Ergo cost ${ep['usd']:.4f} and took {ep['med']:.1f} s, missed one L7 call and had one cut at its cap.")
     for q in pts: q["eff"] = q["name"] in eff
-    ds["tables"]["ergo_summary"] = md_table(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], ps.result_rows(res))
+    ds["tables"]["ergo_summary"] = md_table(
+        ["model", "n main + L7", "main", "L7", "median s", "p90 s", "median tok/s", "median out tok (reas.)", "max output cap", "lanes in flight"],
+        ps.result_rows(res))
     dollar_rows = ps.dollar_rows(res)
     ds["tables"]["ergo_dollars"] = md_table(["model", "API list-price equivalent per task, main ladder only", "basis", "subscription basis (assumed)"], dollar_rows)
     ds["tables"]["ergo_fit"] = md_table(["model", "misses", "cut at cap", "fit"], ps.fit_rows(data))
     ds["tables"]["price_speed"] = md_table(
         ["model / config", "n main + L7", "main pass rate", "L7 pass rate", "median s", "p90 s",
+         "median tok/s", "median out tok (reas.)",
          "API list-price $ per task", "subscription basis", "max output cap", "lanes in flight"],
-        [[*result[:6], f"{dollars[1]} · {dollars[2]}", dollars[3], *result[6:]]
+        [[*result[:8], f"{dollars[1]} · {dollars[2]}", dollars[3], *result[8:]]
          for result, dollars in zip(ps.result_rows(res, rates=True), dollar_rows, strict=True)])
+    nm, om, s62 = res["neon-medium"][0], res["opus-medium"][0], res["sol62-high-fast"][0]
+    need(nm["tps"] > om["tps"] > s62["tps"] and nm["med"] > s62["med"] > om["med"] and nm["med_out"] > om["med_out"] > s62["med_out"],
+         "Neon streams faster per token than Opus 5.5 and Sol 6.2 Fast, yet finishes slower because it writes more output tokens")
+    F["price_speed_toks_note"] = (
+        f"Effective throughput (output tokens divided by total wall seconds) and wall seconds move separately: "
+        f"Neon has higher effective throughput ({nm['tps']:.1f} tok/s) than Opus 5.5 ({om['tps']:.1f}) and Sol 6.2 Fast ({s62['tps']:.1f}), "
+        f"while its median reply is longer at {nm['med']:.1f} s vs {om['med']:.1f} s and {s62['med']:.1f} s alongside "
+        f"{nm['med_out'] / om['med_out']:.1f}×–{nm['med_out'] / s62['med_out']:.1f}× as many median output tokens "
+        f"({nm['med_reas']:,.0f} median reasoning tokens vs {om['med_reas']:,.0f} and {s62['med_reas']:,.0f})."
+    )
+    for cfg in ("neon-medium", "opus-medium", "sonnet-medium", "sol62-high-fast", "astra62-high-fast"):
+        cm, ch = res[cfg]
+        need(cm["k"] == cm["n"] and ch["k"] == ch["n"] and cm["cut"] == ch["cut"] == 0, f"{cfg} hits 100% on main + L7")
+    F["price_speed_ceiling_note"] = (
+        "Main + L7 hits a 100% ceiling across Neon, Opus 5.5, Sonnet 5.5, Sol 6.2 Fast, and Astra 6.2 Fast, "
+        "so this ladder separates them on speed and cost rather than pass rate."
+    )
     F["ergo_chart_json"] = json.dumps(pts, separators=(",", ":"), ensure_ascii=False)
     elig = [q["short"] for q in pts if q["elig"]]
     F["ergo_chart_note"] = (f"Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "

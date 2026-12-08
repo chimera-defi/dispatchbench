@@ -104,12 +104,17 @@ def span(problems):
 def stats(rs, fam=None, lst=None):
     if not rs: return None
     w = [r["wall_s"] for r in rs]; c = [cost(r, fam) for r in rs]
-    t_in = [r["in_tok"] for r in rs if r.get("in_tok")]; t_out = [r["out_tok"] for r in rs if r.get("out_tok")]
+    t_in = [r["in_tok"] for r in rs if r.get("in_tok")]
+    rs_tok = [r for r in rs if r.get("out_tok")]
+    t_out = [r["out_tok"] for r in rs_tok]
+    t_reas = [r["reasoning_tok"] for r in rs_tok if r.get("reasoning_tok") is not None]
+    tps = [r["out_tok"] / r["wall_s"] for r in rs if r.get("out_tok") and r.get("wall_s")]
     cut = sum(r.get("finish_reason") == "length" for r in rs)
     capped = any(r.get("max_tokens") for r in rs)
     finished = len(rs) - cut
     passed = sum(bool(r["passed"]) for r in rs if r.get("finish_reason") != "length")
     return dict(n=len(rs), capped=capped, k=passed, cut=cut, cutp=span(r["problem"] for r in rs if r.get("finish_reason") == "length"), fin=finished, rate=passed / finished if finished else None, med=st.median(w), p90=p90(w),
+                tps=st.median(tps) if tps else None, med_out=st.median(t_out) if t_out else None, med_reas=st.median(t_reas) if t_reas else None,
                 usd=(sum(c) / len(c)) if all(x is not None for x in c) else None,
                 tin=st.mean(t_in) if t_in else None, tout=st.mean(t_out) if t_out else None, maxout=max(t_out) if t_out else None,
                 caps=sorted({r["max_tokens"] for r in rs if r.get("max_tokens")}), lanes=sorted({r.get("lanes") for r in rs}), cfg=rs[0]["config"], model=rs[0].get("model"))
@@ -249,12 +254,19 @@ def fin(s, *, rates=False):
     return f"{s['fin']} finished, {s['k']} passed" + cut
 
 
+def fmt_toks(s):
+    if s["med_out"] is None: return "—"
+    if s["med_reas"] is not None: return f"{s['med_out']:,.0f} ({s['med_reas']:,.0f})"
+    return f"{s['med_out']:,.0f} (—)"
+
+
 def result_rows(res, *, rates=False):
     out = []
     for name, cfg, fam, short, kind in MODELS:
         m, h = res[cfg]
         n = f"{m['n']}" + (f" + {h['n']}" if h else "")
-        out.append([name + (" (cap-limited, not comparable)" if kind == "inkling" and cfg != "inkling2mini-colab-l4-64k" else ""), n, fin(m, rates=rates), fin(h, rates=rates), f"{m['med']:.1f}", f"{m['p90']:.1f}", cap_text(kind, m), ",".join(map(str, m["lanes"]))])
+        tps = f"{m['tps']:.1f}" if m["tps"] is not None else "—"
+        out.append([name + (" (cap-limited, not comparable)" if kind == "inkling" and cfg != "inkling2mini-colab-l4-64k" else ""), n, fin(m, rates=rates), fin(h, rates=rates), f"{m['med']:.1f}", f"{m['p90']:.1f}", tps, fmt_toks(m), cap_text(kind, m), ",".join(map(str, m["lanes"]))])
     return out
 
 
@@ -310,7 +322,7 @@ def main():
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
          "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those rows n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns and a separate Inkling 63,488-cap row from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
-         "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "max output cap", "lanes in flight"], result_rows(res)), "",
+         "## Results", "", md(["model", "n main + L7", "main", "L7", "median s", "p90 s", "median tok/s", "median out tok (reas.)", "max output cap", "lanes in flight"], result_rows(res)), "",
          "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
          "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",
          "Sources and dates:", "", *["- " + x for x in sources()], *["- " + x for x in gemini_note()], "", "Dollar means include capped calls for the capped rows.", "", NOTES]
