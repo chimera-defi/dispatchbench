@@ -307,11 +307,12 @@ def test_front_page_price_speed_rows_match_the_comparison_cohort():
     assert len(names) == 19 and [row[0] for row in cells] == names
     by_name = {row[0]: row[1:] for row in cells}
     ergo = by_name['Amazon Ergo-1.0']
-    assert ergo[:5] == ['36 + 9', '100.0% (35/35); 1 cut at cap (p11), not measured', '88.9% (8/9)', '28.2', '96.2']
-    assert ergo[5].startswith('$0.0506 (cap-limited)') and 'US CRIS' in ergo[5]
-    assert ergo[7].startswith('131,072')
-    assert 'CA$0.0073 per call (assumed;' in by_name['Gemini 4 Neon (medium)'][6]
+    assert ergo[:7] == ['36 + 9', '100.0% (35/35); 1 cut at cap (p11), not measured', '88.9% (8/9)', '28.2', '96.2', '268.2', '6,868 (6,203)']
+    assert ergo[7].startswith('$0.0506 (cap-limited)') and 'US CRIS' in ergo[7]
+    assert ergo[9].startswith('131,072')
+    assert 'CA$0.0073 per call (assumed;' in by_name['Gemini 4 Neon (medium)'][8]
     assert by_name['Devin SWE-2 Flash (medium, free tier)'][2] == 'not run'
+    assert by_name['Devin SWE-2 Flash (medium, free tier)'][5:7] == ['—', '—']
     assert by_name['Inkling 2 Mini, local CPU (cap-limited, not comparable)'][2] == 'none finished; 3 cut at cap (p13–p15), not measured'
     assert 'href="ergo.html#fit-and-failure-mode"' in comparison[0]
 
@@ -341,3 +342,35 @@ def test_no_zero_dollar_labels_for_subscription_models():
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf): price_speed.main()
     assert buf.getvalue() == ps
+
+
+def test_price_speed_stats_toks_and_edge_cases():
+    from tools import price_speed as ps
+
+    base = {"config": "synthetic", "model": "synthetic", "passed": True, "lanes": 1}
+    # Median tok/s (out_tok / wall_s), med_out, and med_reas over the same valid-out_tok population;
+    # rows missing out_tok or with wall_s == 0 do not crash or leak into tps/med_reas.
+    rows = [
+        {**base, "problem": "p01", "wall_s": 10.0, "out_tok": 1000, "reasoning_tok": 600},   # 100 tok/s
+        {**base, "problem": "p02", "wall_s": 5.0, "out_tok": 1000, "reasoning_tok": 200},    # 200 tok/s
+        {**base, "problem": "p03", "wall_s": 20.0, "out_tok": 6000, "reasoning_tok": 4000},  # 300 tok/s
+        {**base, "problem": "p04", "wall_s": 0.0, "out_tok": 500, "reasoning_tok": 100},     # wall_s == 0 skipped in tps
+        {**base, "problem": "p05", "wall_s": 8.0, "out_tok": None, "reasoning_tok": 9999},   # missing out_tok skipped in med_out/med_reas/tps
+    ]
+    s = ps.stats(rows)
+    assert s["tps"] == 200.0
+    assert s["med_out"] == 1000.0
+    assert s["med_reas"] == 400.0
+    assert ps.fmt_toks(s) == "1,000 (400)"
+
+    # Missing out_tok across all rows -> None / em-dash
+    no_tok = [{**base, "problem": "p01", "wall_s": 10.0, "out_tok": None, "reasoning_tok": None}]
+    s_none = ps.stats(no_tok)
+    assert s_none["tps"] is None and s_none["med_out"] is None and s_none["med_reas"] is None
+    assert ps.fmt_toks(s_none) == "—"
+
+    # Valid out_tok with reasoning_tok=None -> med_reas is None, formatted as "N (—)"
+    no_reas = [{**base, "problem": "p01", "wall_s": 4.0, "out_tok": 800, "reasoning_tok": None}]
+    s_noreas = ps.stats(no_reas)
+    assert s_noreas["tps"] == 200.0 and s_noreas["med_out"] == 800 and s_noreas["med_reas"] is None
+    assert ps.fmt_toks(s_noreas) == "800 (—)"

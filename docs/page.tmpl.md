@@ -83,7 +83,8 @@
 {{w_result_notes}}
 </details>
 <h3 id="price-speed">All models in the price and speed comparison</h3>
-<p class="small">{{ergo_basis}} Pass rates use finished calls only. Seconds and list-price dollars per task cover the main ladder and include cut calls. See the Ergo page for <a href="ergo.html#fit-and-failure-mode">model fit and failure modes</a> and <a href="ergo.html#price-sources">price sources and subscription assumptions</a>.</p>
+<p class="small">{{price_speed_toks_note}} {{price_speed_ceiling_note}}</p>
+<p class="small">{{ergo_basis}} Pass rates use finished calls only. Seconds, token speeds, output tokens and list-price dollars per task cover the main ladder and include cut calls. See the Ergo page for <a href="ergo.html#fit-and-failure-mode">model fit and failure modes</a> and <a href="ergo.html#price-sources">price sources and subscription assumptions</a>.</p>
 {{w_price_speed_chart}}
 <p class="small muted price-speed-scroll-hint">Scroll sideways to see every column.</p>
 <div class="price-speed-table">
