@@ -19,7 +19,7 @@ PATHLIKE = re.compile(r'[\w\-/]\.jsonl\b|summary\.json\b')
 
 @pytest.fixture(scope='module')
 def ds():
-    return json.loads(dataset.PATH.read_text()) if hasattr(dataset.PATH, 'read_text') else json.load(open(dataset.PATH))
+    return json.loads(Path(dataset.PATH).read_text())
 
 
 def test_renderers_never_name_a_jsonl_or_summary_json():
@@ -35,7 +35,7 @@ def test_renderers_never_name_a_jsonl_or_summary_json():
 
 def test_cached_dataset_current_and_keys_unique():
     built = dataset.build()
-    assert open(dataset.PATH).read() == dataset.text(built)
+    assert Path(dataset.PATH).read_text() == dataset.text(built)
     keys = [(r['config'], r['set']) for r in built['rows']]
     assert len(keys) == len(set(keys))
     assert configs.check_registry(dataset.keys(built)) == []
