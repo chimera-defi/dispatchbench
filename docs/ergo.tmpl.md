@@ -47,6 +47,6 @@
 </details>
 </section>
 <section>
-<p class="small muted">Ergo ran {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems with tools off. Hidden tests scored {{repeats}} tries each. The comparison uses the first {{ergo_repeats}}.</p>
+<p class="small muted">Ergo ran {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems with tools off. Ergo attempted {{repeats}} tries per problem. Hidden tests checked finished answers. The comparison uses the first {{ergo_repeats}} tries.</p>
 <p class="small">Part of <a href="./">DispatchBench: which model should a coding task go to?</a></p>
 </section>
