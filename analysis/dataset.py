@@ -2064,8 +2064,9 @@ def _ergo_table(ds, F):
     sm_, sh_ = res[next(cfg for name, cfg, *_ in ps.MODELS if name == sp["name"])]
     need(sm_["k"] == sm_["n"] and sh_["k"] == sh_["n"] and sm_["cut"] == sh_["cut"] == 0 and sp["usd"] < ep["usd"] and sp["med"] < ep["med"] and eh["k"] < eh["n"],
          "Sonnet medium passed every call on the Ergo page set, cheaper and quicker than Ergo, which missed on L7")
-    F["ergo_route"] = (f"Don't route coding tasks to Ergo-1.0 on this evidence. {sp['name']} passed every call on the same set at ${sp['usd']:.4f} per task and {sp['med']:.1f} s median; "
-                       f"Ergo cost ${ep['usd']:.4f} and took {ep['med']:.1f} s, missed one L7 call and had one cut at its cap.")
+    F["ergo_route"] = (f"Choose {sp['name']} over Ergo for these tasks. Sonnet passed all {sm_['n'] + sh_['n']} calls. "
+                       f"On the main ladder, Sonnet averaged ${sp['usd']:.4f} per task against Ergo’s ${ep['usd']:.4f}. "
+                       f"Median times were {sp['med']:.1f} s for Sonnet and {ep['med']:.1f} s for Ergo.")
     for q in pts: q["eff"] = q["name"] in eff
     ds["tables"]["ergo_summary"] = md_table(
         ["model", "n main + L7", "main", "L7", "median s", "p90 s", "median tok/s", "median out tok (reas.)", "max output cap", "lanes in flight"],
@@ -2162,13 +2163,31 @@ def _ergo(ds, s):
     graded = ladder + hard; cut = sum(r["finish_reason"] == "length" for r in graded)
     F["ergo_lead"] = (f"Run through Bedrock's OpenAI-compatible API, model {ladder[0]['model']}. One user message, no tools, no effort setting. The first run used a {cap:,}-token output cap; "
         f"the AWS model card documents a maximum of 131,072 (read 2026-12-03), so the cut-off cells were rerun once at that maximum (PLAN.md deviation 38). Reasoning tokens bill as output.")
-    F["ergo_result"] = (f"First run, all five tries, cap {cap:,}: {sum(r['passed'] for r in graded)} of {len(graded) - cut} finished calls passed; {cut} were cut at the cap and not measured. "
-        f"Rerun at 131,072 for the repeats 1-3 table: 35 of 35 finished calls on the main ladder and 8 of 9 on L7; one call was still cut (p11 repeat 2, not measured). Repeats 4-5 are in reruns/2026-12-03/ergo-corrected.json, not in the table.")
+    dates = sorted({r["ts"][:10] for r in raw + list(again.values())})
+    F["ergo_dates"] = " to ".join(dict.fromkeys((dates[0], dates[-1])))
+    F["ergo_repeats"] = str(len(ps.REPS))
+    first = [r for r in graded if r["repeat"] in ps.REPS]
+    original_rows = [r for r in ladder if r["repeat"] in ps.REPS]
+    original = ps.stats(original_rows)
+    main = ps.stats([r for r in swapped if r["repeat"] in ps.REPS])
+    l7 = ps.stats([again.get((r["problem"], r["repeat"]), r) for r in hard if r["repeat"] in ps.REPS])
+    first_cut = sum(r["finish_reason"] == "length" for r in first)
+    remaining = still[0]
+    need(remaining["repeat"] in ps.REPS and main["cut"] + l7["cut"] == 1, "one unfinished Ergo comparison call")
+    prior = next(r for r in original_rows if (r["problem"], r["repeat"]) == (remaining["problem"], remaining["repeat"]))
+    need(remaining["outcome"] == "no_code" and lp(remaining) - lp(prior) > (main["usd"] - original["usd"]) * main["n"] / 2 > 0,
+         "the remaining cut returned no code and explains most of the comparison cost increase")
+    F["ergo_result"] = (f"Across all {REPEATS} tries per problem, the first run passed {sum(r['passed'] for r in graded)} of {len(graded) - cut} finished calls. "
+        f"The cap stopped {cut} of {len(graded)} calls. After reruns, Ergo passed {corrected['pass_main']}/{len(ladder) - cut_main} finished main calls "
+        f"and {corrected['pass_l7']}/{len(hard) - cut_l7} on L7. Mean main-ladder cost rose from ${ps.stats(ladder)['usd']:.4f} to ${ps.stats(swapped)['usd']:.4f} per task. "
+        f"The tables use only the first {len(ps.REPS)} tries. See reruns/2026-12-03/ergo-corrected.json for both sets.")
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
     rr = sum(json.loads(l)["in_tok"] * pi / 1e6 + json.loads(l)["out_tok"] * po / 1e6 for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
-    F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The rerun of 10 cells adds {usd(rr)}. Not an invoice."
-    F["ergo_verdict"] = "Ergo-1.0: 35 of 35 finished calls passed on the main ladder and 8 of 9 on L7, with the cap raised to its documented maximum (one call is still cut and not measured)."
-    F["ergo_verdict_why"] = "The first run's 32,000-token cap cut ten calls, which were not measured. The price per task rose from $0.0365 to $0.0506, mostly from one very long cut call (p11 repeat 2, no code returned)."
+    F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The {len(again)} reruns add {usd(rr)}. Not an invoice."
+    F["ergo_verdict"] = (f"In the first {len(ps.REPS)} tries per problem, the original cap stopped {first_cut} of {len(first)} calls. "
+                         f"After reruns, Ergo passed {main['k']}/{main['fin']} finished main calls and {l7['k']}/{l7['fin']} on L7.")
+    F["ergo_verdict_why"] = (f"Mean main-ladder cost rose from ${original['usd']:.4f} to ${main['usd']:.4f} per task (USD). "
+                             f"The one call still cut short ({remaining['problem'].split('_')[0]} repeat {remaining['repeat']}) accounted for most of the increase and returned no code.")
     _ergo_table(ds, F)
 
 
@@ -3145,7 +3164,7 @@ FACT_SOURCES = (
     ("inkling_", "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"),
     ("agy_", "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"),
     ("astra_neon_", "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"),
-    ("ergo_", "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"),
+    ("ergo_", "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl + reruns/2026-12-03/ergo-caprerun-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"),
     ("gpt62_", "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"),
     ("hetzner_gateway_", "results/2026-11-01-hetzner-notes.json (operator observation; first-attempt rows not cached)"),
     ("hetzner_", "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"),

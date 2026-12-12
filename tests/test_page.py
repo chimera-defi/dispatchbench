@@ -282,6 +282,26 @@ def test_ergo_page_builds_and_contains_table():
     assert '"explorer"' not in ergo and '"any_pair"' not in ergo
 
 
+def test_ergo_cap_counts_and_prices_use_the_same_repeats():
+    from tools import ergo_recompute as er, price_speed as ps
+    old = [r for f in er.OLD for r in er.load(f) if r["phase"] != "warmup"]
+    reruns = {(r["problem"], r["repeat"]): r for r in er.load(er.NEW)}
+    ergo = (ROOT / 'results/report/ergo.html').read_text()
+    assert max(r["ts"][:10] for r in old + list(reruns.values())) + " UTC" in ergo
+    assert "USD unless marked CA$" in ergo
+    for reps, section in [(ps.REPS, '<section class="verdict">'),
+                          ({r["repeat"] for r in old}, 'id="how-ergo-was-run"')]:
+        before = [r for r in old if r["repeat"] in reps]
+        after = [reruns.get((r["problem"], r["repeat"]), r) for r in before]
+        initial, final = er.stats(before), er.stats(after)
+        body = unescape(re.sub(r'<[^>]+>', '', ergo.split(section, 1)[1].split('</section>', 1)[0]))
+        assert f"{initial['cut_off']} of {len(before)} calls" in body
+        assert f"${initial['usd_per_task_us_price']:.4f} to ${final['usd_per_task_us_price']:.4f}" in body
+        for hard in (False, True):
+            finished = [r for r in after if (r['rung'] == 7) == hard and r['finish_reason'] != 'length']
+            assert f"{sum(r['passed'] for r in finished)}/{len(finished)}" in body
+
+
 def test_ergo_chart_has_every_table_row_and_an_axis_switch():
     import json, re, html
     ergo = (ROOT / 'results/report/ergo.html').read_text()

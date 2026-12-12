@@ -1,5 +1,5 @@
 <header class="head">
-<p class="ds-kicker">Benchmark</p>
+<p class="ds-kicker">Ergo runs · {{ergo_dates}} UTC · USD unless marked CA$</p>
 <h1>Amazon Ergo-1.0 on a coding benchmark</h1>
 </header>
 <section class="verdict">
@@ -47,6 +47,6 @@
 </details>
 </section>
 <section>
-<p class="small muted">How it was run: {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems, {{repeats}} tries each for Ergo's own runs, scored against hidden tests with tools off.</p>
+<p class="small muted">Ergo ran {{n_problems}} main-ladder problems and {{n_l7}} harder L7 problems with tools off. Hidden tests scored {{repeats}} tries each. The comparison uses the first {{ergo_repeats}}.</p>
 <p class="small">Part of <a href="./">DispatchBench: which model should a coding task go to?</a></p>
 </section>
