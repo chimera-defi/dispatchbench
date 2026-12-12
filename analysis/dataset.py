@@ -865,11 +865,11 @@ def _facts(s, arms):
     # Codex additions (exploratory, run after the report at the operator's request)
     nr = [r for r in rows if r["config"] in NEW_CODEX and r["phase"] != "fastmode"]; F["new_date"] = min(r["ts"] for r in nr)[:10]; F["n_new_codex"] = str(len(NEW_CODEX))
     nu = sum(map(cost, nr + [r for r in agent if r["config"] in NEW_CODEX]))  # function and repo-task runs alike
-    ffu = sum(map(cost, [r for r in rows if r["config"] in FAST_CONFIGS and r["phase"] != "fastmode"]))  # fast-mode runs on the main ladder and L7 (2026-10-24)
+    ffu = sum(map(cost, [r for r in rows if (r["config"] in FAST_CONFIGS or r["config"] in configs.ASTRA63_CONFIGS) and r["phase"] != "fastmode"]))  # fast-mode runs on the main ladder and L7 (2026-10-24)
     F["codex_new_usd"] = usd(nu); F["ff_usd"] = usd(ffu); F["fx_usd"] = usd(sp['codex_fastmode_usd'] + ffu)
     # The rest of the Codex bill, bucketed by run date and kind so the buckets sum to codex_usd: the 2026-10-22 main run, the clean-home
     # repo-task rerun of the original configs, and the standard-tier Terra runs (gpt-5.6-terra and gpt-6.1-terra, 2026-10-27 and 2026-10-28).
-    taken = {id(r) for r in nr} | {id(r) for r in agent if r["config"] in NEW_CODEX} | {id(r) for r in rows if r["config"] in FAST_CONFIGS or r["phase"] == "fastmode"}
+    taken = {id(r) for r in nr} | {id(r) for r in agent if r["config"] in NEW_CODEX} | {id(r) for r in rows if r["config"] in FAST_CONFIGS or r["phase"] == "fastmode" or r["config"] in configs.ASTRA63_CONFIGS}
     rest = [r for r in rows + agent if r["cli"] == "codex" and id(r) not in taken]
     terra_rows = [r for r in rest if r["config"].startswith("terra")]
     orig_rows = [r for r in rest if not r["config"].startswith("terra") and r["ts"][:10] == "2026-10-22"]

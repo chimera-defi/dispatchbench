@@ -806,8 +806,8 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
-| astra63-high | 100% (3/3) | ≥37% (all passed) | 1/5 | 1/5 | 1/5 | pass 3 | 26.9 | 32.59 | 298 | $0.051 | $0.051 | proxy |
-| astra63-medium | 100% (3/3) | ≥37% (all passed) | 1/5 | 1/5 | 1/5 | pass 3 | 15.7 | 17.17 | 43 | $0.049 | $0.049 | proxy |
+| astra63-high | 100% (3/3) | ≥37% (all passed) | 1/1 | 1/1 | 1/1 | pass 3 | 26.9 | 32.59 | 298 | $0.051 | $0.051 | proxy |
+| astra63-medium | 100% (3/3) | ≥37% (all passed) | 1/1 | 1/1 | 1/1 | pass 3 | 15.7 | 17.17 | 43 | $0.049 | $0.049 | proxy |
 | subq-savant14-default | 100% (3/3) | ≥37% (all passed) | 1/1 | 1/1 | 1/1 | pass 3 | 106.28 | 273.93 | 13459 | $0.0071 | $0.0071 | proxy |
 | gptoss120b-default | 33% (1/3) | 0%–100% | 1/1 | 0/1 | 0/1 | crash 1, pass 1, timeout 1 | 56.9 | 66.64 | 0 | $0.0030 | $0.0091 | proxy |
 | kimi-k25-default | 33% (1/3) | 0%–100% | 0/1 | 1/1 | 0/1 | pass 1, timeout 2 | 71.25 | 164.9 | 0 | $0.035 | $0.10 | proxy |

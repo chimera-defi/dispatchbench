@@ -22607,6 +22607,11 @@
      "p14_bounce_board": 1,
      "p15_paint_erase": 1
     },
+    "tries_by_problem": {
+     "p13_xor_ring": 1,
+     "p14_bounce_board": 1,
+     "p15_paint_erase": 1
+    },
     "misses": 0,
     "ci95_plot": [
      0.3684031498640387,
@@ -22739,6 +22744,11 @@
     ],
     "cost_kind": "proxy",
     "by_problem": {
+     "p13_xor_ring": 1,
+     "p14_bounce_board": 1,
+     "p15_paint_erase": 1
+    },
+    "tries_by_problem": {
      "p13_xor_ring": 1,
      "p14_bounce_board": 1,
      "p15_paint_erase": 1
@@ -60456,6 +60466,11 @@
      "p14_bounce_board": 1,
      "p15_paint_erase": 1
     },
+    "tries_by_problem": {
+     "p13_xor_ring": 1,
+     "p14_bounce_board": 1,
+     "p15_paint_erase": 1
+    },
     "misses": 0,
     "ci95_plot": [
      0.3684031498640387,
@@ -60529,6 +60544,11 @@
     ],
     "cost_kind": "proxy",
     "by_problem": {
+     "p13_xor_ring": 1,
+     "p14_bounce_board": 1,
+     "p15_paint_erase": 1
+    },
+    "tries_by_problem": {
      "p13_xor_ring": 1,
      "p14_bounce_board": 1,
      "p15_paint_erase": 1
@@ -68433,15 +68453,15 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "ff_usd": {
-   "value": 62.08,
+   "value": 63.86,
    "unit": "usd",
-   "display": "$62.08",
+   "display": "$63.86",
    "source": "rows main/*-fast and their default-tier twins (results/2026-10-22b-function.jsonl)"
   },
   "fx_usd": {
-   "value": 65.49,
+   "value": 67.27,
    "unit": "usd",
-   "display": "$65.49",
+   "display": "$67.27",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "codex_orig_usd": {
@@ -68451,9 +68471,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "codex_rerun_usd": {
-   "value": 2.77,
+   "value": 0.99,
    "unit": "usd",
-   "display": "$2.77",
+   "display": "$0.99",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "codex_terra_usd": {
@@ -68463,9 +68483,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "codex_rerun_date": {
-   "value": "2026-12-12",
+   "value": "2026-10-25",
    "unit": "text",
-   "display": "2026-12-12",
+   "display": "2026-10-25",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "terra_dates": {
@@ -72658,9 +72678,9 @@
      "astra63-high",
      "3/3",
      "≥37% (all passed)",
-     "1/5",
-     "1/5",
-     "1/5",
+     "1/1",
+     "1/1",
+     "1/1",
      "26.9",
      "298",
      "$0.051",
@@ -72670,9 +72690,9 @@
      "astra63-medium",
      "3/3",
      "≥37% (all passed)",
-     "1/5",
-     "1/5",
-     "1/5",
+     "1/1",
+     "1/1",
+     "1/1",
      "15.7",
      "43",
      "$0.049",
@@ -100056,6 +100076,11 @@
       "p14_bounce_board": 1,
       "p15_paint_erase": 1
      },
+     "tries_by_problem": {
+      "p13_xor_ring": 1,
+      "p14_bounce_board": 1,
+      "p15_paint_erase": 1
+     },
      "misses": 0,
      "ci95_plot": [
       0.3684031498640387,
@@ -100189,6 +100214,11 @@
      ],
      "cost_kind": "proxy",
      "by_problem": {
+      "p13_xor_ring": 1,
+      "p14_bounce_board": 1,
+      "p15_paint_erase": 1
+     },
+     "tries_by_problem": {
       "p13_xor_ring": 1,
       "p14_bounce_board": 1,
       "p15_paint_erase": 1
