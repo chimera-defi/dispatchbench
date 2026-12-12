@@ -83,7 +83,9 @@ def test_page_embeds_data_block_and_every_visible_number_is_in_it():
     assert block and {'facts', 'numbers', 'explorer', 'any_pair'} <= set(json.loads(block.group(1)))
     allow = json.loads((ROOT / 'docs/audit_allow.json').read_text())
     assert audit.page_numbers_missing(HTML, allow) == []
-    assert audit.page_numbers_missing(HTML.replace('<main>', '<main><p>It took 98765 s</p>', 1), allow)
+    injected = HTML.replace('</main>', '<p>It took 98765 s</p></main>', 1)
+    assert injected != HTML
+    assert audit.page_numbers_missing(injected, allow)
     assert 'JSON.parse(document.getElementById("data").textContent).explorer' in HTML
     assert '__DATA__' not in HTML
 

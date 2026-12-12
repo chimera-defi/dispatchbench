@@ -14,8 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / 'results/report/page.html').read_text()
 SECTIONS = ['winner', 'pareto', 'results', 'fail', 'pipes', 'equiv', 'gpt62', 'gemini', 'grok', 'extras', 'fair', 'interesting', 'conclusion',
             'method', 'problems', 'tokens', 'limits', 'notes', 'credits']
-TOPBAR = ('<div class="ds-topbar"><div><a href="https://chimericlabs.xyz/">← Chimeric Labs</a>'
-          '<a href="https://github.com/chimera-defi/dispatchbench">Source on GitHub</a></div></div>')
+TOPBAR = ('<div class="ds-topbar"><div><a href="https://chimericlabs.xyz/research.html">← Research</a>\n'
+          '<a href="https://github.com/chimera-defi/dispatchbench">Source on GitHub</a>\n'
+          '<a href="https://github.com/chimera-defi" class="gh" rel="noreferrer">Organization</a></div></div>')
 
 
 def test_first_choice_fonts_are_requested():
@@ -26,7 +27,7 @@ def test_first_choice_fonts_are_requested():
         family = re.findall(r'--font-' + token + r'\s*:\s*([^,;]+)', HTML)[-1].strip('" ')
         if family not in {'system-ui', 'ui-monospace', 'monospace', 'sans-serif', 'serif'}:
             assert family in requested, (token, family, requested)
-    assert {'Inter', 'JetBrains Mono'} <= requested
+    assert {'Archivo', 'Hanken Grotesk', 'IBM Plex Mono'} <= requested
 
 
 def test_page_is_self_contained():
@@ -46,8 +47,15 @@ def test_title_and_topbar():
     heads = re.findall(r'<h1[^>]*>(.*?)</h1>', HTML, re.S)
     assert heads == ['DispatchBench: which model should a coding task go to?']
     assert HTML.index('<h1') < HTML.index('<svg')
-    assert re.search(r'<body[^>]*>\s*' + re.escape(TOPBAR), HTML)
-    assert HTML.count(TOPBAR) == 1
+    for report in (HTML, (ROOT / 'results/report/ergo.html').read_text()):
+        assert report.count(TOPBAR) == 1
+        assert report.index('<header class="ds-header">') < report.index(TOPBAR) < report.index('<main id="article">')
+        assert '<a class="skip" href="#article">Skip to content</a>' in report
+        nav = re.search(r'<nav class="nav" aria-label="Primary">(.*?)</nav>', report, re.S)[1]
+        assert re.findall(r'>([^<]+)</a>', nav) == ['ChimericLabs', 'Portfolio', 'Research', 'Services', 'GitHub', 'Contact']
+        assert 'href="https://chimericlabs.xyz/" class="nav-brand"' in nav
+        assert 'href="https://chimericlabs.xyz/research.html" aria-current="page"' in nav
+        assert 'href="https://chimericlabs.xyz/#services" class="contact"' in nav
 
 
 class Charts(HTMLParser):
