@@ -742,10 +742,10 @@ def any_pair(s):
     body = body.replace('return M[k].up?a>b:a<b', 'return k=="med"?a<=b-Math.min(X.tie.abs_s,X.tie.rel*b):M[k].up?a>b:a<b')
     body = body.replace('sx.t.forEach(function(v){', 'var tickEnd=-Infinity; sx.t.forEach(function(v){')
     body = body.replace('if(x<L-1||x>W-R+1)return;',
-                        'if(x<L-1||x>W-R+1)return;var tw=tf(st.x,v).length*(small?6:7);if(x-tw/2<tickEnd+10)return;tickEnd=x+tw/2;')
+                        'if(x<L-1||x>W-R+1)return;var tw=tf(st.x,v).length*7;if(x-tw/2<tickEnd+10)return;tickEnd=x+tw/2;')
     start, end = body.index(' var placed=[];'), body.index(" box.innerHTML='<svg")
     body = body[:start] + r"""
- var placed=[],dots=pts.map(function(p){return [sx.f(p[st.x]),sy.f(p[st.y])]}),fontSize=small?11:12;
+ var placed=[],dots=pts.map(function(p){return [sx.f(p[st.x]),sy.f(p[st.y])]}),fontSize=12;
  var measure=document.createElement('canvas').getContext('2d');measure.font=fontSize+'px '+getComputedStyle(document.body).fontFamily;
  pts.forEach(function(p){var x=sx.f(p[st.x]),y=sy.f(p[st.y]),onf=fr.indexOf(p)>=0;
   g.push('<g class="explorer-point" tabindex="0" role="button" aria-label="'+esc('Inspect measurements for '+p.d)+'" aria-controls="pair-tip" aria-expanded="false" data-i="'+D.indexOf(p)+'" data-x="'+x+'" data-y="'+y+'" transform="translate('+x+' '+y+')" style="cursor:pointer">'+

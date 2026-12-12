@@ -50,10 +50,10 @@ a{color:var(--accent)}
 code{font:13px var(--mono)}
 .grid{display:grid;gap:4px;font:13px var(--mono);overflow-x:auto;margin-bottom:10px}
 .grid div{padding:6px 4px;border-radius:4px;text-align:center}
-.grid .h{color:var(--muted);font:700 11px var(--body);text-transform:uppercase;letter-spacing:.03em;writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;padding:4px 0;justify-self:center}
+.grid .h{color:var(--muted);font:700 12px var(--body);text-transform:uppercase;letter-spacing:.03em;writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;padding:4px 0;justify-self:center}
 .grid .h.m{writing-mode:horizontal-tb;transform:none;align-self:end;justify-self:start}
 .grid .m{text-align:left;white-space:normal;line-height:1.25;position:sticky;left:0;background:var(--bg,var(--panel));z-index:1}
-.grid .rung{color:var(--muted);font-size:11px}
+.grid .rung{color:var(--muted);font-size:12px}
 .grid .pass{background:var(--good);color:var(--panel);font-weight:600}
 .grid .part{background:var(--warn);color:var(--panel);font-weight:600}
 .grid .fail{background:var(--bad);color:var(--panel);font-weight:600}
@@ -65,10 +65,10 @@ details>.wrap,details>ul{margin:6px 0 10px}
  .chart{padding:10px 4px 6px} /* charts fit the screen; their text is enlarged so it stays readable once scaled down */
  .chart svg text{font-size:16px} .chart svg .axis{font-size:15px} .chart svg .lbl{font-size:16px;stroke-width:5px}
  .chart.floor svg text,.chart.floor svg .lbl{font-size:13px} .chart.floor svg .axis{font-size:12px}
- .tablewrap th,.tablewrap td{padding:6px 4px;font-size:11px;white-space:normal} .tablewrap td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:5.5em}
+ .tablewrap th,.tablewrap td{padding:6px 4px;font-size:12px;white-space:normal} .tablewrap td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:5.5em}
  .tablewrap .dot{margin-right:4px}
  :is(#results,#grok) .tablewrap td:first-child:has(+ td){white-space:normal;overflow-wrap:anywhere;width:auto;min-width:6em}
- .grid{grid-template-columns:minmax(118px,130px) repeat(var(--n,16),minmax(34px,1fr))!important;gap:3px;font-size:11px}
+ .grid{grid-template-columns:minmax(118px,130px) repeat(var(--n,16),minmax(34px,1fr))!important;gap:3px;font-size:12px}
  .grid div{padding:5px 1px}.grid .rung{display:none}
  th,td{padding:7px 6px;font-size:12px}
  .sort-btn{padding:7px 6px}.tablewrap .sort-btn{padding:6px 4px}
@@ -78,7 +78,7 @@ details>.wrap,details>ul{margin:6px 0 10px}
 .cmds code{white-space:normal;overflow-wrap:anywhere}
 .method li.round{list-style:none;margin:6px 0 2px -22px}
 .method li.round>ul{list-style:none;padding-left:4px;margin:4px 0 0;display:grid;gap:3px}
-.lc{display:inline-block;min-width:58px;text-align:center;padding:0 6px;border-radius:99px;font:600 11px var(--mono);border:1px solid currentColor;margin-right:4px}
+.lc{display:inline-block;min-width:58px;text-align:center;padding:0 6px;border-radius:99px;font:600 12px var(--mono);border:1px solid currentColor;margin-right:4px}
 .lc.easy{color:var(--good)}.lc.medium{color:var(--warn)}.lc.hard{color:var(--bad)}
 .contents{position:sticky;top:var(--site-nav-height);z-index:40;display:flex;min-width:0;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .toc{display:flex;flex:1;min-width:0;gap:var(--space-6);overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
@@ -87,7 +87,7 @@ details>.wrap,details>ul{margin:6px 0 10px}
 @media screen{.contents .toc.more-r:not(:focus-within){mask-image:linear-gradient(to left,transparent,var(--mask-opaque) 32px)}}
 .conclusion{border-left-color:var(--frontier)}
 .muted{color:var(--muted);margin:4px 0 0}
-.grid .lc{min-width:0;padding:0 4px;margin:0 0 0 3px;font-size:10px}
+.grid .lc{min-width:0;padding:0 4px;margin:0 0 0 3px;font-size:12px}
 main{counter-reset:sec}
 .num{counter-increment:sec}.num::before{content:counter(sec) " · "}
 .ctl{display:flex;flex-wrap:wrap;gap:8px 16px;font:500 13px/20px var(--mono);margin:8px 0}
@@ -137,7 +137,7 @@ tr.grp th::after{content:none}
 .ckey li:focus-visible,.cplot .pt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .chart .ckey svg{grid-area:i;width:18px;height:18px;max-width:none;margin:2px 0 0}
 .ckey .n{grid-area:n;font-weight:600;overflow-wrap:anywhere}
-.ckey .v{grid-area:v;color:var(--muted);font:11px var(--mono);overflow-wrap:anywhere}
+.ckey .v{grid-area:v;color:var(--muted);font:12px var(--mono);overflow-wrap:anywhere}
 .ckey li.on{border-color:var(--frontier)}
 .ckey li.on .n{color:var(--frontier)}
 .cplot .pt{cursor:pointer;outline:none}
@@ -156,7 +156,7 @@ tr.grp th::after{content:none}
 #problems ul.tight{max-width:none}
 #problems li.round>ul>li.prow{display:grid;grid-template-columns:minmax(0,24rem) minmax(0,44rem);column-gap:8px;align-items:baseline}
 @media (min-width:641px){#problems li.round>ul{gap:10px}#problems .prow .pn{grid-row:span 2}#problems .prow .problem-try{grid-column:2;margin-top:0}#problems .prow .problem-try>summary{padding:2px 0}}
-.prow .lc{margin-right:0;justify-self:start}.prow .rung{color:var(--muted);font:600 11px var(--mono)}
+.prow .lc{margin-right:0;justify-self:start}.prow .rung{color:var(--muted);font:600 12px var(--mono)}
 .prow .pn{overflow-wrap:anywhere}.prow .like{font-size:12px;color:var(--muted)}.prow .pd{min-width:0}
 @media (max-width:640px){#problems li.round>ul>li.prow{grid-template-columns:1fr}.prow .pd{grid-column:1/-1;padding-left:2px;color:var(--muted)}}
 .grid .h.fast{color:var(--frontier)}
@@ -174,7 +174,7 @@ tr.grp th::after{content:none}
  .chart.floor .scroll-hint{display:block}
 }
 .grid .set-separator{font-weight:700;text-align:left;background:var(--line)}
-.notes .tablewrap th{letter-spacing:0;font-size:11px}
+.notes .tablewrap th{letter-spacing:0;font-size:12px}
 .notes .tablewrap td{padding:8px 6px;font-size:12px;white-space:normal}
 .notes .tablewrap td:first-child{max-width:240px}
 
@@ -224,7 +224,7 @@ section.collapsible > h2 > .sec-toggle:focus-visible,.sec-toggle-all:focus-visib
 :is(#results,#grok) .sortable th,:is(#results,#grok) .sortable td{padding-left:5px;padding-right:5px}
 :is(#results,#grok) .sortable th[aria-sort]{padding:0}
 :is(#results,#grok) .sort-btn{padding-inline:5px}
-:is(#results,#grok) .sortable td:first-child{color:var(--muted);font-size:.9em}
+:is(#results,#grok) .sortable td:first-child{color:var(--muted);font-size:12px}
 
 /* Section starts: a hairline above each plain section so the page reads as separate blocks. */
 main>section.collapsible:not(.verdict){border-top:1px solid var(--line);padding-top:14px}
@@ -287,7 +287,7 @@ section.collapsible>.sec-body:not([hidden]){animation:sec-in var(--sec-dur,0s) e
  .compact-bars .bar-phone{display:block}
  .compact-bars .bar-wide{display:none}
 }
-:is(#results,#grok) .sortable td:first-child .muted{font-size:11px}
+:is(#results,#grok) .sortable td:first-child .muted{font-size:12px}
 /* The fairness slope chart is small: scale it to fit instead of scrolling. */
 #fair figure{margin:0 0 12px}
 #fair figure .svgscroll svg{width:100%;min-width:0;max-width:var(--natural-width);height:auto}
