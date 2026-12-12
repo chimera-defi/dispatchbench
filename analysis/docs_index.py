@@ -57,6 +57,8 @@ NOTES = {
     "results/2026-12-02-bedrock-open-hard-function.jsonl": ("The same five models on L7", RUNNER + " (`call_bedrock`)", "summarize, tools/price_speed.py"),
     "results/2026-12-02-codex62-function.jsonl": ("GPT-6.2 Sol and Astra at high, xhigh and ultra, priority tier, main ladder (PLAN.md deviation 35)", "`tools/run_codex62.sh`", "summarize, codex62"),
     "results/2026-12-02-codex62-hard-function.jsonl": ("The same six configs on L7", "`tools/run_codex62.sh`", "summarize, codex62"),
+    "results/2026-12-12-astra63-function.jsonl": ("GPT-6.3 Astra at medium and high, priority tier, main ladder and L7, 5 repeats (PLAN.md deviation 53)", RUNNER, "summarize"),
+    "results/2026-12-12-astra63-std-function.jsonl": ("The same two efforts on the standard tier, 1 repeat, for the fast-mode comparison", RUNNER, "summarize"),
     "results/2026-12-02-codex62-quota.json": ("Codex weekly quota readings around the GPT-6.2 run", "`tools/codex_limits.py`", "codex62, dataset, tools/price_speed.py"),
     "results/2026-12-02-ergo-function.jsonl": ("Amazon Ergo-1.0 on Bedrock, main ladder (PLAN.md deviation 33)", RUNNER + " (`call_bedrock`)", "summarize, tools/price_speed.py"),
     "results/2026-12-02-ergo-hard-function.jsonl": ("Ergo-1.0 on L7", RUNNER + " (`call_bedrock`)", "summarize, tools/price_speed.py"),

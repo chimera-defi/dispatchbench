@@ -152,7 +152,7 @@ def harness_rows(rows=None):
 PRICES = json.load(open(os.path.join(RES, "prices.json")))["models"]
 
 
-FAST_CONFIGS = ("sol61-high-fast", "astra-medium-fast", "terra61-low-fast", "terra61-high-fast", "astra-low-fast", "astra-high-fast", *CODEX62_CONFIGS)  # Codex priority tier: billed at the published fast-mode multiplier
+FAST_CONFIGS = ("sol61-high-fast", "astra-medium-fast", "terra61-low-fast", "terra61-high-fast", "astra-low-fast", "astra-high-fast", *CODEX62_CONFIGS, "astra63-medium-fast", "astra63-high-fast")  # Codex priority tier: billed at the published fast-mode multiplier
 
 
 def cost(r):
@@ -528,7 +528,7 @@ def build():
                 blk["vs"].append({"b": base, "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)], "problems": n})
         blk["usd_per_pass_uncached"] = usd((cost_uncached(r) for r in rr if not not_measured(r)), blk["passes"])
         blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}  # heatmap columns
-        if c in AGY_CONFIGS + CODEX62_PARTIAL: blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial ladder: the heatmap cell says passes/tries
+        if c in AGY_CONFIGS + CODEX62_PARTIAL + ("astra63-medium", "astra63-high"): blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial ladder: the heatmap cell says passes/tries
         (s["hetzner"] if c in HETZNER_CONFIGS else s["exploratory"])[c] = blk
     s["inkling"] = inkling_block(inkling_rows())
     if s["inkling"] and colab_rows(): s["inkling"]["colab"] = colab_block(colab_rows())
@@ -538,7 +538,7 @@ def build():
     for c in sorted({r["config"] for r in hr}, key=lambda c: (-sum(r["passed"] for r in hr if r["config"] == c), c)):
         rr = [r for r in hr if r["config"] == c]; blk = config_block(rr)
         blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}
-        if c in AGY_CONFIGS + CODEX62_PARTIAL + ONE_PASS_CONFIGS: blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial L7 (quota stop): cells say passes/tries
+        if c in AGY_CONFIGS + CODEX62_PARTIAL + ONE_PASS_CONFIGS + ("astra63-medium", "astra63-high"): blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial L7 (quota stop): cells say passes/tries
         s["hard"][c] = blk
     s["failures"] = failures([r for r in rows if r["config"] not in GROK_CONFIGS and r["config"] not in DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS + RAW_API_CONFIGS + CODEX62_CONFIGS and
                               (r["phase"] in ("main", "exploratory", "escalation", "hard")

@@ -11,7 +11,7 @@ For anyone looking for a run's rows or wondering what a file is. Every file is l
 <!-- generated:index begin (python3 -m analysis.docs_index; do not edit) -->
 Rows = non-empty lines, as in [docs/RAW_RUNS.md](../docs/RAW_RUNS.md), which adds the hashes. Configs = distinct `config` values. Dates = first and last `ts` in the file. Some appendix files repeat rows of another (see their notes), so the total counts stored lines, not calls. Dataset source = the source id in `analysis/configs.py` SOURCES; blank means the file is read directly by the code named in the last column.
 
-### Row files (51 files, 7552 rows)
+### Row files (53 files, 7732 rows)
 
 | File | Rows | Configs | Dates | Dataset source | What | Made by | Read by |
 |---|---:|---:|---|---|---|---|---|
@@ -57,6 +57,8 @@ Rows = non-empty lines, as in [docs/RAW_RUNS.md](../docs/RAW_RUNS.md), which add
 | `results/2026-12-02-opus-function.jsonl` | 45 | 1 | 2026-12-02 | price-speed | Claude Opus 5.5 at medium (PLAN.md deviation 36): side comparison | `bench/run.py` | tools/price_speed.py |
 | `results/2026-12-03-subq-function.jsonl` | 15 | 1 | 2026-12-03 | main | SubQ Savant 1.4, all function problems, one pass (PLAN.md deviation 40) | `bench/run.py` (`call_subq_stream`) | summarize, tools/price_speed.py |
 | `results/2026-12-03-subq-probes.jsonl` | 10 |  | 2026-12-03 |  | SubQ strengths probes and one Ergo math probe (PLAN.md deviation 41); written up in docs/SUBQ_PROBES.md | `tools/subq_probes.py` | dataset (spend only) |
+| `results/2026-12-12-astra63-function.jsonl` | 150 | 2 | 2026-12-12 | main | GPT-6.3 Astra at medium and high, priority tier, main ladder and L7, 5 repeats (PLAN.md deviation 53) | `bench/run.py` | summarize |
+| `results/2026-12-12-astra63-std-function.jsonl` | 30 | 2 | 2026-12-12 | main | The same two efforts on the standard tier, 1 repeat, for the fast-mode comparison | `bench/run.py` | summarize |
 | `results/appendix/codex_harness.jsonl` | 138 | 3 | 2026-10-24 | harness-bias | Codex-designed harness runs, both families | [bench/codex_harness.py](https://github.com/chimera-defi/dispatchbench/blob/b9fc17b/bench/codex_harness.py) | harness_bias |
 | `results/appendix/harness_bias.jsonl` | 240 | 2 | 2026-10-24 | harness-bias | Harness-bias cells; repeats part of `codex_harness.jsonl`, counted once in spend | [bench/codex_harness.py](https://github.com/chimera-defi/dispatchbench/blob/b9fc17b/bench/codex_harness.py) | harness_bias |
 | `results/appendix/isolation/function.jsonl` | 935 | 13 | 2026-10-25 |  | Clean-home reruns of function cells (holds the rows of `main.jsonl` and `hard.jsonl`) | [bench/isolated.py](https://github.com/chimera-defi/dispatchbench/blob/b9fc17b/bench/isolated.py) | dataset (isolation comparison, spend) |
