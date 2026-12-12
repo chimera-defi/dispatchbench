@@ -6,46 +6,46 @@
 .ds-topbar a:hover { color: var(--color-accent-300); }
 .ds-topbar a:focus-visible { outline-offset: -2px; }
 
-/* Scoped integration: shared site shell geometry with DispatchBench's semantic colours. */
+/* Scoped integration: Field Lab research header, plus the benchmark source. */
 :root {
-  --ds-max: 1200px;
-  --ds-pad: clamp(20px, 5vw, 72px);
+  --ds-max: 76rem; /* 72rem of content plus gutters */
+  --ds-pad: 2rem;
   --ds-pad-left: max(var(--ds-pad), env(safe-area-inset-left, 0px));
   --ds-pad-right: max(var(--ds-pad), env(safe-area-inset-right, 0px));
-  --site-nav-height: calc(44px + 2 * var(--space-3));
+  --site-nav-height: calc(3.5rem + 1px);
 }
-.ds-topbar {
-  background: var(--color-surface, var(--panel));
-  border-bottom-color: var(--color-divider, var(--line));
+.skip { position: fixed; top: -10rem; z-index: 60; background: var(--panel); padding: 12px; }
+.skip:focus { top: 0; }
+.ds-header { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--fg); }
+.ds-header .nav, .ds-topbar > div {
+  display: flex; align-items: center; gap: 28px; max-width: var(--ds-max);
+  margin: 0 auto; padding-inline: var(--ds-pad-left) var(--ds-pad-right);
 }
-.ds-topbar > div, .ds-header .nav { padding-inline: var(--ds-pad-left) var(--ds-pad-right); }
-.ds-topbar a { color: var(--color-text, var(--fg)); }
-.ds-topbar a:hover { color: var(--color-accent, var(--accent)); }
-.ds-topbar a:focus-visible { outline: 2px solid var(--color-text, var(--fg)); }
-.ds-header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background:
-    radial-gradient(ellipse at top left, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%),
-    color-mix(in srgb, var(--bg) 94%, transparent);
-  backdrop-filter: blur(12px);
+.ds-header .nav { min-height: 3.5rem; }
+.ds-header a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--muted); text-decoration: none; }
+.ds-header a:hover, .ds-header [aria-current] { color: var(--fg); }
+.ds-header .nav-brand { margin-inline-end: auto; gap: 8px; font: 800 18px var(--display); font-stretch: 70%; letter-spacing: -.01em; color: var(--fg); text-decoration: underline; }
+.nav-brand::before { content: ""; width: 10px; height: 10px; background: var(--brand); border: 1px solid var(--fg); }
+.ds-header .contact { color: var(--bg); background: var(--fg); border-radius: 2px; padding-inline: 20px; font-weight: 700; }
+.ds-header .contact:hover { background: var(--muted); color: var(--bg); }
+.ds-topbar { background: var(--bg); border: 0; padding-top: 24px; }
+.ds-topbar > div { gap: 16px; flex-wrap: wrap; }
+.ds-topbar a { font-size: 14px; color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+.ds-topbar a:hover { color: var(--accent-text); }
+.ds-topbar .gh { display: none; }
+@media (max-width: 639px) {
+  :root { --ds-pad: 16px; }
+  .ds-header .nav { gap: 8px; }
+  .ds-header a { font-size: 13px; }
+  .ds-header .nav-brand { font-size: 14px; gap: 4px; }
+  .nav-brand::before { width: 8px; height: 8px; }
+  .ds-header .contact { padding-inline: 12px; }
+  .ds-header .gh { display: none; }
+  .ds-topbar .gh { display: inline-flex; }
 }
-.ds-header .nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 3vw, 28px);
-  max-width: var(--ds-max);
-  min-height: var(--site-nav-height);
-  margin: 0 auto;
-  padding-block: var(--space-3);
-}
-.ds-header .nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--fg); text-decoration: none; }
-.ds-header .nav .nav-brand { margin-inline-end: auto; font-weight: var(--font-heading-weight); }
-.ds-header .nav a:hover, .ds-header .nav a[aria-current="page"], .ds-header .nav .btn-primary { color: var(--accent-text); }
-.ds-header .nav .btn-primary { border-color: var(--accent); background: transparent; padding-inline: calc(var(--space-3) * 1.2); border-radius: var(--radius-md); }
-.ds-header .nav .btn-primary:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-@media (width < 640px) {
-  .ds-header .nav { gap: 12px; }
-  .ds-header .nav .ds-optional { display: none; }
+@media (max-width: 375px) {
+  .ds-header .nav-brand { font-size: 0; }
+  .ds-header .nav-brand::after { content: "CL"; font-size: 13px; }
+  .ds-header .nav { gap: 6px; }
+  .ds-header .contact { padding-inline: 8px; }
 }

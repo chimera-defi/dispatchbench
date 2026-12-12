@@ -8,7 +8,7 @@
  --color-card-meta:color-mix(in srgb,var(--color-text) 60%,transparent);--color-primary-text:var(--color-accent-400);
  --color-input-ink:var(--color-text);--color-input-border:color-mix(in srgb,var(--color-input-ink) 45%,transparent);
  --data-terra:var(--data-codex);--data-other:var(--muted);--data-effort-xhigh:var(--color-neutral-200);--data-effort-default:var(--muted);
- --data-normal:var(--muted);--data-fast:var(--data-claude);--data-bare:#8fc7c0;--hetzner:#766000;--data-hetzner:var(--hetzner);--devin:#087443;--data-devin:var(--devin);
+ --data-normal:var(--muted);--data-fast:var(--data-claude);--data-bare:#8fc7c0;--hetzner:#766000;--data-hetzner:var(--hetzner);--inkling:#7b3fa0;--data-inkling:var(--inkling);--gemini:#1f5fbf;--data-gemini:var(--gemini);--devin:#087443;--data-devin:var(--devin);
  --claude:var(--data-claude);--sonnet:var(--data-sonnet);--codex:var(--data-codex);--codex56:var(--data-codex-old);--grok:var(--data-grok);--pipeline:var(--data-pipeline);
  --good:#8fc7c0;--warn:var(--data-claude);--bad:var(--color-accent-400);--mask-opaque:#000;
  --cell-all:var(--color-neutral-800);--cell-all-text:var(--color-text);--cell-most:var(--color-accent-900);--cell-most-text:var(--color-accent-200);--cell-half:var(--color-accent-700);--cell-half-text:var(--color-accent-100);
@@ -50,5 +50,31 @@
  --cell-all:var(--color-neutral-200);--cell-all-text:var(--color-neutral-900);--cell-most:var(--color-accent-200);--cell-most-text:var(--color-accent-900);--cell-half:var(--color-accent-700);--cell-half-text:var(--color-accent-100);
  color-scheme:light;
 }
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--hetzner:#d9c46a;--devin:#61d69c;}}
-:root[data-theme="dark"]{--hetzner:#d9c46a;--devin:#61d69c;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--hetzner:#d9c46a;--devin:#61d69c;--inkling:#d3a8f0;--gemini:#8ab4f8;}}
+:root[data-theme="dark"]{--hetzner:#d9c46a;--devin:#61d69c;--inkling:#d3a8f0;--gemini:#8ab4f8;color-scheme:dark}
+
+/* Field Lab research tokens from chimericlabs-llc assets/field-lab/tokens.css at cd929f2. */
+:root{
+ --font-body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
+ --font-heading:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+ --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+ --color-bg:#0a1311;--color-surface:#111d1a;--color-text:#e6efea;--color-muted:#9db1a8;--color-divider:#5e766c;
+ --brand:#ff6a3a;--color-accent:#ff7b4f;--muted:var(--color-muted);--accent-text:var(--accent);
+ --color-kicker:var(--muted);--color-subtle:var(--muted);--color-primary-text:var(--accent);
+ --color-link:var(--fg);--color-link-hover:var(--accent);--data-frontier:var(--accent);--cell-all:#182824;
+ --radius-sm:2px;--radius-md:2px;--radius-lg:2px;--shadow-sm:none;
+}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
+ --color-bg:#e9f0ec;--color-surface:#f6f9f7;--color-text:#0c1a16;--color-muted:#40524b;--color-divider:#6b8077;
+ --brand:#ff4e1a;--color-accent:#b52c00;--data-grok:#006da4;
+ --bg:var(--color-bg);--panel:var(--color-surface);--fg:var(--color-text);--muted:var(--color-muted);--line:var(--color-divider);
+ --accent:var(--color-accent);--accent-text:var(--accent);--color-kicker:var(--muted);--color-subtle:var(--muted);
+ --color-link:var(--fg);--color-link-hover:var(--accent);--color-primary-text:var(--accent);--cell-all:#dce6e0;
+}}
+:root[data-theme="light"]{
+ --color-bg:#e9f0ec;--color-surface:#f6f9f7;--color-text:#0c1a16;--color-muted:#40524b;--color-divider:#6b8077;
+ --brand:#ff4e1a;--color-accent:#b52c00;--data-grok:#006da4;
+ --bg:var(--color-bg);--panel:var(--color-surface);--fg:var(--color-text);--muted:var(--color-muted);--line:var(--color-divider);
+ --accent:var(--color-accent);--accent-text:var(--accent);--color-kicker:var(--muted);--color-subtle:var(--muted);
+ --color-link:var(--fg);--color-link-hover:var(--accent);--color-primary-text:var(--accent);--cell-all:#dce6e0;
+}
