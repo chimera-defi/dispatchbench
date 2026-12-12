@@ -55,6 +55,9 @@ Browse [results/](results/), [cache/](cache/) and the [Answers](results/solution
 ## Reproduce
 
 These commands rebuild committed data, without model calls or model credentials.
+Use Python and Node.js (CI uses `Python 3.12` and `Node.js 20`). The full test
+suite also needs Google Chrome at `/usr/bin/google-chrome` and the Node.js
+`playwright` package for the [deep-link test](tests/deeplink_runtime.cjs).
 
 ```bash
 git clone https://github.com/chimera-defi/dispatchbench.git
@@ -62,6 +65,7 @@ cd dispatchbench
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
+npm install --no-save --package-lock=false playwright
 python3 -m analysis.dataset
 python3 -m analysis.charts
 python3 -m analysis.report
