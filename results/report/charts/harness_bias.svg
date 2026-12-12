@@ -164,4 +164,29 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--hetzner:#d9c46a;--devin:#61d69c;--inkling:#d3a8f0;--gemini:#8ab4f8;}}
 :root[data-theme="dark"]{--hetzner:#d9c46a;--devin:#61d69c;--inkling:#d3a8f0;--gemini:#8ab4f8;color-scheme:dark}
 
+/* Field Lab research tokens from chimericlabs-llc assets/field-lab/tokens.css at cd929f2. */
+:root{
+ --font-body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
+ --font-heading:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+ --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+ --color-bg:#0a1311;--color-surface:#111d1a;--color-text:#e6efea;--color-muted:#9db1a8;--color-divider:#5e766c;
+ --brand:#ff6a3a;--color-accent:#ff7b4f;--muted:var(--color-muted);--accent-text:var(--accent);
+ --color-kicker:var(--muted);--color-subtle:var(--muted);--color-primary-text:var(--accent);
+ --color-link:var(--fg);--color-link-hover:var(--accent);--data-frontier:var(--accent);--cell-all:#182824;
+ --radius-sm:2px;--radius-md:2px;--radius-lg:2px;--shadow-sm:none;
+}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
+ --color-bg:#e9f0ec;--color-surface:#f6f9f7;--color-text:#0c1a16;--color-muted:#40524b;--color-divider:#6b8077;
+ --brand:#ff4e1a;--color-accent:#b52c00;--data-grok:#006da4;
+ --bg:var(--color-bg);--panel:var(--color-surface);--fg:var(--color-text);--muted:var(--color-muted);--line:var(--color-divider);
+ --accent:var(--color-accent);--accent-text:var(--accent);--color-kicker:var(--muted);--color-subtle:var(--muted);
+ --color-link:var(--fg);--color-link-hover:var(--accent);--color-primary-text:var(--accent);--cell-all:#dce6e0;
+}}
+:root[data-theme="light"]{
+ --color-bg:#e9f0ec;--color-surface:#f6f9f7;--color-text:#0c1a16;--color-muted:#40524b;--color-divider:#6b8077;
+ --brand:#ff4e1a;--color-accent:#b52c00;--data-grok:#006da4;
+ --bg:var(--color-bg);--panel:var(--color-surface);--fg:var(--color-text);--muted:var(--color-muted);--line:var(--color-divider);
+ --accent:var(--color-accent);--accent-text:var(--accent);--color-kicker:var(--muted);--color-subtle:var(--muted);
+ --color-link:var(--fg);--color-link-hover:var(--accent);--color-primary-text:var(--accent);--cell-all:#dce6e0;
+}
 /* FABLE TOKENS END */</style><rect width='350' height='280' fill='var(--panel)'/><text x='8.0' y='24.0' font-size='14' text-anchor='start' style='fill:var(--fg);' font-weight='600'>Same models, two benches: passes out of 60</text><line x1='44' x2='248' y1='230.0' y2='230.0' stroke='var(--line)'/><text x='36.0' y='234.0' font-size='11' text-anchor='end' style='fill:var(--muted);' font-weight='normal'>50%</text><line x1='44' x2='248' y1='140.0' y2='140.0' stroke='var(--line)'/><text x='36.0' y='144.0' font-size='11' text-anchor='end' style='fill:var(--muted);' font-weight='normal'>75%</text><line x1='44' x2='248' y1='50.0' y2='50.0' stroke='var(--line)'/><text x='36.0' y='54.0' font-size='11' text-anchor='end' style='fill:var(--muted);' font-weight='normal'>100%</text><text x='86.0' y='252.0' font-size='12' text-anchor='middle' style='fill:var(--muted);' font-weight='normal'>Claude's bench</text><text x='218.0' y='252.0' font-size='12' text-anchor='middle' style='fill:var(--muted);' font-weight='normal'>Codex's bench</text><line x1='86.0' y1='68.0' x2='218.0' y2='50.0' stroke='var(--claude)' stroke-width='3'/><circle cx='86.0' cy='68.0' r='6' fill='var(--claude)'/><text x='74.0' y='72.0' font-size='12' text-anchor='end' style='fill:var(--fg);' font-weight='600'>57</text><circle cx='218.0' cy='50.0' r='6' fill='var(--claude)'/><text x='230.0' y='54.0' font-size='12' text-anchor='start' style='fill:var(--fg);' font-weight='600'>60</text><text x='250.0' y='54.0' font-size='12' text-anchor='start' style='fill:var(--claude);' font-weight='600'>haiku-low (+3)</text><line x1='86.0' y1='194.0' x2='218.0' y2='128.0' stroke='var(--codex)' stroke-width='3'/><circle cx='86.0' cy='194.0' r='6' fill='var(--codex)'/><text x='74.0' y='198.0' font-size='12' text-anchor='end' style='fill:var(--fg);' font-weight='600'>36</text><circle cx='218.0' cy='128.0' r='6' fill='var(--codex)'/><text x='230.0' y='132.0' font-size='12' text-anchor='start' style='fill:var(--fg);' font-weight='600'>47</text><text x='250.0' y='132.0' font-size='12' text-anchor='start' style='fill:var(--codex);' font-weight='600'>luna-low (+11)</text></svg>
