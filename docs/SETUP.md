@@ -31,6 +31,7 @@ Every CLI or provider and model that has rows, built from the row files by `make
 | Codex CLI | `codex` | `gpt-6.1-terra` | low, high | function, repo tasks | `terra61-high`, `terra61-high-fast`, `terra61-low`, `terra61-low-fast` | 645 |
 | Codex CLI | `codex` | `gpt-6.2-astra` | high, xhigh, ultra | function | `astra62-high-fast`, `astra62-ultra-fast`, `astra62-xhigh-fast` | 163 |
 | Codex CLI | `codex` | `gpt-6.2-sol` | high, xhigh, ultra | function | `sol62-high-fast`, `sol62-ultra-fast`, `sol62-xhigh-fast` | 225 |
+| Codex CLI | `codex` | `gpt-6.3-astra` | medium, high | function | `astra63-high`, `astra63-high-fast`, `astra63-medium`, `astra63-medium-fast` | 180 |
 | Codex CLI, lean harness (pilot) | `codex-lean` | `gpt-6.1-sol` | low | pilot | `codex-low-lean` | 9 |
 | Codex CLI, bare harness (pilot) | `codex-bare` | `gpt-6.1-sol` | low | pilot | `codex-bare` | 9 |
 | Grok CLI | `grok` | `grok-4.7` | low, medium, high | function, repo tasks | `grok47-high`, `grok47-low`, `grok47-medium` | 157 |
@@ -63,7 +64,7 @@ Every CLI or provider and model that has rows, built from the row files by `make
 | llama.cpp, local CPU | `llama.cpp` | `Inkling-2-Mini-IQ4_NL.gguf` | default, low, medium | function | `inkling2mini-default`, `inkling2mini-default24k`, `inkling2mini-low16k`, `inkling2mini-medium16k` | 26 |
 | llama.cpp CUDA, Colab L4 | `llama.cpp-cuda` | `Inkling-2-Mini-IQ4_NL.gguf` | default | function, rerun | `inkling2mini-colab-l4`, `inkling2mini-colab-l4-64k` | 30 |
 
-46 CLI-and-model pairs across 13 `cli` values, 5367 rows. Another 1990 rows record no `cli` or model (quality measurements, rescue arms, the pilot repo task, regrades, reviews) and are not in this table. Rows that an appendix file repeats from another are counted once. Efforts are the recorded `effort` field; `default` means the lane sent no effort setting.
+47 CLI-and-model pairs across 13 `cli` values, 5547 rows. Another 1990 rows record no `cli` or model (quality measurements, rescue arms, the pilot repo task, regrades, reviews) and are not in this table. Rows that an appendix file repeats from another are counted once. Efforts are the recorded `effort` field; `default` means the lane sent no effort setting.
 <!-- generated:lanes end -->
 
 The six pre-registered base configs are `haiku-low`, `haiku-medium`, `sonnet-medium`,
@@ -81,7 +82,7 @@ Pilot `codex-*` names map to `gpt-6.1-sol`; see the registry for display aliases
 |---|---|---:|---:|
 | `claude` | 2.1.293, 2.1.308, 2.1.325 | 3 | 610 |
 | `claude-agent` | 2.1.308 | 2 | 19 |
-| `codex` | 0.163.0, 0.164.0, 0.167.0 | 10 | 3569 |
+| `codex` | 0.163.0, 0.164.0, 0.167.0, 0.177.1 | 11 | 3749 |
 | `codex-lean` | 0.163.0 | 1 | 9 |
 | `codex-bare` | 0.163.0 | 1 | 9 |
 | `grok` | 1.0.70 | 2 | 217 |

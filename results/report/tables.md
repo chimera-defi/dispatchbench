@@ -782,6 +782,8 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | astra-medium ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 15.44 | 21.34 | 327 | $0.16 | $0.16 | proxy |
 | astra62-high ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 37.22 | 69.5 | 319 | $0.11 | $0.11 | proxy |
 | astra62-xhigh ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 36.45 | 62.3 | 963 | $0.17 | $0.17 | proxy |
+| astra63-high ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 20.66 | 32.13 | 446 | $0.11 | $0.11 | proxy |
+| astra63-medium ⚡ | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 11.64 | 14.59 | 49 | $0.069 | $0.069 | proxy |
 | haiku-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 27.45 | 34.37 | 4483 | $0.0034 | $0.0034 | measured |
 | luna-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 24.03 | 34.99 | 1569 | $0.0015 | $0.0015 | proxy |
 | neon-high | 100% (15/15) | ≥37% (all passed) | 5/5 | 5/5 | 5/5 | pass 15 | 140.5 | 206.07 | 16140 | – | – | unmetered |
@@ -804,6 +806,8 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 | haiku-low | 80% (12/15) | 40%–100% | 5/5 | 5/5 | 2/5 | pass 12, timeout 3 | 16.5 | 20.4 | 2506 | $0.0018 | $0.0023 | measured |
 | luna56-high | 60% (9/15) | 33%–87% | 4/5 | 2/5 | 3/5 | crash 4, pass 9, wrong 2 | 20.72 | 47.69 | 2605 | $0.0047 | $0.0078 | proxy |
 | luna56-low | 53% (8/15) | 27%–80% | 3/5 | 2/5 | 3/5 | crash 3, pass 8, wrong 4 | 11.57 | 22.2 | 761 | $0.0024 | $0.0046 | proxy |
+| astra63-high | 100% (3/3) | ≥37% (all passed) | 1/5 | 1/5 | 1/5 | pass 3 | 26.9 | 32.59 | 298 | $0.051 | $0.051 | proxy |
+| astra63-medium | 100% (3/3) | ≥37% (all passed) | 1/5 | 1/5 | 1/5 | pass 3 | 15.7 | 17.17 | 43 | $0.049 | $0.049 | proxy |
 | subq-savant14-default | 100% (3/3) | ≥37% (all passed) | 1/1 | 1/1 | 1/1 | pass 3 | 106.28 | 273.93 | 13459 | $0.0071 | $0.0071 | proxy |
 | gptoss120b-default | 33% (1/3) | 0%–100% | 1/1 | 0/1 | 0/1 | crash 1, pass 1, timeout 1 | 56.9 | 66.64 | 0 | $0.0030 | $0.0091 | proxy |
 | kimi-k25-default | 33% (1/3) | 0%–100% | 0/1 | 1/1 | 0/1 | pass 1, timeout 2 | 71.25 | 164.9 | 0 | $0.035 | $0.10 | proxy |
@@ -815,21 +819,21 @@ Not pre-registered (PLAN.md, deviation 16), so it is reported apart from L1–L6
 
 Every problem on which at least one config failed at least once, over all phases (main, escalation, exploratory, L7). Cells show passes/attempts and, for the failures, the outcome: w = wrong answer, c = crash, t = timeout, n = no code. A dash means not run.
 
-| problem | haiku-low | haiku-medium | sonnet-medium | luna-low | luna-medium | sol61-medium | astra-medium | astra-medium ⚡ | haiku-high | luna-high | luna-low-bare | luna56-high | luna56-low | sol56-high | sol61-high | sol61-high ⚡ | terra56-high | terra56-low | terra61-high | terra61-high ⚡ | terra61-low | terra61-low ⚡ |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| p03 ledger (L2) | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1c) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 (1c 1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
-| p04 taller_within (L2) | 5/5 | 5/5 | 5/5 | 1/5 (2t 2w) | 1/5 (1t 3w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/5 (4w) | 4/5 (1w) | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 3/5 (2w) | 3/5 (2w) | 5/5 | 5/5 |
-| p05 pass_route (L3) | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
-| p06 calc (L3) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1w) | 1/5 (4w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
-| p07 weighted_distance_sums (L4) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 (1t 1w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
-| p08 recur (L4) | 5/5 | 5/5 | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1t) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
-| p09 k_machine_schedule (L5) | 3/5 (2t) | 5/5 | 5/5 | 2/5 (2t 1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1c) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 0/1 (1w) | 5/5 | 5/5 | 5/5 | 5/5 |
-| p10 avoid_count (L5) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1c) | 4/5 (1w) | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
-| p11 best_average (L6) | 5/5 | 5/5 | 5/5 | 4/5 (1w) | 2/5 (3w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 2/5 (1c 2w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 0/1 (1w) | 5/5 | 5/5 | 5/5 | 5/5 |
-| p12 sheet (L6) | 4/5 (1c) | 5/5 | 5/5 | 0/5 (4c 1w) | 0/5 (4c 1w) | 3/5 (2c) | 5/5 | 5/5 | 5/5 | 3/5 (2c) | 0/5 (4c 1w) | 3/5 (2c) | 1/5 (3c 1w) | 5/5 | 5/5 | 5/5 | 1/1 | 0/1 (1t) | 5/5 | 5/5 | 5/5 | 5/5 |
-| p13 xor_ring (L7) | 5/5 | 5/5 | 5/5 | – | – | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | – | 4/5 (1c) | 3/5 (2w) | 5/5 | 5/5 | 5/5 | – | – | 5/5 | – | 5/5 | 5/5 |
-| p14 bounce_board (L7) | 5/5 | 4/5 (1c) | 5/5 | – | – | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | – | 2/5 (3c) | 2/5 (3c) | 3/5 (2c) | 5/5 | 5/5 | – | – | 5/5 | – | 5/5 | 5/5 |
-| p15 paint_erase (L7) | 2/5 (3t) | 4/5 (1t) | 5/5 | – | – | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | – | 3/5 (2w) | 3/5 (2w) | 5/5 | 5/5 | 5/5 | – | – | 5/5 | – | 4/5 (1w) | 4/5 (1w) |
+| problem | haiku-low | haiku-medium | sonnet-medium | luna-low | luna-medium | sol61-medium | astra-medium | astra-medium ⚡ | astra63-high | astra63-high ⚡ | astra63-medium | astra63-medium ⚡ | haiku-high | luna-high | luna-low-bare | luna56-high | luna56-low | sol56-high | sol61-high | sol61-high ⚡ | terra56-high | terra56-low | terra61-high | terra61-high ⚡ | terra61-low | terra61-low ⚡ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| p03 ledger (L2) | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1c) | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | 3/5 (1c 1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
+| p04 taller_within (L2) | 5/5 | 5/5 | 5/5 | 1/5 (2t 2w) | 1/5 (1t 3w) | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | 1/5 (4w) | 4/5 (1w) | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 3/5 (2w) | 3/5 (2w) | 5/5 | 5/5 |
+| p05 pass_route (L3) | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
+| p06 calc (L3) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 (1w) | 1/5 (4w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
+| p07 weighted_distance_sums (L4) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 3/5 (1t 1w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
+| p08 recur (L4) | 5/5 | 5/5 | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | 4/5 (1t) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
+| p09 k_machine_schedule (L5) | 3/5 (2t) | 5/5 | 5/5 | 2/5 (2t 1w) | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 4/5 (1c) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 0/1 (1w) | 5/5 | 5/5 | 5/5 | 5/5 |
+| p10 avoid_count (L5) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 4/5 (1c) | 4/5 (1w) | 5/5 | 4/5 (1w) | 5/5 | 5/5 | 5/5 | 1/1 | 1/1 | 5/5 | 5/5 | 5/5 | 5/5 |
+| p11 best_average (L6) | 5/5 | 5/5 | 5/5 | 4/5 (1w) | 2/5 (3w) | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | 2/5 (1c 2w) | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 1/1 | 0/1 (1w) | 5/5 | 5/5 | 5/5 | 5/5 |
+| p12 sheet (L6) | 4/5 (1c) | 5/5 | 5/5 | 0/5 (4c 1w) | 0/5 (4c 1w) | 3/5 (2c) | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 3/5 (2c) | 0/5 (4c 1w) | 3/5 (2c) | 1/5 (3c 1w) | 5/5 | 5/5 | 5/5 | 1/1 | 0/1 (1t) | 5/5 | 5/5 | 5/5 | 5/5 |
+| p13 xor_ring (L7) | 5/5 | 5/5 | 5/5 | – | – | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | – | 4/5 (1c) | 3/5 (2w) | 5/5 | 5/5 | 5/5 | – | – | 5/5 | – | 5/5 | 5/5 |
+| p14 bounce_board (L7) | 5/5 | 4/5 (1c) | 5/5 | – | – | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | – | 2/5 (3c) | 2/5 (3c) | 3/5 (2c) | 5/5 | 5/5 | – | – | 5/5 | – | 5/5 | 5/5 |
+| p15 paint_erase (L7) | 2/5 (3t) | 4/5 (1t) | 5/5 | – | – | 5/5 | 5/5 | 5/5 | 1/1 | 5/5 | 1/1 | 5/5 | 5/5 | 5/5 | – | 3/5 (2w) | 3/5 (2w) | 5/5 | 5/5 | 5/5 | – | – | 5/5 | – | 4/5 (1w) | 4/5 (1w) |
 
 ## Agentic track (headline: task complete)
 
@@ -946,5 +950,5 @@ The pilot's Codex ladder records only the levels that were actually tested. Ever
 Auxiliary runs and pilot excluded from the function + agentic totals.
 
 - Claude CLI-reported cost (list basis), function + agentic only: $2.46 (function $1.61, agentic $0.85).
-- Codex token-price estimate, function + agentic only: $72.21.
+- Codex token-price estimate, function + agentic only: $88.87.
 - Pilot repricing: 92 priority rows; 90 newly at 2× (2 already multiplied). Those Codex rows cost $3.73 at the pilot's 1.5× and $4.97 at the published 2×.

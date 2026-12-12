@@ -489,7 +489,7 @@ def _facts(s, arms):
     # Models and versions: one CLI version per vendor across the function track.
     by_cli = defaultdict(set)
     for r in rows:
-        if r["config"] not in configs.GROK_CONFIGS + configs.CODEX62_CONFIGS and not r["config"].startswith("terra") and r["cli"] not in ("devin", "agy", "hetzner", "bedrock", "subq", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
+        if r["config"] not in configs.GROK_CONFIGS + configs.CODEX62_CONFIGS and not r["config"].startswith(("terra", "astra63")) and r["cli"] not in ("devin", "agy", "hetzner", "bedrock", "subq", "llama.cpp", configs.COLAB_CLI): by_cli[r["cli"], r["cli_version"]].add(r["model"])
     need(len({cli for cli, _ in by_cli}) == len(by_cli) == 2, "one CLI version per vendor")
     vers = dict(by_cli)
     F["versions_claude"] = next(f"Main bench, Claude Code {v}: {', '.join(sorted(m))}." for (c, v), m in vers.items() if c == "claude")
@@ -498,6 +498,10 @@ def _facts(s, arms):
     for r in rows:
         if r["config"].startswith("terra"): terra[r["cli_version"]].add(r["model"])
     F["versions_codex"] += "".join(f" Terra rows, Codex CLI {v}: {', '.join(sorted(m))}." for v, m in sorted(terra.items()))
+    a63 = defaultdict(set)  # GPT-6.3 Astra rows (2026-12-12) ran on a later Codex build
+    for r in rows:
+        if r["config"].startswith("astra63"): a63[r["cli_version"]].add(r["model"])
+    F["versions_codex"] += "".join(f" GPT-6.3 Astra rows, Codex CLI {v}: {', '.join(sorted(m))}." for v, m in sorted(a63.items()))
     # The Codex-built bench (Whose bench?) also ran newer CLI builds.
     norm = lambda v: v.replace("codex-cli ", "").replace(" (Claude Code)", "")
     extra = defaultdict(set)

@@ -47,6 +47,12 @@
    "output": 40.0,
    "verified": "https://developers.openai.com/api/docs/models/gpt-6.2-astra, 2026-12-02: input $8, cached input $0.4, output $40; 'Fast mode costs twice the Standard rate'"
   },
+  "gpt-6.3-astra": {
+   "input": 8.0,
+   "cached_input": 0.4,
+   "output": 40.0,
+   "verified": "https://developers.openai.com/api/docs/models/gpt-6.3-astra, 2026-12-12: input $8, cached input $0.4, output $40; 'Fast mode costs twice the Standard rate for the same context length.'"
+  },
   "gpt-5.6-terra": {
    "input": 2.0,
    "cached_input": 0.2,

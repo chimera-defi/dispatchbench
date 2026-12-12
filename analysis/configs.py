@@ -46,7 +46,7 @@ NOTATION = {
 SOURCES = {  # source id -> files under results/ that hold its rows
     "main": ["2026-10-22b-function.jsonl", "2026-10-26-grok-function.jsonl", "2026-10-28-grok-spectrum-function.jsonl",
              "2026-10-28-terra-function.jsonl", "2026-10-28-devin-function.jsonl", "2026-11-01-hetzner-function.jsonl", "2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl",
-             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl", "2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl", "2026-12-02-bedrock-open-function.jsonl", "2026-12-02-bedrock-open-hard-function.jsonl", "2026-12-03-subq-function.jsonl", "2026-12-02-neon-hard-function.jsonl", "2026-12-02-codex62-function.jsonl", "2026-12-02-codex62-hard-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
+             "2026-11-22-inkling-function.jsonl", "2026-11-22-inkling-retry-function.jsonl", "2026-11-25-agy-function.jsonl", "2026-11-26-neon-function.jsonl", "2026-11-26-gemini-r3-function.jsonl", "2026-11-26-agy-hard-function.jsonl", "2026-11-25-devin-flash-function.jsonl", "2026-11-25-inkling-colab-l4-function.jsonl", "2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl", "2026-12-02-bedrock-open-function.jsonl", "2026-12-02-bedrock-open-hard-function.jsonl", "2026-12-03-subq-function.jsonl", "2026-12-02-neon-hard-function.jsonl", "2026-12-02-codex62-function.jsonl", "2026-12-02-codex62-hard-function.jsonl", "2026-12-12-astra63-function.jsonl", "2026-12-12-astra63-std-function.jsonl"], "agentic": ["2026-10-22b-agentic.jsonl"], "trim": ["2026-10-22b-trim.jsonl"],
     "rescue": ["appendix/luna_rescue.jsonl"], "pilot": ["2026-10-22-pilot.jsonl"], "pilot-agentic": ["2026-10-22-pilot-agentic.jsonl"],
     "harness-bias": ["appendix/harness_bias.jsonl", "appendix/codex_harness.jsonl"],  # the last two land with the codex-own-harness branch
     # Later runs with their own question. Each keeps its own source id, so the canonical main-ladder and repo-task populations
@@ -196,6 +196,12 @@ add("main", "fast mode and xhigh", *((c,
     f"gpt-6.2-{c.split('-', 1)[0].removesuffix('62')} on Codex priority tier (fast mode), {c.split('-')[1]} effort. "
     f"{'Partial ladder (cut at 03:58Z weekly limit); ' if c in CODEX62_PARTIAL else 'Main ladder and L7; '}exploratory, added 2026-12-02 (PLAN.md deviation 35).")
     for c in CODEX62_CONFIGS))
+ASTRA63_CONFIGS = ("astra63-medium", "astra63-high", "astra63-medium-fast", "astra63-high-fast")
+add("main", "fast mode and xhigh", *((c,
+    f"gpt-6.3-astra, {c.split('-')[1]} effort, {'Codex priority tier (fast mode)' if c.endswith('-fast') else 'standard tier'}. "
+    f"{'Main ladder and L7, 5 repeats' if c.endswith('-fast') else 'Main ladder and L7, 1 repeat'}; exploratory, added 2026-12-12 (PLAN.md deviation 53).")
+    for c in ASTRA63_CONFIGS))
+CHART_HIDDEN = CHART_HIDDEN + ASTRA63_CONFIGS  # own table in the PR; kept out of the main report charts
 add("rescue", "rescue pipeline",
     ("luna-low-noshell-B1", "Arm B1: luna-low without shell, nudged to list edge cases and trace the sample tests first"),
     ("luna-low-noshell-B2", "Arm B2: B1 plus a detailed reasoning summary"), ("luna-low-selftest", "Arm C: luna-low with shell on, told to test its code first"),
