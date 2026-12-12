@@ -1,6 +1,7 @@
 <header class="head">
 <p class="ds-kicker">Benchmark · __BENCHMARK_DATES__</p>
 <h1>DispatchBench: which model should a coding task go to?</h1>
+<p class="small muted">Dollar amounts are USD unless marked CA$.</p>
 </header>
 <div class="contents">
 <nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Other models</a><a href="ergo.html">Ergo-1.0 page</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems: try them yourself</a><a href="#tokens">Baseline input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality and evidence</a><a href="#credits">Credits</a></nav>
@@ -292,6 +293,7 @@
 <section class="extras" id="extras">
 <h2><span class="num"></span>Other measures</h2>
 <h3 id="repo-tasks">Repo tasks</h3>
+<p class="small">This chart and its findings cover the original repo comparison. Later Terra, priority and Grok runs use different repeat counts.</p>
 <ul class="tight small">
 <li>luna-low completed {{ag_hidden_luna_iso_k}} on hidden tests alone.</li>
 <li>Its task-complete headline also requires visible tests: {{ag_tc_luna_iso_k}}.</li>
@@ -393,7 +395,10 @@
 <li>Main ladder: {{n_problems}} problems, {{repeats}} tries each.</li>
 <li>L7: {{n_l7}} harder problems, scored separately.</li>
 <li>{{set_label_title}}: {{n_rescue_problems}} problems cheap luna configs missed.</li>
+<li>Original repo comparison<ul>
 <li>Repo tasks: {{n_tasks}} edits, {{agent_repeats}} tries each.</li>
+</ul></li>
+<li>Later Terra, priority and Grok runs used different numbers of tries per edit.</li>
 <li>Hidden tests combine fixed cases, random reference checks, and large inputs.</li>
 <li>Function solutions run under the grader's {{d_mem_gb}} GiB memory limit, the same for every lane.</li>
 <li>A small gap between two CLIs cannot be put down to the model alone: see <a href="#fair">Whose bench?</a></li>
@@ -466,7 +471,9 @@
 <p class="small">Sources: <a href="https://github.com/chimera-defi/dispatchbench">code, problems, raw results, and full report</a>.</p>
 <details class="small"><summary>What could mislead</summary>
 <ul class="tight">
+<li>Original repo comparison<ul>
 <li>Repo tasks: luna-low: {{ag_mark_luna_iso}} in the clean-home rerun and every other config completes every run. With {{n_tasks}} tasks × {{agent_repeats}} repeats = {{ag_n}} runs per config they cannot rule out skill differences.</li>
+</ul></li>
 <li>Paired gaps of {{nosep_gap}} points or less showed no separation; {{sep_gap}}-point gaps did.</li>
 <li><code>PLAN.md</code> was committed before the main run; a same-day pilot came first.</li>
 <li>{{n_exploratory}} configs were added after seeing the main-run results (†). These include the haiku-high and sol61-high picks:<ul>{{exploratory_items}}</ul></li>

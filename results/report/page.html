@@ -826,6 +826,7 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <header class="head">
 <p class="ds-kicker">Benchmark · <time datetime="2026-10-22">22 Oct 2026</time> to <time datetime="2026-12-12">12 Dec 2026</time></p>
 <h1>DispatchBench: which model should a coding task go to?</h1>
+<p class="small muted">Dollar amounts are USD unless marked CA$.</p>
 </header>
 <div class="contents">
 <nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Other models</a><a href="ergo.html">Ergo-1.0 page</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems: try them yourself</a><a href="#tokens">Baseline input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality and evidence</a><a href="#credits">Credits</a></nav>
@@ -1424,6 +1425,7 @@ var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeou
 <section class="extras" id="extras">
 <h2><span class="num"></span>Other measures<a class="hlink" href="#extras" aria-label="Link to this section: Other measures">#</a></h2>
 <h3 id="repo-tasks">Repo tasks<a class="hlink" href="#repo-tasks" aria-label="Link to this section: Repo tasks">#</a></h3>
+<p class="small">This chart and its findings cover the original repo comparison. Later Terra, priority and Grok runs use different repeat counts.</p>
 <ul class="tight small">
 <li>luna-low completed 12/12 on hidden tests alone.</li>
 <li>Its task-complete headline also requires visible tests: 7/12.</li>
@@ -1642,7 +1644,10 @@ var rt,lw=0,bx=document.getElementById("xplot");function re(){var w=bx.clientWid
 <li>Main ladder: 12 problems, 5 tries each.</li>
 <li>L7: 3 harder problems, scored separately.</li>
 <li>Retest set: 7 problems cheap luna configs missed.</li>
+<li>Original repo comparison<ul>
 <li>Repo tasks: 4 edits, 3 tries each.</li>
+</ul></li>
+<li>Later Terra, priority and Grok runs used different numbers of tries per edit.</li>
 <li>Hidden tests combine fixed cases, random reference checks, and large inputs.</li>
 <li>Function solutions run under the grader's 2 GiB memory limit, the same for every lane.</li>
 <li>A small gap between two CLIs cannot be put down to the model alone: see <a href="#fair">Whose bench?</a></li>
@@ -1922,7 +1927,9 @@ Constraints: `1 &lt;= n &lt;= 10**9`, `1 &lt;= len(ops) &lt;= 10**5`, `1 &lt;= l
 <p class="small">Sources: <a href="https://github.com/chimera-defi/dispatchbench">code, problems, raw results, and full report</a>.</p>
 <details class="small"><summary>What could mislead</summary>
 <ul class="tight">
+<li>Original repo comparison<ul>
 <li>Repo tasks: luna-low: 7/12 complete (12/12 hidden) in the clean-home rerun and every other config completes every run. With 4 tasks × 3 repeats = 12 runs per config they cannot rule out skill differences.</li>
+</ul></li>
 <li>Paired gaps of 3 points or less showed no separation; 18-point gaps did.</li>
 <li><code>PLAN.md</code> was committed before the main run; a same-day pilot came first.</li>
 <li>48 configs were added after seeing the main-run results (<abbr class="notation-use" data-notation="†" title="An exploratory config added after the main run.">†</abbr>). These include the haiku-high and sol61-high picks:<ul><li>agy-gptoss120b-medium</li><li>agy-opus46-default</li><li>agy-opus55-medium</li><li>agy-sonnet46-default</li><li>agy-sonnet55-default</li><li>argon-medium</li><li>astra-medium</li><li>astra-medium <abbr class="notation-use" data-notation="⚡" title="Fast mode: 2× list price at the same model and effort.">⚡</abbr></li><li>astra62-high ⚡</li><li>astra62-ultra ⚡</li><li>astra62-xhigh ⚡</li><li>carbon-medium</li><li>deepseek-v32-default</li><li>devin16slow-default</li><li>devinflash-medium</li><li>ergo10-default</li><li>gemini38flash-low</li><li>gptoss120b-default</li><li>haiku-high</li><li>hydrogen-high</li><li>hydrogen-low</li><li>hydrogen-medium</li><li>kimi-k25-default</li><li>luna-high</li><li>luna-low<abbr class="notation-use" data-notation="-bare" title="Codex&#x27;s system prompt and tool text are trimmed.">-bare</abbr></li><li>luna56-high</li><li>luna56-low</li><li>mistral-large3-default</li><li>neon-high</li><li>neon-low</li><li>neon-medium</li><li>orch-neon-medium</li><li>qwen3coder-default</li><li>sol56-high</li><li>sol61-high</li><li>sol61-high ⚡</li><li>sol62-high ⚡</li><li>sol62-ultra ⚡</li><li>sol62-xhigh ⚡</li><li>subq-savant14-default</li><li>terra56-high</li><li>terra56-low</li><li>terra61-high</li><li>terra61-high ⚡</li><li>terra61-low</li><li>terra61-low ⚡</li><li>hetzner-qwen36</li><li>hetzner-qwen38</li></ul></li>
