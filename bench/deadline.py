@@ -1,0 +1,70 @@
+"""One paced pass of the Astra verbal deadline comparison (PLAN deviation 54)."""
+import json
+import math
+import time
+from collections import deque
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from functools import lru_cache
+from pathlib import Path
+
+from bench import problems
+
+BASE = Path(__file__).resolve().parents[1] / "results" / "2026-10-22b-function.jsonl"
+ARMS = {f"astra63-{effort}-timed": effort for effort in ("low", "medium", "high", "xhigh", "ultra")}
+FAST = "astra63-high-timed-fast"
+ARMS[FAST] = "high"
+
+
+@lru_cache
+def targets(path=BASE):
+    best = {}
+    with path.open() as src:
+        for line in src:
+            r = json.loads(line)
+            family = r["config"].split("-")[0]
+            if (family not in ("sonnet", "haiku") or r["repeat"] != 1 or r["is_error"]
+                    or r["phase"] not in ("main", "exploratory", "hard")):
+                continue
+            pair = best.setdefault(r["problem"], {})
+            pair[family] = min(pair.get(family, math.inf), r["wall_s"])
+    return {pid: dict(sonnet_s=p["sonnet"], haiku_s=p["haiku"],
+                      limit_s=60 * math.ceil(min(p.values()) / 60)) for pid, p in best.items()}
+
+
+def prefix(seconds):
+    n = seconds // 60
+    return f"Quick, I need this in {n} minute{'s' if n != 1 else ''}. This is a hard deadline.\n\n"
+
+
+def main():
+    from bench import run
+
+    jobs = deque((cfg, pid) for pid in problems.IDS for cfg in ARMS)
+    pending = {}
+    next_start = 0
+    with ThreadPoolExecutor(2) as pool:
+        while jobs or pending:
+            delay = max(0, next_start - time.monotonic())
+            if jobs and len(pending) < 2 and not delay and not any(t.done() for t in pending):
+                job = jobs.popleft()
+                latest = pool.submit(run.one, *job, 1, "deadline", 2)
+                pending[latest] = job
+                next_start = time.monotonic() + 1.5
+                continue
+            if not pending:
+                time.sleep(delay)
+                continue
+            done, _ = wait(pending, timeout=delay if jobs and len(pending) < 2 else None,
+                           return_when=FIRST_COMPLETED)
+            for task in done:
+                cfg, pid = pending.pop(task)
+                result = task.result()
+                if result == "cached" and task is latest:
+                    next_start = 0
+                print(cfg, pid, result, flush=True)
+                if result.startswith(("ERR", "stopped", "refused")):
+                    raise SystemExit(result)
+
+
+if __name__ == "__main__":
+    main()

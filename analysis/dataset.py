@@ -878,7 +878,7 @@ def _facts(s, arms):
     F["codex_rerun_date"] = max(r["ts"] for r in rerun_rows)[:10] if rerun_rows else ""
     td = sorted({r["ts"][:10] for r in terra_rows}); F["terra_dates"] = ", ".join(td[:-1]) + (" and " if td[1:] else "") + td[-1]
     need(abs(sum(map(cost, orig_rows)) + sum(map(cost, rerun_rows)) + sum(map(cost, terra_rows)) + nu + ffu + sp['codex_fastmode_usd'] - sp['codex_proxy_usd']) < 1e-3, "the Codex spend buckets sum to the Codex total")
-    F["date_last"] = max(r["ts"] for r in rows + agent + summarize.inkling_rows() + summarize.colab_rows())[:10]
+    F["date_last"] = days[-1]
     import glob as _glob
     gk = [r for f in sorted(_glob.glob(os.path.join(RES, "*grok*.jsonl"))) for r in load(f) if r.get("cli") == "grok"]
     F["grok_cli_usd"] = usd(sum(map(cost, gk)))
@@ -1725,6 +1725,7 @@ def explorer_facets(r):
     if base.startswith("codex"): model = "sol"
     generation = ("5.6" if "56" in base or "5.6" in model_id else "6.1" if "61" in base or "6.1" in model_id
                   else "6.2" if "62" in base or "6.2" in model_id
+                  else "6.3" if "6.3" in model_id
                   else "6.x" if model in ("luna", "sol", "astra", "terra") else model_id or model)
     effort = r.get("effort") or next((e for e in ("xhigh", "high", "medium", "low", "default") if re.search(r"(?:^|[-/])" + e + r"(?:$|[- /+])", base)), "low" if r["source"] == "trim" or base == "codex-bare" else "default")
     twin = c.removesuffix("-fast") if c.endswith("-fast") else c.replace("-prio", "-defa") if c.endswith("-prio") else "grok47-low" if c == "grok47fast-low" else None
@@ -1987,6 +1988,7 @@ def build(summary=None):
     _gpt62(ds, s)
     _agy(ds, s)
     _astra_neon(ds, s)
+    _deadline(ds)
     _inkling(ds, s)
     _fairness(ds, s)
     _stale(ds, s)
@@ -2487,6 +2489,58 @@ def _agy(ds, s):
 
 
 ASTRA_FILE = "2026-12-02-astra-function.jsonl"  # Astra low and high (priority tier), PLAN.md deviation 34; read here only, so they stay off the Winner, frontier and $ charts
+
+
+def _deadline(ds):
+    """Report verbal deadlines independently of the function grader (deviation 54)."""
+    from bench.deadline import targets, prefix
+    rows = summarize.load(os.path.join(RES, configs.SOURCES["deadline"][0]))
+    limits = targets()
+    by_cell = {(r["problem"], r["config"]): r for r in rows}
+    need(len(by_cell) == len(rows) and all(r["repeat"] == 1 for r in rows), "one timed attempt per cell")
+    for r in rows:
+        t = limits[r["problem"]]
+        need(all(r[k] == v for k, v in t.items()) and r["within_limit"] == (not r["is_error"] and r["wall_s"] <= t["limit_s"]),
+             f"deadline and timing match the original rows for {r['key']}")
+    n = len(rows)
+    both = sum(r["passed"] and r["within_limit"] for r in rows)
+    need({t["limit_s"] for t in limits.values()} == {60}, "all rounded limits agree with the one-minute heading")
+    ds["facts"]["deadline_prompt"] = prefix(60).strip()
+    ds["facts"]["deadline_date"] = max(r["ts"] for r in rows)[:10]
+    ds["facts"]["deadline_method"] = (
+        "For each problem we took the lowest wall time from the first attempts by Sonnet and Haiku, "
+        "including incorrect answers, and rounded up to whole minutes. Every problem rounded to one minute. "
+        "Times below are seconds including CLI startup and network delay. The prompt set the deadline. The grader still checks late answers. "
+        "Astra cells flag test failures and late replies separately.")
+    high, fast = configs.TIMED_FAST.removesuffix("-fast"), configs.TIMED_FAST
+    paired = [(by_cell[p, high]["wall_s"], by_cell[p, fast]["wall_s"]) for p in limits
+              if (p, high) in by_cell and (p, fast) in by_cell]
+    quicker = sum(b < a for a, b in paired)
+    ds["facts"]["deadline_answer"] = (f"{both} of {n} answers passed the tests and arrived on time. "
+                                      f"At high effort, fast mode finished sooner on {quicker} of {len(paired)} problems.")
+    previous = {(r["config"], r["problem"]): r for r in summarize.function_rows()
+                if r["config"] in configs.ASTRA63_CONFIGS and r["repeat"] == 1}
+    ds["facts"]["deadline_previous"] = max(r["ts"] for r in previous.values())[:10]
+    summary, labels = [], []
+    for cfg in configs.TIMED:
+        rr = [r for r in rows if r["config"] == cfg]
+        label = rr[0]["effort"] + (" ⚡" if cfg == configs.TIMED_FAST else "")
+        labels.append(label)
+        original = cfg.replace("-timed", "")
+        before = [previous[original, r["problem"]]["wall_s"] for r in rr] if original in configs.ASTRA63_CONFIGS else []
+        summary.append([label, f"{sum(r['passed'] for r in rr)}/{len(rr)}",
+                        f"{sum(r['within_limit'] for r in rr)}/{len(rr)}",
+                        f"{sum(r['passed'] and r['within_limit'] for r in rr)}/{len(rr)}",
+                        f"{statistics.median(r['wall_s'] for r in rr):.1f}",
+                        f"{statistics.median(before):.1f}" if before else "–"])
+    ds["tables"]["deadline"] = md_table(["Effort", "Passed", "On time", "Both", "Median s", "Earlier median s"], summary)
+
+    def cell(r):
+        if not r: return "–"
+        return f"{r['wall_s']:.1f}" + ("" if r["passed"] else " fail") + ("" if r["within_limit"] else " late")
+    ds["tables"]["deadline_tasks"] = md_table(["Problem", "Sonnet", "Haiku", "Limit", *labels], [
+        [plabel(p), f"{t['sonnet_s']:.1f}", f"{t['haiku_s']:.1f}", t["limit_s"],
+         *(cell(by_cell.get((p, cfg))) for cfg in configs.TIMED)] for p, t in sorted(limits.items())])
 
 
 def _astra_neon(ds, s):
@@ -3024,6 +3078,7 @@ def _stale(ds, s):
     need(abs(tot["grok"] - float(F["grok_cli_usd"].lstrip("$"))) < 0.01, "the ledger's Grok total is the Grok figure already published")
     outside = {
         "codex": (("the clean-home isolation reruns", lambda f: "isolation" in f), ("Astra low and high", lambda f: f.endswith(ASTRA_FILE)),
+                  ("GPT-6.3 Astra with a deadline", lambda f: f.endswith(configs.SOURCES["deadline"][0])),
                   ("later repo-task runs", lambda f: any(f.endswith(x) for src in configs.LATER_REPO_SOURCES for x in configs.SOURCES[src] if "grok" not in x)),
                   ("the original repo-task run that the clean-home rerun replaced", lambda f: f.endswith(configs.SOURCES["agentic"][0])),
                   ("Terra noise and p04 repeats", lambda f: "terra-noise" in f or "terra-followup-function" in f)),
@@ -3163,6 +3218,7 @@ FACT_SOURCES = (
     ("inkling_speedup", "results/2026-11-25-inkling-colab-l4-function.jsonl + results/2026-11-22-inkling-function.jsonl"),
     ("inkling_", "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"),
     ("agy_", "results/2026-11-25-agy-function.jsonl + results/2026-11-26-neon-function.jsonl + results/2026-11-26-gemini-r3-function.jsonl + results/2026-11-26-agy-hard-function.jsonl + results/2026-12-02-neon-hard-function.jsonl + results/2026-11-25-agy-quota.json, results/2026-11-26-agy-quota.json, results/2026-11-26-agy-quota-r3.json and results/2026-12-02-agy-quota-astra-neon.json (/usage readings); references: results/2026-10-22b-function.jsonl"),
+    ("deadline_", "results/2026-12-14-astra63-deadline-function.jsonl + repeat 1 in results/2026-10-22b-function.jsonl, results/2026-12-12-astra63-function.jsonl and results/2026-12-12-astra63-std-function.jsonl"),
     ("astra_neon_", "results/2026-12-02-astra-function.jsonl (Astra low, high) + results/2026-10-22b-function.jsonl (astra-medium-fast) + Neon rows as agy_ + results/2026-12-02-agy-quota-astra-neon.json; PLAN.md deviation 34"),
     ("ergo_", "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl + reruns/2026-12-03/ergo-caprerun-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"),
     ("gpt62_", "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"),

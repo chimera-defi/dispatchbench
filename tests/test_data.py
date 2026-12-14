@@ -191,7 +191,8 @@ def test_later_runs_keep_their_own_sources(ds):
     assert {c: n for (s, c), n in repo.items() if s == 'repo-later'} == {c: 20 for c in ('terra61-low', 'terra61-high', 'terra61-low-fast', 'terra61-high-fast', 'sol61-high-fast')}
     assert {c: n for (s, c), n in repo.items() if s == 'grok-repo'} == {'grok47-low': 8, 'grok47-high': 8}
     side = {r['config']: (r['passes'], r['n']) for r in ds['rows'] if r['set'] == configs.SIDE_SET}
-    assert side == {'astra-low-fast': (75, 75), 'astra-high-fast': (75, 75), 'opus-medium': (45, 45)}
+    assert side == {'astra-low-fast': (75, 75), 'astra-high-fast': (75, 75), 'opus-medium': (45, 45),
+                    **{cfg: (15, 15) for cfg in configs.TIMED}}
     assert not [r for r in ds['rows'] if r['source'] in configs.SIDE_SOURCES and r['set'] != configs.SIDE_SET]
 
 

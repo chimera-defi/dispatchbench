@@ -6,9 +6,9 @@ Which model should a coding task go to?
 
 ## What it measures
 
-72 model-and-effort configs ran the function problems, all fresh Python problems.
-47 of them have a dollar price; the other 25 ran on a free tier, a subscription quota or a local machine.
-The main run pre-registered 6 of them on 12 problems; the other 66 were added later and are exploratory.
+78 model-and-effort configs ran the function problems, all fresh Python problems.
+53 of them have a dollar price; the other 25 ran on a free tier, a subscription quota or a local machine.
+The main run pre-registered 6 of them on 12 problems; the other 72 were added later and are exploratory.
 The set contains 15 problems and 4 small repository tasks.
 Function tasks ask for one answer and tell the model not to use tools; how that was enforced differs by lane.
 Repository tasks use agent CLIs, with code execution and retries.
@@ -27,7 +27,7 @@ haiku-high's price includes a cold prompt cache on every call; warm, about $0.00
 
 Main ladder: 12 problems, each attempted 5 times per config.
 
-Recorded spend, every call counted once: Claude $5.99, Codex $168.79, Grok $28.16, Bedrock $5.08, SubQ $0.18. Claude and Grok are CLI-reported; Codex, Bedrock and SubQ are tokens at list price, and Codex ran on a subscription. agy, Devin and Hetzner ran on plan quota or a free tier and record no dollars; Inkling ran on local and Colab hardware. The [full report](docs/REPORT.md) splits it by run.
+Recorded spend, every call counted once: Claude $5.99, Codex $174.03, Grok $28.16, Bedrock $5.08, SubQ $0.18. Claude and Grok are CLI-reported; Codex, Bedrock and SubQ are tokens at list price, and Codex ran on a subscription. agy, Devin and Hetzner ran on plan quota or a free tier and record no dollars; Inkling ran on local and Colab hardware. The [full report](docs/REPORT.md) splits it by run.
 
 ## How to read it
 

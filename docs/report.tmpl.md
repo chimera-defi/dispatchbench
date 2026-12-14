@@ -269,6 +269,18 @@ Every problem with at least one failure, over all phases. Cells are passes out o
 - **luna at low and medium effort fails p04 taller_within at L2**, a sliding-window count, and {{p04_wrong_ex1}} of its {{p04_wrong}} wrong answers are on the statement's own first worked example, `taller_within([5, 1, 4, 4, 9], 2)`. luna-high and every Claude config pass it {{repeats}}/{{repeats}}.
 - **haiku-low fails by being slow, not wrong**: {{hl_timeouts}} timeouts (p09 k_machine_schedule, p15 paint_erase) and {{hl_crashes}} crash over {{hl_attempts}} attempts, no wrong answers. haiku-medium's one miss is a wrong answer on p05 pass_route.
 
+## GPT-6.3 Astra with a one-minute deadline
+
+**{{deadline_answer}}** On {{deadline_date}} we added “{{deadline_prompt}}” to each problem. We ran each effort once per problem on the standard tier and also ran high once on priority (⚡).
+
+{{table:deadline}}
+
+Earlier medians use the first attempt on the same problems, effort and tier on {{deadline_previous}}, without a deadline. A dash means no matching run. Conditions varied between days, so the difference cannot be attributed to the prompt alone.
+
+{{deadline_method}}
+
+{{table:deadline_tasks}}
+
 ## Terra61 at priority tier (exploratory)
 
 {{fastest_nomiss}} is the fastest main-ladder config with no misses ({{fastest_nomiss_med}} s).

@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 
 from analysis.stats import hier_boot, paired_boot, p90
 from analysis.labels import DISP, plabel, pshort, span
-from analysis.configs import AGY_CONFIGS, CODEX62_CONFIGS, CODEX62_PARTIAL, ERGO_CONFIGS, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, GROK_PARTIAL, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
+from analysis.configs import AGY_CONFIGS, TIMED_FAST, CODEX62_CONFIGS, CODEX62_PARTIAL, ERGO_CONFIGS, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, GROK_PARTIAL, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
@@ -152,7 +152,7 @@ def harness_rows(rows=None):
 PRICES = json.load(open(os.path.join(RES, "prices.json")))["models"]
 
 
-FAST_CONFIGS = ("sol61-high-fast", "astra-medium-fast", "terra61-low-fast", "terra61-high-fast", "astra-low-fast", "astra-high-fast", *CODEX62_CONFIGS, "astra63-medium-fast", "astra63-high-fast")  # Codex priority tier: billed at the published fast-mode multiplier
+FAST_CONFIGS = ("sol61-high-fast", "astra-medium-fast", "terra61-low-fast", "terra61-high-fast", "astra-low-fast", "astra-high-fast", *CODEX62_CONFIGS, "astra63-medium-fast", "astra63-high-fast", TIMED_FAST)  # Codex priority tier: billed at the published fast-mode multiplier
 
 
 def cost(r):
