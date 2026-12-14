@@ -54,9 +54,10 @@ SOURCES = {  # source id -> files under results/ that hold its rows
     "repo-later": ["2026-11-02-terra-followup-repo.jsonl", "2026-11-02-terra-priority-repo.jsonl"],  # 4 tasks x 5 repeats (PLAN.md deviations 25, 26)
     "grok-repo": ["2026-10-27-grok-agentic.jsonl"],  # 4 tasks x 2 repeats
     "astra-neon": ["2026-12-02-astra-function.jsonl"],  # PLAN.md deviation 34
+    "deadline": ["2026-12-14-astra63-deadline-function.jsonl"],
     "price-speed": ["2026-12-02-opus-function.jsonl"]}  # PLAN.md deviation 36
 LATER_REPO_SOURCES = ("repo-later", "grok-repo")
-SIDE_SOURCES = ("astra-neon", "price-speed")
+SIDE_SOURCES = ("astra-neon", "price-speed", "deadline")
 SIDE_SET = "side comparisons"  # function rows of SIDE_SOURCES: listed and explorable, never on the Winner, the static frontier or a $ chart
 # Results files that hold more rows of registered configs and are read by a named analysis instead of being a source of their own.
 # analysis.audit fails on a results/*-function.jsonl, *-agentic.jsonl or *-repo.jsonl that is in neither SOURCES nor this table.
@@ -228,6 +229,11 @@ add("repo-later", "repo tasks",
     ("sol61-high-fast", "Repo tasks: sol61-high on the Codex priority tier; later run, 4 tasks, 5 repeats (PLAN.md deviation 25)"))
 add("grok-repo", "repo tasks",
     ("grok47-high", "Repo tasks: Grok grok-4.7, high; 4 tasks, 2 repeats"), ("grok47-low", "Repo tasks: Grok grok-4.7, low; 4 tasks, 2 repeats"))  # file order
+TIMED_FAST = "astra63-high-timed-fast"
+TIMED = tuple(f"astra63-{e}-timed" for e in ("low", "medium", "high", "xhigh", "ultra")) + (TIMED_FAST,)
+add("deadline", "exploratory", *((c, f"GPT-6.3 Astra, {c.split('-')[1]} effort on the "
+    f"{'priority' if c == TIMED_FAST else 'standard'} tier. One attempt per problem with a verbal deadline.")
+    for c in TIMED))
 add("astra-neon", "fast mode and xhigh",
     ("astra-low-fast", "gpt-6-astra, low effort, Codex priority tier; p01–p15, 5 repeats, run for the Astra vs Neon comparison (PLAN.md deviation 34); off the Winner and frontier charts"),
     ("astra-high-fast", "gpt-6-astra, high effort, Codex priority tier; p01–p15, 5 repeats, run for the Astra vs Neon comparison (PLAN.md deviation 34); off the Winner and frontier charts"))
@@ -382,6 +388,7 @@ def where(e, rest, chart_bodies):
         return "repo-task chart" if shown else "only here"
     if e["source"] == "repo-later": return "Terra61 at priority tier (#equiv)"
     if e["source"] == "grok-repo": return "Grok section (#grok)"
+    if e["source"] == "deadline": return "GPT-6.3 Astra with a deadline (#astra63)"
     if e["source"] == "astra-neon": return "Astra vs Neon section (#astra-neon)"
     if e["source"] == "price-speed": return "price and speed table (#price-speed)"
     if e["source"] == "rescue":

@@ -4,7 +4,7 @@
 <p class="small muted">Dollar amounts are USD unless marked CA$.</p>
 </header>
 <div class="contents">
-<nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Other models</a><a href="ergo.html">Ergo-1.0 page</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems: try them yourself</a><a href="#tokens">Baseline input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality and evidence</a><a href="#credits">Credits</a></nav>
+<nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#astra63">GPT-6.3</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Other models</a><a href="ergo.html">Ergo-1.0 page</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems: try them yourself</a><a href="#tokens">Baseline input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality and evidence</a><a href="#credits">Credits</a></nav>
 </div>
 <section class="verdict" id="winner">
 <h2 class="eyebrow"><span class="num"></span>WINNER</h2>
@@ -25,7 +25,7 @@
 <li>Config = one model at one effort level, e.g. haiku-low.</li>
 <li>Claude models: haiku, sonnet and opus.</li>
 <li>Codex models: luna, sol, astra and terra (OpenAI).</li>
-<li>Suffix = effort: low / medium / high / xhigh (a step above high) / ultra (a step above xhigh, GPT-6.2 rows only).</li>
+<li>Suffix = effort: low / medium / high / xhigh (a step above high) / ultra (a step above xhigh, GPT-6.2 and GPT-6.3).</li>
 <li>{{model_names}}.</li>
 <li>Grok, Devin, Ergo, the open-weights models, SubQ, Hetzner and Inkling are named in their own sections.</li>
 </ul>
@@ -147,6 +147,17 @@
 <li>{{terra_question}}</li>
 <li>{{terra_trigger}}</li>
 </ul>
+</details>
+</section>
+<section id="astra63">
+<h2><span class="num"></span>GPT-6.3 Astra with a one-minute deadline</h2>
+<p><b>{{deadline_answer}}</b></p>
+<p>On {{deadline_date}} we added “{{deadline_prompt}}” to each Python problem. We ran each effort once per problem on the standard tier and also ran high once in fast mode (⚡).</p>
+{{table:deadline}}
+<p class="small">Earlier medians use the first attempt on the same problems, effort and tier on {{deadline_previous}}, without a deadline. A dash means no matching run. Conditions varied between days, so the difference cannot be attributed to the prompt alone.</p>
+<details class="small"><summary>Seconds by problem and how we set the deadline</summary>
+<p>{{deadline_method}}</p>
+{{table:deadline_tasks}}
 </details>
 </section>
 <section id="gpt62">

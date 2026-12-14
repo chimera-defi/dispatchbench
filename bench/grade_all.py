@@ -63,6 +63,8 @@ def main(entries, output=None):
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
         row.update({k: e[k] for k in ("finish_reason", "max_tokens", "http_status") if k in e})  # Bedrock rows only; older rows keep their exact shape
+        if "limit_s" in e:
+            row.update({k: e[k] for k in ("sonnet_s", "haiku_s", "limit_s", "within_limit")})
         prev = e.get("previous_attempt")
         if e.get("cli") == "bedrock" and prev:  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
             row["previous_attempt"] = {k: prev.get(k) for k in ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}

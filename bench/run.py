@@ -9,7 +9,7 @@ Grading is a separate step (bench.grade_all), so lanes never compete with timed 
 import http.client, argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from bench import problems
+from bench import deadline, problems
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -104,6 +104,8 @@ CONFIGS.update(_G62); TIER.update({c: "priority" for c in _G62})
 CONFIGS.update({f"astra63-{e}": ("codex", "gpt-6.3-astra", e) for e in ("medium", "high")})  # standard tier, for the fast-mode comparison (deviation 53 amendment)
 _G63 = {f"astra63-{e}-fast": ("codex", "gpt-6.3-astra", e) for e in ("medium", "high")}
 CONFIGS.update(_G63); TIER.update({c: "priority" for c in _G63})
+CONFIGS.update({c: ("codex", "gpt-6.3-astra", effort) for c, effort in deadline.ARMS.items()})
+TIER[deadline.FAST] = "priority"
 CONFIGS["hetzner-qwen36"] = ("hetzner", "Qwen/Qwen3.6-35B-A3B-FP8", "default")
 CONFIGS["hetzner-qwen38"] = ("hetzner", "Qwen/Qwen3.8-27B", "default")
 # 2026-11-22, operator request: local CPU model on llama.cpp b12600 (not comparable on latency); runner results/inkling/runner.py, rows via bench/inkling_export.py
@@ -267,7 +269,7 @@ def check_claude_budget():
 def error_kind(row):
     if row.get("cli") == "hetzner" and row.get("error_type") == "infrastructure": return "infrastructure"
     msg = (row.get("error") or "").lower()
-    if row.get("quota_error") or re.search(r"quota|rate[ _-]?limit|too many requests|\b429\b|usage limit", msg): return "limit"
+    if row.get("quota_error") or re.search(r"quota|rate[ _-]?limit|too many requests|\b(?:429|403)\b|usage limit", msg): return "limit"
     if row.get("error_type") == "infrastructure" or row.get("outcome") in ("timeout", "harness_error") or re.search(r"infrastructure|temporary|overloaded|connection|econn|timed? ?out|timeout|\b50[0234]\b", msg): return "infrastructure"
     return "model"
 
@@ -427,7 +429,8 @@ def parse_codex(stdout):
         if ev.get("type") == "turn.completed":
             u = ev.get("usage", {}); i += u.get("input_tokens", 0); c += u.get("cached_input_tokens", 0)
             o += u.get("output_tokens", 0); rs += u.get("reasoning_output_tokens", 0)
-        if ev.get("type") in ("error", "turn.failed"): err = line[:300]
+        if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
+            err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
         it = ev.get("item") or {}
         if ev.get("type") == "item.completed":
             if it.get("type") == "agent_message": text = it.get("text", text)
@@ -449,7 +452,11 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
 
 
 def one(config, pid, rep, phase, lanes):
-    prompt = prompt_for(pid); key = key_for(config, pid, rep, prompt); fp = os.path.join(CALLS, key + ".json")
+    prompt = prompt_for(pid)
+    target = deadline.targets()[pid] if config in deadline.ARMS else None
+    if target:
+        prompt = deadline.prefix(target["limit_s"]) + prompt
+    key = key_for(config, pid, rep, prompt); fp = os.path.join(CALLS, key + ".json")
     status, prior = cache_state(fp)
     if status and RETRY_LIMITS and (status.startswith("stopped") or (prior or {}).get("is_error")): status = None  # resume: limit stops and error cells are called again
     if status == "cached" and RECAP and cut_by_old_cap(prior): status = None
@@ -478,8 +485,11 @@ def one(config, pid, rep, phase, lanes):
                  prompt_sha=hashlib.sha256(prompt.encode()).hexdigest()[:12], **res)
     entry["retry_count"] = (prior.get("retry_count", 0) + 1) if prior else 0
     if cli == "codex": entry["codex_home"] = "isolated"
+    if target:
+        entry.update(**target, within_limit=not entry["is_error"] and entry["wall_s"] <= target["limit_s"])
     if prior: entry["previous_attempt"] = prior
-    if stop_message(entry): entry["quota_error"] = True
+    stop = stop_message(entry)
+    if stop: entry["quota_error"] = True
     os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, exist_ok=True)
     tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w") as f:
@@ -487,7 +497,10 @@ def one(config, pid, rep, phase, lanes):
     os.replace(tmp, fp)
     with open(os.path.join(RAW, key + ".out"), "w") as f:
         f.write(raw)
-    return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{entry['wall_s']:.1f}s out={entry.get('out_tok')}"
+    if stop: return stop
+    if target and entry["is_error"]:
+        return f'ERR {entry["error"]}'
+    return f"{'ERR ' if entry['is_error'] else ''}{entry['wall_s']:.1f}s out={entry.get('out_tok')}"
 
 
 def parse_reps(s):
