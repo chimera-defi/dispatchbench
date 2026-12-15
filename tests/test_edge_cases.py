@@ -413,3 +413,18 @@ def test_spend_rejects_unpriced_unknown_subq_model(tmp_path):
     unknown.write_text(json.dumps({"cli": "subq", "model": "no-such-model", "cost_usd": None}))
     with pytest.raises(SystemExit, match="unknown model"):
         run.subq_spend(tmp_path)
+
+
+def test_rawindex_repo_task_counts_skips_malformed_and_non_object_rows(tmp_path):
+    from analysis import rawindex
+    results = tmp_path / "results"; results.mkdir()
+    rows = [
+        json.dumps({"config": "haiku-low", "visible_pass": True, "hidden_pass": True, "task_complete": True}),
+        "{not json",
+        "[]",
+        json.dumps({"config": "", "visible_pass": True, "hidden_pass": True}),
+        json.dumps({"config": "haiku-low", "visible_pass": False, "hidden_pass": False}),
+    ]
+    (results / "2026-10-22b-agentic.jsonl").write_text("\n".join(rows) + "\n")
+    counts = rawindex.repo_task_counts(tmp_path)
+    assert counts == ["| 2026-10-22b-agentic | haiku-low | 1/2 | 1/2 |"]
