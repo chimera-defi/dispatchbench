@@ -9,7 +9,7 @@ import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, 
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
-from bench.sandbox_env import model_env, sandbox_env
+from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count
 from bench.codex_env import isolated_codex_env
 
@@ -51,7 +51,7 @@ def agy_bin():
 def cli_version(cli):
     if cli == "agy":
         if "agy" not in _bench_run._versions:
-            version = subprocess.run([agy_bin(), "--version"], env=model_env(), capture_output=True, text=True).stdout
+            version = subprocess.run([agy_bin(), "--version"], env=model_env("agy"), capture_output=True, text=True).stdout
             parts = version.strip().split()
             _bench_run._versions["agy"] = parts[0] if parts else "unknown"
         return _bench_run._versions["agy"]
@@ -86,7 +86,7 @@ def key_for(config, task, rep, legacy=False):
 def run_claude(mid, eff, prompt, w):
     check_claude_budget()
     cmd = [CLAUDE, "-p", prompt, "--model", mid, "--effort", eff] + CLAUDE_FLAGS
-    r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=1500)
+    r = subprocess.run(cmd, env=model_env("claude"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=1500)
     res = {}; tools = {}
     for line in r.stdout.splitlines():
         try: ev = json.loads(line)
@@ -98,13 +98,13 @@ def run_claude(mid, eff, prompt, w):
                 if isinstance(c, dict) and c.get("type") == "tool_use" and isinstance(c.get("name"), str): tools[c["name"]] = tools.get(c["name"], 0) + 1
         if ev.get("type") == "result": res = ev
     u = res.get("usage") if isinstance(res.get("usage"), dict) else {}
-    err_text = r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout
+    err_text = scrub_secrets(r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout)
     return dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), cost_usd=res.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)",
                 turns=res.get("num_turns"), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
                 error=None if res and not res.get("is_error") and not r.returncode else err_text[-300:],
-                error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0), r.stdout
+                error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0), scrub_secrets(r.stdout)
 
 
 def codex_flags(config):
@@ -159,7 +159,7 @@ def _parse_agy_tools(raw_tools):
 def run_agy(mid, eff, prompt, w, timeout=1500):
     """Run Antigravity CLI (agy) headlessly inside the isolated repo worktree w."""
     cmd = agy_cmd(mid, eff, prompt)
-    r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=timeout)
+    r = subprocess.run(cmd, env=model_env("agy"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=timeout)
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict):
@@ -169,15 +169,15 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
             in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
             cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
             api_duration_ms=None, turns=None, tool_calls=None, delegate_calls=None,
-            is_error=True, error=(r.stderr or r.stdout or "missing agy JSON").strip()[-300:],
+            is_error=True, error=scrub_secrets((r.stderr or r.stdout or "missing agy JSON").strip()[-300:]),
             error_type="infrastructure",
-        ), r.stdout
+        ), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     status = d.get("status")
     bad = r.returncode != 0 or status != "SUCCESS" or bool(d.get("is_error")) or bool(d.get("error"))
     if bad:
         err_parts = [p for p in (d.get("error"), r.stderr, d.get("response")) if p]  # error text first, so a long response cannot cut a 429 out of the 300 chars kept
-        error = (" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
+        error = scrub_secrets((" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300])
     else:
         error = None
     dur_s = d.get("duration_seconds")
@@ -203,7 +203,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         is_error=bad,
         error=error,
         error_type="infrastructure" if bad else None,
-    ), r.stdout
+    ), scrub_secrets(r.stdout)
 
 
 def pytest(w, *args, source=None, collect=False):
@@ -315,7 +315,7 @@ def one(config, task, rep, lanes, regrade=False):
             with open(os.path.join(PATCHES, key + ".patch"), "w") as f: f.write(patch)
         shutil.rmtree(w, ignore_errors=True)
     if res.get("error"):
-        res["error"] = res["error"].replace(w, "<cwd>").replace(os.path.expanduser("~"), "~")
+        res["error"] = scrub_secrets(res["error"].replace(w, "<cwd>").replace(os.path.expanduser("~"), "~"))
     entry = dict(key=key, ts=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), track="agentic", grader_version=grader_version(task), config=config, cli=cli,
                  cli_version=cli_version(cli), model=mid, effort=eff, task=task, repeat=rep, lanes=lanes, wall_s=wall, **res,
                  visible_pass=vis["ok"], visible=vis, hidden_pass=hid["ok"], hidden=hid, task_complete=vis["ok"] and hid["ok"], own_tests=own, tests_tampered=tampered,

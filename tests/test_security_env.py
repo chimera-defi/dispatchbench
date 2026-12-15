@@ -98,3 +98,35 @@ def test_function_model_cli_subprocesses_do_not_inherit_host_secrets(monkeypatch
     for name, env in seen:
         assert env is not None, name
         assert "FAKE_SECRET_TOKEN" not in env and "AWS_SECRET_ACCESS_KEY" not in env
+
+
+def test_model_env_only_passes_each_cli_own_auth(monkeypatch):
+    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"):
+        monkeypatch.setenv(k, "x")
+    claude = sandbox_env.model_env("claude")
+    assert "ANTHROPIC_API_KEY" in claude
+    assert "GEMINI_API_KEY" not in claude and "GOOGLE_APPLICATION_CREDENTIALS" not in claude
+    agy = sandbox_env.model_env("agy")
+    assert "GEMINI_API_KEY" in agy and "GOOGLE_API_KEY" in agy
+    assert "ANTHROPIC_API_KEY" not in agy and "GOOGLE_APPLICATION_CREDENTIALS" not in agy
+
+
+def test_model_cli_replies_and_errors_scrub_env_secrets(monkeypatch, tmp_path):
+    import json
+
+    from bench import run
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "super-secret-claude-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "super-secret-gemini-key")
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+
+    def fake_run(cmd, **kw):
+        if cmd[0] == run.AGY:
+            return SimpleNamespace(stdout=json.dumps({"status": "ERROR", "response": "GEMINI_API_KEY=super-secret-gemini-key", "usage": {}}), stderr="", returncode=1)
+        return SimpleNamespace(stdout=json.dumps({"is_error": True, "result": "ANTHROPIC_API_KEY=super-secret-claude-key", "usage": {}}), stderr="super-secret-claude-key", returncode=0)
+
+    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    res, raw = run.call_claude("claude-haiku-5-5", "low", "p", str(tmp_path))
+    assert "super-secret-claude-key" not in json.dumps(res) and "super-secret-claude-key" not in raw
+    res, raw = run.call_agy("gemini-4-neon-medium", "medium", "p", str(tmp_path))
+    assert "super-secret-gemini-key" not in json.dumps(res) and "super-secret-gemini-key" not in raw

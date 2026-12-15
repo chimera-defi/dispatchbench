@@ -97,3 +97,29 @@ def test_redact_removes_lowercase_percent_encoding():
     lower = quote(key, safe="").lower()
     assert lower != quote(key, safe="")
     assert run.redact(f"url={lower}", key) == "url=[REDACTED]"
+
+
+def test_redact_removes_lowercase_and_plus_percent_encodings():
+    key = "ABSK-Fake/Key+ Secret"
+    upper = quote(key, safe="")
+    lower = upper.lower()
+    assert lower != upper
+    assert run.redact(f"url={lower}", key) == "url=[REDACTED]"
+    mixed = upper.replace("%2F", "%2f").replace("%2B", "%2b")
+    assert run.redact(f"url={mixed}", key) == "url=[REDACTED]"
+    plus = quote(key, safe="").replace("%20", "+")
+    assert run.redact(f"form={plus}", key) == "form=[REDACTED]"
+
+
+def test_plain_text_http_error_scrubs_unicode_escaped_key(tmp_path, monkeypatch):
+    key = "ABSK-fake/key+with=chars=="
+    kf = tmp_path / "k.env"; kf.write_text(f"SUBQ_API_KEY={key}\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    esc = "\\u%04x" % ord(key[0]) + key[1:]
+    body = ("Forbidden: echo " + esc).encode()
+    def boom(req, timeout):
+        raise urllib.error.HTTPError(run.SUBQ_URL, 403, "Forbidden", {}, io.BytesIO(body))
+    monkeypatch.setattr(run.urllib.request, "urlopen", boom)
+    res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert res["is_error"] and res["http_status"] == 403
+    assert key not in res["error"] and esc not in res["error"] and "[REDACTED]" in res["error"]

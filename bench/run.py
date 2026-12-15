@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
 from bench.codex_env import isolated_codex_env
-from bench.sandbox_env import model_env
+from bench.sandbox_env import model_env, scrub_secrets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CALLS = os.path.join(ROOT, "cache", "calls")
@@ -169,11 +169,11 @@ def cli_version(cli):
                 with isolated_codex_env() as env:
                     version = subprocess.run([exe, "--version"], env=env, capture_output=True, text=True).stdout
             elif cli == "agy":
-                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "--version"], env=model_env("agy"), capture_output=True, text=True).stdout
             elif cli == "devin":
-                version = subprocess.run([exe, "version"], env=model_env(), capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "version"], env=model_env("devin"), capture_output=True, text=True).stdout
             else:
-                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "--version"], env=model_env(cli), capture_output=True, text=True).stdout
         except OSError as exc:
             raise SystemExit(f"token-bench: cannot run `{exe}` to get the version for {cli}: {exc}")
         parts = (version or "").strip().split()
@@ -231,17 +231,20 @@ class SpendLimit(RuntimeError): pass
 
 
 def redact(text, key):
-    quoted = urllib.parse.quote(key, safe="")
-    lower_hex = re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), quoted)
-    for variant in (key, json.dumps(key)[1:-1], quoted, lower_hex):
+    if not key: return text
+    for variant in (key, json.dumps(key)[1:-1]):
         if variant: text = text.replace(variant, "[REDACTED]")
+    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe="")}:
+        if form:
+            text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
     return text
 
 
 def _scrub(text, key):
     # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
     try: text = json.dumps(json.loads(text), ensure_ascii=False)
-    except (ValueError, TypeError): pass
+    except (ValueError, TypeError):
+        text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
     return redact(text, key)
 
 
@@ -324,43 +327,43 @@ def stop_message(entry):
 def call_claude(mid, eff, prompt, cwd):
     check_claude_budget()
     cmd = [CLAUDE, "-p", prompt, "--model", mid, "--effort", eff] + CLAUDE_FLAGS
-    t = time.monotonic(); r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
+    t = time.monotonic(); r = subprocess.run(cmd, env=model_env("claude"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
     wall = time.monotonic() - t
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
-        return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
+        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets((r.stderr or r.stdout)[-300:]), error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
-    return dict(wall_s=wall, text=d.get("result", ""), is_error=bool(d.get("is_error")) or r.returncode != 0,
-                error=(r.stderr or d.get("result", ""))[-300:] if r.returncode or d.get("is_error") else None,
+    return dict(wall_s=wall, text=scrub_secrets(d.get("result", "")), is_error=bool(d.get("is_error")) or r.returncode != 0,
+                error=scrub_secrets((r.stderr or d.get("result", ""))[-300:]) if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
                 api_duration_ms=d.get("duration_api_ms"),
                 in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
-                cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns")), r.stdout
+                cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns")), scrub_secrets(r.stdout)
 
 
 def call_agy(mid, eff, prompt, cwd):
     """Antigravity CLI, headless, JSON output, run in an empty directory. Reports tokens, not dollars."""
     cmd = [AGY, "-p", prompt, "--model", mid] + (["--effort", eff] if mid.startswith("gemini") and "orchestrator" not in mid else []) + ["--output-format", "json"]
-    t = time.monotonic(); r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
+    t = time.monotonic(); r = subprocess.run(cmd, env=model_env("agy"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
     wall = time.monotonic() - t
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
-        return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
+        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets((r.stderr or r.stdout)[-300:]), error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
-    return dict(wall_s=wall, text=d.get("response", ""), is_error=bad,
-                error=(str(d.get("response", "")) + " " + r.stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
+    return dict(wall_s=wall, text=scrub_secrets(d.get("response", "")), is_error=bad,
+                error=scrub_secrets((str(d.get("response", "")) + " " + r.stderr)[-300:]) if bad else None, error_type="infrastructure" if bad else "model",
                 api_duration_ms=int(d["duration_seconds"] * 1000) if isinstance(d.get("duration_seconds"), (int, float)) and not isinstance(d.get("duration_seconds"), bool) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
-                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
+                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), scrub_secrets(r.stdout)
 
 
 def bedrock_key():
