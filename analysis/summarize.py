@@ -6,7 +6,7 @@ CLI's measured total_cost_usd."""
 import json, os, statistics
 from collections import Counter, defaultdict
 
-from analysis.stats import hier_boot, paired_boot, p90
+from analysis.stats import hier_boot, paired_boot, paired_boot_many, p90
 from analysis.labels import DISP, plabel, pshort, span
 from analysis.configs import AGY_CONFIGS, TIMED_FAST, CODEX62_CONFIGS, CODEX62_PARTIAL, ERGO_CONFIGS, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, GROK_PARTIAL, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
 
@@ -149,7 +149,8 @@ def harness_rows(rows=None):
     return rows
 
 
-PRICES = json.load(open(os.path.join(RES, "prices.json")))["models"]
+PRICES_ALL = json.load(open(os.path.join(RES, "prices.json")))
+PRICES = PRICES_ALL["models"]
 
 
 FAST_CONFIGS = ("sol61-high-fast", "astra-medium-fast", "terra61-low-fast", "terra61-high-fast", "astra-low-fast", "astra-high-fast", *CODEX62_CONFIGS, "astra63-medium-fast", "astra63-high-fast", TIMED_FAST)  # Codex priority tier: billed at the published fast-mode multiplier
@@ -431,7 +432,7 @@ def pilot_fast():
 
 def fast_mult(r):
     """Priority-tier (fast mode) calls bill at the published multiplier."""
-    return json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"] if r["config"] in FAST_CONFIGS else 1
+    return PRICES_ALL["fast_mode_multiplier"] if r["config"] in FAST_CONFIGS else 1
 
 
 def fastmode_block(rows):
@@ -479,22 +480,18 @@ def build():
     for p in sorted({r["problem"] for r in main_rows}):
         s["problems"][p] = {"rung": next(r["rung"] for r in main_rows if r["problem"] == p),
                             **{c: sum(r["passed"] for r in main_rows if r["problem"] == p and r["config"] == c) for c in BASE}}
-    s["paired"] = []
+    paired_jobs = []; paired_meta = []
     for a, b in PAIRS:
         ca = cells([r for r in main_rows if r["config"] == a]); cb = cells([r for r in main_rows if r["config"] == b])
         if ca and cb:
-            d, lo, hi, n = paired_boot(ca, cb)
-            s["paired"].append({"a": a, "b": b, "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)], "problems": n})
+            paired_jobs.append((ca, cb)); paired_meta.append((a, b))
     esc = [r for r in rows if r["phase"] == "escalation"]
-    s["escalation"] = []
+    esc_jobs = []; esc_meta = []
     for c in sorted({r["config"] for r in esc}):
         er = [r for r in esc if r["config"] == c]; probs = sorted({r["problem"] for r in er}); base = ESCALATE[c]
         br = [r for r in main_rows if r["config"] == base and r["problem"] in probs]
-        d, lo, hi, n = paired_boot(cells(er), cells(br))
-        s["escalation"].append({"config": c, "vs": base, "problems": probs, "passes": sum(r["passed"] for r in er), "n": len(er),
-                                "base_passes": sum(r["passed"] for r in br), "base_n": len(br), "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)],
-                                "median_latency_s": round(statistics.median(r["wall_s"] for r in er), 2),
-                                "usd_total": usd(map(cost, er), digits=4), "cost_kind": "measured" if er[0]["cli"] == "claude" else "proxy"})
+        esc_jobs.append((cells(er), cells(br))); esc_meta.append((c, er, probs, base, br))
+    s["paired"] = []; s["escalation"] = []
     gr = [r for r in rows if r["config"] in GROK_CONFIGS and r["phase"] in ("main", "exploratory") and r["repeat"] <= 5]
     if gr:
         s["grok"] = {}
@@ -517,15 +514,37 @@ def build():
           or (r["phase"] == "calibration" and r["config"] in HETZNER_CONFIGS)]
     s["exploratory"] = {}
     s["hetzner"] = {}
+    xr_groups = []
     for c in sorted({r["config"] for r in xr}):
         # an exploratory config that the escalation step already ran on some problems reuses those cached calls
         rr = [r for r in rows if r["config"] == c and (r["phase"] in ("exploratory", "escalation") or (r["phase"] == "fastmode" and c == "sol61-high-fast")
               or (r["phase"] == "calibration" and c in HETZNER_CONFIGS))]; blk = config_block(rr); blk["vs"] = []
-        for base in ("luna-low", "haiku-low", "luna-medium"):
-            cb = cells([r for r in main_rows if r["config"] == base])
-            if cb and not blk.get("not_measured"):
-                d, lo, hi, n = paired_boot(cells(rr), cb)
-                blk["vs"].append({"b": base, "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)], "problems": n})
+        xr_groups.append((c, rr, blk))
+    xr_jobs = []; xr_meta = []
+    for c, rr, blk in xr_groups:
+        if not blk.get("not_measured"):
+            cr = cells(rr)
+            for base in ("luna-low", "haiku-low", "luna-medium"):
+                cb = cells([r for r in main_rows if r["config"] == base])
+                if cb:
+                    xr_jobs.append((cr, cb)); xr_meta.append((c, base))
+    boot_results = paired_boot_many(paired_jobs + esc_jobs + xr_jobs)
+    boot_iter = iter(boot_results)
+    for (a, b) in paired_meta:
+        d, lo, hi, n = next(boot_iter)
+        s["paired"].append({"a": a, "b": b, "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)], "problems": n})
+    for c, er, probs, base, br in esc_meta:
+        d, lo, hi, n = next(boot_iter)
+        s["escalation"].append({"config": c, "vs": base, "problems": probs, "passes": sum(r["passed"] for r in er), "n": len(er),
+                                "base_passes": sum(r["passed"] for r in br), "base_n": len(br), "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)],
+                                "median_latency_s": round(statistics.median(r["wall_s"] for r in er), 2),
+                                "usd_total": usd(map(cost, er), digits=4), "cost_kind": "measured" if er[0]["cli"] == "claude" else "proxy"})
+    vs_by_config = {c: [] for c, _, _ in xr_groups}
+    for (c, base) in xr_meta:
+        d, lo, hi, n = next(boot_iter)
+        vs_by_config[c].append({"b": base, "diff": round(d, 4), "ci95": [round(lo, 4), round(hi, 4)], "problems": n})
+    for c, rr, blk in xr_groups:
+        blk["vs"] = vs_by_config[c]
         blk["usd_per_pass_uncached"] = usd((cost_uncached(r) for r in rr if not not_measured(r)), blk["passes"])
         blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}  # heatmap columns
         if c in AGY_CONFIGS + CODEX62_PARTIAL + ("astra63-medium", "astra63-high"): blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial ladder: the heatmap cell says passes/tries
