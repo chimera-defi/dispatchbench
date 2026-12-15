@@ -6,7 +6,13 @@
 
 A "wrong" verdict is a catch only when the reviewed code's output on the input the reviewer gives differs from ref().
 """
-import ast, glob, json, os, random, re, sys, tempfile
+import ast
+import glob
+import json
+import os
+import random
+import re
+import sys
 
 from bench import grade, problems
 

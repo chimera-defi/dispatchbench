@@ -88,7 +88,7 @@ def main():
         print("| time (UTC) | weekly | five-hour | note |\n|---|---|---|---|")
         for t, v in q["readings"].items():
             print(f"| {t} | {v['weekly']}% | {v['five_hour']}% | {v.get('note', '')} |")
-    print("\nReadings: " + "; ".join(f"{e} {l}: {c}" for e, l, c in verdicts if c) + ".")
+    print("\nReadings: " + "; ".join(f"{e} {line}: {c}" for e, line, c in verdicts if c) + ".")
 
 
 if __name__ == "__main__":

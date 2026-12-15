@@ -3,12 +3,14 @@
 Every number in the README and the report comes from dataset.json, and every summary number is computed here
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
-import json, os, statistics
+import json
+import os
+import statistics
 from collections import Counter, defaultdict
 
 from analysis.stats import hier_boot, paired_boot, paired_boot_many, p90
 from analysis.labels import DISP, plabel, pshort, span
-from analysis.configs import AGY_CONFIGS, TIMED_FAST, CODEX62_CONFIGS, CODEX62_PARTIAL, ERGO_CONFIGS, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, GROK_PARTIAL, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
+from analysis.configs import AGY_CONFIGS, TIMED_FAST, CODEX62_CONFIGS, CODEX62_PARTIAL, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
@@ -101,7 +103,7 @@ INKLING_64K_CONFIG = "inkling2mini-colab-l4-64k"
 
 def inkling_64k_rows():
     """The 63,488-cap Colab rerun, one try per task. Read at report time only: the file sits outside results/ and no row is copied."""
-    rows = [json.loads(l) for l in open(INKLING_64K)] if os.path.exists(INKLING_64K) else []
+    rows = [json.loads(line) for line in open(INKLING_64K)] if os.path.exists(INKLING_64K) else []
     return [r for r in rows if r["config"] == INKLING_64K_CONFIG and r["repeat"] == 1 and not r.get("is_error")]
 
 
@@ -117,7 +119,7 @@ def inkling_ladder_rows(rows=None):
     by = {}
     for r in rows: by.setdefault(r["problem"], []).append(r)
     out = []
-    for p, rr in sorted(by.items()):
+    for _p, rr in sorted(by.items()):
         prim = next(r for r in rr if r["config"] == INKLING_CONFIGS[0])
         last = max(rr, key=lambda r: INKLING_CONFIGS.index(r["config"]))  # the last stage that ran the task decides whether the ladder finished it
         won = any(r["passed"] for r in rr)
@@ -145,7 +147,7 @@ def agentic_counts():
             rr = [r for r in rows if r["config"] == c]
             done = [bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"])) for r in rr]
             d[c] = {"n": len(rr), "hidden_pass": sum(bool(r["hidden_pass"]) for r in rr), "task_complete": sum(done),
-                    "red_visible": sorted((r["task"], r["repeat"], r["visible"]["failed"]) for r, ok in zip(rr, done) if not ok)}
+                    "red_visible": sorted((r["task"], r["repeat"], r["visible"]["failed"]) for r, ok in zip(rr, done, strict=True) if not ok)}
         out[label] = {"file": "results/" + name, "configs": d}
     return out
 
@@ -447,7 +449,7 @@ def fast_mult(r):
 
 def fastmode_block(rows):
     """sol61-high in fast mode (priority tier) and at xhigh effort on the rescue set, against a default-tier sol61-high control run alongside them (repeats 6-10)."""
-    mult = json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]; out = {}
+    out = {}
     for c in ("sol61-high", "sol61-high-fast", "sol61-xhigh"):
         rr = [r for r in rows if r["phase"] == "fastmode" and r["config"] == c]
         if not rr: continue

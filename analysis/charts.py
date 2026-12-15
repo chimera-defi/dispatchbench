@@ -1,5 +1,7 @@
 """Draw the report charts as plain SVG from results/dataset.json. Standard library only; no model calls."""
-import math, os, re
+import math
+import os
+import re
 from analysis import configs, dataset
 from analysis.labels import DISP, TESTS, plabel
 from xml.sax.saxutils import escape
@@ -186,7 +188,7 @@ def pareto_chart(s, hero=False):
         pending.append((c, x, y, right, label, hollow, col, on))
     # Labels go down after every mark is known. Each takes its preferred spot, else the nearest free one (a leader joins a
     # moved label to its mark); no label box may touch another label box or a mark.
-    for c, x, y, right, label, hollow, col, on in sorted(pending, key=lambda r: (not r[7], r[2], r[1])):
+    for c, x, y, right, label, hollow, col, _on in sorted(pending, key=lambda r: (not r[7], r[2], r[1])):
         tw = 6.4 * len(label)
         pref = LABEL_DY.get(c, -8)
         candidates = [(-10 if side else 10, dy, "end" if side else "start")
@@ -379,7 +381,7 @@ def heatmap(s):
     W, H = X(len(cols) - 1) + cw + 20, T + ch * len(probs) + 40
     b = [text(12, 24, "Passes out of 5 per problem and config", 14, weight="600"),
          text(12, 42, "Main ladder, p01–p12, rungs L1–L6 (2 per rung). Left: main run. Right, family colours: exploratory configs; ⚡ = fast mode. Last columns: Devin, Hetzner and Inkling, exploratory, 1 try per problem (0 or 1), except the agy columns (passes/attempts, partial) and devinflash-medium (5).", 11, fill=MUTED)]
-    for j, (c, _, x) in enumerate(cols):  # rotated headers so every config fits
+    for j, (c, _, _x) in enumerate(cols):  # rotated headers so every config fits
         b.append(text(X(j) + cw / 2 + 4, T - 8, DISP(c), 11, "start", FAMILY(c), rotate=-55))
     for i, p in enumerate(probs):
         y = T + i * ch
@@ -409,7 +411,6 @@ def floor_chart(s):
     rows = [(c, configs.set_label("main ladder", capital=True), v["input_floor"][0], v["input_floor"][1]) for c, v in {**s["configs"], **fast}.items()]
     rows += [(c, "Repo tasks: tools on", v["input_floor"][0], v["input_floor"][1]) for c, v in (s.get("agentic") or {}).items()]
     W, L, R, T, bh = 760, 200, 90, 50, 20
-    H = T + len(rows) * (bh + 8) + 70
     mx = max(r[2] for r in rows) * 1.05; X = lambda v: L + v / mx * (W - L - R)
     b = [text(12, 24, "Minimum input tokens over all calls (the harness floor), cached share shaded", 14, weight="600")]
     y = T; last = None
@@ -487,7 +488,7 @@ def bars(title, rows, fmt, note, W=360, R=8, low_start=None, values=None, cached
     H = T + len(rows) * step + 18 * len(note_lines) + 12 + (24 if low_start is not None else 0)
     mx = max(r[1] for r in rows) or 1
     b = [text(8, 20 + i * 18, line, 13, weight="600") for i, line in enumerate(title_lines)]
-    for i, (lab, v, col, hollow) in enumerate(rows):
+    for i, (_lab, v, col, hollow) in enumerate(rows):
         if i == low_start:
             b.append(text(8, T + i * step + 12, "Low context", 11, fill=MUTED, weight="600"))
         y = T + i * step + (24 if low_start is not None and i >= low_start else 0)
@@ -565,9 +566,9 @@ def harness_chart(s):
     for x, lab in cols:
         b.append(text(x, H - B + 22, lab, 12, "middle", MUTED))
     for c, pts in cells.items():
-        xy = [(x, Y(k / n)) for (x, _), (k, n) in zip(cols, pts)]
+        xy = [(x, Y(k / n)) for (x, _), (k, n) in zip(cols, pts, strict=True)]
         b.append(f"<line x1='{xy[0][0]:.1f}' y1='{xy[0][1]:.1f}' x2='{xy[1][0]:.1f}' y2='{xy[1][1]:.1f}' stroke='{FAMILY(c)}' stroke-width='3'/>")
-        for (x, y), (k, n), side in zip(xy, pts, ("end", "start")):
+        for (x, y), (k, _n), side in zip(xy, pts, ("end", "start"), strict=True):
             b += [f"<circle cx='{x:.1f}' cy='{y:.1f}' r='6' fill='{FAMILY(c)}'/>", text(x + (-12 if side == "end" else 12), y + 4, str(k), 12, side, weight="600")]
         gain = pts[1][0] - pts[0][0]
         b.append(text(xy[1][0] + 32, xy[1][1] + 4, f"{DISP(c)} (+{gain})", 12, fill=FAMILY(c), weight="600"))
@@ -630,8 +631,8 @@ def explorer_annotations(rows, frontier, positions, bounds, width):
     left, top, right, bottom = bounds
     obstacles = [(x-14,y-14,x+14,y+14) for x,y in positions.values()]
     def clear(box):
-        l,t,r,b = box
-        return not any(l < rr and ll < r and t < bb and tt < b for ll,tt,rr,bb in obstacles)
+        lx,ty,rx,by = box
+        return not any(lx < rr and ll < rx and ty < bb and tt < by for ll,tt,rr,bb in obstacles)
     out = []
     coincident = {}
     for i,r in enumerate(frontier, 1):
@@ -643,7 +644,7 @@ def explorer_annotations(rows, frontier, positions, bounds, width):
         half = max(11, len(number)*7.2/2)
         candidates = [(x+math.cos((a+turn)*math.pi/4)*radius,y+math.sin((a+turn)*math.pi/4)*radius)
                       for radius in range(28, 337, 14) for a in (-1,0,-2,1,-3,2,3,4)]
-        def free(q):
+        def free(q, half=half):
             return (left+half <= q[0] <= right-half and top+11 <= q[1] <= bottom-11
                     and clear((q[0]-half,q[1]-11,q[0]+half,q[1]+11)))
         spot = next((q for q in candidates if free(q)), None)
@@ -664,9 +665,9 @@ def explorer_annotations(rows, frontier, positions, bounds, width):
             x,y = positions[r['config']]; label = r['display']; w = len(label)*7.2
             for dx,dy,anchor in ((18,4,'start'),(-18,4,'end'),(0,-20,'middle'),(0,30,'middle')):
                 lx,ly = x+dx,y+dy
-                l = lx-(w if anchor == 'end' else w/2 if anchor == 'middle' else 0)
-                box = (l,ly-13,l+w,ly+4)
-                if l < left or l+w > right or ly-13 < top or ly+4 > bottom or not clear(box): continue
+                lx0 = lx-(w if anchor == 'end' else w/2 if anchor == 'middle' else 0)
+                box = (lx0,ly-13,lx0+w,ly+4)
+                if lx0 < left or lx0+w > right or ly-13 < top or ly+4 > bottom or not clear(box): continue
                 out.append(f'<text x="{lx:.2f}" y="{ly:.2f}" text-anchor="{anchor}" class="ex-label" data-key="{escape(r["key"])}" data-width="{w}">{escape(label)}</text>')
                 obstacles.append(box)
                 break

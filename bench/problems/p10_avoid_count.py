@@ -49,7 +49,7 @@ def ref(n, alphabet, banned):
         return 1 if n == 0 else 0
 
     def mul(A, B):
-        return [[sum(a * b for a, b in zip(row, col)) % MOD for col in zip(*B)] for row in A]
+        return [[sum(a * b for a, b in zip(row, col, strict=True)) % MOD for col in zip(*B, strict=True)] for row in A]
     vec = [[1 if i == pos[0] else 0 for i in range(m)]]; e = n; P = M
     while e:
         if e & 1: vec = mul(vec, P)

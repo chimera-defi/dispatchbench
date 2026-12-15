@@ -5,7 +5,12 @@ and writes results/2026-12-03-subq-probes.jsonl. Keys are read by bench.run at c
   python3 -m tools.subq_probes build            # write inputs under cache/probes/ and the answer key, print sizes
   python3 -m tools.subq_probes run CELL...      # cells: A-subq A-haiku B-subq C-subq C-haiku M-subq M-ergo M-haiku
 """
-import json, os, re, subprocess, sys, time, statistics
+import json
+import os
+import re
+import subprocess
+import sys
+import time
 from bench import run
 from bench.sandbox_env import model_env
 
@@ -22,7 +27,7 @@ def blob(paths):
 
 
 def rows(path):
-    return [json.loads(l) for l in open(os.path.join(ROOT, path)) if l.strip()]
+    return [json.loads(line) for line in open(os.path.join(ROOT, path)) if line.strip()]
 
 
 def sandwich():
@@ -52,7 +57,7 @@ Finish with one line exactly like: ANSWER {"a_eth": <number>, "gross_profit_eth"
 
 
 def build():
-    os.makedirs(PD, exist_ok=True); key = {}
+    os.makedirs(PD, exist_ok=True)
     code = files(["bench/", "analysis/", "tools/", "tests/", "Makefile", "README.md"])
     docs = files(["PLAN.md", "docs/"]); docs = [p for p in docs if p.endswith((".md", ".json")) and "dataset" not in p and os.path.getsize(os.path.join(ROOT, p)) < 300000]
     A = blob([c for c in code if c.startswith(("bench/", "tools/"))] + ["PLAN.md"]); budget = 440_000  # v2: bench/ first; v1 put analysis/ first and cut bench/run.py off   # about 110k tokens: fits Haiku's window
@@ -65,14 +70,13 @@ def build():
     logs = ["results/2026-12-02-ergo-function.jsonl", "results/2026-12-02-bedrock-open-function.jsonl", "results/2026-12-03-subq-function.jsonl", "results/2026-10-22b-function.jsonl"]
     R = [r for p in logs for r in rows(p)]
     C = "\n".join(json.dumps({k: r.get(k) for k in ("config", "problem", "repeat", "wall_s", "outcome", "finish_reason", "out_tok", "error")}) for r in R)
-    C = C[:440_000]; Rc = [json.loads(l) for l in C.split("\n")[:-1]]   # drop a possibly cut last line
+    C = C[:440_000]; Rc = [json.loads(line) for line in C.split("\n")[:-1]]   # drop a possibly cut last line
     C = "\n".join(json.dumps(r) for r in Rc)
     ansC = {"q1": sum(1 for r in Rc if r["outcome"] == "pass"), "q2": sum(1 for r in Rc if r["finish_reason"] == "length"),
             "q3": max(Rc, key=lambda r: r["wall_s"] or 0)["problem"] + "/" + max(Rc, key=lambda r: r["wall_s"] or 0)["config"]}
     open(f"{PD}/C.txt", "w").write(f"{C}\n\nThe JSON lines above are graded benchmark calls. Questions:\nq1. How many lines have outcome \"pass\"? (integer)\nq2. How many have finish_reason \"length\"? (integer)\nq3. Which line has the largest wall_s? Answer as problem/config.\nFinish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":\"problem/config\"}}\n")
     # B: whole-repo, too big for Haiku: code + docs + full result rows
     big = blob(code + ["PLAN.md"] + docs[:20]) + "\n" + "\n".join(json.dumps(r) for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p))
-    nsub = sum(1 for r in rows("results/2026-12-03-subq-function.jsonl") if r["passed"])
     open(f"{PD}/B.txt", "w").write(f"{big}\n\nQuestions about everything above. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\nq1. What is the value of CLAUDE_BUDGET_USD in bench/run.py?\nq2. How many rows with config \"subq-savant14-default\" have passed true? (integer)\nq3. Which PLAN.md deviation number covers the SubQ test? (integer)\n")
     ansB = {"q1": 8.0, "q2": sum(1 for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p) if r.get("config") == "subq-savant14-default" and r.get("passed")), "q3": 40}
     a, g = sandwich(); open(f"{PD}/M.txt", "w").write(MEV)

@@ -4,7 +4,11 @@ python3 tools/price_speed.py > docs/PRICE_SPEED.md
 Set: repeats 1-3 of the main ladder p01-p12 (n=36 per model) and, where run, the L7 problems p13-p15 (n=9).
 Dollars are shown on named bases, never as $0: API list-price equivalent (what the tokens would cost at public list price) and, where the repo
 has the data, a subscription basis. Rows with calls cut by an output cap (finish_reason=length) are "cap-limited: not measured" and stay out of the frontier."""
-import glob, json, statistics as st, os, sys
+import glob
+import json
+import os
+import statistics as st
+import sys
 from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,16 +61,16 @@ ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 re
 def rows():
     out = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*.jsonl"))):
-        for l in open(f):
-            r = json.loads(l)
+        for line in open(f):
+            r = json.loads(line)
             if r.get("problem") and r.get("repeat") in ({1} if r.get("config") in ONE_PASS_CFG else REPS) and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
                 out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     # Ergo's cut-off cells were rerun once at the documented maximum (PLAN.md deviation 38); the rerun row replaces its cell.
-    for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
-        r = json.loads(l)
+    for line in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
+        r = json.loads(line)
         if r["repeat"] in REPS and not r.get("is_error"): out["ergo10-default"][(r["problem"], r["repeat"])] = r
-    for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
-        r = json.loads(l)
+    for line in open(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
+        r = json.loads(line)
         if r["config"] == "inkling2mini-colab-l4-64k" and r["repeat"] == 1 and not r.get("is_error"):
             out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     return out
@@ -239,7 +243,7 @@ NOTES = """## Not measured, and why
 def tables(data=None):
     """(res rows, dollar rows, res dict) as plain cells; the Ergo page and this file render the same ones."""
     data = data or rows(); res = {}
-    for name, cfg, fam, short, kind in MODELS:
+    for _name, cfg, fam, _short, _kind in MODELS:
         d = data.get(cfg, {})
         res[cfg] = (stats([r for (p, _), r in d.items() if int(p[1:3]) <= 12], fam), stats([r for (p, _), r in d.items() if int(p[1:3]) > 12], fam))
     return res
@@ -262,7 +266,7 @@ def fmt_toks(s):
 
 def result_rows(res, *, rates=False):
     out = []
-    for name, cfg, fam, short, kind in MODELS:
+    for name, cfg, _fam, _short, kind in MODELS:
         m, h = res[cfg]
         n = f"{m['n']}" + (f" + {h['n']}" if h else "")
         tps = f"{m['tps']:.1f}" if m["tps"] is not None else "—"
@@ -272,7 +276,7 @@ def result_rows(res, *, rates=False):
 
 def dollar_rows(res):
     out = []
-    for name, cfg, fam, short, kind in MODELS:
+    for name, cfg, fam, _short, kind in MODELS:
         m, h = res[cfg]
         usd = f"${m['usd']:.4f}" if m["usd"] is not None else "no price"
         if m["cut"]: usd += " (cap-limited)"
@@ -302,7 +306,7 @@ WORDS = {"wrong": "wrong answer", "crash": "crashed", "timeout": "timed out", "n
 
 def fit_rows(data):
     out = []
-    for name, cfg, fam, short, kind in MODELS:
+    for name, cfg, _fam, _short, kind in MODELS:
         c = {}; cut = 0
         for r in data[cfg].values():
             if not r["passed"]:

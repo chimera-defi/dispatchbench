@@ -126,13 +126,13 @@ HETZNER_CONFIGS = ("hetzner-qwen36", "hetzner-qwen38")
 add("main", "exploratory", *((c,
     "Hetzner " + model + "; OpenAI-compatible streaming API, measured input/output tokens; free experimental tier, no published list price; "
     "exploratory calibration, function track p01–p12, 1 repeat (2026-11-01)")
-    for c, model in zip(HETZNER_CONFIGS, ("Qwen/Qwen3.6-35B-A3B-FP8", "Qwen/Qwen3.8-27B"))))
+    for c, model in zip(HETZNER_CONFIGS, ("Qwen/Qwen3.6-35B-A3B-FP8", "Qwen/Qwen3.8-27B"), strict=True)))
 INKLING_CONFIGS = ("inkling2mini-default", "inkling2mini-medium16k", "inkling2mini-low16k", "inkling2mini-default24k")
 INKLING_RUNS = {c: w for c, w in zip(INKLING_CONFIGS, (
     "Inkling 2 Mini IQ4_NL GGUF, default effort, 12288-token cap: the frozen primary run on p01–p15",
     "same model, medium effort, 16384-token cap: secondary retry of the tasks the primary run left capped",
     "same model, low effort, 16384-token cap: secondary retry of the tasks still capped",
-    "same model, default effort, 24576-token cap: secondary retry of the tasks still capped"))}
+    "same model, default effort, 24576-token cap: secondary retry of the tasks still capped"), strict=True)}
 add("main", "exploratory", *((c, "Inkling 2 Mini, llama.cpp b12600 on a local CPU (i7-8700); local CPU model, no list price, cost estimated from box-hours; exploratory, "
     + INKLING_RUNS[c]) for c in INKLING_CONFIGS))
 INKLING_LADDER = "inkling2mini-ladder"  # the secondary retry ladder as one lane: a task passes if any stage passed it, its time adds the stages' time

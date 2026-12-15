@@ -16,7 +16,7 @@ PRICE = (1.10, 3.30)  # US cross-Region profile, per 1M input / output
 
 
 def load(p):
-    return [json.loads(l) for l in open(os.path.join(ROOT, p)) if l.strip()]
+    return [json.loads(line) for line in open(os.path.join(ROOT, p)) if line.strip()]
 
 
 def usd(r):

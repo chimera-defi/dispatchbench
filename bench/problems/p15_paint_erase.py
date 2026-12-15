@@ -27,7 +27,7 @@ def ref(n, ops):
     for op in ops:
         pts.add(op[1]); pts.add(op[2] + 1)
     xs = sorted(pts); k = len(xs) - 1
-    seg = lambda l, r: (bisect.bisect_left(xs, l), bisect.bisect_left(xs, r + 1))  # [lo, hi) segment indices
+    seg = lambda lx, rx: (bisect.bisect_left(xs, lx), bisect.bisect_left(xs, rx + 1))  # [lo, hi) segment indices
     last_erase = [-1] * k; nxt = list(range(k + 1))
 
     def find(i):
@@ -48,7 +48,7 @@ def ref(n, ops):
     pi = len(paints) - 1; colour = [0] * k
     for i in order:
         while pi >= 0 and paints[pi][0] > last_erase[i]:
-            _, (_, l, r, c) = paints[pi]; lo, hi = seg(l, r); lo += size; hi += size
+            _, (_, lx, rx, c) = paints[pi]; lo, hi = seg(lx, rx); lo += size; hi += size
             while lo < hi:
                 if lo & 1:
                     if tag[lo] < c: tag[lo] = c
@@ -85,8 +85,8 @@ def brute(n, ops):
 def small(rng):
     n = rng.randint(1, 30); ops = []
     for _ in range(rng.randint(1, 12)):
-        l = rng.randint(1, n); r = rng.randint(l, min(n, l + rng.choice([0, 2, 8, 30])))
-        ops.append([0, l, r] if rng.random() < 0.3 else [1, l, r, rng.choice([rng.randint(1, 4), rng.randint(1, 10**9)])])
+        lx = rng.randint(1, n); rx = rng.randint(lx, min(n, lx + rng.choice([0, 2, 8, 30])))
+        ops.append([0, lx, rx] if rng.random() < 0.3 else [1, lx, rx, rng.choice([rng.randint(1, 4), rng.randint(1, 10**9)])])
     return (n, ops)
 
 
@@ -103,8 +103,8 @@ def big(rng):
     comb = [[1, 2 * i + 2, 2 * i + 2, 10**9] for i in range(m // 2)] + [[1, 1, n, 1 + i % 7] for i in range(m // 2)]
     layered = []
     for i in range(m):
-        l = rng.randint(1, n - 10**6)
-        layered.append([0, l, l + rng.randint(0, 10**6)] if i % 3 == 2 else [1, l, l + rng.randint(0, 10**6), rng.randint(1, 50)])
+        lx = rng.randint(1, n - 10**6)
+        layered.append([0, lx, lx + rng.randint(0, 10**6)] if i % 3 == 2 else [1, lx, lx + rng.randint(0, 10**6), rng.randint(1, 50)])
     return [(n, rand), (n, comb), (n, layered), (10**5, [[1, i + 1, 10**5, i + 1] for i in range(m)])]
 
 
