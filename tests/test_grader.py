@@ -30,3 +30,13 @@ def test_candidate_cannot_remove_expected_hidden_ids(task):
     (candidate / 'thing.py').write_text('VALUE = False\n')
     result = A.hidden_pytest(str(candidate), str(task / 'repo'), str(task / 'hidden/test_hidden.py'))
     assert result['ok'] is False and result['collected_ids'] == []
+
+
+def test_candidate_deleting_tests_fails_visible_cleanly(tmp_path):
+    repo = tmp_path / 'repo'; repo.mkdir()
+    (repo / 'thing.py').write_text('VALUE = True\n')
+    result = A.visible_pytest(str(repo))
+    assert result['ok'] is False
+    assert result['passed'] == 0 and result['failed'] == 0
+    assert 'missing' in result['tail']
+    assert result['collected_ids'] == [] and result['reports'] == []
