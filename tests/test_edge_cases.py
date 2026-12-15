@@ -189,6 +189,22 @@ def test_claude_spend_tolerates_null_cost_kind(tmp_path):
     assert run.claude_spend(str(tmp_path)) == 0.0
 
 
+def test_agentic_agy_cli_version_handles_missing_binary_and_empty_output(monkeypatch):
+    from bench.agentic import run as A
+    monkeypatch.setattr(run, "_versions", {})
+    monkeypatch.setattr(A, "agy_bin", lambda: "/missing/agy")
+
+    def missing(*a, **k):
+        raise FileNotFoundError("no such CLI")
+
+    monkeypatch.setattr(A.subprocess, "run", missing)
+    with pytest.raises(SystemExit, match="cannot run"):
+        A.cli_version("agy")
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=" \n", stderr="", returncode=0))
+    with pytest.raises(SystemExit, match="printed nothing"):
+        A.cli_version("agy")
+
+
 def test_malformed_cache_rows_fail_cleanly_in_state_and_spend(tmp_path):
     bad = tmp_path / "bad.json"; bad.write_text("{oops")
     with pytest.raises(SystemExit, match="cannot read cache row"):
