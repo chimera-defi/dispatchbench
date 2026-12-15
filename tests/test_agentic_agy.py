@@ -483,3 +483,12 @@ def test_main_rejects_duplicate_tasks(monkeypatch, capsys, isolated_env):
     assert exc.value.code == 2
     assert "duplicate tasks" in capsys.readouterr().err
     assert calls == [] and not Path(A.OUT).exists() and not Path(A.AGY_OUT).exists()
+
+
+def test_run_agy_tolerates_malformed_duration_and_tool_calls(monkeypatch, tmp_path):
+    payload = {"status": "SUCCESS", "response": "ok", "duration_seconds": "bad", "duration_ms": float("nan"), "tool_calls": [{"name": "Read"}, 3, {}],
+               "usage": {"input_tokens": 1, "output_tokens": 2}}
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=json.dumps(payload), stderr="", returncode=0))
+    res, _ = A.run_agy("gemini-4-argon-medium", "medium", "Solve task", str(tmp_path))
+    assert not res["is_error"] and res["api_duration_ms"] is None
+    assert res["tool_calls"] == {"Read": 1, "3": 1}

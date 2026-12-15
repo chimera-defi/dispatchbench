@@ -5,7 +5,7 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, subprocess, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
@@ -181,14 +181,10 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         error = scrub_secrets((" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300])
     else:
         error = None
-    dur_s = d.get("duration_seconds")
-    dur_ms = d.get("duration_ms")
-    if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool):
-        dur_ms = int(dur_s * 1000)
-    elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool):
-        dur_ms = int(dur_ms)
-    else:
-        dur_ms = None
+    def number(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    dur_s, dur_raw = d.get("duration_seconds"), d.get("duration_ms")
+    dur_ms = int(dur_s * 1000) if number(dur_s) else (int(dur_raw) if number(dur_raw) else None)
     return dict(
         in_tok=_token_count(u, "input_tokens"),
         cached_tok=_token_count(u, "cache_read_tokens"),
