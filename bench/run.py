@@ -420,7 +420,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     inp = u.get("prompt_tokens", 0) if isinstance(u, dict) else 0
     details = u.get("completion_tokens_details") if isinstance(u, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(u, dict) or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
+    if (not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
             or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
         return res, raw
@@ -474,7 +474,7 @@ def call_subq_stream(mid, prompt):
     inp = usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0
     details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(usage, dict) or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
+    if (not isinstance(usage, dict) or "prompt_tokens" not in usage or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
             or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     billed = out if rs <= out else out + rs
