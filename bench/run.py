@@ -499,7 +499,11 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
 
 def one(config, pid, rep, phase, lanes):
     prompt = prompt_for(pid)
-    target = deadline.targets()[pid] if config in deadline.ARMS else None
+    target = None
+    if config in deadline.ARMS:
+        limits = deadline.targets()
+        if pid not in limits: raise SystemExit(f"no deadline baseline for {pid}")
+        target = limits[pid]
     if target:
         prompt = deadline.prefix(target["limit_s"]) + prompt
     key = key_for(config, pid, rep, prompt); fp = os.path.join(CALLS, key + ".json")
