@@ -50,7 +50,9 @@ def med_s(rr):
     if not rr: return "–"
     ok = [r["wall_s"] for r in rr if r["wall_s"] <= STALL_S]
     out = f"{statistics.median(r['wall_s'] for r in rr):.1f}"
-    return out if len(ok) == len(rr) else f"{out} ({statistics.median(ok):.1f} without {len(rr) - len(ok)} stalled)"
+    if len(ok) == len(rr): return out
+    if not ok: return f"{out} (all {len(rr)} stalled)"
+    return f"{out} ({statistics.median(ok):.1f} without {len(rr) - len(ok)} stalled)"
 
 
 def out_tok(rr):  # both CLIs' output_tokens already include reasoning (agy: out_tok >= thinking_tokens on all 600 agy rows; the rest is ~3 chars a token of answer)

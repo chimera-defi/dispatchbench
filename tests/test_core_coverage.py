@@ -1,0 +1,83 @@
+"""Focused coverage for previously untested core helpers: ignore matching, completion and verdict parsing, stall-aware medians, page-integrity findings."""
+import json
+from pathlib import Path
+
+import pytest
+
+from analysis import astra_neon, landcheck, raw_runs
+from bench import grade_all
+from tools import review_track
+
+
+def test_raw_runs_ignored_single_component_directory_patterns():
+    # A trailing slash with no inner slash still matches a directory at any depth, but not a plain file of that name.
+    pats = ["artifacts/", "cache/tmp/", "*.log", "!keep.log", "/rootonly"]
+    assert raw_runs.ignored(Path("artifacts/a.txt"), False, pats)
+    assert raw_runs.ignored(Path("artifacts"), True, pats)
+    assert not raw_runs.ignored(Path("artifacts"), False, pats)
+    assert raw_runs.ignored(Path("cache/tmp/x.json"), False, pats)
+    assert raw_runs.ignored(Path("sub/a.log"), False, pats)
+    assert not raw_runs.ignored(Path("sub/keep.log"), False, pats)
+    assert raw_runs.ignored(Path("rootonly"), True, pats)
+    assert not raw_runs.ignored(Path("x/rootonly"), False, pats)
+
+
+def test_raw_runs_published_files_skips_ignored_dirs_and_untracked_ok(tmp_path):
+    (tmp_path / ".gitignore").write_text("build/\n*.tmp\n")
+    for rel, body in (("build/out.bin", "x"), ("keep.txt", "y"), ("skip.tmp", "z"), ("sub/__pycache__/m.pyc", "w")):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(body)
+    found = [p.relative_to(tmp_path).as_posix() for p in raw_runs.published_files(tmp_path, tmp_path)]
+    assert found == [".gitignore", "keep.txt"]
+
+
+def test_grade_all_extract_handles_crlf_and_case_insensitive_fences():
+    crlf = "intro\r\n```Python\r\ndef f():\r\n    return 1\r\n```\r\nend"
+    assert grade_all.extract(crlf) == "def f():\r\n    return 1\r\n"
+    assert grade_all.extract("```py\nfirst\n```\n```\nlast\n```") == "last\n"
+    assert grade_all.extract("plain code") == "plain code"
+    assert grade_all.extract(None) == ""
+
+
+def test_review_track_verdict_parses_crlf_and_case_insensitive_json():
+    text = 'reasoning\r\n```JSON\r\n{"verdict": "wrong", "call": "f(1)", "expected": "2"}\r\n```\r\n'
+    assert review_track.verdict(text)["verdict"] == "wrong"
+    assert review_track.verdict("```\n{\"verdict\": \"correct\"}\n```")["verdict"] == "correct"
+    assert review_track.verdict("```json\nnot json\n```") is None
+    assert review_track.verdict("") is None
+
+
+def test_astra_neon_med_s_handles_all_stalled_cells():
+    rows = [{"wall_s": 400.0}, {"wall_s": 500.0}]
+    assert astra_neon.med_s(rows) == "450.0 (all 2 stalled)"
+    mixed = [{"wall_s": 10.0}, {"wall_s": 20.0}, {"wall_s": 400.0}]
+    assert astra_neon.med_s(mixed) == "20.0 (15.0 without 1 stalled)"
+    assert astra_neon.med_s([]) == "–"
+    assert astra_neon.med_s([{"wall_s": 5.0}]) == "5.0"
+
+
+def test_astra_neon_cells_split_main_and_hard():
+    rows = [{"problem": "p13_xor_ring", "repeat": 1, "wall_s": 1.0, "passed": True, "config": "a", "out_tok": 10},
+            {"problem": "p01_x", "repeat": 1, "wall_s": 2.0, "passed": False, "config": "a", "out_tok": 5}]
+    assert astra_neon.cell(rows, "a", True) == [rows[0]]
+    assert astra_neon.cell(rows, "a", False) == [rows[1]]
+
+
+def test_landcheck_placeholder_cells_only_flags_numeric_columns():
+    html = ('<section id="s"><table>'
+            '<tr><th>name</th><th>pass</th><th>note</th></tr>'
+            '<tr><td>a</td><td>3/5</td><td>ok</td></tr>'
+            '<tr><td>b</td><td>–</td><td>–</td></tr>'
+            '</table></section>')
+    assert landcheck.placeholder_cells(html) == ["s | name / pass / note | b | pass: '–'"]
+
+
+def test_landcheck_allowed_reasons_expands_groups_and_removal_findings(monkeypatch, tmp_path):
+    allow = {"removals": {"x": "kept"}, "groups": {"g": {"reason": "grouped", "removals": ["y"], "placeholder_cells": ["z"]}}}
+    assert landcheck.allowed_reasons(allow, "removals") == {"x": "kept", "y": "grouped"}
+    assert landcheck.allowed_reasons(allow, "placeholder_cells") == {"z": "grouped"}
+    path = tmp_path / "allow.json"
+    path.write_text(json.dumps(allow))
+    monkeypatch.setattr(landcheck, "ALLOW", str(path))
+    assert landcheck.removal_findings(["x", "y", "z"]) == ["z"]
