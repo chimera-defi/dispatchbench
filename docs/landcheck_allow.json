@@ -19,6 +19,14 @@
     "results | config / passed / $ per pass / Claude $ / median s / verdict | devinflash-medium † | Claude $: '–'": "Devin reports no token usage or cost on the free tier; its unavailable dollar cells remain explicit rather than inventing a price."
   },
   "groups": {
+    "astra63-deadline": {
+      "reason": "GPT-6.3 Astra verbal-deadline pass (PLAN.md deviation 54): in the deadline table, Earlier median s is '–' for low, xhigh and ultra because the 2026-12-12 run without a deadline matched only medium and high (plus high ⚡); the table's note says a dash means no matching run.",
+      "placeholder_cells": [
+        "astra63 | Effort / Passed / On time / Both / Median s / Earlier median s | low | Earlier median s: '–'",
+        "astra63 | Effort / Passed / On time / Both / Median s / Earlier median s | xhigh | Earlier median s: '–'",
+        "astra63 | Effort / Passed / On time / Both / Median s / Earlier median s | ultra | Earlier median s: '–'"
+      ]
+    },
     "gemini-round3": {
       "reason": "Gemini round 3 (PLAN.md deviation 32) replaced these: Hydrogen high 43 -> 60 tries, Argon medium and Neon low 12 -> 60 (new medians and p90s), the agy scope and verdict prose rewritten from the same rows, and the heatmap grid now shows Argon medium and Neon low L7 cells as passes/tries.",
       "removals": [
