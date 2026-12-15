@@ -428,3 +428,43 @@ def test_rawindex_repo_task_counts_skips_malformed_and_non_object_rows(tmp_path)
     (results / "2026-10-22b-agentic.jsonl").write_text("\n".join(rows) + "\n")
     counts = rawindex.repo_task_counts(tmp_path)
     assert counts == ["| 2026-10-22b-agentic | haiku-low | 1/2 | 1/2 |"]
+
+
+def test_review_track_cli_usage_errors(capsys):
+    from tools import review_track
+    for argv in ([], ["bogus"], ["pick", "extra"], ["grade", "only"], ["ask-bedrock", "m", "f"],
+                 ["ask-bedrock", "m", "f", "abc"], ["ask-bedrock", "m", "f", "nan"],
+                 ["ask-bedrock", "us.amazon.ergo-1.0", "f", "-1"]):
+        with pytest.raises(SystemExit) as exc:
+            review_track.main(argv)
+        assert str(exc.value) and "usage:" in capsys.readouterr().err
+
+
+def test_review_track_grade_handles_malformed_and_missing_replies(monkeypatch, tmp_path):
+    from tools import review_track
+    key = tmp_path / "key.json"; key.write_text(json.dumps({
+        "rv01": {"problem": "p01", "outcome": "pass", "grade_detail": "ok"},
+        "rv02": {"problem": "p01", "outcome": "pass", "grade_detail": "ok"},
+        "rv03": {"problem": "p01", "outcome": "pass", "grade_detail": "ok"},
+    }))
+    replies = tmp_path / "replies"; replies.mkdir()
+    (replies / "rv01.json").write_text("{broken")
+    (replies / "rv02.json").write_text("[]")
+    (replies / "rv03.json").write_text(json.dumps({"content": '```json\n{"verdict": "correct"}\n```'}))
+    out = tmp_path / "out"; out.mkdir()
+    monkeypatch.setattr(review_track, "KEY", str(key))
+    monkeypatch.setattr(review_track, "OUT", str(out))
+    review_track.grade_replies("tester", str(replies))
+    rows = [json.loads(line) for line in (out / "review-tester.jsonl").read_text().splitlines()]
+    assert [r["id"] for r in rows] == ["rv01", "rv02", "rv03"]
+    assert rows[0]["result"] == "malformed reply" and rows[1]["result"] == "malformed reply"
+    assert rows[2]["result"] == "correct accept"
+
+
+def test_review_track_ask_bedrock_rejects_bad_model_and_missing_set(monkeypatch, tmp_path):
+    from tools import review_track
+    monkeypatch.setattr(review_track, "SET", str(tmp_path / "absent.json"))
+    with pytest.raises(SystemExit, match="unknown Bedrock model"):
+        review_track.ask_bedrock("no-such-model", str(tmp_path / "replies"), 1.0)
+    with pytest.raises(SystemExit, match="cannot read"):
+        review_track.ask_bedrock("us.amazon.ergo-1.0", str(tmp_path / "replies"), 1.0)
