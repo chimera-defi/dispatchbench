@@ -123,3 +123,8 @@ def test_plain_text_http_error_scrubs_unicode_escaped_key(tmp_path, monkeypatch)
     res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
     assert res["is_error"] and res["http_status"] == 403
     assert key not in res["error"] and esc not in res["error"] and "[REDACTED]" in res["error"]
+
+
+def test_subq_stream_missing_prompt_tokens_stays_unpriced(tmp_path, monkeypatch):
+    res, _ = _subq_stream_setup(tmp_path, monkeypatch, {"completion_tokens": 500})
+    assert res["cost_usd"] is None and res["usage_missing"] and res["in_tok"] == 0 and not res["is_error"]
