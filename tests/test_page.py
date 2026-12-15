@@ -402,3 +402,11 @@ def test_price_speed_stats_toks_and_edge_cases():
     s_noreas = ps.stats(no_reas)
     assert s_noreas["tps"] == 200.0 and s_noreas["med_out"] == 800 and s_noreas["med_reas"] is None
     assert ps.fmt_toks(s_noreas) == "800 (—)"
+
+
+def test_ergo_recompute_p90_uses_the_interpolated_rule():
+    from analysis.stats import p90 as interpolated
+    from tools import ergo_recompute as er
+    rows = [r for f in er.OLD for r in er.load(f) if r["phase"] != "warmup" and r["rung"] <= 6 and r["repeat"] in (1, 2, 3)]
+    walls = [r["wall_s"] for r in rows]
+    assert er.p90(walls) == interpolated(walls)

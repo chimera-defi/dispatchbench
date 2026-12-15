@@ -398,3 +398,28 @@ def test_run_agy_keeps_quota_error_ahead_of_long_response(monkeypatch, tmp_path)
     res, _ = A.run_agy("gemini-4-argon-medium", "medium", "Solve task", str(tmp_path))
     assert res["is_error"] and "429" in res["error"] and len(res["error"]) <= 300
     assert R.error_kind(res) == "limit"
+
+
+def test_one_handles_a_deleted_tests_directory(monkeypatch, isolated_env):
+    import shutil
+
+    def fake_run_agy(mid, eff, prompt, w):
+        shutil.rmtree(Path(w) / "tests")
+        (Path(w) / "pkg.py").write_text("def answer():\n    return 42\n")
+        return (
+            dict(
+                in_tok=100, cached_tok=0, cache_write_tok=0, out_tok=20, reasoning_tok=0,
+                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
+                api_duration_ms=1000, turns=1, tool_calls=None, delegate_calls=None,
+                is_error=False, error=None, error_type=None,
+            ),
+            '{"status":"SUCCESS"}',
+        )
+
+    monkeypatch.setattr(A, "run_agy", fake_run_agy)
+    msg = A.one("argon-medium", "t9_toy", 1, lanes=1)
+    assert "ERR" not in msg and "visible=False" in msg
+    key = A.key_for("argon-medium", "t9_toy", 1)
+    entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
+    assert entry["hidden_pass"] is True and entry["visible_pass"] is False and entry["task_complete"] is False
+    assert entry["visible"]["tail"].startswith("visible tests directory")
