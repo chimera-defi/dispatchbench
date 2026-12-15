@@ -5,7 +5,7 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, subprocess, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
@@ -150,7 +150,7 @@ def _parse_agy_tools(raw_tools):
         counts = {}
         for item in raw_tools:
             name = item.get("name") if isinstance(item, dict) else str(item)
-            if name:
+            if isinstance(name, str) and name:
                 counts[name] = counts.get(name, 0) + 1
         return counts
     return None
@@ -182,9 +182,9 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         error = None
     dur_s = d.get("duration_seconds")
     dur_ms = d.get("duration_ms")
-    if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool):
+    if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) and math.isfinite(dur_s):
         dur_ms = int(dur_s * 1000)
-    elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool):
+    elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool) and math.isfinite(dur_ms):
         dur_ms = int(dur_ms)
     else:
         dur_ms = None
