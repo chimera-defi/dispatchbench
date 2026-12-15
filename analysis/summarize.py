@@ -645,25 +645,34 @@ def hypotheses(s):
     cfg = s["configs"]; h = {}
     if not cfg: return h
     l12 = {c: v["pass_L1_L2"] for c, v in cfg.items()}
-    h["H1"] = {"claim": "every base config >= 80% on L1-L2", "holds": all(p / n >= 0.8 for p, n in l12.values()),
+    h["H1"] = {"claim": "every base config >= 80% on L1-L2", "holds": all(n and p / n >= 0.8 for p, n in l12.values()),
                "data": {c: f"{p}/{n}" for c, (p, n) in l12.items()}}
     bp = {c: v["breaking_point"] for c, v in cfg.items()}
     pairs = [(a, b) for a, b in [("haiku-low", "haiku-medium"), ("luna-low", "luna-medium")] if a in bp and b in bp]
-    if all(bp[a] is None and bp[b] is None for a, b in pairs):
+    rank = lambda x: 99 if x is None else int(x[1:])
+    tested = []
+    for a, b in pairs:
+        if bp[a] is None and bp[b] is None:
+            continue
+        tested.append(bp[b] is None if bp[a] is None else rank(bp[b]) > rank(bp[a]))
+    if not tested:
         h["H2"] = {"claim": "within a model, higher effort moves the breaking point up by at least one rung, or removes it", "holds": None, "note": "not testable: no config in these pairs has a breaking point", "data": bp}
     else:
-        rank = lambda x: 99 if x is None else int(x[1:])
-        h["H2"] = {"claim": "within a model, higher effort moves the breaking point up by at least one rung, or removes it", "holds": all(rank(bp[b]) > rank(bp[a]) for a, b in pairs if bp[a] is not None), "data": bp}
-    perfect = {c: v["usd_per_pass_L1_L2"] for c, v in cfg.items() if v["pass_L1_L2"][0] == v["pass_L1_L2"][1]}
+        h["H2"] = {"claim": "within a model, higher effort moves the breaking point up by at least one rung, or removes it", "holds": all(tested), "data": bp}
+    perfect = {c: v["usd_per_pass_L1_L2"] for c, v in cfg.items()
+               if v["pass_L1_L2"][1] and v["pass_L1_L2"][0] == v["pass_L1_L2"][1]}
+    priced = {c: v for c, v in perfect.items() if v is not None}
     h["H3"] = {"claim": "among configs with 100% on L1-L2, luna-low has the lowest $ per pass there",
-               "holds": "luna-low" in perfect and min(perfect, key=perfect.get) == "luna-low", "data": perfect}
+               "holds": "luna-low" in priced and min(priced, key=priced.get) == "luna-low", "data": perfect}
     if "luna-low" not in perfect and "luna-low" in cfg:
         h["H3"]["note"] = f"luna-low was not 100% on L1-L2 ({'/'.join(map(str, cfg['luna-low']['pass_L1_L2']))}), so it is not in the set"
     low = {c: b for c, b in bp.items() if b is not None and int(b[1:]) <= 5}
     h["H4"] = {"claim": "at least one config breaks at or below L5", "holds": bool(low), "data": bp}
     ag = s.get("agentic") or {}
-    if ag:
-        cx = min(v["input_floor"][0] for v in ag.values() if v["cli"] == "codex"); cl = min(v["input_floor"][0] for v in ag.values() if v["cli"] == "claude")
+    codex = [v["input_floor"][0] for v in ag.values() if v["cli"] == "codex"]
+    claude = [v["input_floor"][0] for v in ag.values() if v["cli"] == "claude"]
+    if codex and claude:
+        cx, cl = min(codex), min(claude)
         h["H5"] = {"claim": "agentic Codex min input tokens > Claude's", "holds": cx > cl, "data": {"codex_min_in": cx, "claude_min_in": cl}}
     return h
 
