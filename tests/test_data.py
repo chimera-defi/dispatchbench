@@ -59,7 +59,7 @@ def test_manifest_is_independent_of_head_and_matches_published(monkeypatch):
     rows, agent = summarize.function_rows(), summarize.agentic_rows()
     manifests = []
     for sha in ('a' * 40, 'b' * 40):
-        monkeypatch.setattr(subprocess, 'check_output', lambda *a, **kw: sha)
+        monkeypatch.setattr(subprocess, 'check_output', lambda *a, sha=sha, **kw: sha)
         manifests.append(summarize.manifest(rows, agent, summary))
     assert 'git_sha' not in expected and manifests[0] == manifests[1] == expected
     assert json.loads((ROOT / 'results/manifest.json').read_text()) == expected

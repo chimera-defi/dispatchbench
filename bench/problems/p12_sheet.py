@@ -332,7 +332,7 @@ def big(rng):
     lazy = {n: f"=IF({_ALL[i + 1]} >= 0, {_ALL[i + 1]} + 1, {_ALL[0]})" for i, n in enumerate(_ALL[:-1])}
     lazy[_ALL[-1]] = "0"; out.append((lazy,))
     grid = {}
-    for idx, n in enumerate(_ALL):
+    for _idx, n in enumerate(_ALL):
         c, r = n[0], int(n[1:])
         if r == 99 or c == "Z":
             grid[n] = str(rng.randint(-50, 50)); continue

@@ -21,7 +21,7 @@ def test_family_tokens_are_pairwise_distinct(mode, automatic):
     values = contrast.theme_values((ROOT / 'docs/page/tokens.css').read_text(), mode, automatic=automatic)
     tokens = ('claude', 'sonnet', 'codex', 'codex56', 'grok', 'devin', 'hetzner', 'inkling', 'gemini', 'pipeline')
     resolved = [contrast.rgb('--' + t, values, None) for t in tokens]
-    assert len(set(resolved)) == len(tokens), dict(zip(tokens, resolved))
+    assert len(set(resolved)) == len(tokens), dict(zip(tokens, resolved, strict=True))
 
 
 @pytest.mark.parametrize('value', ['#abc', '#12345678', 'rgba(1,2,3,.4)', 'hsl(20 30% 40%)', 'oklch(.5 .1 20)', 'maroon'])

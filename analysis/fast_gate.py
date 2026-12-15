@@ -46,7 +46,7 @@ def visible(pid, code):
     if status != "ok":
         return False, status
     failures = []
-    for (args, expected), result in zip(m.EXAMPLES, results):
+    for (args, expected), result in zip(m.EXAMPLES, results, strict=True):
         call = f"{m.FUNC}({', '.join(repr(x) for x in args)})"
         if "err" in result:
             failures.append(f"{call} returned crash: {result['err']}, expected {_norm(expected)}")

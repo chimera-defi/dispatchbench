@@ -1,6 +1,4 @@
 """Candidate code and candidate tests must not inherit credentials or host service configuration."""
-import pytest
-
 from types import SimpleNamespace
 
 from bench import grade_all, sandbox_env

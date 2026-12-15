@@ -6,8 +6,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-import pytest
-
 from analysis import configs, dataset, labels, page
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,7 +98,7 @@ def test_speed_chart_ticks_are_sparse():
                  if 'x-tick' in t.get('class', '').split() and re.fullmatch(r'\d+ s', t.text or '')]
         assert 2 <= len(ticks) <= 8
         xs = [float(t.get('x')) for t in ticks]
-        assert all(b - a >= 40 for a, b in zip(xs, xs[1:])), xs
+        assert all(b - a >= 40 for a, b in zip(xs, xs[1:], strict=False)), xs
 
 
 def boxes(labels):
@@ -237,7 +235,7 @@ def test_hero_flagpole_tops_are_spread():
     for svg in hero_svgs():
         tops = sorted(float(re.search(r"x2='([\d.]+)'", line)[1])
                       for line in re.findall(r'<line\b[^>]*>', svg) if "stroke-width='1.25'" in line)
-        assert all(b - a >= 5 for a, b in zip(tops, tops[1:])), tops
+        assert all(b - a >= 5 for a, b in zip(tops, tops[1:], strict=False)), tops
 
 
 def test_hero_svg_file_is_not_emitted():

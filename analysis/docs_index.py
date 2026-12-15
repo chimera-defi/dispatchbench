@@ -124,10 +124,10 @@ def entries():
 
 def read_rows(path):
     """(non-empty lines, the object rows among them) of a jsonl file: the Rows figure matches docs/RAW_RUNS.md."""
-    lines = [l for l in open(os.path.join(ROOT, path), encoding="utf-8") if l.strip()]
+    lines = [line for line in open(os.path.join(ROOT, path), encoding="utf-8") if line.strip()]
     rows = []
-    for l in lines:
-        try: r = json.loads(l)
+    for line in lines:
+        try: r = json.loads(line)
         except ValueError: continue
         if isinstance(r, dict): rows.append(r)
     return len(lines), rows
@@ -160,7 +160,7 @@ def results_index():
         else:
             size = f"{file_count(p)} files" if os.path.isdir(os.path.join(ROOT, p)) else ""
             others.append(f"| `{p}{'/' if size else ''}` | {size} | {what} | {made} | {read} |")
-    total = sum(int(l.split("|")[2]) for l in row_files)
+    total = sum(int(line.split("|")[2]) for line in row_files)
     return "\n".join(head + [f"### Row files ({len(row_files)} files, {total} rows)", "",
                              "| File | Rows | Configs | Dates | Dataset source | What | Made by | Read by |", "|---|---:|---:|---|---|---|---|---|", *row_files, "",
                              f"### Other files and folders ({len(others)})", "", "| Path | Size | What | Made by | Read by |", "|---|---|---|---|---|", *others])
