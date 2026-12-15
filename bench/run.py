@@ -590,6 +590,9 @@ def one(config, pid, rep, phase, lanes):
     return f"{'ERR ' if entry['is_error'] else ''}{entry['wall_s']:.1f}s out={entry.get('out_tok')}"
 
 
+MAX_REPEATS = 1000
+
+
 def parse_reps(s):
     parts = (s or "").split("-")
     if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
@@ -597,6 +600,8 @@ def parse_reps(s):
     a = int(parts[0]); b = int(parts[-1])
     if b < a:
         raise ValueError(f"invalid repeats {s!r}: expected A <= B")
+    if b - a + 1 > MAX_REPEATS:
+        raise ValueError(f"invalid repeats {s!r}: range exceeds {MAX_REPEATS} repeats")
     return list(range(a, b + 1))
 
 
@@ -619,6 +624,7 @@ def main():
         if not pids: ap.error("--problems must name at least one problem")
         unknown_p = [p for p in pids if p not in problems.IDS]
         if unknown_p: ap.error(f"unknown problem(s): {', '.join(unknown_p)}")
+        if len(set(pids)) != len(pids): ap.error("duplicate problems would call the same cells twice")
     try:
         reps = parse_reps(a.repeats)
     except ValueError as exc:
