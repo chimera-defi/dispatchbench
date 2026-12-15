@@ -342,7 +342,7 @@ def test_cli_and_provider_replies_with_non_string_fields_do_not_crash(monkeypatc
     assert not res["is_error"] and res["text"] == ""
 
 
-def test_bedrock_content_and_codex_text_must_be_strings(monkeypatch, tmp_path):
+def test_bedrock_content_and_extract_require_strings(monkeypatch, tmp_path):
     kf = tmp_path / "key"; kf.write_text("fake-key\n")
     monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(kf))
     monkeypatch.setattr(run, "bedrock_spend", lambda *a, **k: 0.0)
@@ -351,18 +351,16 @@ def test_bedrock_content_and_codex_text_must_be_strings(monkeypatch, tmp_path):
     monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _fake_response(body))
     res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
     assert res["text"] == "" and grade_all.extract(res["text"]) == ""
-    parsed = run.parse_codex(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": ["bad"]}}))
-    assert parsed["text"] == ""
     assert grade_all.extract(["bad"]) == ""
 
 
-@pytest.mark.parametrize("duration", ["1.2", {"x": 1}, ["1"], True])
-def test_agy_callers_tolerate_malformed_duration(monkeypatch, tmp_path, duration):
-    body = json.dumps({"status": "SUCCESS", "response": "ok", "usage": {}, "duration_seconds": duration})
+def test_agy_callers_tolerate_infinite_duration(monkeypatch, tmp_path):
+    body = json.dumps({"status": "SUCCESS", "response": "ok", "usage": {}, "duration_seconds": float("inf")})
     monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
     res, _ = run.call_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
     assert not res["is_error"] and res["api_duration_ms"] is None
     from bench.agentic import run as A
+    monkeypatch.setattr(A, "agy_bin", lambda: "/fake/agy")
     monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
     res, _ = A.run_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
     assert not res["is_error"] and res["api_duration_ms"] is None

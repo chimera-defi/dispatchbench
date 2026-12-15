@@ -5,7 +5,7 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, subprocess, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
@@ -156,13 +156,6 @@ def _parse_agy_tools(raw_tools):
     return None
 
 
-def _duration_ms(d):
-    secs, ms = d.get("duration_seconds"), d.get("duration_ms")
-    if isinstance(secs, (int, float)) and not isinstance(secs, bool): return int(secs * 1000)
-    if isinstance(ms, (int, float)) and not isinstance(ms, bool): return int(ms)
-    return None
-
-
 def run_agy(mid, eff, prompt, w, timeout=1500):
     """Run Antigravity CLI (agy) headlessly inside the isolated repo worktree w."""
     cmd = agy_cmd(mid, eff, prompt)
@@ -187,7 +180,14 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         error = (" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
     else:
         error = None
-    dur_ms = _duration_ms(d)
+    dur_s = d.get("duration_seconds")
+    dur_ms = d.get("duration_ms")
+    if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) and math.isfinite(dur_s):
+        dur_ms = int(dur_s * 1000)
+    elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool) and math.isfinite(dur_ms):
+        dur_ms = int(dur_ms)
+    else:
+        dur_ms = None
     return dict(
         in_tok=_token_count(u, "input_tokens"),
         cached_tok=_token_count(u, "cache_read_tokens"),

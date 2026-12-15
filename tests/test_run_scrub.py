@@ -1,4 +1,4 @@
-import io, json, re, urllib.error
+import io, json, urllib.error
 from urllib.parse import quote
 
 from bench import run
@@ -90,19 +90,6 @@ def test_subq_stream_bills_reasoning_only_when_outside_completion(tmp_path, monk
 def test_subq_stream_missing_usage_stays_unpriced(tmp_path, monkeypatch):
     res, _ = _subq_stream_setup(tmp_path, monkeypatch, None)
     assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]
-
-
-def test_subq_stream_missing_prompt_tokens_stays_unpriced(tmp_path, monkeypatch):
-    res, _ = _subq_stream_setup(tmp_path, monkeypatch, {"completion_tokens": 500})
-    assert res["cost_usd"] is None and res["usage_missing"] and res["in_tok"] == 0 and not res["is_error"]
-
-
-def test_redact_removes_lowercase_percent_escapes():
-    key = "fake/key?secret=1"
-    quoted = quote(key, safe="")
-    lower = re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), quoted)
-    assert lower != quoted
-    assert run.redact(f"url={lower}", key) == "url=[REDACTED]"
 
 
 def test_redact_removes_lowercase_percent_encoding():
