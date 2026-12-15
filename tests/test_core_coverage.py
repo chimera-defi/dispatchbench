@@ -2,8 +2,6 @@
 import json
 from pathlib import Path
 
-import pytest
-
 from analysis import astra_neon, landcheck, raw_runs
 from bench import grade_all
 from tools import review_track

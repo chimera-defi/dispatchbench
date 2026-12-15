@@ -1,6 +1,4 @@
 """The agentic grader must not let a candidate skip, xfail or remove hidden tests."""
-import shutil
-
 import pytest
 
 from bench.agentic import run as A

@@ -38,7 +38,7 @@ def ignored(path, is_dir, patterns):
                 continue
             candidate = path.parts[:length]
             match = (len(parts) == len(candidate) and
-                     all(fnmatchcase(value, glob) for value, glob in zip(candidate, parts))) if anchored else fnmatchcase(candidate[-1], name)
+                     all(fnmatchcase(value, glob) for value, glob in zip(candidate, parts, strict=True))) if anchored else fnmatchcase(candidate[-1], name)
             if match:
                 excluded = not negate
     return excluded

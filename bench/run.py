@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import http.client, argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
@@ -155,7 +155,7 @@ def write_rows(path, lines):
     old = open(path).readlines() if os.path.exists(path) else []
     gone = set(old) - set(lines)
     if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
-    with open(path, "w") as f: f.writelines(old + [l for l in lines if l not in set(old)])
+    with open(path, "w") as f: f.writelines(old + [line for line in lines if line not in set(old)])
 
 
 def cli_version(cli):
@@ -342,7 +342,7 @@ def bedrock_key():
     try:
         key = open(BEDROCK_KEY_FILE).read().strip()
     except OSError as exc:
-        raise SystemExit(f"cannot read Bedrock key file: {exc}")
+        raise SystemExit(f"cannot read Bedrock key file: {exc}") from exc
     if not key: raise SystemExit(f"{BEDROCK_KEY_FILE}: empty key file")
     return key
 
@@ -351,7 +351,7 @@ def subq_key():
     try:
         text = open(SUBQ_KEY_FILE).read()
     except OSError as exc:
-        raise SystemExit(f"cannot read SubQ key file: {exc}")
+        raise SystemExit(f"cannot read SubQ key file: {exc}") from exc
     if "SUBQ_API_KEY=" not in text:
         raise SystemExit(f"{SUBQ_KEY_FILE}: missing SUBQ_API_KEY=")
     parts = text.split("SUBQ_API_KEY=", 1)[1].split()
