@@ -54,6 +54,22 @@ def test_call_claude_rejects_non_object_json(monkeypatch, tmp_path):
     assert res["is_error"] and res["error_type"] == "infrastructure"
 
 
+@pytest.mark.parametrize("usage", ["bad", ["x"], {"input_tokens": None}, {"output_tokens_details": "bad"}])
+def test_call_claude_tolerates_malformed_usage(monkeypatch, tmp_path, usage):
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    body = json.dumps({"result": "ok", "usage": usage})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert not res["is_error"] and res["text"] == "ok" and res["in_tok"] == 0 and res["reasoning_tok"] == 0
+
+
+def test_call_agy_tolerates_malformed_usage(monkeypatch, tmp_path):
+    body = json.dumps({"status": "SUCCESS", "response": "ok", "usage": "bad"})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
+    assert not res["is_error"] and res["text"] == "ok" and res["in_tok"] == 0
+
+
 def _fake_response(body):
     class Response:
         status = 200

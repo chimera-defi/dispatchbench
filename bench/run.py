@@ -221,6 +221,11 @@ def redact(text, key):
     return text
 
 
+def _token_count(container, key):
+    value = container.get(key, 0)
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+
 def subq_spend(cache_root=None):
     """SubQ $ across every cache row; a call with no usage counts at 200,000 output tokens."""
     def amount(d):
@@ -307,14 +312,15 @@ def call_claude(mid, eff, prompt, cwd):
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
-    u = d.get("usage") or {}
+    u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
+    details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
     return dict(wall_s=wall, text=d.get("result", ""), is_error=bool(d.get("is_error")) or r.returncode != 0,
                 error=(r.stderr or d.get("result", ""))[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
                 api_duration_ms=d.get("duration_api_ms"),
-                in_tok=u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0),
-                cached_tok=u.get("cache_read_input_tokens", 0), cache_write_tok=u.get("cache_creation_input_tokens", 0),
-                out_tok=u.get("output_tokens", 0), reasoning_tok=(u.get("output_tokens_details") or {}).get("thinking_tokens", 0),
+                in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
+                cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
+                out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
                 cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns")), r.stdout
 
 
@@ -328,13 +334,13 @@ def call_agy(mid, eff, prompt, cwd):
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
-    u = d.get("usage") or {}
+    u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     return dict(wall_s=wall, text=d.get("response", ""), is_error=bad,
                 error=(str(d.get("response", "")) + " " + r.stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
                 api_duration_ms=int((d.get("duration_seconds") or 0) * 1000),
-                in_tok=u.get("input_tokens", 0), cached_tok=u.get("cache_read_tokens", 0), cache_write_tok=0,
-                out_tok=u.get("output_tokens", 0), reasoning_tok=u.get("thinking_tokens", 0),
+                in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
+                out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
 
 
