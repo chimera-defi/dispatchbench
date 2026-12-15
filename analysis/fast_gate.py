@@ -4,6 +4,7 @@ The pipeline can equal its builder only if every cached sample check passed.
 The separate fast-mode control repeats are checked, but excluded from the main
 ladder and rescue metrics, just as in summarize and luna_rescue.
 """
+import concurrent.futures
 import functools
 import json
 from pathlib import Path
@@ -59,13 +60,22 @@ def visible(pid, code):
 @functools.lru_cache(maxsize=1)
 def summary():
     rows = [json.loads(line) for line in (ROOT / "results/2026-10-22b-function.jsonl").read_text().splitlines()]
+    by_config = {config: [r for r in rows if r["config"] == config] for config in CONFIGS}
+    samples = {}
+    for rr in by_config.values():
+        for r in rr:
+            if r["key"] not in samples:
+                cached = json.loads((ROOT / "cache/calls" / (r["key"] + ".json")).read_text())
+                samples[r["key"]] = (r["problem"], extract(cached.get("text")))
+    checks_by_sample = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        futures = {key: pool.submit(visible, pid, code) for key, (pid, code) in samples.items()}
+        for key, fut in futures.items():
+            checks_by_sample[key] = fut.result()[0]
     out = {}
     for config in CONFIGS:
-        rr = [r for r in rows if r["config"] == config]
-        checks = {}
-        for r in rr:
-            cached = json.loads((ROOT / "cache/calls" / (r["key"] + ".json")).read_text())
-            checks[r["key"]] = visible(r["problem"], extract(cached.get("text")))[0]
+        rr = by_config[config]
+        checks = {r["key"]: checks_by_sample[r["key"]] for r in rr}
         failures = sum(not checks[r["key"]] for r in rr)
         main = [r for r in rr if r["phase"] in ("exploratory", "fastmode")
                 and 1 <= r["repeat"] <= 5 and 1 <= int(r["problem"][1:3]) <= 12]

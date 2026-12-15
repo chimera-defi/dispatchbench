@@ -79,6 +79,26 @@ def paired_boot(a, b, n_boot=N_BOOT, seed=0):
     return res
 
 
+def _paired_boot_pair(pair):
+    a, b = pair
+    return paired_boot(a, b)
+
+
+def paired_boot_many(pairs):
+    """Run independent paired_boot calls across processes; results are identical to calling paired_boot in order."""
+    if len(pairs) < 2:
+        return [paired_boot(a, b) for a, b in pairs]
+    import concurrent.futures, os
+    workers = min(8, os.cpu_count() or 1, len(pairs))
+    if workers < 2:
+        return [paired_boot(a, b) for a, b in pairs]
+    try:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(_paired_boot_pair, pairs))
+    except (OSError, PermissionError, concurrent.futures.process.BrokenProcessPool):
+        return [paired_boot(a, b) for a, b in pairs]
+
+
 def p90(xs):
     """90th percentile, linear interpolation between order statistics (statistics.quantiles 'inclusive')."""
     return statistics.quantiles(xs, n=10, method="inclusive")[8] if len(xs) > 1 else xs[0]
