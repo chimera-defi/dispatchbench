@@ -36,3 +36,67 @@ def test_agentic_pytest_environment_has_no_secrets(monkeypatch, tmp_path):
         "    assert 'AWS_SECRET_ACCESS_KEY' not in os.environ\n")
     result = agentic_run.pytest(str(tmp_path), "test_env.py", source=str(tmp_path))
     assert result["ok"] is True, result
+
+
+def test_grade_sandbox_direct_call_environment_has_no_secrets(monkeypatch, tmp_path):
+    from bench import grade
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
+    src = tmp_path / "cand.py"
+    src.write_text("import os\ndef f():\n    return sorted(os.environ)\n")
+    res, status = grade.run_sandbox(str(src), "f", [[]], 5)
+    assert status == "ok"
+    leaked = {"FAKE_SECRET_TOKEN", "AWS_SECRET_ACCESS_KEY", "ANTHROPIC_API_KEY"} & set(res[0]["out"])
+    assert not leaked, leaked
+
+
+def test_agentic_model_cli_subprocesses_do_not_inherit_host_secrets(monkeypatch, tmp_path):
+    import json
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(agentic_run, "check_claude_budget", lambda: None)
+    seen = []
+
+    def fake_run(cmd, **kw):
+        seen.append((cmd[0], kw.get("env")))
+        if "--dangerously-skip-permissions" in cmd:
+            return SimpleNamespace(stdout=json.dumps({"status": "SUCCESS", "response": "ok", "usage": {}}), stderr="", returncode=0)
+        return SimpleNamespace(stdout=json.dumps({"type": "result", "usage": {}, "result": "ok"}), stderr="", returncode=0)
+
+    monkeypatch.setattr(agentic_run.subprocess, "run", fake_run)
+    agentic_run.run_claude("claude-haiku-5-5", "low", "p", str(tmp_path))
+    agentic_run.run_agy("gemini-4-argon-medium", "medium", "p", str(tmp_path))
+    assert len(seen) == 2
+    for name, env in seen:
+        assert env is not None, name
+        assert "FAKE_SECRET_TOKEN" not in env and "AWS_SECRET_ACCESS_KEY" not in env
+        assert "HOME" in env, name
+
+
+def test_function_model_cli_subprocesses_do_not_inherit_host_secrets(monkeypatch, tmp_path):
+    import json
+
+    from bench import run
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    seen = []
+
+    def fake_run(cmd, **kw):
+        seen.append((cmd[0], kw.get("env")))
+        if cmd[0] == run.AGY:
+            return SimpleNamespace(stdout=json.dumps({"status": "SUCCESS", "response": "ok", "usage": {}}), stderr="", returncode=0)
+        return SimpleNamespace(stdout=json.dumps({"type": "result", "usage": {}, "result": "ok"}), stderr="", returncode=0)
+
+    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    run.call_claude("claude-haiku-5-5", "low", "p", str(tmp_path))
+    run.call_agy("gemini-4-argon-medium", "medium", "p", str(tmp_path))
+    assert len(seen) == 2
+    for name, env in seen:
+        assert env is not None, name
+        assert "FAKE_SECRET_TOKEN" not in env and "AWS_SECRET_ACCESS_KEY" not in env

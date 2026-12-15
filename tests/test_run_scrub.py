@@ -90,3 +90,10 @@ def test_subq_stream_bills_reasoning_only_when_outside_completion(tmp_path, monk
 def test_subq_stream_missing_usage_stays_unpriced(tmp_path, monkeypatch):
     res, _ = _subq_stream_setup(tmp_path, monkeypatch, None)
     assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]
+
+
+def test_redact_removes_lowercase_percent_encoding():
+    key = "fake/key+secret"
+    lower = quote(key, safe="").lower()
+    assert lower != quote(key, safe="")
+    assert run.redact(f"url={lower}", key) == "url=[REDACTED]"
