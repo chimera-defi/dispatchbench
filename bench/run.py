@@ -173,6 +173,7 @@ def cli_version(cli):
         else:
             version = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout
         parts = version.strip().split()
+        if not parts: raise SystemExit(f"token-bench: `{exe} --version` printed nothing; cannot key the cache for {cli}")
         _versions[cli] = parts[1 if cli in ("grok", "devin") else -1 if cli == "codex" else 0] if parts else "unknown"
     return _versions[cli]
 
@@ -556,10 +557,10 @@ def one(config, pid, rep, phase, lanes):
 def parse_reps(s):
     parts = (s or "").split("-")
     if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
-        raise ValueError(f"invalid repeats {s!r}: expected N or A-B with positive integers")
+        raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
     a = int(parts[0]); b = int(parts[-1])
-    if a < 1 or b < 1 or b < a:
-        raise ValueError(f"invalid repeats {s!r}: expected 1 <= A <= B")
+    if b < a:
+        raise ValueError(f"invalid repeats {s!r}: expected A <= B")
     return list(range(a, b + 1))
 
 

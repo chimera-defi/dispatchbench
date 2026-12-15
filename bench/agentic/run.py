@@ -9,7 +9,7 @@ import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, 
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
-from bench.grade import sandbox_env
+from bench.sandbox_env import sandbox_env
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps
 from bench.codex_env import isolated_codex_env
 

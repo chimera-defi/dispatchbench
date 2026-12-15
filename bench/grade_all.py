@@ -4,7 +4,7 @@ Grades are cached in cache/grades by (problem file hash, code hash), so a rebuil
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
-from bench.grade import sandbox_env
+from bench.sandbox_env import sandbox_env
 from bench.run import CALLS, ROOT, write_rows
 
 GRADES = os.path.join(ROOT, "cache", "grades")

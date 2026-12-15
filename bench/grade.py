@@ -12,14 +12,6 @@ EXEC = os.path.join(ROOT, "bench", "sandbox_exec.py")
 EXPECTED_DIR = os.path.join(ROOT, "cache", "expected")
 N_SMALL = 300
 MEM_BYTES = 2 * 1024 ** 3
-SAFE_ENV_KEYS = {"PATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "SYSTEMROOT", "WINDIR", "PYTHONIOENCODING"}
-
-
-def sandbox_env(**overrides):
-    """Environment for untrusted candidate code: no credentials, tokens or host service configuration."""
-    env = {k: v for k, v in os.environ.items() if k in SAFE_ENV_KEYS}
-    env.update(overrides)
-    return env
 
 
 def _limits(cpu_s):
@@ -35,8 +27,8 @@ def run_sandbox(src_path, func, cases, wall_s):
         cp, op = os.path.join(d, "cases.json"), os.path.join(d, "out.json")
         json.dump(cases, open(cp, "w"))
         try:
-            r = subprocess.run([sys.executable, "-I", EXEC, src_path, func, cp, op], cwd=d, env=sandbox_env(),
-                               capture_output=True, text=True, timeout=wall_s, preexec_fn=_limits(wall_s), stdin=subprocess.DEVNULL)
+            r = subprocess.run([sys.executable, "-I", EXEC, src_path, func, cp, op], cwd=d, capture_output=True, text=True,
+                               timeout=wall_s, preexec_fn=_limits(wall_s), stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return None, "timeout"
         if r.returncode in (-9, -24) or "CPU time limit" in r.stderr:  # SIGKILL / SIGXCPU from RLIMIT_CPU

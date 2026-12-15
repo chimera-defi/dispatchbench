@@ -10,7 +10,8 @@ from bench import grade_all, run
 def test_parse_reps_accepts_ranges_and_rejects_malformed():
     assert run.parse_reps("2") == [2]
     assert run.parse_reps("1-3") == [1, 2, 3]
-    for bad in ("", "0", "3-1", "abc", "1-", "-2", "1-2-3"):
+    assert run.parse_reps("0") == [0]  # historical repeat 0 rows exist
+    for bad in ("", "3-1", "abc", "1-", "-2", "1-2-3"):
         with pytest.raises(ValueError):
             run.parse_reps(bad)
 
@@ -31,10 +32,12 @@ def test_run_cli_rejects_bad_input_with_usage_error(argv, monkeypatch, capsys):
     assert "usage:" in capsys.readouterr().err
 
 
-def test_cli_version_handles_empty_output(monkeypatch):
+def test_cli_version_refuses_empty_output(monkeypatch):
     monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=""))
-    run._versions.pop("claude", None)
-    assert run.cli_version("claude") == "unknown"
+    monkeypatch.setattr(run, "_versions", {})
+    with pytest.raises(SystemExit) as exc:
+        run.cli_version("claude")
+    assert "claude" in str(exc.value)
 
 
 def test_parse_codex_ignores_non_object_json_lines(monkeypatch):

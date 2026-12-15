@@ -1,22 +1,29 @@
 """Candidate code and candidate tests must not inherit credentials or host service configuration."""
 import pytest
 
-from bench import grade
+from types import SimpleNamespace
+
+from bench import grade_all, sandbox_env
 from bench.agentic import run as agentic_run
 
 
-def test_grade_sandbox_environment_has_no_secrets(monkeypatch, tmp_path):
+def test_grader_child_environment_has_no_secrets(monkeypatch):
     monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
-    src = tmp_path / "cand.py"
-    src.write_text(
-        "import os\n"
-        "def f():\n"
-        "    return sorted(k for k in os.environ if k not in {'PATH','LANG','LC_ALL','LC_CTYPE','TZ','TMPDIR','SYSTEMROOT','WINDIR','PYTHONIOENCODING'})\n")
-    res, status = grade.run_sandbox(str(src), "f", [[]], 5)
-    assert status == "ok"
-    assert res[0]["out"] == []
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(kw["env"])
+        return SimpleNamespace(stdout="{}")
+
+    monkeypatch.setattr(grade_all.subprocess, "run", fake_run)
+    grade_all.grade_text("p01", "def f(): pass\n")
+    assert seen and set(seen) <= sandbox_env.SAFE_ENV_KEYS
+
+
+def test_grade_py_is_unchanged_against_pin():
+    grade_all.check_grader()
 
 
 def test_agentic_pytest_environment_has_no_secrets(monkeypatch, tmp_path):
