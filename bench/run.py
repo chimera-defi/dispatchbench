@@ -221,6 +221,13 @@ def redact(text, key):
     return text
 
 
+def _scrub(text, key):
+    # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
+    try: text = json.dumps(json.loads(text), ensure_ascii=False)
+    except (ValueError, TypeError): pass
+    return redact(text, key)
+
+
 def _token_count(container, key):
     value = container.get(key, 0)
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
@@ -372,11 +379,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     spent = subq_spend() if subq else bedrock_spend(); limit = SUBQ_BUDGET_USD if subq else BEDROCK_BUDGET_USD
     if spent >= limit: raise SpendLimit(f"refused: {cli} spend ${spent:.2f} >= ${limit}")
     key = subq_key() if subq else bedrock_key()
-    def scrub(text):
-        # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
-        try: text = json.dumps(json.loads(text), ensure_ascii=False)
-        except (ValueError, TypeError): pass
-        return redact(text, key)
+    scrub = lambda text: _scrub(text, key)
     cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
     req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
@@ -435,7 +438,7 @@ def call_subq_stream(mid, prompt):
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
     t = time.monotonic(); parts = []; usage = None; fin = None
-    scrub = lambda s: redact(s, key)
+    scrub = lambda s: _scrub(s, key)
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
             res["http_status"] = r.status
@@ -453,7 +456,8 @@ def call_subq_stream(mid, prompt):
                     if isinstance(content, str): parts.append(content)
                     fin = ch.get("finish_reason") or fin
     except urllib.error.HTTPError as exc:
-        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=scrub(f"HTTP {exc.code}: " + exc.read().decode(errors="replace"))[:300]); return res, ""
+        raw = scrub(exc.read().decode(errors="replace"))
+        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300]); return res, ""
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
