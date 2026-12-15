@@ -344,13 +344,14 @@ def call_agy(mid, eff, prompt, cwd):
     except (ValueError, TypeError):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
+    dur_s = d.get("duration_seconds")
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     response = d.get("response")
     response_text = response if isinstance(response, str) else ""
     stderr = r.stderr if isinstance(r.stderr, str) else ""
     return dict(wall_s=wall, text=response_text, is_error=bad,
                 error=(str(response or "") + " " + stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
-                api_duration_ms=int((d.get("duration_seconds") or 0) * 1000),
+                api_duration_ms=int(round(dur_s * 1000)) if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout

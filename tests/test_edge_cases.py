@@ -166,3 +166,20 @@ def test_bedrock_content_and_codex_text_must_be_strings(monkeypatch, tmp_path):
     parsed = run.parse_codex(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": ["bad"]}}))
     assert parsed["text"] == ""
     assert grade_all.extract(["bad"]) == ""
+
+
+@pytest.mark.parametrize("duration", ["1.2", {"x": 1}, ["1"], True])
+def test_agy_callers_tolerate_malformed_duration(monkeypatch, tmp_path, duration):
+    body = json.dumps({"status": "SUCCESS", "response": "ok", "usage": {}, "duration_seconds": duration})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
+    assert not res["is_error"] and res["api_duration_ms"] is None
+    from bench.agentic import run as A
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = A.run_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
+    assert not res["is_error"] and res["api_duration_ms"] is None
+
+
+def test_agy_tools_ignores_non_string_names():
+    from bench.agentic import run as A
+    assert A._parse_agy_tools([{"name": ["not", "a", "name"]}, {"name": "read_file"}, "edit_file"]) == {"read_file": 1, "edit_file": 1}
