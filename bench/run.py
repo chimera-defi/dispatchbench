@@ -357,7 +357,7 @@ def call_agy(mid, eff, prompt, cwd):
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     return dict(wall_s=wall, text=d.get("response", ""), is_error=bad,
                 error=(str(d.get("response", "")) + " " + r.stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
-                api_duration_ms=int(round(d["duration_seconds"] * 1000)) if isinstance(d.get("duration_seconds"), (int, float)) and not isinstance(d.get("duration_seconds"), bool) else None,
+                api_duration_ms=int(d["duration_seconds"] * 1000) if isinstance(d.get("duration_seconds"), (int, float)) and not isinstance(d.get("duration_seconds"), bool) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout

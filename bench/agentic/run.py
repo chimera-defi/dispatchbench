@@ -183,7 +183,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
     dur_s = d.get("duration_seconds")
     dur_ms = d.get("duration_ms")
     if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool):
-        dur_ms = int(round(dur_s * 1000))
+        dur_ms = int(dur_s * 1000)
     elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool):
         dur_ms = int(dur_ms)
     else:
