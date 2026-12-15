@@ -7,10 +7,10 @@ python3 tools/codex_limits.py "$Q" "before all" >/dev/null
 split() { python3 -c "from bench.problems import MAIN, HARD; ps = $1; n = min($2, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])"; }
 pids=()
 run() { python3 -m bench.run --phase "$1" --configs "$2" --problems "$3" --repeats 1-5 --lanes 12 --retry-limits & pids+=($!); }
-mapfile -t one_main < <(split MAIN 1)
-mapfile -t one_hard < <(split HARD 1)
+read -ra one_main < <(split MAIN 1)
+read -ra one_hard < <(split HARD 1)
 for c in sol62-xhigh-fast sol62-ultra-fast; do
-  mapfile -t three_main < <(split MAIN 3)
+  read -ra three_main < <(split MAIN 3)
   for s in "${three_main[@]}"; do run exploratory "$c" "$s"; done
   run hard "$c" "${one_hard[@]}"
 done
