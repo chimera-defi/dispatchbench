@@ -354,3 +354,8 @@ def test_bedrock_content_and_codex_text_must_be_strings(monkeypatch, tmp_path):
     parsed = run.parse_codex(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": ["bad"]}}))
     assert parsed["text"] == ""
     assert grade_all.extract(["bad"]) == ""
+
+
+def test_agy_tools_ignores_non_string_names():
+    from bench.agentic import run as A
+    assert A._parse_agy_tools([{"name": ["not", "a", "name"]}, {"name": "read_file"}, "edit_file"]) == {"read_file": 1, "edit_file": 1}

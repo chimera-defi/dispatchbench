@@ -151,7 +151,7 @@ def _parse_agy_tools(raw_tools):
         counts = {}
         for item in raw_tools:
             name = item.get("name") if isinstance(item, dict) else str(item)
-            if name:
+            if isinstance(name, str) and name:
                 counts[name] = counts.get(name, 0) + 1
         return counts
     return None
