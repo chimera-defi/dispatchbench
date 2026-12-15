@@ -400,6 +400,7 @@ def main(argv=None):
     if not tasks: ap.error("--tasks must name at least one task")
     unknown_t = [t for t in tasks if t not in TASK_IDS]
     if unknown_t: ap.error(f"unknown task(s): {', '.join(unknown_t)}")
+    if len(set(tasks)) != len(tasks): ap.error("duplicate tasks would call the same cells twice")
     try:
         reps = parse_reps(a.repeats)
     except ValueError as exc:

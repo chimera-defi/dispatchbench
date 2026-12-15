@@ -473,3 +473,13 @@ def test_one_handles_a_replaced_tests_file(monkeypatch, isolated_env):
     entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
     assert "test_basic.py" in entry["tests_tampered"]
     assert entry["task_complete"] is False
+
+
+def test_main_rejects_duplicate_tasks(monkeypatch, capsys, isolated_env):
+    calls = []
+    monkeypatch.setattr(A, "run_agy", lambda *a, **k: calls.append(a) or ({}, ""))
+    with pytest.raises(SystemExit) as exc:
+        A.main(["--configs", "argon-medium", "--tasks", "t9_toy,t9_toy", "--repeats", "1", "--lanes", "1"])
+    assert exc.value.code == 2
+    assert "duplicate tasks" in capsys.readouterr().err
+    assert calls == [] and not Path(A.OUT).exists() and not Path(A.AGY_OUT).exists()
