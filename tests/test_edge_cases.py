@@ -399,3 +399,17 @@ def test_grade_all_repairs_corrupt_grade_cache_atomically(monkeypatch, tmp_path)
     row = json.loads(out.read_text().strip())
     assert row["outcome"] == "pass" and row["passed"] is True
     assert not list(grades.glob("*.tmp"))
+
+
+def test_spend_rejects_unpriced_unknown_bedrock_model(tmp_path):
+    unknown = tmp_path / "unknown.json"
+    unknown.write_text(json.dumps({"cli": "bedrock", "model": "no-such-model", "cost_usd": None}))
+    with pytest.raises(SystemExit, match="unknown model"):
+        run.bedrock_spend(tmp_path)
+
+
+def test_spend_rejects_unpriced_unknown_subq_model(tmp_path):
+    unknown = tmp_path / "unknown.json"
+    unknown.write_text(json.dumps({"cli": "subq", "model": "no-such-model", "cost_usd": None}))
+    with pytest.raises(SystemExit, match="unknown model"):
+        run.subq_spend(tmp_path)

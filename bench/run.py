@@ -259,7 +259,13 @@ def subq_spend(cache_root=None):
         if not isinstance(d, dict): return 0.0
         own = 0.0
         if d.get("cli") == "subq":
-            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
+            if d.get("cost_usd") is not None:
+                own = d["cost_usd"]
+            elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
+                price = SUBQ_PRICE.get(d.get("model"))
+                if not price:
+                    raise SystemExit(f"subq spend: unknown model {d.get('model')!r} has no price")
+                own = price[1] * 0.2 + 0.01
         return own + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, CALLS, amount)
 
@@ -270,8 +276,13 @@ def bedrock_spend(cache_root=None):
         if not isinstance(d, dict): return 0.0
         own = 0.0
         if d.get("cli") == "bedrock":
-            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else
-                  BEDROCK_PRICE[d["model"]][1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01)
+            if d.get("cost_usd") is not None:
+                own = d["cost_usd"]
+            elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
+                price = BEDROCK_PRICE.get(d.get("model"))
+                if not price:
+                    raise SystemExit(f"bedrock spend: unknown model {d.get('model')!r} has no price")
+                own = price[1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01
         return own + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, CALLS, amount)
 
