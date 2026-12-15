@@ -376,3 +376,26 @@ def test_parse_reps_rejects_huge_range_without_allocating():
     with pytest.raises(ValueError, match="range exceeds"):
         run.parse_reps("1-100000000")
     assert run.parse_reps(f"1-{run.MAX_REPEATS}")[-1] == run.MAX_REPEATS
+
+
+def test_grade_all_repairs_corrupt_grade_cache_atomically(monkeypatch, tmp_path):
+    import hashlib
+    from bench import grade_all as ga, problems
+    grades = tmp_path / "grades"; grades.mkdir()
+    monkeypatch.setattr(ga, "GRADES", str(grades))
+    entry = dict(ts="2026-01-01T00:00:00+00:00", config="haiku-low", problem="p01_overlap_minutes", repeat=1,
+                 is_error=False, text="```python\ndef f():\n    return 1\n```")
+    ph = hashlib.sha256(open(problems.path(entry["problem"]), "rb").read()).hexdigest()[:16]
+    code = ga.extract(entry["text"])
+    gk = hashlib.sha256((ph + "\0" + code).encode()).hexdigest()
+    gp = grades / (gk + ".json")
+    gp.write_text("{corrupt")
+    calls = []
+    monkeypatch.setattr(ga, "grade_text", lambda pid, text: calls.append(text) or {"outcome": "pass", "cases": 1})
+    out = tmp_path / "out.jsonl"
+    ga.main([entry], str(out))
+    assert calls == [code]
+    assert json.loads(gp.read_text()) == {"outcome": "pass", "cases": 1}
+    row = json.loads(out.read_text().strip())
+    assert row["outcome"] == "pass" and row["passed"] is True
+    assert not list(grades.glob("*.tmp"))
