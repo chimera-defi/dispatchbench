@@ -48000,7 +48000,7 @@
     "source": "analysis/stats.py hier_boot percentiles 2.5 and 97.5",
     "pin": [
      "analysis/stats.py",
-     "stats\\[int\\(0\\.025 \\* n_boot\\)\\].*stats\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
+     "out\\[int\\(0\\.025 \\* n_boot\\)\\].*out\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
     ]
    },
    "n_boot": {
@@ -65989,7 +65989,7 @@
      "source": "analysis/stats.py hier_boot percentiles 2.5 and 97.5",
      "pin": [
       "analysis/stats.py",
-      "stats\\[int\\(0\\.025 \\* n_boot\\)\\].*stats\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
+      "out\\[int\\(0\\.025 \\* n_boot\\)\\].*out\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
      ]
     },
     "n_boot": {

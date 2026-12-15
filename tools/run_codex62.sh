@@ -17,7 +17,9 @@ for cfg in "${CFGS[@]}"; do
   case $cfg in astra*) k=2;; *) k=4;; esac
   u=$(used "before $cfg"); echo "== $cfg: weekly used ${u}% ($k in flight) =="
   [ "$u" -ge 90 ] && { echo "STOP: weekly window at ${u}% (>= 90)"; exit 3; }
-  slices exploratory "$cfg" $(split MAIN $k)
-  slices hard "$cfg" $(split HARD $k)
+  read -ra main_parts < <(split MAIN "$k")
+  slices exploratory "$cfg" "${main_parts[@]}"
+  read -ra hard_parts < <(split HARD "$k")
+  slices hard "$cfg" "${hard_parts[@]}"
   u=$(used "after $cfg"); echo "== $cfg done: weekly used ${u}% =="
 done
