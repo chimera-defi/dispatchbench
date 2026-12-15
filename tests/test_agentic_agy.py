@@ -451,3 +451,25 @@ def test_one_handles_a_deleted_tests_directory(monkeypatch, isolated_env):
     entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
     assert entry["hidden_pass"] is True and entry["visible_pass"] is False and entry["task_complete"] is False
     assert entry["visible"]["tail"].startswith("visible tests directory")
+
+
+def test_one_handles_a_replaced_tests_file(monkeypatch, isolated_env):
+    def fake_run_agy(mid, eff, prompt, w):
+        p = Path(w) / "tests" / "test_basic.py"
+        p.unlink(); p.mkdir()
+        (Path(w) / "pkg.py").write_text("def answer():\n    return 42\n")
+        return (
+            dict(in_tok=100, cached_tok=0, cache_write_tok=0, out_tok=20, reasoning_tok=0,
+                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
+                 api_duration_ms=1000, turns=1, tool_calls=None, delegate_calls=None,
+                 is_error=False, error=None, error_type=None),
+            '{"status":"SUCCESS"}',
+        )
+
+    monkeypatch.setattr(A, "run_agy", fake_run_agy)
+    msg = A.one("argon-medium", "t9_toy", 1, lanes=1)
+    assert "ERR" not in msg
+    key = A.key_for("argon-medium", "t9_toy", 1)
+    entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
+    assert "test_basic.py" in entry["tests_tampered"]
+    assert entry["task_complete"] is False

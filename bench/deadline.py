@@ -18,19 +18,27 @@ ARMS[FAST] = "high"
 @lru_cache
 def targets(path=BASE):
     best = {}
-    with path.open() as src:
+    try:
+        src = path.open()
+    except OSError as exc:
+        raise SystemExit(f"cannot read deadline baseline {path}: {exc}")
+    with src:
         for line in src:
             if not line.strip(): continue
-            r = json.loads(line)
+            try: r = json.loads(line)
+            except ValueError: continue
             if not isinstance(r, dict): continue
+            pid = r.get("problem")
+            if not isinstance(pid, str) or not pid: continue
             config = r.get("config") or ""
+            if not isinstance(config, str): continue
             family = config.split("-")[0]
             wall = r.get("wall_s")
             if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or r.get("is_error")
                     or r.get("phase") not in ("main", "exploratory", "hard")
                     or not isinstance(wall, (int, float)) or isinstance(wall, bool) or wall < 0):
                 continue
-            pair = best.setdefault(r["problem"], {})
+            pair = best.setdefault(pid, {})
             pair[family] = min(pair.get(family, math.inf), wall)
     return {pid: dict(sonnet_s=p["sonnet"], haiku_s=p["haiku"],
                       limit_s=60 * math.ceil(min(p.values()) / 60))
