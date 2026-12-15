@@ -155,7 +155,7 @@ def results_index():
         what, made, read = NOTES.get(p, ("**no note: add one in analysis/docs_index.py**", "", ""))
         if p.endswith(".jsonl"):
             n, rows = read_rows(p)
-            cfgs = {r["config"] for r in rows if r.get("config")}
+            cfgs = {c for r in rows if isinstance((c := r.get("config")), str) and c}
             row_files.append(f"| `{p}` | {n} | {len(cfgs) or ''} | {span(rows)} | {source_of(p)} | {what} | {made} | {read} |")
         else:
             size = f"{file_count(p)} files" if os.path.isdir(os.path.join(ROOT, p)) else ""
@@ -189,8 +189,9 @@ def lane_rows():
             if "appendix" in p and r.get("key"):  # the appendix files repeat some rows; count each call once, as dataset.spend_ledger does
                 if r["key"] in seen: continue
                 seen.add(r["key"])
-            if not r.get("cli") or not r.get("model"): bare += 1; continue
-            d = lanes.setdefault((r["cli"], r["model"]), {"effort": set(), "config": set(), "version": set(), "track": set(), "n": 0})
+            cli, model = r.get("cli"), r.get("model")
+            if not isinstance(cli, str) or not isinstance(model, str) or not cli or not model: bare += 1; continue
+            d = lanes.setdefault((cli, model), {"effort": set(), "config": set(), "version": set(), "track": set(), "n": 0})
             d["n"] += 1; d["track"].add(track_of(p))
             for k in ("effort", "config"):
                 if r.get(k): d[k].add(str(r[k]))

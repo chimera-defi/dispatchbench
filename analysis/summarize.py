@@ -28,7 +28,17 @@ LOADED = set()  # every results file the loaders have read this run; dataset.jso
 
 def load(p):
     LOADED.add(os.path.abspath(p))
-    return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+    if not os.path.exists(p): return []
+    rows = []
+    try:
+        with open(p) as src:
+            for no, line in enumerate(src, 1):
+                try: rows.append(json.loads(line))
+                except ValueError as exc:
+                    raise SystemExit(f"{os.path.relpath(p, ROOT)}:{no}: invalid JSON row: {exc}")
+    except OSError as exc:
+        raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
+    return rows
 
 
 def _sourced(path):
