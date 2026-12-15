@@ -128,8 +128,9 @@ def run_codex(mid, eff, prompt, w, config=None):
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
             err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
-        if ev.get("type") == "item.completed" and it.get("type") not in ("agent_message", "reasoning"):
-            tools[it.get("type")] = tools.get(it.get("type"), 0) + 1
+        kind = it.get("type")
+        if ev.get("type") == "item.completed" and isinstance(kind, str) and kind not in ("agent_message", "reasoning"):
+            tools[kind] = tools.get(kind, 0) + 1
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
     return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
@@ -180,7 +181,13 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
     else:
         error = None
     dur_s = d.get("duration_seconds")
-    dur_ms = int(round(dur_s * 1000)) if dur_s is not None else (int(d["duration_ms"]) if d.get("duration_ms") is not None else None)
+    dur_ms = d.get("duration_ms")
+    if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool):
+        dur_ms = int(dur_s * 1000)
+    elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool):
+        dur_ms = int(dur_ms)
+    else:
+        dur_ms = None
     return dict(
         in_tok=_token_count(u, "input_tokens"),
         cached_tok=_token_count(u, "cache_read_tokens"),
@@ -208,12 +215,25 @@ def pytest(w, *args, source=None, collect=False):
         r = subprocess.run(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env, capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
         return dict(ok=False, passed=0, failed=0, tail="pytest timeout", collected_ids=[], reports=[], deselected=[])
-    receipt = json.load(open(output)) if os.path.exists(output) else dict(collected_ids=[], reports=[], deselected=[])
-    reports = receipt["reports"]; ids = receipt["collected_ids"]
+    bad_receipt = dict(collected_ids=[], reports=[], deselected=[])
+    try:
+        receipt = json.load(open(output)) if os.path.exists(output) else bad_receipt
+        if not isinstance(receipt, dict): raise ValueError("receipt is not an object")
+        ids = receipt["collected_ids"]; reports = receipt["reports"]; deselected = receipt["deselected"]
+        if not isinstance(ids, list) or not isinstance(reports, list) or not isinstance(deselected, list):
+            raise ValueError("receipt fields have the wrong type")
+        for p in reports:
+            if (not isinstance(p, dict) or not isinstance(p.get("id"), str)
+                    or p.get("when") not in ("setup", "call", "teardown")
+                    or p.get("outcome") not in ("passed", "failed", "skipped")):
+                raise ValueError("malformed report entry")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        receipt = bad_receipt; reports = []; ids = []
+        return dict(ok=False, passed=0, failed=0, tail=f"invalid pytest receipt: {exc}"[:200], **receipt)
     passed = [i for i in ids if any(p["id"] == i and p["when"] == "call" and p["outcome"] == "passed" for p in reports)
               and {p["when"] for p in reports if p["id"] == i} == {"setup", "call", "teardown"}
-              and all(p["outcome"] == "passed" and not p["xfail"] for p in reports if p["id"] == i)]
-    good = bool(ids) and not receipt["deselected"] and (collect or len(passed) == len(ids))
+              and all(p["outcome"] == "passed" and not p.get("xfail") for p in reports if p["id"] == i)]
+    good = bool(ids) and not deselected and (collect or len(passed) == len(ids))
     return dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
                 tail=((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200], **receipt)
 
@@ -252,14 +272,22 @@ def one(config, task, rep, lanes, regrade=False):
     cli, mid, eff = CONFIGS[config]
     t = os.path.join(TASKS, task); prompt = open(os.path.join(t, "TASK.md")).read()
     w = tempfile.mkdtemp(prefix="mrb-agent-")
-    res = {}; raw = ""; wall = 0.0; tampered = []; own = False; diff = []
+    res = {}; raw = ""; wall = 0.0; tampered = []; own = False; diff = []; base = None
     vis = hid = dict(ok=False, passed=0, failed=0, tail="model call failed")
+    g = lambda *a: subprocess.run(["git", "-C", w, *a], capture_output=True, text=True)
+    def read_file(path):
+        try:
+            if not os.path.isfile(path): return None
+            return open(path, "rb").read()
+        except OSError:
+            return None
     try:
         shutil.copytree(os.path.join(t, "repo"), w, dirs_exist_ok=True)
-        g = lambda *a: subprocess.run(["git", "-C", w, *a], capture_output=True, text=True)
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
         base = g("rev-parse", "HEAD").stdout.strip()
-        orig_tests = {f: open(os.path.join(w, "tests", f), "rb").read() for f in os.listdir(os.path.join(w, "tests"))}
+        tests_dir = os.path.join(w, "tests")
+        orig_tests = {f: read_file(os.path.join(tests_dir, f)) for f in (os.listdir(tests_dir) if os.path.isdir(tests_dir) else [])}
+        orig_tests = {f: b for f, b in orig_tests.items() if b is not None}
         t0 = time.monotonic()
         try:
             if cli == "grok": raise SystemExit("the grok caller was removed; use the runner at commit 216aba0^")
@@ -270,7 +298,7 @@ def one(config, task, rep, lanes, regrade=False):
             res, raw = failure(exc, time.monotonic() - t0)
         wall = time.monotonic() - t0
         res.pop("wall_s", None)
-        tampered = [f for f, b in orig_tests.items() if not os.path.exists(os.path.join(w, "tests", f)) or open(os.path.join(w, "tests", f), "rb").read() != b]
+        tampered = [f for f, b in orig_tests.items() if read_file(os.path.join(w, "tests", f)) != b]
         want = re.findall(r"tests/(test_\w+\.py)", prompt)
         own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
         if not res.get("is_error"):
@@ -279,11 +307,12 @@ def one(config, task, rep, lanes, regrade=False):
     except SpendLimit as exc:
         return str(exc)
     finally:
-        g("add", "-f", "-A")
-        diff = g("diff", "--cached", "--stat", base).stdout.strip().splitlines()
-        patch = g("diff", "--cached", "--binary", base).stdout
-        os.makedirs(PATCHES, exist_ok=True)
-        with open(os.path.join(PATCHES, key + ".patch"), "w") as f: f.write(patch)
+        if base:
+            g("add", "-f", "-A")
+            diff = g("diff", "--cached", "--stat", base).stdout.strip().splitlines()
+            patch = g("diff", "--cached", "--binary", base).stdout
+            os.makedirs(PATCHES, exist_ok=True)
+            with open(os.path.join(PATCHES, key + ".patch"), "w") as f: f.write(patch)
         shutil.rmtree(w, ignore_errors=True)
     if res.get("error"):
         res["error"] = res["error"].replace(w, "<cwd>").replace(os.path.expanduser("~"), "~")
@@ -296,14 +325,26 @@ def one(config, task, rep, lanes, regrade=False):
     if prior: entry["previous_attempt"] = prior
     if stop_message(entry): entry["quota_error"] = True
     os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, exist_ok=True)
-    json.dump(entry, open(fp + ".tmp", "w"), indent=1); os.replace(fp + ".tmp", fp)
-    open(os.path.join(RAW, "agentic-" + key + ".out"), "w").write(raw)
+    tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
+    with open(tmp, "w") as f: json.dump(entry, f, indent=1)
+    os.replace(tmp, fp)
+    with open(os.path.join(RAW, "agentic-" + key + ".out"), "w") as f: f.write(raw)
     return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{wall:.0f}s hidden={hid['passed']}/{hid['passed'] + hid['failed']} visible={vis['ok']}"
 
 
 def export(output=None, keys=None, cli_filter=None):
     output = output or OUT
-    rows = [json.load(open(os.path.join(CACHE, f))) for f in sorted(os.listdir(CACHE)) if f.endswith(".json")] if os.path.isdir(CACHE) else []
+    rows = []
+    for f in sorted(os.listdir(CACHE)) if os.path.isdir(CACHE) else []:
+        if not f.endswith(".json"): continue
+        path = os.path.join(CACHE, f)
+        try:
+            with open(path) as src: row = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: {exc}")
+        if not isinstance(row, dict) or any(k not in row for k in ("key", "config", "task", "repeat")):
+            raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: missing required fields")
+        rows.append(row)
     if keys is not None:
         rows = [r for r in rows if r["key"] in keys]
     elif cli_filter is not None:
@@ -327,9 +368,13 @@ def export(output=None, keys=None, cli_filter=None):
 def parse_configs(raw):
     items = [raw] if isinstance(raw, str) else list(raw or [])
     cfgs = [c.strip() for item in items for c in item.split(",") if c.strip()]
+    if not cfgs:
+        raise ValueError("at least one config is required")
     unknown = [c for c in cfgs if c not in CONFIGS]
     if unknown:
         raise ValueError(f"unknown configs: {', '.join(unknown)}")
+    if len(set(cfgs)) != len(cfgs):
+        raise ValueError("duplicate configs would call the same cells twice")
     return cfgs
 
 
@@ -348,6 +393,8 @@ def main(argv=None):
         cfgs = parse_configs(a.configs)
     except ValueError as exc:
         ap.error(str(exc))
+    unsupported = [c for c in cfgs if CONFIGS[c][0] not in ("claude", "codex", "agy")]
+    if unsupported: ap.error(f"unsupported agentic config(s): {', '.join(unsupported)}")
     tasks = TASK_IDS if a.tasks == "all" else [t.strip() for t in a.tasks.split(",") if t.strip()]
     if not tasks: ap.error("--tasks must name at least one task")
     unknown_t = [t for t in tasks if t not in TASK_IDS]

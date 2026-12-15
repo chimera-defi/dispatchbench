@@ -136,3 +136,191 @@ def test_check_grader_handles_missing_grades_dir(monkeypatch, tmp_path):
     monkeypatch.setattr(grade_all, "GRADES", str(tmp_path / "absent"))
     monkeypatch.setitem(grade_all.GRADER_SHA, "grade.py", "not-the-real-hash")
     grade_all.check_grader()  # no cached grades yet: a changed grader is not stale history
+
+
+def test_cli_version_handles_missing_binary_and_short_output(monkeypatch):
+    monkeypatch.setattr(run, "_versions", {})
+
+    def missing(*a, **k):
+        raise FileNotFoundError("no such CLI")
+
+    monkeypatch.setattr(run.subprocess, "run", missing)
+    with pytest.raises(SystemExit, match="cannot run"):
+        run.cli_version("claude")
+
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="grok\n", stderr="", returncode=0))
+    with pytest.raises(SystemExit, match="no version token"):
+        run.cli_version("grok")
+
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="grok 1.0.70\n", stderr="", returncode=0))
+    assert run.cli_version("grok") == "1.0.70"
+
+
+def test_malformed_cache_rows_fail_cleanly_in_state_and_spend(tmp_path):
+    bad = tmp_path / "bad.json"; bad.write_text("{oops")
+    with pytest.raises(SystemExit, match="cannot read cache row"):
+        run.cache_state(str(bad))
+    for fn in (run.claude_spend, run.subq_spend, run.bedrock_spend):
+        with pytest.raises(SystemExit, match="cannot read cache row"):
+            fn(str(tmp_path))
+
+    clean = tmp_path / "clean"; clean.mkdir()
+    not_object = clean / "list.json"; not_object.write_text("[1, 2]")
+    with pytest.raises(SystemExit, match="expected a JSON object"):
+        run.cache_state(str(not_object))
+    assert run.claude_spend(str(clean)) == 0.0
+
+
+def test_call_subq_stream_ignores_non_list_choices(monkeypatch, tmp_path):
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=fake\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf))
+    monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    lines = [b"data: " + json.dumps({"choices": 5, "usage": None}).encode() + b"\n",
+             b"data: [DONE]\n"]
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def __iter__(self): return iter(lines)
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Response())
+    res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert res["text"] == "" and not res["is_error"] and res["usage_missing"]
+
+
+def test_call_bedrock_truncated_stream_is_a_clean_failure(monkeypatch, tmp_path):
+    import http.client
+    kf = tmp_path / "bedrock_key"; kf.write_text("fake-key\n")
+    monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(kf))
+    monkeypatch.setattr(run, "bedrock_spend", lambda *a, **k: 0.0)
+    class Truncated:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): raise http.client.IncompleteRead(b"partial")
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Truncated())
+    res, raw = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert res["is_error"] and res["outcome"] == "harness_error" and "IncompleteRead" in res["error"] and raw == ""
+
+
+def test_parse_codex_keeps_text_when_later_event_is_malformed():
+    lines = [json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": "ok"}}),
+             json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": 5}})]
+    parsed = run.parse_codex("\n".join(lines))
+    assert parsed["text"] == "ok" and not parsed["error"]
+
+
+def test_call_agy_tolerates_malformed_duration(monkeypatch, tmp_path):
+    body = json.dumps({"status": "SUCCESS", "response": "ok", "duration_seconds": "bad"})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
+    assert not res["is_error"] and res["api_duration_ms"] is None
+
+
+def test_agentic_cli_rejects_empty_duplicate_and_unsupported_configs(capsys):
+    from bench.agentic import run as A
+    for argv in (["--configs", ""], ["--configs", "haiku-low,haiku-low", "--tasks", "t1_discount", "--repeats", "1"],
+                 ["--configs", "devin16slow-default", "--tasks", "t1_discount", "--repeats", "1"]):
+        with pytest.raises(SystemExit) as exc:
+            A.main(argv)
+        assert exc.value.code == 2
+        assert "usage:" in capsys.readouterr().err
+    with pytest.raises(ValueError, match="duplicate configs"):
+        A.parse_configs("haiku-low,haiku-low")
+    with pytest.raises(ValueError, match="at least one config"):
+        A.parse_configs("")
+
+
+def test_agentic_run_codex_ignores_non_string_item_type(monkeypatch, tmp_path):
+    import contextlib
+    from bench.agentic import run as A
+    lines = [json.dumps({"type": "item.completed", "item": {"type": ["bad"], "command": "x"}}),
+             json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": "ok"}})]
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    monkeypatch.setattr(A, "isolated_codex_env", lambda: contextlib.nullcontext({}))
+    res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["tool_calls"] == {}
+
+
+def test_agentic_run_agy_tolerates_malformed_durations(monkeypatch, tmp_path):
+    from bench.agentic import run as A
+    monkeypatch.setattr(A, "agy_bin", lambda: "/fake/agy")
+    for duration in ({"duration_seconds": "bad"}, {"duration_seconds": True}, {"duration_ms": {"bad": 1}}):
+        body = json.dumps({"status": "SUCCESS", "response": "ok", **duration})
+        monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+        res, _ = A.run_agy("gemini-4-neon-low", "low", "p", str(tmp_path))
+        assert not res["is_error"] and res["api_duration_ms"] is None
+
+
+def test_agentic_pytest_rejects_malformed_receipt(monkeypatch, tmp_path):
+    from bench.agentic import run as A
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout="", stderr=""))
+    receipt = tmp_path / "receipt.json"
+    receipt.write_text("{oops")
+    res = A.pytest(str(tmp_path), "test_x.py")
+    assert res["ok"] is False and res["tail"].startswith("invalid pytest receipt")
+    receipt.write_text(json.dumps({"collected_ids": ["t"], "reports": [{"id": "t", "when": "call", "outcome": "bogus"}], "deselected": []}))
+    res = A.pytest(str(tmp_path), "test_x.py")
+    assert res["ok"] is False and res["tail"].startswith("invalid pytest receipt")
+    receipt.write_text(json.dumps({"collected_ids": "not-a-list", "reports": [], "deselected": []}))
+    res = A.pytest(str(tmp_path), "test_x.py")
+    assert res["ok"] is False and res["tail"].startswith("invalid pytest receipt")
+
+
+def test_agentic_export_rejects_malformed_cache_rows(monkeypatch, tmp_path):
+    from bench.agentic import run as A
+    cache = tmp_path / "cache"; cache.mkdir()
+    monkeypatch.setattr(A, "CACHE", str(cache))
+    out = tmp_path / "out.jsonl"
+    (cache / "bad.json").write_text("{oops")
+    with pytest.raises(SystemExit, match="cannot read cached agentic row"):
+        A.export(str(out))
+    (cache / "bad.json").write_text(json.dumps({"key": "k"}))
+    with pytest.raises(SystemExit, match="missing required fields"):
+        A.export(str(out))
+    assert not out.exists()
+
+
+def test_grade_all_cli_and_loader_reject_bad_input(monkeypatch, tmp_path):
+    import subprocess, sys
+    from bench import grade_all
+    for args in (["--repeats", "abc"], ["--repeats", ""], ["--configs", ""], ["--phases", ","]):
+        r = subprocess.run([sys.executable, "-m", "bench.grade_all", *args], capture_output=True, text=True)
+        assert r.returncode == 2 and "usage:" in r.stderr
+
+    monkeypatch.setattr(grade_all, "CALLS", str(tmp_path / "absent"))
+    assert grade_all.load_calls() == []
+
+    calls = tmp_path / "calls"; calls.mkdir()
+    monkeypatch.setattr(grade_all, "CALLS", str(calls))
+    (calls / "bad.json").write_text("{oops")
+    with pytest.raises(SystemExit, match="cannot read cache row"):
+        grade_all.load_calls()
+    (calls / "bad.json").write_text(json.dumps({"config": "haiku-low"}))
+    with pytest.raises(SystemExit, match="missing required fields"):
+        grade_all.load_calls()
+
+
+def test_grade_all_grade_text_rejects_invalid_grader_output(monkeypatch):
+    from bench import grade_all
+    monkeypatch.setattr(grade_all.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="not json"))
+    with pytest.raises(SystemExit, match="invalid JSON"):
+        grade_all.grade_text("p01_overlap_minutes", "def f(): pass\n")
+
+
+def test_deadline_targets_skips_malformed_rows_and_reports_missing_baseline(tmp_path):
+    from bench import deadline
+    path = tmp_path / "source.jsonl"
+    path.write_text("{broken\n" + json.dumps(None) + "\n" + json.dumps({"config": "sonnet-medium", "problem": "p", "phase": "main", "repeat": 1, "wall_s": 30, "is_error": False}) + "\n"
+                    + json.dumps({"config": "haiku-low", "problem": "p", "phase": "main", "repeat": 1, "wall_s": 45, "is_error": False}) + "\n")
+    assert deadline.targets(path) == {"p": dict(sonnet_s=30, haiku_s=45, limit_s=60)}
+    with pytest.raises(SystemExit, match="cannot read deadline baseline"):
+        deadline.targets(tmp_path / "missing.jsonl")
+
+
+def test_summarize_load_reports_malformed_rows(tmp_path):
+    from analysis import summarize
+    path = tmp_path / "rows.jsonl"
+    path.write_text(json.dumps({"ok": 1}) + "\n{bad\n")
+    with pytest.raises(SystemExit, match="rows.jsonl:2: invalid JSON row"):
+        summarize.load(str(path))
+    assert summarize.load(str(tmp_path / "absent.jsonl")) == []

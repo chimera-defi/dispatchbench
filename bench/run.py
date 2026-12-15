@@ -164,18 +164,23 @@ def cli_version(cli):
     if cli in ("bedrock", "subq"): return "openai/v1/chat/completions"
     if cli not in _versions:
         exe = {"claude": CLAUDE, "codex": CODEX, "grok": GROK, "devin": DEVIN, "agy": AGY}[cli]
-        if cli == "codex":
-            with isolated_codex_env() as env:
-                version = subprocess.run([exe, "--version"], env=env, capture_output=True, text=True).stdout
-        elif cli == "agy":
-            version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
-        elif cli == "devin":
-            version = subprocess.run([exe, "version"], env=model_env(), capture_output=True, text=True).stdout
-        else:
-            version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
-        parts = version.strip().split()
+        try:
+            if cli == "codex":
+                with isolated_codex_env() as env:
+                    version = subprocess.run([exe, "--version"], env=env, capture_output=True, text=True).stdout
+            elif cli == "agy":
+                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
+            elif cli == "devin":
+                version = subprocess.run([exe, "version"], env=model_env(), capture_output=True, text=True).stdout
+            else:
+                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
+        except OSError as exc:
+            raise SystemExit(f"token-bench: cannot run `{exe}` to get the version for {cli}: {exc}")
+        parts = (version or "").strip().split()
         if not parts: raise SystemExit(f"token-bench: `{exe} --version` printed nothing; cannot key the cache for {cli}")
-        _versions[cli] = parts[1 if cli in ("grok", "devin") else -1 if cli == "codex" else 0] if parts else "unknown"
+        if cli in ("grok", "devin") and len(parts) < 2:
+            raise SystemExit(f"token-bench: `{exe} --version` printed no version token: {version.strip()!r}")
+        _versions[cli] = parts[1 if cli in ("grok", "devin") else -1 if cli == "codex" else 0]
     return _versions[cli]
 
 
@@ -198,6 +203,20 @@ def key_for(config, pid, rep, prompt):
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
+def _spend_total(cache_root, default_root, amount):
+    total = 0.0
+    for base, _, files in os.walk(cache_root or default_root):
+        for f in files:
+            if not f.endswith(".json"): continue
+            path = os.path.join(base, f)
+            try:
+                with open(path) as src: row = json.load(src)
+            except (OSError, ValueError) as exc:
+                raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: {exc}")
+            total += amount(row)
+    return total
+
+
 def claude_spend(cache_root=None):
     """Known Claude CLI cost across every cache directory, including retained retry receipts."""
     def amount(d):
@@ -205,12 +224,7 @@ def claude_spend(cache_root=None):
         claude = (d.get("cli") == "claude" or str(d.get("model", "")).startswith("claude") or
                   (not d.get("cli") and not d.get("model") and d.get("cost_kind", "").startswith("measured")))
         return ((d.get("cost_usd") or 0.0) if claude else 0.0) + amount(d.get("previous_attempt"))
-    total = 0.0
-    for base, _, files in os.walk(cache_root or os.path.join(ROOT, "cache")):
-        for f in files:
-            if f.endswith(".json"):
-                with open(os.path.join(base, f)) as src: total += amount(json.load(src))
-    return total
+    return _spend_total(cache_root, os.path.join(ROOT, "cache"), amount)
 
 
 class SpendLimit(RuntimeError): pass
@@ -244,12 +258,7 @@ def subq_spend(cache_root=None):
         if d.get("cli") == "subq":
             own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
         return own + amount(d.get("previous_attempt"))
-    total = 0.0
-    for base, _, files in os.walk(cache_root or CALLS):
-        for f in files:
-            if f.endswith(".json"):
-                with open(os.path.join(base, f)) as src: total += amount(json.load(src))
-    return total
+    return _spend_total(cache_root, CALLS, amount)
 
 
 def bedrock_spend(cache_root=None):
@@ -261,12 +270,7 @@ def bedrock_spend(cache_root=None):
             own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else
                   BEDROCK_PRICE[d["model"]][1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01)
         return own + amount(d.get("previous_attempt"))
-    total = 0.0
-    for base, _, files in os.walk(cache_root or CALLS):
-        for f in files:
-            if f.endswith(".json"):
-                with open(os.path.join(base, f)) as src: total += amount(json.load(src))
-    return total
+    return _spend_total(cache_root, CALLS, amount)
 
 
 RETRY_LIMITS = False  # --retry-limits: call again the cells whose cached row stopped on a quota/rate limit or ended in an error; the old row stays as previous_attempt
@@ -293,7 +297,12 @@ def error_kind(row):
 
 def cache_state(fp):
     if not os.path.exists(fp): return None, None
-    with open(fp) as src: prior = json.load(src)
+    try:
+        with open(fp) as src: prior = json.load(src)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"cannot read cache row {os.path.relpath(fp, ROOT)}: {exc}")
+    if not isinstance(prior, dict):
+        raise SystemExit(f"cannot read cache row {os.path.relpath(fp, ROOT)}: expected a JSON object")
     if prior.get("is_error") and error_kind(prior) == "limit": return "stopped: quota/rate limit", prior
     if prior.get("is_error") and error_kind(prior) == "infrastructure" and prior.get("retry_count", 0) < 1: return None, prior
     return "cached", prior
@@ -348,7 +357,7 @@ def call_agy(mid, eff, prompt, cwd):
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     return dict(wall_s=wall, text=d.get("response", ""), is_error=bad,
                 error=(str(d.get("response", "")) + " " + r.stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
-                api_duration_ms=int((d.get("duration_seconds") or 0) * 1000),
+                api_duration_ms=int(d["duration_seconds"] * 1000) if isinstance(d.get("duration_seconds"), (int, float)) and not isinstance(d.get("duration_seconds"), bool) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
@@ -396,7 +405,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
         res["http_status"] = exc.code; raw = scrub(exc.read().decode(errors="replace"))
         res.update(wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300])
         return res, raw
-    except (urllib.error.URLError, OSError) as exc:  # timeouts land here; charged worst case by bedrock_spend
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:  # timeouts land here; charged worst case by bedrock_spend
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error")
         return res, ""
     res["wall_s"] = time.monotonic() - t
@@ -452,7 +461,8 @@ def call_subq_stream(mid, prompt):
                 except ValueError: continue
                 if not isinstance(d, dict): continue
                 if isinstance(d.get("usage"), dict): usage = d["usage"]
-                for ch in d.get("choices") or []:
+                choices = d.get("choices")
+                for ch in choices if isinstance(choices, list) else []:
                     if not isinstance(ch, dict): continue
                     delta = ch.get("delta") if isinstance(ch.get("delta"), dict) else {}
                     content = delta.get("content")
@@ -493,7 +503,8 @@ def parse_codex(stdout):
             err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         if ev.get("type") == "item.completed":
-            if it.get("type") == "agent_message": text = it.get("text", text)
+            if it.get("type") == "agent_message":
+                if isinstance(it.get("text"), str): text = it["text"]
             elif it.get("type") != "reasoning": tools += 1
     return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, tool_items=tools, error=err, text=text)
 
