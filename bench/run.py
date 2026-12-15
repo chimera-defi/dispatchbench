@@ -217,7 +217,9 @@ class SpendLimit(RuntimeError): pass
 
 
 def redact(text, key):
-    for variant in (key, json.dumps(key)[1:-1], urllib.parse.quote(key, safe="")):
+    quoted = urllib.parse.quote(key, safe="")
+    lower_hex = re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), quoted)
+    for variant in (key, json.dumps(key)[1:-1], quoted, lower_hex):
         if variant: text = text.replace(variant, "[REDACTED]")
     return text
 
