@@ -1641,7 +1641,7 @@ def design_constants():
     c = lambda value, display, source, pin=None: {"value": value, "display": display, "source": source, **({"pin": pin} if pin else {})}
     return {
         "brute_inputs": c(selftest.N_AGREE, f"{selftest.N_AGREE:,}", "bench/selftest.py N_AGREE"),
-        "ci_level": c(ci, str(ci), "analysis/stats.py hier_boot percentiles 2.5 and 97.5", ["analysis/stats.py", r"stats\[int\(0\.025 \* n_boot\)\].*stats\[int\(0\.975 \* n_boot\) - 1\]"]),
+        "ci_level": c(ci, str(ci), "analysis/stats.py hier_boot percentiles 2.5 and 97.5", ["analysis/stats.py", r"out\[int\(0\.025 \* n_boot\)\].*out\[int\(0\.975 \* n_boot\) - 1\]"]),
         "n_boot": c(stats.N_BOOT, n(stats.N_BOOT), "analysis/stats.py N_BOOT"),
         "mem_gb": c(grade.MEM_BYTES // 1024 ** 3, str(grade.MEM_BYTES // 1024 ** 3), "bench/grade.py MEM_BYTES"),
         "large_floor_s": c(2, "2", "bench/grade.py large-case limit max(2.0, 10 * rs)", ["bench/grade.py", r"max\(2\.0, 10 \* rs\)"]),

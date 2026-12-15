@@ -7,9 +7,15 @@ python3 tools/codex_limits.py "$Q" "before all" >/dev/null
 split() { python3 -c "from bench.problems import MAIN, HARD; ps = $1; n = min($2, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])"; }
 pids=()
 run() { python3 -m bench.run --phase "$1" --configs "$2" --problems "$3" --repeats 1-5 --lanes 12 --retry-limits & pids+=($!); }
-for c in sol62-xhigh-fast sol62-ultra-fast; do for s in $(split MAIN 3); do run exploratory $c $s; done; run hard $c "$(split HARD 1)"; done
-run exploratory astra62-high-fast "$(split MAIN 1)"; run hard astra62-high-fast "$(split HARD 1)"
-for c in astra62-xhigh-fast astra62-ultra-fast; do run exploratory $c "$(split MAIN 1)"; done
+read -ra one_main < <(split MAIN 1)
+read -ra one_hard < <(split HARD 1)
+for c in sol62-xhigh-fast sol62-ultra-fast; do
+  read -ra three_main < <(split MAIN 3)
+  for s in "${three_main[@]}"; do run exploratory "$c" "$s"; done
+  run hard "$c" "${one_hard[@]}"
+done
+run exploratory astra62-high-fast "${one_main[@]}"; run hard astra62-high-fast "${one_hard[@]}"
+for c in astra62-xhigh-fast astra62-ultra-fast; do run exploratory "$c" "${one_main[@]}"; done
 echo "${pids[@]}" > shots/codex62_all.pids
 wait "${pids[@]}"
 python3 tools/codex_limits.py "$Q" "after all" >/dev/null
