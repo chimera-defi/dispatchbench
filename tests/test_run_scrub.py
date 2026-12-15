@@ -31,3 +31,48 @@ def test_stream_text_is_redacted(tmp_path, monkeypatch):
     monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: R())
     res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
     assert key not in res["text"] and "[REDACTED]" in res["text"]
+
+
+def test_subq_spend_charges_unpriced_calls_at_worst_case(tmp_path):
+    worst = run.SUBQ_PRICE["subq-savant-1.4"][1] * 0.2 + 0.01  # 200k output tokens + $0.01
+    rows = [{"cli": "subq", "model": "subq-savant-1.4", "cost_usd": None, "http_status": None},
+            {"cli": "subq", "model": "subq-savant-1.4", "cost_usd": None, "http_status": 200},
+            {"cli": "subq", "model": "subq-savant-1.4", "cost_usd": None, "http_status": 500},
+            {"cli": "claude", "model": "claude-haiku-5-5", "cost_usd": None}]
+    for i, r in enumerate(rows): (tmp_path / f"{i}.json").write_text(json.dumps(r))
+    assert abs(run.subq_spend(tmp_path) - (2 * worst)) < 1e-9
+
+
+def _stream(lines):
+    class R:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def __iter__(self): return iter(lines)
+    return R()
+
+
+def _subq_stream_setup(tmp_path, monkeypatch, usage):
+    kf = tmp_path / "k.env"; kf.write_text("SUBQ_API_KEY=fake\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    events = [{"choices": [{"delta": {"content": "x"}, "finish_reason": "stop"}]}, {"usage": usage}]
+    lines = [b"data: " + json.dumps(e).encode() + b"\n" for e in events] + [b"data: [DONE]\n"]
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _stream(lines))
+    return run.call_subq_stream("subq-savant-1.4", "hi")
+
+
+def test_subq_stream_bills_reasoning_only_when_outside_completion(tmp_path, monkeypatch):
+    # Reasoning inside completion_tokens is already billed; outside it bills on top (docs: reasoning bills as output).
+    res, _ = _subq_stream_setup(tmp_path, monkeypatch, {"prompt_tokens": 1000, "completion_tokens": 500,
+                                                        "completion_tokens_details": {"reasoning_tokens": 200}})
+    assert res["out_tok"] == 500 and res["reasoning_tok"] == 200
+    assert abs(res["cost_usd"] - (1000 * 0.10 + 500 * 0.50) / 1e6) < 1e-9
+    res, _ = _subq_stream_setup(tmp_path, monkeypatch, {"prompt_tokens": 1000, "completion_tokens": 500,
+                                                        "completion_tokens_details": {"reasoning_tokens": 800}})
+    assert res["out_tok"] == 1300
+    assert abs(res["cost_usd"] - (1000 * 0.10 + 1300 * 0.50) / 1e6) < 1e-9
+
+
+def test_subq_stream_missing_usage_stays_unpriced(tmp_path, monkeypatch):
+    res, _ = _subq_stream_setup(tmp_path, monkeypatch, None)
+    assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]
