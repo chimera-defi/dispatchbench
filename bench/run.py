@@ -172,7 +172,9 @@ def cli_version(cli):
             version = subprocess.run([exe, "version"], capture_output=True, text=True).stdout
         else:
             version = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout
-        _versions[cli] = version.strip().split()[1 if cli in ("grok", "devin") else -1 if cli == "codex" else 0]
+        parts = version.strip().split()
+        if not parts: raise SystemExit(f"token-bench: `{exe} --version` printed nothing; cannot key the cache for {cli}")
+        _versions[cli] = parts[1 if cli in ("grok", "devin") else -1 if cli == "codex" else 0] if parts else "unknown"
     return _versions[cli]
 
 
@@ -302,9 +304,10 @@ def call_claude(mid, eff, prompt, cwd):
     wall = time.monotonic() - t
     try:
         d = json.loads(r.stdout)
-    except json.JSONDecodeError:
+        if not isinstance(d, dict): raise ValueError("expected a JSON object")
+    except (ValueError, TypeError):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
-    u = d.get("usage", {})
+    u = d.get("usage") or {}
     return dict(wall_s=wall, text=d.get("result", ""), is_error=bool(d.get("is_error")) or r.returncode != 0,
                 error=(r.stderr or d.get("result", ""))[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
@@ -335,12 +338,34 @@ def call_agy(mid, eff, prompt, cwd):
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
 
 
+def bedrock_key():
+    try:
+        key = open(BEDROCK_KEY_FILE).read().strip()
+    except OSError as exc:
+        raise SystemExit(f"cannot read Bedrock key file: {exc}")
+    if not key: raise SystemExit(f"{BEDROCK_KEY_FILE}: empty key file")
+    return key
+
+
+def subq_key():
+    try:
+        text = open(SUBQ_KEY_FILE).read()
+    except OSError as exc:
+        raise SystemExit(f"cannot read SubQ key file: {exc}")
+    if "SUBQ_API_KEY=" not in text:
+        raise SystemExit(f"{SUBQ_KEY_FILE}: missing SUBQ_API_KEY=")
+    parts = text.split("SUBQ_API_KEY=", 1)[1].split()
+    key = parts[0].strip("'\"") if parts else ""
+    if not key: raise SystemExit(f"{SUBQ_KEY_FILE}: empty SUBQ_API_KEY")
+    return key
+
+
 def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     """One non-streaming chat completion; no tools, no system prompt, no effort parameter. Every error string is scrubbed of the key."""
     subq = cli == "subq"
     spent = subq_spend() if subq else bedrock_spend(); limit = SUBQ_BUDGET_USD if subq else BEDROCK_BUDGET_USD
     if spent >= limit: raise SpendLimit(f"refused: {cli} spend ${spent:.2f} >= ${limit}")
-    key = open(SUBQ_KEY_FILE).read().split("SUBQ_API_KEY=", 1)[1].split()[0].strip("'\"") if subq else open(BEDROCK_KEY_FILE).read().strip()
+    key = subq_key() if subq else bedrock_key()
     def scrub(text):
         # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
         try: text = json.dumps(json.loads(text), ensure_ascii=False)
@@ -365,19 +390,29 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     res["wall_s"] = time.monotonic() - t
     raw = scrub(raw)  # decoded and re-encoded, so the strings parsed below are already redacted
     try:
-        d = json.loads(raw); ch = d["choices"][0]; u = d.get("usage")
+        d = json.loads(raw)
+        if not isinstance(d, dict): raise TypeError("expected a JSON object")
+        ch = d["choices"][0]
+        if not isinstance(ch, dict): raise TypeError("choice is not an object")
+        u = d.get("usage")
     except (ValueError, KeyError, IndexError, TypeError):
         res["error"] = ("unparseable reply: " + raw)[:300]
         return res, raw
     msg = ch.get("message") or {}
-    if not isinstance(u, dict) or "completion_tokens" not in u:  # no usage: keep the row unpriced so the ledger charges its worst case
+    if not isinstance(msg, dict): msg = {}
+    out = u.get("completion_tokens") if isinstance(u, dict) else None
+    inp = u.get("prompt_tokens", 0) if isinstance(u, dict) else 0
+    details = u.get("completion_tokens_details") if isinstance(u, dict) else None
+    rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
+    if (not isinstance(u, dict) or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
+            or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
         return res, raw
-    out = u.get("completion_tokens", 0); rs = (u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
+    pd = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
     res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
-               in_tok=u.get("prompt_tokens", 0), cached_tok=(u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0,
-               out_tok=billed_out, reasoning_tok=rs, cost_usd=round((u.get("prompt_tokens", 0) * pin + billed_out * pout) / 1e6, 6),
+               in_tok=inp, cached_tok=pd.get("cached_tokens", 0) or 0,
+               out_tok=billed_out, reasoning_tok=rs, cost_usd=round((inp * pin + billed_out * pout) / 1e6, 6),
                reasoning_chars=len(msg.get("reasoning_content") or msg.get("reasoning") or ""))
     return res, raw
 
@@ -387,7 +422,7 @@ def call_subq_stream(mid, prompt):
     streaming keeps the connection alive. Same request otherwise: one user message, no cap, no effort. Errors are scrubbed of the key."""
     spent = subq_spend()
     if spent >= SUBQ_BUDGET_USD: raise SpendLimit(f"refused: subq spend ${spent:.2f} >= ${SUBQ_BUDGET_USD}")
-    key = open(SUBQ_KEY_FILE).read().split("SUBQ_API_KEY=", 1)[1].split()[0].strip("'\"")
+    key = subq_key()
     pin, pout = SUBQ_PRICE[mid]
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "stream": True, "stream_options": {"include_usage": True}}).encode()
     req = urllib.request.Request(SUBQ_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
@@ -403,21 +438,31 @@ def call_subq_stream(mid, prompt):
                 if not line.startswith("data:") or line.endswith("[DONE]"): continue
                 try: d = json.loads(line[5:])
                 except ValueError: continue
-                if d.get("usage"): usage = d["usage"]
+                if not isinstance(d, dict): continue
+                if isinstance(d.get("usage"), dict): usage = d["usage"]
                 for ch in d.get("choices") or []:
-                    parts.append((ch.get("delta") or {}).get("content") or ""); fin = ch.get("finish_reason") or fin
+                    if not isinstance(ch, dict): continue
+                    delta = ch.get("delta") if isinstance(ch.get("delta"), dict) else {}
+                    content = delta.get("content")
+                    if isinstance(content, str): parts.append(content)
+                    fin = ch.get("finish_reason") or fin
     except urllib.error.HTTPError as exc:
         res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=scrub(f"HTTP {exc.code}: " + exc.read().decode(errors="replace"))[:300]); return res, ""
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
     res.update(text=redact("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
-    if not usage or "completion_tokens" not in usage:
+    out = usage.get("completion_tokens") if isinstance(usage, dict) else None
+    inp = usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0
+    details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
+    rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
+    if (not isinstance(usage, dict) or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
+            or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
-    out = usage["completion_tokens"]; rs = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0
     billed = out if rs <= out else out + rs
-    res.update(is_error=False, error=None, error_type="model", in_tok=usage.get("prompt_tokens", 0), cached_tok=(usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0,
-               out_tok=billed, reasoning_tok=rs, cost_usd=round((usage.get("prompt_tokens", 0) * pin + billed * pout) / 1e6, 6))
+    pd = usage.get("prompt_tokens_details") if isinstance(usage.get("prompt_tokens_details"), dict) else {}
+    res.update(is_error=False, error=None, error_type="model", in_tok=inp, cached_tok=pd.get("cached_tokens", 0) or 0,
+               out_tok=billed, reasoning_tok=rs, cost_usd=round((inp * pin + billed * pout) / 1e6, 6))
     return res, json.dumps({"usage": usage, "finish_reason": fin})
 
 
@@ -426,12 +471,14 @@ def parse_codex(stdout):
     for line in stdout.splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
+        if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
-            u = ev.get("usage", {}); i += u.get("input_tokens", 0); c += u.get("cached_input_tokens", 0)
+            u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}
+            i += u.get("input_tokens", 0); c += u.get("cached_input_tokens", 0)
             o += u.get("output_tokens", 0); rs += u.get("reasoning_output_tokens", 0)
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
             err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
-        it = ev.get("item") or {}
+        it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         if ev.get("type") == "item.completed":
             if it.get("type") == "agent_message": text = it.get("text", text)
             elif it.get("type") != "reasoning": tools += 1
@@ -453,7 +500,11 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
 
 def one(config, pid, rep, phase, lanes):
     prompt = prompt_for(pid)
-    target = deadline.targets()[pid] if config in deadline.ARMS else None
+    target = None
+    if config in deadline.ARMS:
+        limits = deadline.targets()
+        if pid not in limits: raise SystemExit(f"no deadline baseline for {pid}")
+        target = limits[pid]
     if target:
         prompt = deadline.prefix(target["limit_s"]) + prompt
     key = key_for(config, pid, rep, prompt); fp = os.path.join(CALLS, key + ".json")
@@ -504,8 +555,13 @@ def one(config, pid, rep, phase, lanes):
 
 
 def parse_reps(s):
-    a, _, b = s.partition("-")
-    return list(range(int(a), int(b or a) + 1))
+    parts = (s or "").split("-")
+    if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
+        raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
+    a = int(parts[0]); b = int(parts[-1])
+    if b < a:
+        raise ValueError(f"invalid repeats {s!r}: expected A <= B")
+    return list(range(a, b + 1))
 
 
 def main():
@@ -516,10 +572,24 @@ def main():
     ap.add_argument("--recap", action="store_true", help="call again the Bedrock cells that ran out of an output cap lower than the model's documented maximum (deviation 38)")
     a = ap.parse_args()
     global RETRY_LIMITS, RECAP; RETRY_LIMITS = a.retry_limits; RECAP = a.recap
-    cfgs = a.configs.split(","); pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems) or a.problems.split(","); reps = parse_reps(a.repeats)
+    cfgs = [c.strip() for c in a.configs.split(",") if c.strip()]
+    if not cfgs: ap.error("--configs must name at least one config")
+    unknown = [c for c in cfgs if c not in CONFIGS]
+    if unknown: ap.error(f"unknown config(s): {', '.join(unknown)}")
+    if len(set(cfgs)) != len(cfgs): ap.error("duplicate configs would call the same cells twice")
+    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems)
+    if pids is None:
+        pids = [p.strip() for p in a.problems.split(",") if p.strip()]
+        if not pids: ap.error("--problems must name at least one problem")
+        unknown_p = [p for p in pids if p not in problems.IDS]
+        if unknown_p: ap.error(f"unknown problem(s): {', '.join(unknown_p)}")
+    try:
+        reps = parse_reps(a.repeats)
+    except ValueError as exc:
+        ap.error(str(exc))
     # lanes > 4 only records calls in flight across several one-config processes (deviation 35); one process still runs at most 4 threads
-    assert a.lanes <= 4 or len(cfgs) == 1, "at most 4 lanes (timing hygiene)"
-    for c in cfgs: assert c in CONFIGS, c
+    if a.lanes < 1 or (a.lanes > 4 and len(cfgs) != 1):
+        ap.error("--lanes must be 1..4, or above 4 only with one config (timing hygiene)")
 
     def lane(cfg):  # one config per lane; calls inside a lane are sequential
         for rep in reps:

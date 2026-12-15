@@ -1,0 +1,30 @@
+"""Edge bugs in the verbal-deadline helpers: incomplete baselines and sub-minute deadlines."""
+import json
+
+import pytest
+
+from bench import deadline, problems, run
+
+
+def test_prefix_rounds_up_and_never_says_zero_minutes():
+    assert deadline.prefix(60).startswith("Quick, I need this in 1 minute.")
+    assert deadline.prefix(30).startswith("Quick, I need this in 1 minute.")
+    assert deadline.prefix(90).startswith("Quick, I need this in 2 minutes.")
+
+
+def test_targets_skips_blank_incomplete_and_non_numeric_rows(tmp_path):
+    path = tmp_path / "source.jsonl"
+    rows = [None,
+            dict(config="sonnet-medium", problem="only_sonnet", phase="main", repeat=1, wall_s=30, is_error=False),
+            dict(config="sonnet-medium", problem="complete", phase="main", repeat=1, wall_s=30, is_error=False),
+            dict(config="haiku-low", problem="complete", phase="main", repeat=1, wall_s=45, is_error=False),
+            dict(config="haiku-low", problem="bad_wall", phase="main", repeat=1, wall_s=None, is_error=False),
+            dict(config="sonnet-medium", problem="bad_wall", phase="main", repeat=1, wall_s=30, is_error=False)]
+    path.write_text("\n".join("" if r is None else json.dumps(r) for r in rows) + "\n")
+    assert deadline.targets(path) == {"complete": dict(sonnet_s=30, haiku_s=45, limit_s=60)}
+
+
+def test_timed_call_without_baseline_fails_clearly(monkeypatch):
+    monkeypatch.setattr(deadline, "targets", lambda *a, **k: {})
+    with pytest.raises(SystemExit, match="no deadline baseline"):
+        run.one(deadline.FAST, problems.IDS[0], 1, "deadline", 2)

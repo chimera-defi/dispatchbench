@@ -1,0 +1,116 @@
+"""Malformed CLI arguments, empty CLI output, malformed provider replies and missing cache dirs fail cleanly."""
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from bench import grade_all, run
+
+
+def test_parse_reps_accepts_ranges_and_rejects_malformed():
+    assert run.parse_reps("2") == [2]
+    assert run.parse_reps("1-3") == [1, 2, 3]
+    assert run.parse_reps("0") == [0]  # historical repeat 0 rows exist
+    for bad in ("", "3-1", "abc", "1-", "-2", "1-2-3"):
+        with pytest.raises(ValueError):
+            run.parse_reps(bad)
+
+
+@pytest.mark.parametrize("argv", [
+    ["run", "--phase", "main", "--configs", "haiku-low", "--repeats", "5-1"],
+    ["run", "--phase", "main", "--configs", "haiku-low", "--lanes", "0"],
+    ["run", "--phase", "main", "--configs", "no-such-config"],
+    ["run", "--phase", "main", "--configs", "haiku-low,haiku-low"],
+    ["run", "--phase", "main", "--configs", "haiku-low", "--problems", "p99"],
+    ["run", "--phase", "main", "--configs", ""],
+])
+def test_run_cli_rejects_bad_input_with_usage_error(argv, monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit) as exc:
+        run.main()
+    assert exc.value.code == 2
+    assert "usage:" in capsys.readouterr().err
+
+
+def test_cli_version_refuses_empty_output(monkeypatch):
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=""))
+    monkeypatch.setattr(run, "_versions", {})
+    with pytest.raises(SystemExit) as exc:
+        run.cli_version("claude")
+    assert "claude" in str(exc.value)
+
+
+def test_parse_codex_ignores_non_object_json_lines(monkeypatch):
+    out = "\n".join(["[]", "null", '"text"', '{"type":"turn.completed","usage":"bad"}',
+                     '{"type":"item.completed","item":"bad"}', '{"type":"item.completed","item":{"type":"agent_message","text":"ok"}}'])
+    parsed = run.parse_codex(out)
+    assert parsed["text"] == "ok" and parsed["in_tok"] == 0 and not parsed["error"]
+
+
+def test_call_claude_rejects_non_object_json(monkeypatch, tmp_path):
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="[]", stderr="", returncode=0))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert res["is_error"] and res["error_type"] == "infrastructure"
+
+
+def _fake_response(body):
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return body.encode()
+    return Response()
+
+
+def _bedrock_reply(monkeypatch, tmp_path, body):
+    kf = tmp_path / "bedrock_key"; kf.write_text("fake-key\n")
+    monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(kf))
+    monkeypatch.setattr(run, "bedrock_spend", lambda *a, **k: 0.0)
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _fake_response(json.dumps(body)))
+    return run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+
+
+def test_call_bedrock_malformed_shapes_do_not_raise(monkeypatch, tmp_path):
+    res, _ = _bedrock_reply(monkeypatch, tmp_path, {"choices": [None]})
+    assert res["is_error"] and "unparseable reply" in res["error"]
+    res, _ = _bedrock_reply(monkeypatch, tmp_path, {"choices": [{"message": "oops", "finish_reason": "stop"}]})
+    assert not res["is_error"] and res["usage_missing"]
+    res, _ = _bedrock_reply(monkeypatch, tmp_path, {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+                                                    "usage": {"prompt_tokens": 1, "completion_tokens": None}})
+    assert not res["is_error"] and res["usage_missing"] and res["cost_usd"] is None
+
+
+def test_subq_stream_ignores_non_object_sse_and_null_usage(monkeypatch, tmp_path):
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=fake\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf))
+    monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    lines = [b"data: []\n", b"data: null\n",
+             b"data: " + json.dumps({"choices": [None, {"delta": {"content": "hi"}}], "usage": None}).encode() + b"\n",
+             b"data: " + json.dumps({"usage": {"prompt_tokens": 1, "completion_tokens": None}}).encode() + b"\n",
+             b"data: [DONE]\n"]
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def __iter__(self): return iter(lines)
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Response())
+    res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert res["text"] == "hi" and not res["is_error"] and res["usage_missing"]
+
+
+def test_malformed_key_files_fail_with_message(monkeypatch, tmp_path):
+    empty = tmp_path / "empty"; empty.write_text("")
+    monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(empty))
+    with pytest.raises(SystemExit, match="empty key file"):
+        run.bedrock_key()
+    bad = tmp_path / "subq.env"; bad.write_text("OTHER=1\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(bad))
+    with pytest.raises(SystemExit, match="missing SUBQ_API_KEY"):
+        run.subq_key()
+
+
+def test_check_grader_handles_missing_grades_dir(monkeypatch, tmp_path):
+    monkeypatch.setattr(grade_all, "GRADES", str(tmp_path / "absent"))
+    monkeypatch.setitem(grade_all.GRADER_SHA, "grade.py", "not-the-real-hash")
+    grade_all.check_grader()  # no cached grades yet: a changed grader is not stale history
