@@ -221,6 +221,18 @@ def redact(text, key):
     return text
 
 
+def _scrub(text, key):
+    # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
+    try: text = json.dumps(json.loads(text), ensure_ascii=False)
+    except (ValueError, TypeError): pass
+    return redact(text, key)
+
+
+def _token_count(container, key):
+    value = container.get(key, 0)
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+
 def subq_spend(cache_root=None):
     """SubQ $ across every cache row; a call with no usage counts at 200,000 output tokens."""
     def amount(d):
@@ -307,14 +319,15 @@ def call_claude(mid, eff, prompt, cwd):
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
-    u = d.get("usage") or {}
+    u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
+    details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
     return dict(wall_s=wall, text=d.get("result", ""), is_error=bool(d.get("is_error")) or r.returncode != 0,
                 error=(r.stderr or d.get("result", ""))[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
                 api_duration_ms=d.get("duration_api_ms"),
-                in_tok=u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0),
-                cached_tok=u.get("cache_read_input_tokens", 0), cache_write_tok=u.get("cache_creation_input_tokens", 0),
-                out_tok=u.get("output_tokens", 0), reasoning_tok=(u.get("output_tokens_details") or {}).get("thinking_tokens", 0),
+                in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
+                cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
+                out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
                 cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns")), r.stdout
 
 
@@ -328,13 +341,13 @@ def call_agy(mid, eff, prompt, cwd):
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
-    u = d.get("usage") or {}
+    u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     return dict(wall_s=wall, text=d.get("response", ""), is_error=bad,
                 error=(str(d.get("response", "")) + " " + r.stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
                 api_duration_ms=int((d.get("duration_seconds") or 0) * 1000),
-                in_tok=u.get("input_tokens", 0), cached_tok=u.get("cache_read_tokens", 0), cache_write_tok=0,
-                out_tok=u.get("output_tokens", 0), reasoning_tok=u.get("thinking_tokens", 0),
+                in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
+                out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
 
 
@@ -366,11 +379,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     spent = subq_spend() if subq else bedrock_spend(); limit = SUBQ_BUDGET_USD if subq else BEDROCK_BUDGET_USD
     if spent >= limit: raise SpendLimit(f"refused: {cli} spend ${spent:.2f} >= ${limit}")
     key = subq_key() if subq else bedrock_key()
-    def scrub(text):
-        # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
-        try: text = json.dumps(json.loads(text), ensure_ascii=False)
-        except (ValueError, TypeError): pass
-        return redact(text, key)
+    scrub = lambda text: _scrub(text, key)
     cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
     req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
@@ -429,7 +438,7 @@ def call_subq_stream(mid, prompt):
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
     t = time.monotonic(); parts = []; usage = None; fin = None
-    scrub = lambda s: redact(s, key)
+    scrub = lambda s: _scrub(s, key)
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
             res["http_status"] = r.status
@@ -447,7 +456,8 @@ def call_subq_stream(mid, prompt):
                     if isinstance(content, str): parts.append(content)
                     fin = ch.get("finish_reason") or fin
     except urllib.error.HTTPError as exc:
-        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=scrub(f"HTTP {exc.code}: " + exc.read().decode(errors="replace"))[:300]); return res, ""
+        raw = scrub(exc.read().decode(errors="replace"))
+        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300]); return res, ""
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
@@ -474,8 +484,8 @@ def parse_codex(stdout):
         if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
             u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}
-            i += u.get("input_tokens", 0); c += u.get("cached_input_tokens", 0)
-            o += u.get("output_tokens", 0); rs += u.get("reasoning_output_tokens", 0)
+            i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
+            o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
             err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}

@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.sandbox_env import sandbox_env
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -91,16 +91,19 @@ def run_claude(mid, eff, prompt, w):
     for line in r.stdout.splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
+        if not isinstance(ev, dict): continue
         if ev.get("type") == "assistant":
-            for c in ev.get("message", {}).get("content", []):
-                if c.get("type") == "tool_use": tools[c["name"]] = tools.get(c["name"], 0) + 1
+            msg = ev.get("message") if isinstance(ev.get("message"), dict) else {}
+            for c in msg.get("content") or []:
+                if isinstance(c, dict) and c.get("type") == "tool_use" and isinstance(c.get("name"), str): tools[c["name"]] = tools.get(c["name"], 0) + 1
         if ev.get("type") == "result": res = ev
-    u = res.get("usage", {})
-    return dict(in_tok=u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0),
-                cached_tok=u.get("cache_read_input_tokens", 0), cache_write_tok=u.get("cache_creation_input_tokens", 0),
-                out_tok=u.get("output_tokens", 0), cost_usd=res.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)",
+    u = res.get("usage") if isinstance(res.get("usage"), dict) else {}
+    err_text = r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout
+    return dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
+                cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
+                out_tok=_token_count(u, "output_tokens"), cost_usd=res.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)",
                 turns=res.get("num_turns"), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
-                error=None if res and not res.get("is_error") and not r.returncode else (r.stderr or res.get("result") or r.stdout)[-300:],
+                error=None if res and not res.get("is_error") and not r.returncode else err_text[-300:],
                 error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0), r.stdout
 
 
@@ -117,11 +120,14 @@ def run_codex(mid, eff, prompt, w, config=None):
     for line in r.stdout.splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
+        if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
-            u = ev.get("usage", {}); turns += 1
-            i += u.get("input_tokens", 0); c += u.get("cached_input_tokens", 0); o += u.get("output_tokens", 0); rs += u.get("reasoning_output_tokens", 0)
-        if ev.get("type") in ("error", "turn.failed"): err = line[:300]
-        it = ev.get("item") or {}
+            u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}; turns += 1
+            i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
+            o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
+        if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
+            err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
+        it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         if ev.get("type") == "item.completed" and it.get("type") not in ("agent_message", "reasoning"):
             tools[it.get("type")] = tools.get(it.get("type"), 0) + 1
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
@@ -165,7 +171,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
             is_error=True, error=(r.stderr or r.stdout or "missing agy JSON").strip()[-300:],
             error_type="infrastructure",
         ), r.stdout
-    u = d.get("usage") or {}
+    u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     status = d.get("status")
     bad = r.returncode != 0 or status != "SUCCESS" or bool(d.get("is_error")) or bool(d.get("error"))
     if bad:
@@ -176,11 +182,11 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
     dur_s = d.get("duration_seconds")
     dur_ms = int(round(dur_s * 1000)) if dur_s is not None else (int(d["duration_ms"]) if d.get("duration_ms") is not None else None)
     return dict(
-        in_tok=u.get("input_tokens") or 0,
-        cached_tok=u.get("cache_read_tokens") or 0,
-        cache_write_tok=u.get("cache_write_tokens") or 0,
-        out_tok=u.get("output_tokens") or 0,
-        reasoning_tok=u.get("thinking_tokens") or 0,
+        in_tok=_token_count(u, "input_tokens"),
+        cached_tok=_token_count(u, "cache_read_tokens"),
+        cache_write_tok=_token_count(u, "cache_write_tokens"),
+        out_tok=_token_count(u, "output_tokens"),
+        reasoning_tok=_token_count(u, "thinking_tokens"),
         cost_usd=None,
         cost_kind="subscription (tokens reported, no dollars)",
         api_duration_ms=dur_ms,

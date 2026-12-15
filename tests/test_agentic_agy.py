@@ -400,6 +400,34 @@ def test_run_agy_keeps_quota_error_ahead_of_long_response(monkeypatch, tmp_path)
     assert R.error_kind(res) == "limit"
 
 
+def test_run_claude_ignores_non_object_stream_lines(monkeypatch, tmp_path):
+    lines = ["[]", "null",
+             json.dumps({"type": "result", "usage": {"input_tokens": 3, "output_tokens": 2}, "total_cost_usd": 0.01, "num_turns": 1, "result": "ok"})]
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    res, _ = A.run_claude("claude-sonnet-5-5", "medium", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["in_tok"] == 3 and res["out_tok"] == 2
+
+
+def test_run_codex_ignores_malformed_stream_lines(monkeypatch, tmp_path):
+    lines = ["[]", "null", json.dumps({"type": "turn.completed", "usage": "bad"}),
+             json.dumps({"type": "turn.completed", "usage": {"input_tokens": None, "output_tokens": "5"}}),
+             json.dumps({"type": "item.completed", "item": "bad"}),
+             json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": "ok"}})]
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    monkeypatch.setattr(A, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
+    res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["in_tok"] == 0 and res["out_tok"] == 0 and res["turns"] == 2
+
+
+def test_run_codex_retains_first_provider_stop(monkeypatch, tmp_path):
+    first = json.dumps({"type": "error", "message": "HTTP 429"})
+    last = json.dumps({"type": "turn.failed", "message": "no answer"})
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=first + "\n" + last, stderr="", returncode=0))
+    monkeypatch.setattr(A, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
+    res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
+    assert res["error"] == first and B.error_kind(res) == "limit"
+
+
 def test_one_handles_a_deleted_tests_directory(monkeypatch, isolated_env):
     import shutil
 
