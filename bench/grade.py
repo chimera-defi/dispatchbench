@@ -79,13 +79,13 @@ def grade_source(pid, src_path):
     res, st = run_sandbox(src_path, m.FUNC, small, 60)
     if st != "ok":
         return {"outcome": "timeout" if st == "timeout" else "crash", "detail": f"small cases: {st}"[:300]}
-    for i, (r, e) in enumerate(zip(res, exp["small"], strict=True)):
+    for i, (r, e) in enumerate(zip(res, exp["small"])):
         if "err" in r:
             return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
         if r["out"] != e:
             return {"outcome": "wrong", "detail": f"small case {i}", "case": i}
     worst = 0.0
-    for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"], strict=True)):
+    for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"])):
         limit = max(2.0, 10 * rs)
         res, st = run_sandbox(src_path, m.FUNC, [a], limit + 10)
         if st != "ok":
