@@ -230,7 +230,9 @@ class SpendLimit(RuntimeError): pass
 
 
 def redact(text, key):
-    for variant in (key, json.dumps(key)[1:-1], urllib.parse.quote(key, safe="")):
+    quoted = urllib.parse.quote(key, safe="")
+    variants = (key, json.dumps(key)[1:-1], quoted, re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), quoted))
+    for variant in variants:
         if variant: text = text.replace(variant, "[REDACTED]")
     return text
 
@@ -330,8 +332,10 @@ def call_claude(mid, eff, prompt, cwd):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
-    return dict(wall_s=wall, text=d.get("result", ""), is_error=bool(d.get("is_error")) or r.returncode != 0,
-                error=(r.stderr or d.get("result", ""))[-300:] if r.returncode or d.get("is_error") else None,
+    result = d.get("result") if isinstance(d.get("result"), str) else ""
+    stderr = r.stderr if isinstance(r.stderr, str) else ""
+    return dict(wall_s=wall, text=result, is_error=bool(d.get("is_error")) or r.returncode != 0,
+                error=(stderr or result)[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
                 api_duration_ms=d.get("duration_api_ms"),
                 in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
@@ -351,10 +355,14 @@ def call_agy(mid, eff, prompt, cwd):
     except (ValueError, TypeError):
         return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
+    dur_s = d.get("duration_seconds")
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
-    return dict(wall_s=wall, text=d.get("response", ""), is_error=bad,
-                error=(str(d.get("response", "")) + " " + r.stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
-                api_duration_ms=int(round(d["duration_seconds"] * 1000)) if isinstance(d.get("duration_seconds"), (int, float)) and not isinstance(d.get("duration_seconds"), bool) else None,
+    response = d.get("response")
+    response_text = response if isinstance(response, str) else ""
+    stderr = r.stderr if isinstance(r.stderr, str) else ""
+    return dict(wall_s=wall, text=response_text, is_error=bad,
+                error=(str(response or "") + " " + stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
+                api_duration_ms=int(round(dur_s * 1000)) if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
@@ -418,20 +426,22 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
         return res, raw
     msg = ch.get("message") or {}
     if not isinstance(msg, dict): msg = {}
+    content = msg.get("content") if isinstance(msg.get("content"), str) else ""
     out = u.get("completion_tokens") if isinstance(u, dict) else None
     inp = u.get("prompt_tokens", 0) if isinstance(u, dict) else 0
     details = u.get("completion_tokens_details") if isinstance(u, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(u, dict) or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
+    if (not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
             or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
-        res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
+        res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
         return res, raw
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
     pd = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
-    res.update(text=msg.get("content") or "", is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
+    reasoning = msg.get("reasoning_content") or msg.get("reasoning")
+    res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
                in_tok=inp, cached_tok=pd.get("cached_tokens", 0) or 0,
                out_tok=billed_out, reasoning_tok=rs, cost_usd=round((inp * pin + billed_out * pout) / 1e6, 6),
-               reasoning_chars=len(msg.get("reasoning_content") or msg.get("reasoning") or ""))
+               reasoning_chars=len(reasoning) if isinstance(reasoning, str) else 0)
     return res, raw
 
 
@@ -476,7 +486,7 @@ def call_subq_stream(mid, prompt):
     inp = usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0
     details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(usage, dict) or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
+    if (not isinstance(usage, dict) or "prompt_tokens" not in usage or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
             or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     billed = out if rs <= out else out + rs

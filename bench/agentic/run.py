@@ -150,9 +150,16 @@ def _parse_agy_tools(raw_tools):
         counts = {}
         for item in raw_tools:
             name = item.get("name") if isinstance(item, dict) else str(item)
-            if name:
+            if isinstance(name, str) and name:
                 counts[name] = counts.get(name, 0) + 1
         return counts
+    return None
+
+
+def _duration_ms(d):
+    secs, ms = d.get("duration_seconds"), d.get("duration_ms")
+    if isinstance(secs, (int, float)) and not isinstance(secs, bool): return int(round(secs * 1000))
+    if isinstance(ms, (int, float)) and not isinstance(ms, bool): return int(round(ms))
     return None
 
 
@@ -180,14 +187,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         error = (" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
     else:
         error = None
-    dur_s = d.get("duration_seconds")
-    dur_ms = d.get("duration_ms")
-    if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool):
-        dur_ms = int(round(dur_s * 1000))
-    elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool):
-        dur_ms = int(dur_ms)
-    else:
-        dur_ms = None
+    dur_ms = _duration_ms(d)
     return dict(
         in_tok=_token_count(u, "input_tokens"),
         cached_tok=_token_count(u, "cache_read_tokens"),
