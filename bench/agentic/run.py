@@ -158,8 +158,8 @@ def _parse_agy_tools(raw_tools):
 
 def _duration_ms(d):
     secs, ms = d.get("duration_seconds"), d.get("duration_ms")
-    if isinstance(secs, (int, float)) and not isinstance(secs, bool): return int(round(secs * 1000))
-    if isinstance(ms, (int, float)) and not isinstance(ms, bool): return int(round(ms))
+    if isinstance(secs, (int, float)) and not isinstance(secs, bool): return int(secs * 1000)
+    if isinstance(ms, (int, float)) and not isinstance(ms, bool): return int(ms)
     return None
 
 
