@@ -60,11 +60,20 @@ def repo_task_counts(root):
         path = root / "results" / f"{name}.jsonl"
         if not path.exists():
             continue
-        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        rows = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict) and row.get("config"):
+                rows.append(row)
         for config in sorted({r["config"] for r in rows}):
             rr = [r for r in rows if r["config"] == config]
-            hidden = sum(bool(r["hidden_pass"]) for r in rr)
-            done = sum(bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"])) for r in rr)
+            hidden = sum(bool(r.get("hidden_pass")) for r in rr)
+            done = sum(bool(r.get("task_complete", r.get("visible_pass") and r.get("hidden_pass"))) for r in rr)
             out.append(f"| {name} | {config} | {done}/{len(rr)} | {hidden}/{len(rr)} |")
     return out
 
