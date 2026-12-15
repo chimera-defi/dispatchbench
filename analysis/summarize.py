@@ -3,6 +3,7 @@
 Every number in the README and the report comes from dataset.json, and every summary number is computed here
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
+import copy
 import json
 import os
 import statistics
@@ -53,7 +54,7 @@ def load(p):
             raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
         hit = (stamp, rows)
         _LOAD_CACHE[ap] = hit
-    return [dict(r) for r in hit[1]]
+    return copy.deepcopy(hit[1])
 
 
 def _sourced(path):
