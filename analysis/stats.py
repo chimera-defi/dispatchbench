@@ -50,6 +50,7 @@ def hier_boot(cells, n_boot=N_BOOT, seed=0):
     if hit is not None:
         return hit
     rng = random.Random(seed); keys = sorted(cells)
+    choice, randrange = rng.choice, rng.randrange
     point = sum(sum(v) for v in cells.values()) / sum(len(v) for v in cells.values())
     entries = [(tuple(cells[k]), len(cells[k]), len(cells[k]).bit_length()) for k in keys]
     nk = len(keys); kk = nk.bit_length(); gb = rng.getrandbits
