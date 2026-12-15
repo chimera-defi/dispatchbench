@@ -4,6 +4,7 @@ Grades are cached in cache/grades by (problem file hash, code hash), so a rebuil
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
+from bench.grade import sandbox_env
 from bench.run import CALLS, ROOT, write_rows
 
 GRADES = os.path.join(ROOT, "cache", "grades")
@@ -13,13 +14,12 @@ FIELDS = ["ts", "phase", "config", "cli", "cli_version", "model", "effort", "pro
 
 
 def grade_text(pid, code):
-    # Keep the hash-pinned grader sources unchanged. Its sandbox inherits this
-    # child's environment, so remove credentials before launching the grader.
-    env = {k: v for k, v in os.environ.items() if not k.upper().endswith(("_API_KEY", "TOKEN"))}
+    # Keep the hash-pinned grader sources unchanged. Its sandbox gets a minimal
+    # environment with no credentials or host service configuration.
     with tempfile.TemporaryDirectory(prefix="grade-input-") as d:
         src = os.path.join(d, "candidate.py")
         with open(src, "w") as f: f.write(code)
-        result = subprocess.run([sys.executable, "-m", "bench.grade", pid, src], cwd=ROOT, env=env,
+        result = subprocess.run([sys.executable, "-m", "bench.grade", pid, src], cwd=ROOT, env=sandbox_env(),
                                 stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
     return json.loads(result.stdout)
 

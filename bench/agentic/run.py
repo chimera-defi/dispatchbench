@@ -9,6 +9,7 @@ import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, 
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
+from bench.grade import sandbox_env
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps
 from bench.codex_env import isolated_codex_env
 
@@ -195,8 +196,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
 def pytest(w, *args, source=None, collect=False):
     output = os.path.join(w, "receipt.json")
     runner = os.path.join(ROOT, "bench", "agentic", "pytest_runner.py")
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "PYTHON"))}
-    env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+    env = sandbox_env(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
     cmd = ["python3", "-B", "-I", runner, source or w, output, "-q", "-p", "no:cacheprovider", "--rootdir", w, "-c", "/dev/null", "--noconftest"]
     try:
         r = subprocess.run(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env, capture_output=True, text=True, timeout=300)
