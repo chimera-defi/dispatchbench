@@ -2,7 +2,9 @@
 `make report` writes results/report/agy_slice.md from render(); `make audit` fails when the file differs from it. No model calls.
 
 The first agy runs stopped on a 429 quota error with uneven repeats, so the older configs are compared on slices every listed config completed (first try, repeat 1). The Hydrogen and Flash rows have since been filled in; the Neon rows are in the main report table, not here."""
-import glob, json, os
+import glob
+import json
+import os
 from analysis.configs import AGY_CONFIGS
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AGY = ["hydrogen-low", "hydrogen-medium", "hydrogen-high", "gemini38flash-low", "agy-sonnet46-default", "agy-opus46-default", "agy-gptoss120b-medium"]
@@ -12,7 +14,7 @@ REF = ["haiku-low", "terra61-low"]
 def load():
     rows = []
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*-function.jsonl"))):
-        rows += [json.loads(l) for l in open(f)]
+        rows += [json.loads(line) for line in open(f)]
     return [r for r in rows if r["config"] in AGY + REF and not r["is_error"]]
 
 
@@ -27,7 +29,7 @@ def table(rows, probs, title, cfgs):
         rs = [r for r in rows if r["config"] == c and r["repeat"] == 1 and r["problem"] in probs]
         if len(rs) != len(probs): continue
         ws = sorted(r["wall_s"] for r in rs); med = ws[len(ws) // 2] if len(ws) % 2 else (ws[len(ws) // 2 - 1] + ws[len(ws) // 2]) / 2
-        tok = lambda k: f"{sum(r[k] or 0 for r in rs) / len(rs):,.0f}"
+        tok = lambda k, rs=rs: f"{sum(r[k] or 0 for r in rs) / len(rs):,.0f}"
         out.append(f"| {c} | {sum(r['passed'] for r in rs)}/{len(rs)} | {med:.1f} | {tok('in_tok')} | {tok('out_tok')} |")
     return out + ["Token counts are each CLI's own report (agy counts its harness prompt in input tokens), so they are not a like-for-like prompt size.", ""]
 
