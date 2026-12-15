@@ -21,7 +21,10 @@ def grade_text(pid, code):
         with open(src, "w") as f: f.write(code)
         result = subprocess.run([sys.executable, "-m", "bench.grade", pid, src], cwd=ROOT, env=sandbox_env(),
                                 stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
-    return json.loads(result.stdout)
+    try:
+        return json.loads(result.stdout)
+    except ValueError as exc:
+        raise SystemExit(f"bench.grade returned invalid JSON for {pid}: {exc}")
 
 
 def extract(text):
@@ -53,13 +56,21 @@ def main(entries, output=None):
         ph = hashlib.sha256(open(problems.path(e["problem"]), "rb").read()).hexdigest()[:16]
         gk = hashlib.sha256((ph + "\0" + code).encode()).hexdigest()
         gp = os.path.join(GRADES, gk + ".json")
-        if e["is_error"]:
+        if e.get("is_error"):
             g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
         elif os.path.exists(gp):
-            g = json.load(open(gp))
+            try:
+                with open(gp) as src: g = json.load(src)
+            except (OSError, ValueError) as exc:
+                raise SystemExit(f"cannot read cached grade {os.path.relpath(gp, ROOT)}: {exc}")
+            if not isinstance(g, dict) or "outcome" not in g:
+                raise SystemExit(f"cannot read cached grade {os.path.relpath(gp, ROOT)}: missing outcome")
         else:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
-            json.dump(g, open(gp, "w"))
+            os.makedirs(GRADES, exist_ok=True)
+            tmp = f"{gp}.{os.getpid()}.tmp"
+            with open(tmp, "w") as f: json.dump(g, f)
+            os.replace(tmp, gp)
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
         row.update({k: e[k] for k in ("finish_reason", "max_tokens", "http_status") if k in e})  # Bedrock rows only; older rows keep their exact shape
@@ -75,12 +86,41 @@ def main(entries, output=None):
     print(f"graded {len(rows)} calls -> {os.path.relpath(output, ROOT)}")
 
 
+def _csv(raw, flag, ap):
+    if raw is None: return None
+    items = [x.strip() for x in raw.split(",") if x.strip()]
+    if not items: ap.error(f"{flag} must name at least one value")
+    return items
+
+
+def load_calls():
+    if not os.path.isdir(CALLS): return []
+    rows = []
+    for f in sorted(os.listdir(CALLS)):
+        if not f.endswith(".json"): continue
+        path = os.path.join(CALLS, f)
+        try:
+            with open(path) as src: row = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: {exc}")
+        if not isinstance(row, dict) or any(k not in row for k in ("ts", "config", "phase", "repeat", "problem")):
+            raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: missing required fields")
+        rows.append(row)
+    return rows
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Grade cached calls. The default output is history and refuses to change; send new configs to a new file.")
     ap.add_argument("--configs", help="comma-separated configs to grade; default all"); ap.add_argument("--output", help="results file; default the historical one")
     ap.add_argument("--phases", help="comma-separated phases to grade; default all (a rerun's rows go to their own file)")
     ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all")
     a = ap.parse_args()
-    reps = {int(x) for x in a.repeats.split(",")} if a.repeats else None
-    calls = [json.load(open(os.path.join(CALLS, f))) for f in os.listdir(CALLS) if f.endswith(".json")]
-    main([e for e in calls if (not a.configs or e["config"] in a.configs.split(",")) and (not a.phases or e["phase"] in a.phases.split(",")) and (reps is None or e["repeat"] in reps)], a.output)
+    configs, phases = _csv(a.configs, "--configs", ap), _csv(a.phases, "--phases", ap)
+    if a.repeats is not None:
+        try: reps = {int(x) for x in a.repeats.split(",") if x.strip()}
+        except ValueError: ap.error("--repeats must be comma-separated whole numbers")
+        if not reps: ap.error("--repeats must name at least one repeat")
+    else:
+        reps = None
+    calls = load_calls()
+    main([e for e in calls if (configs is None or e["config"] in configs) and (phases is None or e["phase"] in phases) and (reps is None or e["repeat"] in reps)], a.output)
