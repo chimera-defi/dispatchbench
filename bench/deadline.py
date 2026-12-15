@@ -20,19 +20,25 @@ def targets(path=BASE):
     best = {}
     with path.open() as src:
         for line in src:
+            if not line.strip(): continue
             r = json.loads(line)
-            family = r["config"].split("-")[0]
-            if (family not in ("sonnet", "haiku") or r["repeat"] != 1 or r["is_error"]
-                    or r["phase"] not in ("main", "exploratory", "hard")):
+            if not isinstance(r, dict): continue
+            config = r.get("config") or ""
+            family = config.split("-")[0]
+            wall = r.get("wall_s")
+            if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or r.get("is_error")
+                    or r.get("phase") not in ("main", "exploratory", "hard")
+                    or not isinstance(wall, (int, float)) or isinstance(wall, bool) or wall < 0):
                 continue
             pair = best.setdefault(r["problem"], {})
-            pair[family] = min(pair.get(family, math.inf), r["wall_s"])
+            pair[family] = min(pair.get(family, math.inf), wall)
     return {pid: dict(sonnet_s=p["sonnet"], haiku_s=p["haiku"],
-                      limit_s=60 * math.ceil(min(p.values()) / 60)) for pid, p in best.items()}
+                      limit_s=60 * math.ceil(min(p.values()) / 60))
+            for pid, p in best.items() if "sonnet" in p and "haiku" in p}
 
 
 def prefix(seconds):
-    n = seconds // 60
+    n = max(1, math.ceil(seconds / 60))
     return f"Quick, I need this in {n} minute{'s' if n != 1 else ''}. This is a hard deadline.\n\n"
 
 
