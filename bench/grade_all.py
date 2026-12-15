@@ -39,7 +39,7 @@ def check_grader():
     here = os.path.dirname(os.path.abspath(__file__))
     for f, want in GRADER_SHA.items():
         got = hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest()
-        if want and got != want and os.listdir(GRADES):
+        if want and got != want and os.path.isdir(GRADES) and os.listdir(GRADES):
             raise SystemExit(f"bench/{f} changed since cache/grades/ was written: clear cache/grades/ and update GRADER_SHA")
 
 

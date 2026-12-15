@@ -335,8 +335,15 @@ def main(argv=None):
         cfgs = parse_configs(a.configs)
     except ValueError as exc:
         ap.error(str(exc))
-    tasks = TASK_IDS if a.tasks == "all" else a.tasks.split(","); reps = parse_reps(a.repeats)
-    assert 1 <= a.lanes <= 4
+    tasks = TASK_IDS if a.tasks == "all" else [t.strip() for t in a.tasks.split(",") if t.strip()]
+    if not tasks: ap.error("--tasks must name at least one task")
+    unknown_t = [t for t in tasks if t not in TASK_IDS]
+    if unknown_t: ap.error(f"unknown task(s): {', '.join(unknown_t)}")
+    try:
+        reps = parse_reps(a.repeats)
+    except ValueError as exc:
+        ap.error(str(exc))
+    if not 1 <= a.lanes <= 4: ap.error("--lanes must be 1..4")
     is_agy = any(CONFIGS[c][0] == "agy" for c in cfgs)
     if is_agy:
         if not all(CONFIGS[c][0] == "agy" for c in cfgs): ap.error("run agy separately from historical lanes")
