@@ -66,9 +66,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
 npm install --no-save --package-lock=false playwright
-python3 -m analysis.dataset
-python3 -m analysis.charts
-python3 -m analysis.report
+make report
 python3 -m analysis.audit
 python3 -m pytest -q tests
 python3 -m analysis.landcheck --base HEAD
