@@ -68,7 +68,7 @@ def main():
                 if result == "cached" and task is latest:
                     next_start = 0
                 print(cfg, pid, result, flush=True)
-                if result.startswith(("ERR", "stopped", "refused")):
+                if result.startswith(("stopped", "refused")):
                     raise SystemExit(result)
 
 

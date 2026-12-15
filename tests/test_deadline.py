@@ -105,3 +105,12 @@ def test_deadline_rows_match_the_sent_prompts_and_cache(monkeypatch):
         assert entry["retry_count"] == 0
         for field in ("wall_s", "limit_s", "within_limit", "sonnet_s", "haiku_s", "prompt_sha"):
             assert r[field] == entry[field]
+
+
+def test_deadline_continues_after_a_non_limit_error(monkeypatch):
+    calls = []
+    monkeypatch.setattr(problems, "IDS", problems.IDS[:1])
+    monkeypatch.setattr(deadline, "ARMS", {"astra63-low-timed": "low"})
+    monkeypatch.setattr(run, "one", lambda *a: calls.append(a) or "ERR HTTP 500 overloaded")
+    deadline.main()
+    assert len(calls) == 1
