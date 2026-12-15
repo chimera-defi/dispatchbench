@@ -25,7 +25,8 @@ def grade_text(pid, code):
 
 
 def extract(text):
-    blocks = re.findall(r"```(?:python|py|python3)?[ \t]*\n(.*?)```", text or "", re.S)
+    # A python fence may carry a capitalised language, an info string or CRLF endings; anything else stays whole-reply.
+    blocks = re.findall(r"```(?:(?:python3|python|py)\b[^\n]*)?[ \t]*\n(.*?)```", text or "", re.I | re.S)
     return blocks[-1] if blocks else (text or "")
 
 

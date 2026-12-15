@@ -1,0 +1,246 @@
+"""The grading pipeline: reply extraction, the sandbox runner, the results-history guard and quota parsing.
+
+These decide pass/fail and protect results/*.jsonl from silent rewrites, so they are tested without model calls."""
+import hashlib
+import io
+import json
+import os
+
+import pytest
+
+from bench import grade, grade_all, problems, run
+from tools import codex_limits
+
+PID = problems.IDS[0]
+
+
+def entry(**kw):
+    e = {"ts": "2026-12-15T00:00:00+00:00", "phase": "main", "config": "haiku-low", "cli": "claude",
+         "cli_version": "test", "model": "claude-haiku-5-5", "effort": "low", "problem": PID, "repeat": 1,
+         "lanes": 1, "wall_s": 1.0, "is_error": False, "error": None,
+         "text": "```python\ndef f():\n    return 1\n```"}
+    e.update(kw)
+    return e
+
+
+# --- bench.grade_all.extract: which fenced block becomes the graded source ---
+
+@pytest.mark.parametrize("text,expected", [
+    ("def f():\n    return 1\n", "def f():\n    return 1\n"),          # no fence: whole reply
+    ("```python\ndef f(): return 1\n```", "def f(): return 1\n"),
+    ("```\ndef f(): return 2\n```", "def f(): return 2\n"),              # bare fence counts
+    ("```py\ndef f(): return 3\n```", "def f(): return 3\n"),
+    ("```python3\ndef f(): return 4\n```", "def f(): return 4\n"),
+    ("```Python\ndef f(): return 5\n```", "def f(): return 5\n"),        # capitalised language
+    ("```PYTHON\ndef f(): return 6\n```", "def f(): return 6\n"),
+    ("```python linenums\ndef f(): return 7\n```", "def f(): return 7\n"),  # info string after the language
+    ("```python\r\ndef f(): return 8\r\n```", "def f(): return 8\r\n"),    # CRLF reply
+    ("```python\ndef f(): return 1\n```\nthen\n```python\ndef f(): return 2\n```",
+     "def f(): return 2\n"),                                             # last block wins
+    ("```bash\necho hi\n```", "```bash\necho hi\n```"),                  # non-python fence is not code
+    ("no code at all", "no code at all"),
+    (None, ""),
+    ("", ""),
+])
+def test_extract_picks_the_last_python_block(text, expected):
+    assert grade_all.extract(text) == expected
+
+
+# --- bench.grade.run_sandbox / _norm ---
+
+def test_run_sandbox_returns_outputs_and_timings(tmp_path):
+    src = tmp_path / "cand.py"
+    src.write_text("def add(a, b):\n    return a + b\n")
+    res, status = grade.run_sandbox(str(src), "add", [[1, 2], [3, 4]], wall_s=30)
+    assert status == "ok"
+    assert [r["out"] for r in res] == [3, 7]
+    assert all(r["s"] >= 0 for r in res)
+
+
+def test_run_sandbox_reports_case_errors_not_crashes(tmp_path):
+    src = tmp_path / "cand.py"
+    src.write_text("def f(x):\n    if x:\n        raise ValueError('boom')\n    return x\n")
+    res, status = grade.run_sandbox(str(src), "f", [[0], [1]], wall_s=30)
+    assert status == "ok"
+    assert res[0]["out"] == 0 and "ValueError" in res[1]["err"]
+
+
+def test_run_sandbox_missing_function_is_a_load_crash(tmp_path):
+    src = tmp_path / "cand.py"
+    src.write_text("X = 1\n")
+    res, status = grade.run_sandbox(str(src), "missing", [[1]], wall_s=30)
+    assert res is None and status.startswith("crash:") and "missing" in status
+
+
+def test_run_sandbox_syntax_error_is_a_load_crash(tmp_path):
+    src = tmp_path / "cand.py"
+    src.write_text("def f(:\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], wall_s=30)
+    assert res is None and status.startswith("crash:")
+
+
+def test_run_sandbox_wall_limit_is_a_timeout(tmp_path):
+    src = tmp_path / "cand.py"
+    src.write_text("def f(x):\n    return x\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], wall_s=0.001)
+    assert res is None and status == "timeout"
+
+
+def test_norm_flattens_containers_like_the_reference_cache():
+    assert grade._norm({"a": (1, 2), "b": [[3]]}) == {"a": [1, 2], "b": [[3]]}
+
+
+# --- bench.run.write_rows: results are history ---
+
+def test_write_rows_appends_and_preserves_existing_bytes(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    run.write_rows(str(p), ['{"a": 1}\n'])
+    run.write_rows(str(p), ['{"a": 1}\n', '{"b": 2}\n'])
+    assert p.read_text() == '{"a": 1}\n{"b": 2}\n'
+
+
+def test_write_rows_is_idempotent(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    lines = ['{"a": 1}\n', '{"b": 2}\n']
+    run.write_rows(str(p), lines)
+    run.write_rows(str(p), lines)
+    assert p.read_text() == '{"a": 1}\n{"b": 2}\n'
+
+
+def test_write_rows_refuses_to_drop_an_existing_row(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    run.write_rows(str(p), ['{"a": 1}\n', '{"b": 2}\n'])
+    with pytest.raises(SystemExit, match="refusing to rewrite"):
+        run.write_rows(str(p), ['{"a": 1}\n', '{"b": 3}\n'])
+    assert p.read_text() == '{"a": 1}\n{"b": 2}\n'
+
+
+def test_write_rows_does_not_duplicate_a_repeated_new_line(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    run.write_rows(str(p), ['{"a": 1}\n', '{"a": 1}\n', '{"b": 2}\n'])
+    assert p.read_text() == '{"a": 1}\n{"b": 2}\n'
+
+
+# --- bench.grade_all.check_grader: cached grades die with the grader ---
+
+def test_check_grader_refuses_stale_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADER_SHA", {"grade.py": "0" * 64})
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path)
+    (tmp_path / "cached.json").write_text("{}")
+    with pytest.raises(SystemExit, match="clear cache/grades"):
+        grade_all.check_grader()
+
+
+def test_check_grader_allows_empty_cache_and_matching_hash(tmp_path, monkeypatch):
+    empty = tmp_path / "empty"; empty.mkdir()
+    monkeypatch.setattr(grade_all, "GRADES", empty)
+    grade_all.check_grader()  # no cached grades: nothing to protect
+    real = hashlib.sha256(open(os.path.join(os.path.dirname(grade_all.__file__), "grade.py"), "rb").read()).hexdigest()
+    monkeypatch.setattr(grade_all, "GRADER_SHA", {"grade.py": real})
+    (tmp_path / "cached.json").write_text("{}")
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path)
+    grade_all.check_grader()
+
+
+# --- bench.grade_all.main: entries -> graded rows ---
+
+def test_main_maps_outcomes_and_never_grades_errors(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    calls = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: calls.append(code) or {"outcome": "pass"})
+    entries = [entry(is_error=True, error="HTTP 500", text=None),
+               entry(config="sonnet-medium", ts="2026-12-15T00:00:01+00:00", text=""),
+               entry(config="haiku-low", repeat=2, ts="2026-12-15T00:00:02+00:00")]
+    out = tmp_path / "rows.jsonl"
+    grade_all.main(entries, out)
+    rows = [json.loads(l) for l in out.read_text().splitlines()]
+    assert [r["outcome"] for r in rows] == ["harness_error", "no_code", "pass"]
+    assert [r["passed"] for r in rows] == [False, False, True]
+    assert calls == ["def f():\n    return 1\n"]  # only the gradeable entry reached the grader
+    assert rows[0]["grade_detail"] == "HTTP 500"
+    assert all(r["rung"] == problems.load(PID).RUNG for r in rows)
+
+
+def test_main_uses_the_grade_cache_for_identical_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    calls = []
+    monkeypatch.setattr(grade_all, "grade_text",
+                        lambda pid, code: calls.append(code) or {"outcome": "wrong", "detail": "small case 0", "case": 0})
+    same = "```python\nprint(1)\n```"
+    grade_all.main([entry(config="haiku-low", repeat=1, text=same),
+                    entry(config="sonnet-medium", repeat=1, ts="2026-12-15T00:00:01+00:00", text=same)],
+                   tmp_path / "rows.jsonl")
+    assert len(calls) == 1
+    rows = [json.loads(l) for l in (tmp_path / "rows.jsonl").read_text().splitlines()]
+    assert all(r["outcome"] == "wrong" and r["passed"] is False for r in rows)
+    assert rows[0]["grade_detail"] == "small case 0" and rows[1]["grade_detail"] == "small case 0"
+
+
+def test_main_carries_previous_attempt_for_bedrock_reruns(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    prev = {"ts": "t0", "phase": "main", "max_tokens": 32000, "finish_reason": "length",
+            "out_tok": 32000, "reasoning_tok": 1, "wall_s": 9.0, "cost_usd": 0.01, "is_error": False, "secret": "dropped"}
+    grade_all.main([entry(cli="bedrock", previous_attempt=prev)], tmp_path / "rows.jsonl")
+    row = json.loads((tmp_path / "rows.jsonl").read_text())
+    assert row["previous_attempt"] == {k: prev[k] for k in
+                                     ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
+
+
+def test_main_keeps_optional_call_fields(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    e = entry(finish_reason="stop", max_tokens=131072, http_status=200,
+              limit_s=60, sonnet_s=30, haiku_s=20, within_limit=True)
+    grade_all.main([e], tmp_path / "rows.jsonl")
+    row = json.loads((tmp_path / "rows.jsonl").read_text())
+    for k in ("finish_reason", "max_tokens", "http_status", "limit_s", "sonnet_s", "haiku_s", "within_limit"):
+        assert row[k] == e[k]
+
+
+# --- tools.codex_limits.read_limits: quota parsing, no account data kept ---
+
+class _FakeStdin:
+    def __init__(self): self.buf = io.StringIO()
+    def write(self, s): return self.buf.write(s)
+    def flush(self): pass
+
+
+class _FakeProc:
+    def __init__(self, lines):
+        self.stdout = iter(lines)
+        self.stdin = _FakeStdin()
+        self.killed = False
+    def kill(self): self.killed = True
+
+
+def _reply(rid, payload):
+    return json.dumps({"id": rid, "result": payload}) + "\n"
+
+
+def test_read_limits_parses_windows_and_kills_the_server(monkeypatch):
+    lines = ["not json\n",
+             _reply(1, {"ok": True}),
+             _reply(99, {"ignored": True}),
+             _reply(2, {"rateLimits": {"planType": "pro",
+                                      "primary": {"usedPercent": 42.5, "windowDurationMins": 10080, "resetsAt": 1767225600},
+                                      "secondary": None, "rateLimitReachedType": None}})]
+    proc = _FakeProc(lines)
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", lambda *a, **k: proc)
+    out = codex_limits.read_limits()
+    assert proc.killed
+    assert out["plan"] == "pro"
+    assert out["primary"]["used_percent"] == 42.5
+    assert out["primary"]["window_mins"] == 10080
+    assert out["primary"]["resets_at"].startswith("2026-01-01")
+    assert out["secondary"] is None and out["limit_reached"] is None
+    # only the limit fields survive: no account ids from the reply
+    assert set(out) == {"plan", "primary", "secondary", "limit_reached"}
+
+
+def test_read_limits_exits_when_the_server_closes_early(monkeypatch):
+    proc = _FakeProc([_reply(1, {"ok": True})])
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", lambda *a, **k: proc)
+    with pytest.raises(SystemExit, match="closed without a reply"):
+        codex_limits.read_limits()
+    assert proc.killed
