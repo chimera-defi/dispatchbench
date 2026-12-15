@@ -7,6 +7,8 @@ Seconds, tokens and dollars are over p01-p12 (the convention of docs/PRICE_SPEED
 in the rows (old rows at $1 / $3 per 1M, rerun rows at $1.10 / $3.30) and all at the price of the profile that was called ($1.10 / $3.30)."""
 import json, os, statistics as st
 
+from analysis.stats import p90
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OLD = ["results/2026-12-02-ergo-function.jsonl", "results/2026-12-02-ergo-hard-function.jsonl"]
 NEW = "reruns/2026-12-03/ergo-caprerun-function.jsonl"
@@ -15,10 +17,6 @@ PRICE = (1.10, 3.30)  # US cross-Region profile, per 1M input / output
 
 def load(p):
     return [json.loads(l) for l in open(os.path.join(ROOT, p)) if l.strip()]
-
-
-def p90(v):
-    v = sorted(v); return v[min(len(v) - 1, int(round(0.9 * (len(v) - 1))))]  # same rule as tools/price_speed.py
 
 
 def usd(r):
