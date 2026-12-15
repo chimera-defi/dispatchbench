@@ -342,7 +342,7 @@ def test_cli_and_provider_replies_with_non_string_fields_do_not_crash(monkeypatc
     assert not res["is_error"] and res["text"] == ""
 
 
-def test_bedrock_content_and_extract_require_strings(monkeypatch, tmp_path):
+def test_bedrock_content_and_codex_text_must_be_strings(monkeypatch, tmp_path):
     kf = tmp_path / "key"; kf.write_text("fake-key\n")
     monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(kf))
     monkeypatch.setattr(run, "bedrock_spend", lambda *a, **k: 0.0)
@@ -351,6 +351,8 @@ def test_bedrock_content_and_extract_require_strings(monkeypatch, tmp_path):
     monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _fake_response(body))
     res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
     assert res["text"] == "" and grade_all.extract(res["text"]) == ""
+    parsed = run.parse_codex(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": ["bad"]}}))
+    assert parsed["text"] == ""
     assert grade_all.extract(["bad"]) == ""
 
 
@@ -369,3 +371,101 @@ def test_agy_callers_tolerate_infinite_duration(monkeypatch, tmp_path):
 def test_agy_tools_ignores_non_string_names():
     from bench.agentic import run as A
     assert A._parse_agy_tools([{"name": ["not", "a", "name"]}, {"name": "read_file"}, "edit_file"]) == {"read_file": 1, "edit_file": 1}
+
+
+def test_parse_reps_rejects_huge_range_without_allocating():
+    with pytest.raises(ValueError, match="range exceeds"):
+        run.parse_reps("1-100000000")
+    assert run.parse_reps(f"1-{run.MAX_REPEATS}")[-1] == run.MAX_REPEATS
+
+
+def test_grade_all_repairs_corrupt_grade_cache_atomically(monkeypatch, tmp_path):
+    import hashlib
+    from bench import grade_all as ga, problems
+    grades = tmp_path / "grades"; grades.mkdir()
+    monkeypatch.setattr(ga, "GRADES", str(grades))
+    entry = dict(ts="2026-01-01T00:00:00+00:00", config="haiku-low", problem="p01_overlap_minutes", repeat=1,
+                 is_error=False, text="```python\ndef f():\n    return 1\n```")
+    ph = hashlib.sha256(open(problems.path(entry["problem"]), "rb").read()).hexdigest()[:16]
+    code = ga.extract(entry["text"])
+    gk = hashlib.sha256((ph + "\0" + code).encode()).hexdigest()
+    gp = grades / (gk + ".json")
+    gp.write_text("{corrupt")
+    calls = []
+    monkeypatch.setattr(ga, "grade_text", lambda pid, text: calls.append(text) or {"outcome": "pass", "cases": 1})
+    out = tmp_path / "out.jsonl"
+    ga.main([entry], str(out))
+    assert calls == [code]
+    assert json.loads(gp.read_text()) == {"outcome": "pass", "cases": 1}
+    row = json.loads(out.read_text().strip())
+    assert row["outcome"] == "pass" and row["passed"] is True
+    assert not list(grades.glob("*.tmp"))
+
+
+def test_spend_rejects_unpriced_unknown_bedrock_model(tmp_path):
+    unknown = tmp_path / "unknown.json"
+    unknown.write_text(json.dumps({"cli": "bedrock", "model": "no-such-model", "cost_usd": None}))
+    with pytest.raises(SystemExit, match="unknown model"):
+        run.bedrock_spend(tmp_path)
+
+
+def test_spend_rejects_unpriced_unknown_subq_model(tmp_path):
+    unknown = tmp_path / "unknown.json"
+    unknown.write_text(json.dumps({"cli": "subq", "model": "no-such-model", "cost_usd": None}))
+    with pytest.raises(SystemExit, match="unknown model"):
+        run.subq_spend(tmp_path)
+
+
+def test_rawindex_repo_task_counts_skips_malformed_and_non_object_rows(tmp_path):
+    from analysis import rawindex
+    results = tmp_path / "results"; results.mkdir()
+    rows = [
+        json.dumps({"config": "haiku-low", "visible_pass": True, "hidden_pass": True, "task_complete": True}),
+        "{not json",
+        "[]",
+        json.dumps({"config": "", "visible_pass": True, "hidden_pass": True}),
+        json.dumps({"config": "haiku-low", "visible_pass": False, "hidden_pass": False}),
+    ]
+    (results / "2026-10-22b-agentic.jsonl").write_text("\n".join(rows) + "\n")
+    counts = rawindex.repo_task_counts(tmp_path)
+    assert counts == ["| 2026-10-22b-agentic | haiku-low | 1/2 | 1/2 |"]
+
+
+def test_review_track_cli_usage_errors(capsys):
+    from tools import review_track
+    for argv in ([], ["bogus"], ["pick", "extra"], ["grade", "only"], ["ask-bedrock", "m", "f"],
+                 ["ask-bedrock", "m", "f", "abc"], ["ask-bedrock", "m", "f", "nan"],
+                 ["ask-bedrock", "us.amazon.ergo-1.0", "f", "-1"]):
+        with pytest.raises(SystemExit) as exc:
+            review_track.main(argv)
+        assert str(exc.value) and "usage:" in capsys.readouterr().err
+
+
+def test_review_track_grade_handles_malformed_and_missing_replies(monkeypatch, tmp_path):
+    from tools import review_track
+    key = tmp_path / "key.json"; key.write_text(json.dumps({
+        "rv01": {"problem": "p01", "outcome": "pass", "grade_detail": "ok"},
+        "rv02": {"problem": "p01", "outcome": "pass", "grade_detail": "ok"},
+        "rv03": {"problem": "p01", "outcome": "pass", "grade_detail": "ok"},
+    }))
+    replies = tmp_path / "replies"; replies.mkdir()
+    (replies / "rv01.json").write_text("{broken")
+    (replies / "rv02.json").write_text("[]")
+    (replies / "rv03.json").write_text(json.dumps({"content": '```json\n{"verdict": "correct"}\n```'}))
+    out = tmp_path / "out"; out.mkdir()
+    monkeypatch.setattr(review_track, "KEY", str(key))
+    monkeypatch.setattr(review_track, "OUT", str(out))
+    review_track.grade_replies("tester", str(replies))
+    rows = [json.loads(line) for line in (out / "review-tester.jsonl").read_text().splitlines()]
+    assert [r["id"] for r in rows] == ["rv01", "rv02", "rv03"]
+    assert rows[0]["result"] == "malformed reply" and rows[1]["result"] == "malformed reply"
+    assert rows[2]["result"] == "correct accept"
+
+
+def test_review_track_ask_bedrock_rejects_bad_model_and_missing_set(monkeypatch, tmp_path):
+    from tools import review_track
+    monkeypatch.setattr(review_track, "SET", str(tmp_path / "absent.json"))
+    with pytest.raises(SystemExit, match="unknown Bedrock model"):
+        review_track.ask_bedrock("no-such-model", str(tmp_path / "replies"), 1.0)
+    with pytest.raises(SystemExit, match="cannot read"):
+        review_track.ask_bedrock("us.amazon.ergo-1.0", str(tmp_path / "replies"), 1.0)

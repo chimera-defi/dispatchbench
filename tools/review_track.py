@@ -9,6 +9,7 @@ A "wrong" verdict is a catch only when the reviewed code's output on the input t
 import ast
 import glob
 import json
+import math
 import os
 import random
 import re
@@ -103,10 +104,30 @@ def check(it, v):
 
 
 def grade_replies(name, folder):
-    key = json.load(open(KEY)); rows = []
+    try:
+        key = json.load(open(KEY))
+        if not isinstance(key, dict):
+            raise ValueError("review key is not a JSON object")
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"review_track: cannot read {KEY}: {exc}")
+    rows = []
     for rid, it in sorted(key.items()):
         fp = os.path.join(folder, rid + ".json")
-        d = json.load(open(fp)) if os.path.exists(fp) else {}
+        d = {}; malformed = None
+        if os.path.exists(fp):
+            try:
+                raw = json.load(open(fp))
+                if isinstance(raw, dict):
+                    d = raw
+                else:
+                    malformed = "reply is not a JSON object"
+            except (OSError, ValueError) as exc:
+                malformed = str(exc)
+        if malformed:
+            rows.append({"reviewer": name, "id": rid, "problem": it.get("problem"), "truth": "fails" if it.get("outcome") != "pass" else "passes",
+                         "truth_detail": it.get("grade_detail"), "finish_reason": None, "out_tok": None, "wall_s": None, "verdict": None,
+                         "result": "malformed reply", "detail": malformed[:200]})
+            continue
         v = verdict(d.get("content")); bad = it["outcome"] != "pass"
         row = {"reviewer": name, "id": rid, "problem": it["problem"], "truth": "fails" if bad else "passes", "truth_detail": it["grade_detail"],
                "finish_reason": d.get("finish_reason"), "out_tok": d.get("out_tok"), "wall_s": d.get("wall_s"), "verdict": (v or {}).get("verdict")}
@@ -129,9 +150,19 @@ def ask_bedrock(mid, folder, stop_at):
     """Send each review prompt once to a Bedrock model (same call as the function bench: no effort, no sampling, the model's output maximum).
     Replies are saved beside the set, not in cache/calls, so this spend is NOT in run.bedrock_spend(): no new call starts once it reaches stop_at."""
     from bench import run
+    if mid not in run.BEDROCK_PRICE:
+        raise SystemExit(f"review_track: unknown Bedrock model {mid!r}")
+    if not math.isfinite(stop_at) or stop_at < 0:
+        raise SystemExit("review_track: STOP_AT_USD must be a finite non-negative number")
+    try:
+        prompts = json.load(open(SET))
+        if not isinstance(prompts, list) or not all(isinstance(p, dict) and isinstance(p.get("id"), str) and isinstance(p.get("prompt"), str) for p in prompts):
+            raise ValueError("review set is not a list of {id, prompt} objects")
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"review_track: cannot read {SET}: {exc}")
     os.makedirs(folder, exist_ok=True)
     cost = lambda d: d["cost_usd"] if d.get("cost_usd") is not None else run.BEDROCK_PRICE[mid][1] * d["max_tokens"] / 1e6  # no usage = worst case
-    for p in json.load(open(SET)):
+    for p in prompts:
         fp = os.path.join(folder, p["id"] + ".json")
         spent = sum(cost(json.load(open(f))) for f in glob.glob(os.path.join(folder, "rv*.json")))
         if os.path.exists(fp): continue
@@ -143,7 +174,36 @@ def ask_bedrock(mid, folder, stop_at):
     print(f"spent ${sum(cost(json.load(open(f))) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
 
 
+USAGE = "usage: python3 -m tools.review_track pick | grade NAME REPLIES | ask-bedrock MODEL_ID REPLIES STOP_AT_USD"
+
+
+def usage_error(message):
+    print(USAGE, file=sys.stderr)
+    raise SystemExit(f"review_track: {message}")
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        usage_error("missing command")
+    if argv[0] == "pick":
+        if len(argv) != 1: usage_error("pick takes no arguments")
+        pick()
+    elif argv[0] == "grade":
+        if len(argv) != 3: usage_error("grade needs NAME and REPLIES")
+        grade_replies(argv[1], argv[2])
+    elif argv[0] == "ask-bedrock":
+        if len(argv) != 4: usage_error("ask-bedrock needs MODEL_ID, REPLIES and STOP_AT_USD")
+        try:
+            stop_at = float(argv[3])
+        except ValueError:
+            usage_error(f"invalid STOP_AT_USD {argv[3]!r}")
+        if not math.isfinite(stop_at) or stop_at < 0:
+            usage_error("STOP_AT_USD must be a finite non-negative number")
+        ask_bedrock(argv[1], argv[2], stop_at)
+    else:
+        usage_error(f"unknown command {argv[0]!r}")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "pick": pick()
-    elif sys.argv[1] == "ask-bedrock": ask_bedrock(sys.argv[2], sys.argv[3], float(sys.argv[4]))
-    else: grade_replies(sys.argv[2], sys.argv[3])
+    main()

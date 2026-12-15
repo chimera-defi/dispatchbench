@@ -473,3 +473,22 @@ def test_one_handles_a_replaced_tests_file(monkeypatch, isolated_env):
     entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
     assert "test_basic.py" in entry["tests_tampered"]
     assert entry["task_complete"] is False
+
+
+def test_main_rejects_duplicate_tasks(monkeypatch, capsys, isolated_env):
+    calls = []
+    monkeypatch.setattr(A, "run_agy", lambda *a, **k: calls.append(a) or ({}, ""))
+    with pytest.raises(SystemExit) as exc:
+        A.main(["--configs", "argon-medium", "--tasks", "t9_toy,t9_toy", "--repeats", "1", "--lanes", "1"])
+    assert exc.value.code == 2
+    assert "duplicate tasks" in capsys.readouterr().err
+    assert calls == [] and not Path(A.OUT).exists() and not Path(A.AGY_OUT).exists()
+
+
+def test_run_agy_tolerates_malformed_duration_and_tool_calls(monkeypatch, tmp_path):
+    payload = {"status": "SUCCESS", "response": "ok", "duration_seconds": "bad", "duration_ms": float("nan"), "tool_calls": [{"name": "Read"}, 3, {}],
+               "usage": {"input_tokens": 1, "output_tokens": 2}}
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=json.dumps(payload), stderr="", returncode=0))
+    res, _ = A.run_agy("gemini-4-argon-medium", "medium", "Solve task", str(tmp_path))
+    assert not res["is_error"] and res["api_duration_ms"] is None
+    assert res["tool_calls"] == {"Read": 1, "3": 1}

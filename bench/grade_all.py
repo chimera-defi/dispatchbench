@@ -1,7 +1,7 @@
 """Grade every cached completion serially and write results/<run>-function.jsonl. No model calls.
 
 Grades are cached in cache/grades by (problem file hash, code hash), so a rebuild only grades what changed."""
-import argparse, hashlib, json, os, re, subprocess, sys, tempfile
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile, threading
 
 from bench import problems
 from bench.sandbox_env import sandbox_env
@@ -36,6 +36,7 @@ def extract(text):
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
 GRADER_SHA = {"grade.py": "42299df3aac728f1e4b0a395753b37985fbd30efa5a9ccd6aed2309804ef48bd",
+              "sandbox_env.py": "658e9b004853912686b47c3e63c164f517730147028dd1d0a6a2342f0dab1979",
               "sandbox_exec.py": "0440be72f984035604492c270785f989b29698061f7ba072df4ad32eaca63f2c"}
 
 
@@ -57,19 +58,20 @@ def main(entries, output=None):
         ph = hashlib.sha256(open(problems.path(e["problem"]), "rb").read()).hexdigest()[:16]
         gk = hashlib.sha256((ph + "\0" + code).encode()).hexdigest()
         gp = os.path.join(GRADES, gk + ".json")
-        if e.get("is_error"):
-            g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
-        elif os.path.exists(gp):
+        g = None
+        if not e.get("is_error") and os.path.exists(gp):
             try:
                 with open(gp) as src: g = json.load(src)
-            except (OSError, ValueError) as exc:
-                raise SystemExit(f"cannot read cached grade {os.path.relpath(gp, ROOT)}: {exc}")
-            if not isinstance(g, dict) or "outcome" not in g:
-                raise SystemExit(f"cannot read cached grade {os.path.relpath(gp, ROOT)}: missing outcome")
-        else:
+                if not isinstance(g, dict) or "outcome" not in g:
+                    raise ValueError("grade cache is not an outcome object")
+            except (OSError, ValueError):
+                g = None
+        if e.get("is_error"):
+            g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
+        elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
             os.makedirs(GRADES, exist_ok=True)
-            tmp = f"{gp}.{os.getpid()}.tmp"
+            tmp = f"{gp}.{os.getpid()}.{threading.get_ident()}.tmp"
             with open(tmp, "w") as f: json.dump(g, f)
             os.replace(tmp, gp)
         m = problems.load(e["problem"])

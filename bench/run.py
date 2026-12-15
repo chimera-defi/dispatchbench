@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
 from bench.codex_env import isolated_codex_env
-from bench.sandbox_env import model_env
+from bench.sandbox_env import model_env, scrub_secrets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CALLS = os.path.join(ROOT, "cache", "calls")
@@ -169,11 +169,11 @@ def cli_version(cli):
                 with isolated_codex_env() as env:
                     version = subprocess.run([exe, "--version"], env=env, capture_output=True, text=True).stdout
             elif cli == "agy":
-                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "--version"], env=model_env("agy"), capture_output=True, text=True).stdout
             elif cli == "devin":
-                version = subprocess.run([exe, "version"], env=model_env(), capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "version"], env=model_env("devin"), capture_output=True, text=True).stdout
             else:
-                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "--version"], env=model_env(cli), capture_output=True, text=True).stdout
         except OSError as exc:
             raise SystemExit(f"token-bench: cannot run `{exe}` to get the version for {cli}: {exc}")
         parts = (version or "").strip().split()
@@ -231,17 +231,20 @@ class SpendLimit(RuntimeError): pass
 
 
 def redact(text, key):
-    quoted = urllib.parse.quote(key, safe="")
-    lower_hex = re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), quoted)
-    for variant in (key, json.dumps(key)[1:-1], quoted, lower_hex):
+    if not key: return text
+    for variant in (key, json.dumps(key)[1:-1]):
         if variant: text = text.replace(variant, "[REDACTED]")
+    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe="")}:
+        if form:
+            text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
     return text
 
 
 def _scrub(text, key):
     # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
     try: text = json.dumps(json.loads(text), ensure_ascii=False)
-    except (ValueError, TypeError): pass
+    except (ValueError, TypeError):
+        text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
     return redact(text, key)
 
 
@@ -256,7 +259,13 @@ def subq_spend(cache_root=None):
         if not isinstance(d, dict): return 0.0
         own = 0.0
         if d.get("cli") == "subq":
-            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
+            if d.get("cost_usd") is not None:
+                own = d["cost_usd"]
+            elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
+                price = SUBQ_PRICE.get(d.get("model"))
+                if not price:
+                    raise SystemExit(f"subq spend: unknown model {d.get('model')!r} has no price")
+                own = price[1] * 0.2 + 0.01
         return own + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, CALLS, amount)
 
@@ -267,8 +276,13 @@ def bedrock_spend(cache_root=None):
         if not isinstance(d, dict): return 0.0
         own = 0.0
         if d.get("cli") == "bedrock":
-            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else
-                  BEDROCK_PRICE[d["model"]][1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01)
+            if d.get("cost_usd") is not None:
+                own = d["cost_usd"]
+            elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
+                price = BEDROCK_PRICE.get(d.get("model"))
+                if not price:
+                    raise SystemExit(f"bedrock spend: unknown model {d.get('model')!r} has no price")
+                own = price[1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01
         return own + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, CALLS, amount)
 
@@ -324,17 +338,17 @@ def stop_message(entry):
 def call_claude(mid, eff, prompt, cwd):
     check_claude_budget()
     cmd = [CLAUDE, "-p", prompt, "--model", mid, "--effort", eff] + CLAUDE_FLAGS
-    t = time.monotonic(); r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
+    t = time.monotonic(); r = subprocess.run(cmd, env=model_env("claude"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
     wall = time.monotonic() - t
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
-        return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
+        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets((r.stderr or r.stdout)[-300:]), error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
-    result = d.get("result") if isinstance(d.get("result"), str) else ""
-    stderr = r.stderr if isinstance(r.stderr, str) else ""
+    result = scrub_secrets(d.get("result") if isinstance(d.get("result"), str) else "")
+    stderr = scrub_secrets(r.stderr if isinstance(r.stderr, str) else "")
     return dict(wall_s=wall, text=result, is_error=bool(d.get("is_error")) or r.returncode != 0,
                 error=(stderr or result)[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
@@ -342,31 +356,31 @@ def call_claude(mid, eff, prompt, cwd):
                 in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
-                cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns")), r.stdout
+                cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns")), scrub_secrets(r.stdout)
 
 
 def call_agy(mid, eff, prompt, cwd):
     """Antigravity CLI, headless, JSON output, run in an empty directory. Reports tokens, not dollars."""
     cmd = [AGY, "-p", prompt, "--model", mid] + (["--effort", eff] if mid.startswith("gemini") and "orchestrator" not in mid else []) + ["--output-format", "json"]
-    t = time.monotonic(); r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
+    t = time.monotonic(); r = subprocess.run(cmd, env=model_env("agy"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
     wall = time.monotonic() - t
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
-        return dict(wall_s=wall, text="", is_error=True, error=(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), r.stdout
+        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets((r.stderr or r.stdout)[-300:]), error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     dur_s = d.get("duration_seconds")
-    bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     response = d.get("response")
     response_text = response if isinstance(response, str) else ""
     stderr = r.stderr if isinstance(r.stderr, str) else ""
-    return dict(wall_s=wall, text=response_text, is_error=bad,
-                error=(str(response or "") + " " + stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
+    bad = r.returncode != 0 or d.get("status") != "SUCCESS"
+    return dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
+                error=scrub_secrets((str(response or "") + " " + stderr)[-300:]) if bad else None, error_type="infrastructure" if bad else "model",
                 api_duration_ms=int(dur_s * 1000) if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) and math.isfinite(dur_s) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
-                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), r.stdout
+                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), scrub_secrets(r.stdout)
 
 
 def bedrock_key():
@@ -432,16 +446,17 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     inp = u.get("prompt_tokens", 0) if isinstance(u, dict) else 0
     details = u.get("completion_tokens_details") if isinstance(u, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(u, dict) or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
+    if (not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
             or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
         return res, raw
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
     pd = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
+    reasoning = msg.get("reasoning_content") or msg.get("reasoning")
     res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
                in_tok=inp, cached_tok=pd.get("cached_tokens", 0) or 0,
                out_tok=billed_out, reasoning_tok=rs, cost_usd=round((inp * pin + billed_out * pout) / 1e6, 6),
-               reasoning_chars=len(msg.get("reasoning_content") or msg.get("reasoning") or ""))
+               reasoning_chars=len(reasoning) if isinstance(reasoning, str) else 0)
     return res, raw
 
 
@@ -486,7 +501,7 @@ def call_subq_stream(mid, prompt):
     inp = usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0
     details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(usage, dict) or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
+    if (not isinstance(usage, dict) or "prompt_tokens" not in usage or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
             or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     billed = out if rs <= out else out + rs
@@ -522,11 +537,13 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
     with isolated_codex_env() as env:
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1200)
     wall = time.monotonic() - t
-    p = parse_codex(r.stdout)
+    p = parse_codex(scrub_secrets(r.stdout))
+    p["text"] = scrub_secrets(p.get("text"))
+    p["error"] = scrub_secrets(p.get("error"))
     p.update(wall_s=wall, is_error=bool(p["error"]) or r.returncode != 0, cost_usd=None, cost_kind="proxy (list price x tokens)")
-    if r.returncode and not p["error"]: p["error"] = r.stderr.strip()[-300:]
+    if r.returncode and not p["error"]: p["error"] = scrub_secrets(r.stderr.strip()[-300:])
     if p["is_error"]: p["error_type"] = "infrastructure"
-    return p, r.stdout
+    return p, scrub_secrets(r.stdout)
 
 
 def one(config, pid, rep, phase, lanes):
@@ -585,6 +602,9 @@ def one(config, pid, rep, phase, lanes):
     return f"{'ERR ' if entry['is_error'] else ''}{entry['wall_s']:.1f}s out={entry.get('out_tok')}"
 
 
+MAX_REPEATS = 1000
+
+
 def parse_reps(s):
     parts = (s or "").split("-")
     if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
@@ -592,6 +612,8 @@ def parse_reps(s):
     a = int(parts[0]); b = int(parts[-1])
     if b < a:
         raise ValueError(f"invalid repeats {s!r}: expected A <= B")
+    if b - a + 1 > MAX_REPEATS:
+        raise ValueError(f"invalid repeats {s!r}: range exceeds {MAX_REPEATS} repeats")
     return list(range(a, b + 1))
 
 
@@ -614,6 +636,7 @@ def main():
         if not pids: ap.error("--problems must name at least one problem")
         unknown_p = [p for p in pids if p not in problems.IDS]
         if unknown_p: ap.error(f"unknown problem(s): {', '.join(unknown_p)}")
+        if len(set(pids)) != len(pids): ap.error("duplicate problems would call the same cells twice")
     try:
         reps = parse_reps(a.repeats)
     except ValueError as exc:

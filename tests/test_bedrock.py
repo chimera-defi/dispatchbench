@@ -88,3 +88,12 @@ def test_missing_usage_stays_unpriced(tmp_path, monkeypatch):
     _reply(monkeypatch, json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}]}))
     res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
     assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]
+
+
+def test_missing_prompt_tokens_stays_unpriced(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}],
+                       "usage": {"completion_tokens": 10}})
+    _reply(monkeypatch, body)
+    res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert res["cost_usd"] is None and res["usage_missing"] and res["in_tok"] == 0 and not res["is_error"]
