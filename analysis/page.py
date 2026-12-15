@@ -1,7 +1,10 @@
 """Widgets for the page (results/report/page.html), all drawn from results/dataset.json: the two Pareto scatters, the
 problem × config grid, the token-floor bars and the short result table. Inline SVG and HTML that take their colours
 from the page's CSS variables, so both themes work. Standard library only."""
-import html, math, os, re
+import html
+import math
+import os
+import re
 import unicodedata
 
 from analysis import charts, configs, dataset
@@ -352,8 +355,8 @@ def place(pts, X, Y, labels, box, walls=(), also=(), char_width=CW, label_height
              plot_xy(p, X, Y)[0] + (15 if p["on"] else 10), plot_xy(p, X, Y)[1] + (15 if p["on"] else 10)) for p in list(also) or pts]
     out = {}
     def rect(px, py, dx, dy, a, n):
-        w = char_width * len(n); l = px + dx - (w if a == "end" else w / 2 if a == "middle" else 0)
-        return (l, py + dy - label_height + 4, l + w, py + dy + 4)
+        w = char_width * len(n); lx = px + dx - (w if a == "end" else w / 2 if a == "middle" else 0)
+        return (lx, py + dy - label_height + 4, lx + w, py + dy + 4)
     centres = [plot_xy(p, X, Y) for p in list(also) or pts]
     def gap(r, x, y): return math.hypot(max(r[0] - x, 0, x - r[2]), max(r[1] - y, 0, y - r[3]))
     def hit(r, q): return max(0, min(r[2], q[2]) - max(r[0], q[0])) * max(0, min(r[3], q[3]) - max(r[1], q[1]))
@@ -625,7 +628,7 @@ def grid(s, grok=None):
     out += [f'<div style="color:{FAM(c)}" class="h{" fast" if c.endswith("-fast") else " devin" if c in configs.DEVIN_CONFIGS + configs.DEVIN_FLASH else " hetzner" if c in configs.HETZNER_CONFIGS else " inkling" if c in inkling else ""}"'
             + (f' title="{esc(s["facts"]["devin_group"])}"' if c in configs.DEVIN_CONFIGS else f' title="{esc(configs.HETZNER_NOTE)}"' if c in configs.HETZNER_CONFIGS else "") + f'>{esc(DISP(c))}</div>' for c in cols]
     for p in probs + hard:
-        if p == hard[0]: out.append(f'<div class="set-separator" style="grid-column:1 / -1">L7 set</div>')
+        if p == hard[0]: out.append('<div class="set-separator" style="grid-column:1 / -1">L7 set</div>')
         rung = s["problems"][p]["rung"] if p in main else 7
         out.append(f'<div class="m">{plabel_html(p, rung)}'
                    f'<span class="lc {LC[p].lower()}" title="{LC[p]}: my LeetCode difficulty guess">{LC[p][0]}</span></div>')
@@ -1211,7 +1214,7 @@ def winner_table(ds, need):
         price = ("~" if r["cost_kind"] == "proxy" else "") + dataset.usd(r["usd_per_pass"])
         cells = (f"{i}. {use}", r["display"], f"{r['passes']}/{r['n']}", price, f"{dataset.median_seconds(r):.1f} s", why)
         rows.append('<tr>' + "".join(
-            f'<td data-label="{esc(label)}"><span>{configs.cell_markup(esc(cell))}</span></td>' for label, cell in zip(head, cells)) + '</tr>')
+            f'<td data-label="{esc(label)}"><span>{configs.cell_markup(esc(cell))}</span></td>' for label, cell in zip(head, cells, strict=True)) + '</tr>')
     caption = ds["facts"]["winner_caption"]
     return ('<div class="tablewrap"><table class="winner-table">'
             f'<caption>{esc(caption)}</caption><thead><tr>{th}</tr></thead>'

@@ -2,8 +2,7 @@
 
 Rows for arms B-G are in results/appendix/luna_rescue.jsonl; the baselines are the main run's rows (and the exploratory
 configs' rows) for the same problems and repeats. Prints a markdown table. Run: python3 -m analysis.luna_rescue"""
-import json, os
-from analysis.summarize import cost, ROOT, usd, money, function_rows, rescue_rows
+from analysis.summarize import cost, usd, money, function_rows, rescue_rows
 
 PIDS = ["p03_ledger", "p04_taller_within", "p08_recur", "p09_k_machine_schedule", "p10_avoid_count", "p11_best_average", "p12_sheet"]
 ARMS = [("luna-low", "luna-low baseline"),

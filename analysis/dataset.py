@@ -32,7 +32,7 @@ from fractions import Fraction
 from decimal import Decimal
 from analysis import fast_gate, harness_bias, luna_rescue, rawindex, summarize
 from analysis.labels import pshort, plabel, DISP
-from analysis.summarize import FAST_CONFIGS, FUNC, AGENT, calls_made, ci_text, cost_uncached, finished_text, pct
+from analysis.summarize import FAST_CONFIGS, FUNC, calls_made, ci_text, cost_uncached, finished_text, pct
 
 HOST_AGENTS_MD = "1.3k"  # host AGENTS.md, measured once by hand (bytes / 4)
 BENCH_BUILD_HISTORY = {
@@ -583,7 +583,7 @@ def _facts(s, arms):
     need(len(set(counts)) == 1, "three cheap luna configs have equal p04 passes")
     F["p04_passes"] = str(counts[0])
     # finding 1: effort budgets
-    hl, ll, lm, lh = cfg["haiku-low"], cfg["luna-low"], cfg["luna-medium"], ex["luna-high"]
+    hl, ll, lm, _lh = cfg["haiku-low"], cfg["luna-low"], cfg["luna-medium"], ex["luna-high"]
     need(ll["tokens_mean"]["reasoning_tok"] < 50 and lm["tokens_mean"]["reasoning_tok"] < 50, "luna low/medium barely reason")
     d = paired(s, "haiku-low", "luna-low"); F["hl_vs_ll"] = p1(d["diff"]); F["hl_vs_ll_ci"] = ci_pts(d["ci95"])
     d = vs(s, "luna-high", "haiku-low"); need(d["diff"] < 0, "luna-high below haiku-low")
@@ -603,7 +603,6 @@ def _facts(s, arms):
     d = vs(s, "luna-low-bare", "luna-low"); F["lb_vs_ll"] = p1(d["diff"]); F["lb_vs_ll_ci"] = ci_pts(d["ci95"]); need(d["ci95"][0] < 0 < d["ci95"][1], "stripping changes nothing")
     need(lb["usd_per_pass"] < hl["usd_per_pass"] < lb["usd_per_pass_uncached"], "stripped luna cheaper than haiku only with the cache")
     F["lb_upp_nocache"] = usd(lb["usd_per_pass_uncached"]); F["lb_nocache_above"] = pct(lb["usd_per_pass_uncached"] / hl["usd_per_pass"] - 1)
-    tr = s["trim"]["floor"]
     # finding 4: agentic
     need(all(v["hidden_pass"] == v["n"] for v in ag.values()), "every agentic run passed our hidden tests")
     mark = lambda v: f"{v['task_complete']}/{v['n']} complete ({v['hidden_pass']}/{v['n']} hidden)"  # the one repo-task marker: headline rule first, hidden suite in brackets
@@ -1123,9 +1122,9 @@ def _tables(s, arms):
     from bench.arms import LEVELS
     fl = s["trim"]["floor"]; names = {"base": "stock harness", "nodoc": "+ no project docs", "noctx": "+ no env/permission context", "nofeat": "+ tool features off",
                                        "mininst": "+ one-line system prompt", "noshell": "+ shell tools off"}
-    lv = [l for l in LEVELS if any(k.endswith("/" + l) for k in fl)]
-    T["floor"] = md_table(["model"] + [names[l] for l in lv],
-                          [[{"luna": "gpt-6-luna", "terra": "gpt-5.6-terra"}[m]] + [n(fl[f"{m}/{l}"]["in_tok"]) for l in lv] for m in dict.fromkeys(k.split("/")[0] for k in fl)])
+    lv = [lv_ for lv_ in LEVELS if any(k.endswith("/" + lv_) for k in fl)]
+    T["floor"] = md_table(["model"] + [names[lv_] for lv_ in lv],
+                          [[{"luna": "gpt-6-luna", "terra": "gpt-5.6-terra"}[m]] + [n(fl[f"{m}/{lv_}"]["in_tok"]) for lv_ in lv] for m in dict.fromkeys(k.split("/")[0] for k in fl)])
     hard = s["hard"]; hp = sorted({p for v in hard.values() for p in v["by_problem"]})
     T["l7"] = md_table(["config", "passed", "95% CI"] + [plabel(p) for p in hp] + ["median s", "mean reasoning tokens", "$ per pass", "$ kind"],
                        [[c, finished_text(v, f"{v['passes']}/{v['n']}"), ci_text(v["passes"], v["n"], v["ci95"], len(hp))]
@@ -1501,7 +1500,7 @@ def _interesting(ds):
     need(old["usd_per_pass"] < 1.25 * fast["usd_per_pass"], "sol56-high costs under 25% more than sol61-high ⚡")
     need(new["usd_per_pass"] < fast["usd_per_pass"] < old["usd_per_pass"], "plain sol61-high is the cheapest of the three, sol56-high the dearest")
     F["int_sol"] = " ".join([
-        f'sol56-high is a generation older than sol61-high. Both pass every main-ladder try.',
+        'sol56-high is a generation older than sol61-high. Both pass every main-ladder try.',
         f'sol56-high takes {old["median_s"]:.1f} s at ~{usd(old["usd_per_pass"])} per pass.',
         f'sol61-high takes {new["median_s"]:.1f} s at ~{usd(new["usd_per_pass"])}. ⚡ cuts that to {fast["median_s"]:.1f} s, at ~{usd(fast["usd_per_pass"])}.',
         'So the newer model is cheaper but slower. ⚡ does not close the gap.'])
@@ -2040,7 +2039,7 @@ def _ergo_table(ds, F):
     """The Ergo page tables and chart points: the rows, bases and notes of docs/PRICE_SPEED.md (tools/price_speed.py)."""
     from tools import price_speed as ps
     data = ps.rows(); res = ps.tables(data)
-    for name, cfg, fam, short, kind in ps.MODELS:
+    for _name, cfg, _fam, _short, kind in ps.MODELS:
         m, h = res[cfg]
         want = (12, 3) if kind in ("inkling", "bopen") else (36, None) if kind == "devin" else (36, 9)
         need(m and m["n"] == want[0] and (h["n"] if h else None) == want[1], f"{cfg}: n={want} on repeats 1-3 (or not run)")
@@ -2056,7 +2055,7 @@ def _ergo_table(ds, F):
          and all(not any(r.get("finish_reason") == "length" for r in data[c].values()) for _, c, _, _, k in ps.MODELS if k not in ("bedrock", "inkling")),
          "only Ergo and Inkling have length-stopped calls on this set")
     pts = []
-    for name, cfg, fam, short, kind in ps.MODELS:
+    for name, cfg, _fam, short, kind in ps.MODELS:
         m, h = res[cfg]
         if m["usd"] is None: continue  # no list price: not plotted
         pts.append({"name": name, "short": short, "role": "ergo" if kind == "bedrock" else "", "family": cfg.split("-")[0].rstrip("0123456789"), "pass": round(m["rate"], 4),
@@ -2104,9 +2103,9 @@ def _ergo_table(ds, F):
     F["ergo_chart_note"] = (f"Main ladder only, n=36 per row (n=12 for SubQ and the five open-weights models, one pass, plotted but outside the line); the pass rate counts finished calls only, so a cut call is not a miss. The dashed line joins the rows that no other row beats on both axes shown. It uses {len(elig)} rows that are measured, uncapped and have a list price. It is not a ranking. "
         f"Ergo (diamond) is cap-limited: plotted, outside the line. Devin and Inkling have no list price and are not plotted.")
     F["ergo_sources"] = "</li><li>".join(html.escape(x, quote=False) for x in ps.sources() + ps.gemini_note())
-    F["ergo_basis"] = (f"Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). "
-        f"Time depends on calls in flight, the number of calls running at once (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. "
-        f"The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
+    F["ergo_basis"] = ("Same set for every row: main ladder p01–p12 and L7 p13–p15, repeats 1–3. n is uneven (Devin has no L7; Inkling, SubQ and the five open-weights models one try). "
+        "Time depends on calls in flight, the number of calls running at once (last column). Ergo, SubQ and the five Bedrock open-weights rows are timed over the API, with no CLI start-up, so their seconds are not like-for-like with the CLI lanes. Ergo, Inkling and the five open-weights models set an output cap. "
+        "The CLI lanes do not record finish_reason, so their \"no cap hit\" rests on the largest reply shown.")
     need((F["hb_claude_luna_low"], F["hb_codex_luna_low"], F["hb_claude_haiku_low"], F["hb_codex_haiku_low"]) == ("36/60", "47/60", "57/60", "60/60"), "harness comparison counts quoted on the Ergo page")
     F["ergo_harness"] = (f"A small gap between two CLIs is not a model gap: in another harness luna-low went {F['hb_claude_luna_low']} to {F['hb_codex_luna_low']} and haiku-low {F['hb_claude_haiku_low']} to {F['hb_codex_haiku_low']}, "
                          f"which moved the gap between them by {F['hb_diff_points']} percentage points ({F['ci_level']} range {F['hb_range_points']}). The point estimate is under the {F['hb_bar_points']}-point bias threshold, but the range crosses it "
@@ -2184,7 +2183,7 @@ def _ergo(ds, s):
         f"and {corrected['pass_l7']}/{len(hard) - cut_l7} on L7. Mean main-ladder cost rose from ${ps.stats(ladder)['usd']:.4f} to ${ps.stats(swapped)['usd']:.4f} per task. "
         f"The tables use only the first {len(ps.REPS)} tries. See reruns/2026-12-03/ergo-corrected.json for both sets.")
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
-    rr = sum(json.loads(l)["in_tok"] * pi / 1e6 + json.loads(l)["out_tok"] * po / 1e6 for l in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
+    rr = sum(json.loads(ln)["in_tok"] * pi / 1e6 + json.loads(ln)["out_tok"] * po / 1e6 for ln in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
     F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The {len(again)} reruns add {usd(rr)}. Not an invoice."
     F["ergo_verdict"] = (f"In the first {len(ps.REPS)} tries per problem, the original cap stopped {first_cut} of {len(first)} calls. "
                          f"After reruns, Ergo passed {main['k']}/{main['fin']} finished main calls and {l7['k']}/{l7['fin']} on L7.")
@@ -2253,14 +2252,14 @@ def _gpt62(ds, s):
             lanes_str,
         ])
 
-    sols = [rows_by[c][0] for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")]
+    _sols = [rows_by[c][0] for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")]
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] == 60 and rows_by[c][1]["passes"] == rows_by[c][1]["n"] == 15
              for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")), "sol62 passed 60/60 L1-L6 and 15/15 L7 at all three effort levels")
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] and rows_by[c][1]["passes"] == rows_by[c][1]["n"]
              for c in configs.CODEX62_CONFIGS if c.startswith("astra62-")), "astra62 passed every attempt before the quota cut")
     s62h, _, s62h_m, s62h_h, _ = rows_by["sol62-high-fast"]
-    s62x = rows_by["sol62-xhigh-fast"][0]
-    s62u = rows_by["sol62-ultra-fast"][0]
+    _s62x = rows_by["sol62-xhigh-fast"][0]
+    _s62u = rows_by["sol62-ultra-fast"][0]
     a62h, _, a62h_m, a62h_h, _ = rows_by["astra62-high-fast"]
     a62x = rows_by["astra62-xhigh-fast"][0]
     a62u = rows_by["astra62-ultra-fast"][0]
@@ -2324,7 +2323,7 @@ def _hetzner(ds, s):
         f"HTTP {note['gateway_status']} on {note['gateway_failures']} of {note['first_attempt_calls']} calls. "
         "The first-attempt rows are not in the repo cache. Streaming bypassed that gateway limit.")
     table = []
-    for c, expected_passes, expected_n, expected_median, expected_output in zip(configs.HETZNER_CONFIGS, (10, 9), (12, 10), (341.5, 820.6), (330518, 210746)):
+    for c, expected_passes, expected_n, expected_median, expected_output in zip(configs.HETZNER_CONFIGS, (10, 9), (12, 10), (341.5, 820.6), (330518, 210746), strict=True):
         r = get(ds, c, "partial ladder")
         raw = [x for x in summarize.function_rows() if x["config"] == c]
         need(len(raw) == calls_made(r) == len(s["problems"]) == REPORT_PROBLEMS
@@ -2420,11 +2419,11 @@ def _agy(ds, s):
         if r["config"] in got and r["phase"] == "exploratory": tries[r["config"]].append(r)
     need(all(len(tries[c]) == got[c]["n"] for c in order), "agy tries match their summary rows")
     for c in sorted(order, key=lambda c: median_seconds(got[c])):
-        r = got[c]; w, h, tag = per.get(c, (None, None, "")); l = hard.get(c)
-        table.append([DISP(c), f"{r['passes']}/{r['n']}{coverage(tries[c], nprob)}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "not read" if w is None else f"{w:.1f}{tag}", "not read" if h is None else f"{h:.1f}{tag}"])
+        r = got[c]; w, h, tag = per.get(c, (None, None, "")); lv_ = hard.get(c)
+        table.append([DISP(c), f"{r['passes']}/{r['n']}{coverage(tries[c], nprob)}", f"{lv_['passes']}/{lv_['n']}" if lv_ else "–", f"{median_seconds(r):.1f}", "not read" if w is None else f"{w:.1f}{tag}", "not read" if h is None else f"{h:.1f}{tag}"])
     for c in ("haiku-low", "sonnet-medium", "terra61-low", "sol61-high"):
-        r = got[c]; l = hard.get(c)
-        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{l['passes']}/{l['n']}" if l else "–", f"{median_seconds(r):.1f}", "–", "–"])
+        r = got[c]; lv_ = hard.get(c)
+        table.append([DISP(c), f"{r['passes']}/{r['n']}", f"{lv_['passes']}/{lv_['n']}" if lv_ else "–", f"{median_seconds(r):.1f}", "–", "–"])
     ds["tables"]["agy_summary"] = md_table(["config", "passes/tries", "L7", "median s", "weekly quota points / 12 calls", "5-hour quota points / 12 calls"], table)
     nl, nm, nh, am, hl, hh, fl, hk, tl = (got[c] for c in ("neon-low", "neon-medium", "neon-high", "argon-medium", "hydrogen-low", "hydrogen-high", "gemini38flash-low", "haiku-low", "terra61-low"))
     full = [c for c in configs.GEMINI_CONFIGS if c in got and got[c]["pass_rate"] == 1 and got[c]["n"] == 5 * nprob]
@@ -2473,10 +2472,10 @@ def _agy(ds, s):
     C = [d for d in stops if "Third-party quota reached" in d["error"]]
     key = lambda d: (d["config"], d["problem"], d["repeat"])
     need(len(A)+len(B)+len(C) == len(stops) and all(d["ts"] < "2026-11-26T19:30" for d in stops), "all 429s classified before round 3")
-    need(A and B and C and len({reset(d)[0] for d in A}) == 1 and all(sum(x*y for x,y in zip(reset(d),(3600,60,1))) < 600 for d in B) and len({reset(d)[:2] for d in C}) == 1, "quota reset times agree")
+    need(A and B and C and len({reset(d)[0] for d in A}) == 1 and all(sum(x*y for x,y in zip(reset(d),(3600,60,1), strict=True)) < 600 for d in B) and len({reset(d)[:2] for d in C}) == 1, "quota reset times agree")
     graded = {(r["config"], r["problem"], r["repeat"]): r for r in summarize.function_rows()}
     need(all(key(d) in graded and graded[key(d)]["passed"] for d in B+C), "round-2 stopped cells passed on retry")
-    hA = reset(A[0])[0]; mB = math.ceil(max(sum(x*y for x,y in zip(reset(d),(3600,60,1))) for d in B)/60); hC, mC, _ = reset(C[0]); nA, nB, nC = (len({key(d) for d in group}) for group in (A,B,C))
+    hA = reset(A[0])[0]; mB = math.ceil(max(sum(x*y for x,y in zip(reset(d),(3600,60,1), strict=True)) for d in B)/60); hC, mC, _ = reset(C[0]); nA, nB, nC = (len({key(d) for d in group}) for group in (A,B,C))
     F["agy_stops"] = f'Quota stops (HTTP 429), exact text kept in the call cache: on 2026-11-25, before the plan moved to AI Pro, {nA} tasks stopped on "Individual quota reached" ({len(A)} attempts, counting retries), with a reset {hA} hours away. On 2026-11-26, {nB} Gemini calls hit the same message with a reset under {mB} minutes, and {nC} Claude 5.5 calls hit "Third-party quota reached" with a reset {hC} h {mC} min away; all {nB+nC} passed on retry. Round 3 had no 429.'
     F["agy_round1"] = f"Round 1, 2026-11-25 (agy 1.5.16, then 1.5.17): Hydrogen low, medium and high, 3.8 Flash, and Neon medium and high. Neon high stopped at {nh['n']} tries, 3 of 5 repeats, to stay above the 15% five-hour floor; Hydrogen high made {k} tries here and round 3 finished its {hh['n']}."
     F["agy_round2"] = "Round 2, 2026-11-26 (agy 1.5.18): Neon low, Argon medium, Carbon medium, the Neon orchestrator, and Claude Opus 5.5 and Sonnet 5.5 through the same login, one repeat each (" + ", ".join(f"{DISP(c)} {got[c]['passes']}/{got[c]['n']}" for c in r2) + '). The orchestrator takes no effort flag, so its "medium" is a label only.'
@@ -2676,7 +2675,7 @@ def _inkling(ds, s):
                              f"({F['inkling_pp_primary_all']} with the time of the {p['cut']} cut calls included), {F['inkling_pp_ladder']} ladder.")
     F["inkling_hetzner"] = "The Hetzner API lanes are free, so they have no price."
     free = {}  # the Hetzner and Inkling lanes side by side: the Hetzner Qwen calls (1 try per task) and the two Inkling lanes
-    for src, name, st_, x in _rows():
+    for _src, name, _st, x in _rows():
         if name in configs.HETZNER_CONFIGS: free.setdefault(name, []).append(x["sec"])
     lanes = [(DISP(c), s["hetzner"][c]["passes"], calls_made(s["hetzner"][c]), statistics.median(free[c]), sum(free[c])) for c in configs.HETZNER_CONFIGS if c in free]
     lanes += [(f"{F['inkling_name']} primary (frozen, {F['inkling_cap']} cap; cap-limited)", done(p, k["n"]), k["n"], p["median_s"], p["wall_s"]),
@@ -3021,7 +3020,7 @@ def spend_ledger():
 def _stale(ds, s):
     """Claims that later runs outdated, brought up to the rows (page audit, pass "stale-claims"). No grade and no pick changes here:
     the Winner pool and each pick's rule are stated and checked, every lane's spend is counted, and the Devin, versions and model-name text covers all lanes."""
-    F, T = ds["facts"], ds["tables"]
+    F = ds["facts"]
     words = {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven"}
 
     # 1. The Winner picks: the pool they were chosen from, the rule each follows, and who was never eligible.
@@ -3072,9 +3071,9 @@ def _stale(ds, s):
     # 2. Spend: every lane, each kind priced its own way, and what the first-published figures left out.
     led = spend_ledger()
     tot, calls = defaultdict(float), Counter()
-    for f, kind, k, u in led: tot[kind] += u or 0; calls[kind] += k
+    for _f, kind, k, u in led: tot[kind] += u or 0; calls[kind] += k
     grp = lambda kind, test: sum(u or 0 for f, k_, _, u in led if k_ == kind and test(f))
-    sp = s["spend"]; f2 = lambda v: f"${v:,.2f}"
+    f2 = lambda v: f"${v:,.2f}"
     need(abs(tot["grok"] - float(F["grok_cli_usd"].lstrip("$"))) < 0.01, "the ledger's Grok total is the Grok figure already published")
     outside = {
         "codex": (("the clean-home isolation reruns", lambda f: "isolation" in f), ("Astra low and high", lambda f: f.endswith(ASTRA_FILE)),
@@ -3102,7 +3101,7 @@ def _stale(ds, s):
                           f"Bedrock's total includes {listing('bedrock')}; SubQ's includes {listing('subq')}. "
                           f"Not in any row: ${float(review_usd.group(1)):.2f} for the Ergo review pass (PLAN.md deviation 38).")
     free = Counter()
-    for f, kind, k, u in led:
+    for _f, kind, k, _u in led:
         if kind not in tot or kind in ("agy", "devin", "hetzner") or kind.startswith("llama"): free["inkling" if kind.startswith("llama") else kind] += k
     need(set(free) == {"agy", "devin", "hetzner", "inkling"} and all(tot[k] == 0 for k in ("agy", "devin", "hetzner")), "four lanes record no dollars")
     F["spend_quota"] = (f"No dollars recorded: agy ({n(free['agy'])} calls, Gemini and others on a Google AI Pro plan's quota), Devin ({free['devin']}, free tier) and Hetzner ({free['hetzner']}, free tier). "

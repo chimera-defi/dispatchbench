@@ -71,7 +71,7 @@ def ref(n, m, jumps):
         A[col] = [v / pv for v in A[col]]
         for r in range(k):
             if r != col and A[r][col] != 0:
-                f = A[r][col]; A[r] = [a - f * b for a, b in zip(A[r], A[col])]
+                f = A[r][col]; A[r] = [a - f * b for a, b in zip(A[r], A[col], strict=True)]
     e = A[idx[0]][k]
     return [e.numerator, e.denominator]
 

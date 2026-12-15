@@ -1,6 +1,10 @@
 """Share card: results/report/og.png (1200x630), the hero chart beside the title and the takeaway, drawn by headless Chrome.
 Skipped with a message, keeping the committed PNG, when Chrome is missing or fails. Run by `make report`."""
-import json, os, shutil, subprocess, sys, tempfile
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 from html import escape
 from analysis import dataset
 

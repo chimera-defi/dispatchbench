@@ -17,7 +17,7 @@ def check(pid):
         got = _norm(m.ref(*args))
         if got != _norm(want): errs.append(f"example {args!r:.80}: ref={got!r:.80} want={want!r:.80}")
     rng = random.Random(f"{pid}-selftest")
-    for i, args in enumerate(list(m.fixed()) + [m.small(rng) for _ in range(N_AGREE)]):
+    for _i, args in enumerate(list(m.fixed()) + [m.small(rng) for _ in range(N_AGREE)]):
         a, b = _norm(m.ref(*args)), _norm(m.brute(*args))
         if a != b:
             errs.append(f"ref!=brute on {args!r:.200}: ref={a!r:.100} brute={b!r:.100}"); break

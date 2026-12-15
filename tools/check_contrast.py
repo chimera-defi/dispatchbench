@@ -44,7 +44,7 @@ def rgb(value, values, background):
     if mix:
         weight = float(mix[2]) / 100
         return tuple(int(a * weight + b * (1 - weight) + .5)
-                     for a, b in zip(rgb(mix[1], values, background), background))
+                     for a, b in zip(rgb(mix[1], values, background), background, strict=True))
     if re.fullmatch(r'#[0-9a-fA-F]{6}', value):
         return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
     raise ValueError(f'unsupported contrast token: {value}')
@@ -54,7 +54,7 @@ def luminance(channels):
     def linear(channel):
         channel /= 255
         return channel / 12.92 if channel <= .04045 else ((channel + .055) / 1.055) ** 2.4
-    return sum(linear(c) * w for c, w in zip(channels, (.2126, .7152, .0722)))
+    return sum(linear(c) * w for c, w in zip(channels, (.2126, .7152, .0722), strict=True))
 
 
 def contrast(a, b):

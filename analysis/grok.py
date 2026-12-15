@@ -4,7 +4,6 @@ Comparison measurements use main + exploratory rows only. Ladder profiles use
 the canonical main-ladder rows, including reused calls, and stop at the first miss.
 """
 import math
-import os
 import statistics
 from collections import defaultdict
 
@@ -298,7 +297,7 @@ def tables(comparison, lane, money):
         for e in comparison["matches"][c]:
             other = m[e]
             ec, em = profiles[e]
-            ratio = lambda key: "–" if m[c][key] is None or not other[key] else f'{m[c][key] / other[key]:.1f}×'
+            ratio = lambda key, c=c, other=other: "–" if m[c][key] is None or not other[key] else f'{m[c][key] / other[key]:.1f}×'
             equivalent.append([c, configs.family(e), configs.display(e), f"L{ec}", f"L{em}" if em else "none",
                                f'{other["passes"]}/{other["n"]}', f'{other["median_s"]:.1f}', money(other["usd_per_pass"]),
                                ratio("median_s"), ratio("usd_per_pass")])
@@ -414,7 +413,7 @@ def full_tables(comparison, lane, money):
     closest, every = [], []
     for c in full:
         for o in closest_lanes(m, c, cands):
-            ratio = lambda key: "–" if m[c][key] is None or not m[o][key] else f'{m[c][key] / m[o][key]:.1f}×'
+            ratio = lambda key, c=c, o=o: "–" if m[c][key] is None or not m[o][key] else f'{m[c][key] / m[o][key]:.1f}×'
             closest.append([c, configs.family(o), configs.display(o), f'{m[o]["passes"]}/{m[o]["n"]}', f'{m[o]["median_s"]:.1f}',
                             money(m[o]["usd_per_pass"]), ratio("median_s"), ratio("usd_per_pass")])
     for c in sorted(full + cands, key=lambda c: (-m[c]["pass_rate"], m[c]["median_s"], c)):

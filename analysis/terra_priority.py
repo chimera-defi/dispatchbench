@@ -139,7 +139,7 @@ def repo_tables():
         mult = 2 if "⚡" in label else 1
         total = sum((((r["in_tok"] - r["cached_tok"]) * PR(r)["input"] + r["cached_tok"] * PR(r)["cached_input"] + r["out_tok"] * PR(r)["output"]) / 1e6) * mult for r in rs)
         lo, hi = wilson(k, n)
-        miss = ", ".join(f"{r['task'][:2]}r{r['repeat']}" for r, ok in zip(rs, done) if not ok) or "none"
+        miss = ", ".join(f"{r['task'][:2]}r{r['repeat']}" for r, ok in zip(rs, done, strict=True) if not ok) or "none"
         out.append(f"| {label} | {k}/{n} ({pct(k / n)}; {pct(lo)}–{pct(hi)}) | {sum(bool(r['hidden_pass']) for r in rs)}/{n} | "
                    f"{statistics.median(r['wall_s'] for r in rs):.0f} | {usd(total / k) if k else '–'} | {miss} |")
     return out
