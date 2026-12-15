@@ -224,19 +224,22 @@ def redact(text, key):
     return text
 
 
+def subq_cost_of(d):
+    """SubQ $ for one row and its retained previous attempts; no usage counts at 200,000 output tokens."""
+    if not isinstance(d, dict): return 0.0
+    own = 0.0
+    if d.get("cli") == "subq":
+        own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
+    return own + subq_cost_of(d.get("previous_attempt"))
+
+
 def subq_spend(cache_root=None):
-    """SubQ $ across every cache row; a call with no usage counts at 200,000 output tokens."""
-    def amount(d):
-        if not isinstance(d, dict): return 0.0
-        own = 0.0
-        if d.get("cli") == "subq":
-            own = d["cost_usd"] if d.get("cost_usd") is not None else (0.0 if d.get("http_status") and 400 <= d["http_status"] < 600 else SUBQ_PRICE[d["model"]][1] * 0.2 + 0.01)
-        return own + amount(d.get("previous_attempt"))
+    """SubQ $ across every cache row."""
     total = 0.0
     for base, _, files in os.walk(cache_root or CALLS):
         for f in files:
             if f.endswith(".json"):
-                with open(os.path.join(base, f)) as src: total += amount(json.load(src))
+                with open(os.path.join(base, f)) as src: total += subq_cost_of(json.load(src))
     return total
 
 

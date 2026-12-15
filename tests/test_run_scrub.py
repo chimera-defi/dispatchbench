@@ -31,3 +31,17 @@ def test_stream_text_is_redacted(tmp_path, monkeypatch):
     monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: R())
     res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
     assert key not in res["text"] and "[REDACTED]" in res["text"]
+
+
+def test_subq_probe_budget_charges_unpriced_rows_at_worst_case(tmp_path, monkeypatch):
+    from tools import subq_probes
+    out = tmp_path / "probes.jsonl"
+    out.write_text("".join(json.dumps(r) + "\n" for r in [
+        {"cli": "subq", "model": "subq-savant-1.4", "cost_usd": None, "http_status": None},
+        {"cli": "subq", "model": "subq-savant-1.4", "cost_usd": None, "http_status": 429},
+        {"cli": "subq", "model": "subq-savant-1.4", "cost_usd": 1.25},
+        {"cli": "claude", "cost_usd": 9.0},
+    ]))
+    monkeypatch.setattr(subq_probes, "OUT", str(out))
+    monkeypatch.setattr(subq_probes.run, "subq_spend", lambda *a, **k: 0.5)
+    assert abs(subq_probes.spent() - (0.5 + 0.11 + 0 + 1.25)) < 1e-9
