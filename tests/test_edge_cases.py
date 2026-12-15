@@ -373,23 +373,6 @@ def test_agy_tools_ignores_non_string_names():
     assert A._parse_agy_tools([{"name": ["not", "a", "name"]}, {"name": "read_file"}, "edit_file"]) == {"read_file": 1, "edit_file": 1}
 
 
-
-def test_agy_tools_ignores_non_string_names():
-    from bench.agentic import run as A
-    assert A._parse_agy_tools([{"name": ["not", "a", "name"]}, {"name": "read_file"}, "edit_file"]) == {"read_file": 1, "edit_file": 1}
-
-
-@pytest.mark.parametrize("argv", [
-    ["run", "--phase", "main", "--configs", "haiku-low", "--problems", "p01_overlap_minutes,p01_overlap_minutes"],
-])
-def test_run_cli_rejects_duplicate_problems(argv, monkeypatch, capsys):
-    monkeypatch.setattr("sys.argv", argv)
-    with pytest.raises(SystemExit) as exc:
-        run.main()
-    assert exc.value.code == 2
-    assert "duplicate problems" in capsys.readouterr().err
-
-
 def test_parse_reps_rejects_huge_range_without_allocating():
     with pytest.raises(ValueError, match="range exceeds"):
         run.parse_reps("1-100000000")
