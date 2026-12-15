@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 from bench import run
+from bench.sandbox_env import model_env
 
 ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl")
 STOP_USD = 2.00
@@ -107,7 +108,7 @@ def spent():
 def haiku(prompt):
     t = time.monotonic()
     with open(os.path.join(PD, "in.tmp"), "w") as f: f.write(prompt)
-    r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, stdin=open(os.path.join(PD, "in.tmp")), capture_output=True, text=True, cwd=PD, timeout=1200)
+    r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env(), stdin=open(os.path.join(PD, "in.tmp")), capture_output=True, text=True, cwd=PD, timeout=1200)
     try: d = json.loads(r.stdout)
     except ValueError: return dict(is_error=True, error=(r.stderr or r.stdout)[-300:], text="", wall_s=time.monotonic() - t)
     u = d.get("usage", {})

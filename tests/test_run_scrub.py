@@ -103,3 +103,10 @@ def test_redact_removes_lowercase_percent_escapes():
     lower = re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), quoted)
     assert lower != quoted
     assert run.redact(f"url={lower}", key) == "url=[REDACTED]"
+
+
+def test_redact_removes_lowercase_percent_encoding():
+    key = "fake/key+secret"
+    lower = quote(key, safe="").lower()
+    assert lower != quote(key, safe="")
+    assert run.redact(f"url={lower}", key) == "url=[REDACTED]"

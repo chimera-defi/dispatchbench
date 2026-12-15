@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
 from bench.codex_env import isolated_codex_env
+from bench.sandbox_env import model_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CALLS = os.path.join(ROOT, "cache", "calls")
@@ -168,11 +169,11 @@ def cli_version(cli):
                 with isolated_codex_env() as env:
                     version = subprocess.run([exe, "--version"], env=env, capture_output=True, text=True).stdout
             elif cli == "agy":
-                version = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
             elif cli == "devin":
-                version = subprocess.run([exe, "version"], capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "version"], env=model_env(), capture_output=True, text=True).stdout
             else:
-                version = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout
+                version = subprocess.run([exe, "--version"], env=model_env(), capture_output=True, text=True).stdout
         except OSError as exc:
             raise SystemExit(f"token-bench: cannot run `{exe}` to get the version for {cli}: {exc}")
         parts = (version or "").strip().split()
@@ -323,7 +324,7 @@ def stop_message(entry):
 def call_claude(mid, eff, prompt, cwd):
     check_claude_budget()
     cmd = [CLAUDE, "-p", prompt, "--model", mid, "--effort", eff] + CLAUDE_FLAGS
-    t = time.monotonic(); r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
+    t = time.monotonic(); r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
     wall = time.monotonic() - t
     try:
         d = json.loads(r.stdout)
@@ -347,7 +348,7 @@ def call_claude(mid, eff, prompt, cwd):
 def call_agy(mid, eff, prompt, cwd):
     """Antigravity CLI, headless, JSON output, run in an empty directory. Reports tokens, not dollars."""
     cmd = [AGY, "-p", prompt, "--model", mid] + (["--effort", eff] if mid.startswith("gemini") and "orchestrator" not in mid else []) + ["--output-format", "json"]
-    t = time.monotonic(); r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
+    t = time.monotonic(); r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=1200)
     wall = time.monotonic() - t
     try:
         d = json.loads(r.stdout)
