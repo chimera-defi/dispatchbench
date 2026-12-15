@@ -480,8 +480,8 @@ def parse_codex(stdout):
         if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
             u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}
-            i += u.get("input_tokens", 0); c += u.get("cached_input_tokens", 0)
-            o += u.get("output_tokens", 0); rs += u.get("reasoning_output_tokens", 0)
+            i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
+            o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
             err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}

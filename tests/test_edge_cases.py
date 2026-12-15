@@ -47,6 +47,12 @@ def test_parse_codex_ignores_non_object_json_lines(monkeypatch):
     assert parsed["text"] == "ok" and parsed["in_tok"] == 0 and not parsed["error"]
 
 
+@pytest.mark.parametrize("usage", [{"input_tokens": None}, {"input_tokens": "5"}, {"output_tokens": True, "reasoning_output_tokens": []}])
+def test_parse_codex_tolerates_non_numeric_usage(usage):
+    parsed = run.parse_codex(json.dumps({"type": "turn.completed", "usage": usage}))
+    assert (parsed["in_tok"], parsed["out_tok"], parsed["reasoning_tok"]) == (0, 0, 0)
+
+
 def test_call_claude_rejects_non_object_json(monkeypatch, tmp_path):
     monkeypatch.setattr(run, "check_claude_budget", lambda: None)
     monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="[]", stderr="", returncode=0))
