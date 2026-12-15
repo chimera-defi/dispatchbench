@@ -26,9 +26,22 @@ BREAK_AT = 0.40
 LOADED = set()  # every results file the loaders have read this run; dataset.json marks them used
 
 
+_LOAD_CACHE = {}
+
+
 def load(p):
-    LOADED.add(os.path.abspath(p))
-    return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+    ap = os.path.abspath(p)
+    LOADED.add(ap)
+    try:
+        st = os.stat(ap)
+    except OSError:
+        return []
+    stamp = (st.st_mtime_ns, st.st_size)
+    hit = _LOAD_CACHE.get(ap)
+    if hit is None or hit[0] != stamp:
+        hit = (stamp, [json.loads(l) for l in open(ap)])
+        _LOAD_CACHE[ap] = hit
+    return [dict(r) for r in hit[1]]
 
 
 def _sourced(path):
@@ -268,6 +281,16 @@ def cells(rows, rungs=None):
     return dict(c)
 
 
+def prefill_hier_boot(row_groups):
+    """Warm the hier_boot cache for config_block calls, computing distinct cells across processes."""
+    from analysis.stats import hier_boot_many
+    wanted = []
+    for rr in row_groups:
+        observed = cells([r for r in rr if not not_measured(r)])
+        if observed: wanted.append(observed)
+    hier_boot_many(wanted)
+
+
 def inkling_block(rows):
     """Inkling 2 Mini: the frozen primary run and the labelled secondary retry ladder, from the rows alone (no per-config statistics: stages are 1 to 15 tasks)."""
     by = {c: {r["problem"]: r for r in rows if r["config"] == c} for c in INKLING_CONFIGS}
@@ -473,8 +496,21 @@ def build():
     s = {"generated_from": sorted({r["_file"] for r in rows + agent}), "configs": {}, "phases": {}}
     for ph in sorted({r["phase"] for r in rows}):
         s["phases"][ph] = len([r for r in rows if r["phase"] == ph])
-    for c in BASE:
-        rr = [r for r in main_rows if r["config"] == c]
+    base_groups = [(c, [r for r in main_rows if r["config"] == c]) for c in BASE]
+    gr = [r for r in rows if r["config"] in GROK_CONFIGS and r["phase"] in ("main", "exploratory") and r["repeat"] <= 5]
+    first = [r for r in gr if r.get("_file", FIRST_GROK_FILE) == FIRST_GROK_FILE]
+    xr = [r for r in rows if (r["phase"] == "exploratory" and r["config"] not in GROK_CONFIGS + INKLING_CONFIGS)
+          or (r["phase"] == "calibration" and r["config"] in HETZNER_CONFIGS)]
+    xr_rows = [(c, [r for r in rows if r["config"] == c and (r["phase"] in ("exploratory", "escalation") or (r["phase"] == "fastmode" and c == "sol61-high-fast")
+               or (r["phase"] == "calibration" and c in HETZNER_CONFIGS))]) for c in sorted({r["config"] for r in xr})]
+    hr = [r for r in rows if r["phase"] == "hard"]
+    hr_groups = [(c, [r for r in hr if r["config"] == c]) for c in sorted({r["config"] for r in hr}, key=lambda c: (-sum(r["passed"] for r in hr if r["config"] == c), c))]
+    blocks = [rr for _, rr in base_groups if rr] + [rr for _, rr in xr_rows] + [rr for _, rr in hr_groups]
+    if gr:
+        blocks += [[r for r in gr if r["config"] == c] for c in GROK_CONFIGS]
+        blocks += [[r for r in first if r["config"] == c] for c in GROK_CONFIGS]
+    prefill_hier_boot(blocks)
+    for c, rr in base_groups:
         if rr: s["configs"][c] = config_block(rr)
     s["problems"] = {}
     for p in sorted({r["problem"] for r in main_rows}):
@@ -492,7 +528,6 @@ def build():
         br = [r for r in main_rows if r["config"] == base and r["problem"] in probs]
         esc_jobs.append((cells(er), cells(br))); esc_meta.append((c, er, probs, base, br))
     s["paired"] = []; s["escalation"] = []
-    gr = [r for r in rows if r["config"] in GROK_CONFIGS and r["phase"] in ("main", "exploratory") and r["repeat"] <= 5]
     if gr:
         s["grok"] = {}
         for c in GROK_CONFIGS:
@@ -502,7 +537,6 @@ def build():
                 blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}
                 s["grok"][c] = blk
         # The earlier 2-repeat run on p01-p06 (2026-10-26), kept as its own labelled block.
-        first = [r for r in gr if r.get("_file", FIRST_GROK_FILE) == FIRST_GROK_FILE]
         s["grok_first"] = {}
         for c in GROK_CONFIGS:
             rr = [r for r in first if r["config"] == c]
@@ -510,15 +544,12 @@ def build():
                 blk = config_block(rr)
                 blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}
                 s["grok_first"][c] = blk
-    xr = [r for r in rows if (r["phase"] == "exploratory" and r["config"] not in GROK_CONFIGS + INKLING_CONFIGS)
-          or (r["phase"] == "calibration" and r["config"] in HETZNER_CONFIGS)]
     s["exploratory"] = {}
     s["hetzner"] = {}
     xr_groups = []
-    for c in sorted({r["config"] for r in xr}):
+    for c, rr in xr_rows:
         # an exploratory config that the escalation step already ran on some problems reuses those cached calls
-        rr = [r for r in rows if r["config"] == c and (r["phase"] in ("exploratory", "escalation") or (r["phase"] == "fastmode" and c == "sol61-high-fast")
-              or (r["phase"] == "calibration" and c in HETZNER_CONFIGS))]; blk = config_block(rr); blk["vs"] = []
+        blk = config_block(rr); blk["vs"] = []
         xr_groups.append((c, rr, blk))
     xr_jobs = []; xr_meta = []
     for c, rr, blk in xr_groups:
@@ -552,10 +583,9 @@ def build():
     s["inkling"] = inkling_block(inkling_rows())
     if s["inkling"] and colab_rows(): s["inkling"]["colab"] = colab_block(colab_rows())
     if s["inkling"] and inkling_64k_rows(): s["inkling"]["colab64k"] = colab_block(inkling_64k_rows())
-    hr = [r for r in rows if r["phase"] == "hard"]
     s["hard"] = {}
-    for c in sorted({r["config"] for r in hr}, key=lambda c: (-sum(r["passed"] for r in hr if r["config"] == c), c)):
-        rr = [r for r in hr if r["config"] == c]; blk = config_block(rr)
+    for c, rr in hr_groups:
+        blk = config_block(rr)
         blk["by_problem"] = {p: sum(r["passed"] for r in rr if r["problem"] == p) for p in sorted({r["problem"] for r in rr})}
         if c in AGY_CONFIGS + CODEX62_PARTIAL + ONE_PASS_CONFIGS + ("astra63-medium", "astra63-high"): blk["tries_by_problem"] = {p: sum(r["problem"] == p for r in rr) for p in blk["by_problem"]}  # partial L7 (quota stop): cells say passes/tries
         s["hard"][c] = blk
