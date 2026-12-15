@@ -210,14 +210,30 @@ def _row(src, name, st, rr):
             "by_rung": dict(sorted(by_rung.items())), "cost_kind": "free-tier" if rr[0]["cli"] == "hetzner" else "box-hours" if rr[0]["cli"] == "llama.cpp" else configs.COLAB_COST_KIND if rr[0]["cli"] == configs.COLAB_CLI else "unmetered" if rr[0]["cli"] in ("devin", "agy") else "measured" if summarize.measured(rr[0]) else "proxy"}
 
 
+def _prefill_ci(row_groups):
+    wanted = []
+    for rr in row_groups:
+        finished = [x for x in rr if not x.get("cut")]
+        k = sum(x["ok"] for x in finished); n = len(finished)
+        if not (0 < k < n):
+            continue
+        c = defaultdict(list)
+        for x in finished:
+            c[x["group"]].append(1 if x["ok"] else 0)
+        if len(c) > 1:
+            wanted.append(dict(c))
+    stats.hier_boot_many(wanted)
+
+
 def _base():
     groups = defaultdict(list)
     for src, name, st, x in _rows(): groups[(src, name, st)].append(x)
-    rows = [_row(src, name, st, rr) for (src, name, st), rr in groups.items()]
-    need(all(not r["unknown_usd"] or r["config"] in configs.FREE_TIER_CONFIGS for r in rows), "every priced table row has complete measured or proxy costs; free tiers have no published price")
     allr = defaultdict(list)
     for (src, name, st), rr in groups.items():
         if src == "main" and st in ALL_RUN_SETS: allr[(src, name)] += rr
+    _prefill_ci(list(groups.values()) + list(allr.values()))
+    rows = [_row(src, name, st, rr) for (src, name, st), rr in groups.items()]
+    need(all(not r["unknown_usd"] or r["config"] in configs.FREE_TIER_CONFIGS for r in rows), "every priced table row has complete measured or proxy costs; free tiers have no published price")
     rows += [_row(src, name, "all runs", rr) for (src, name), rr in allr.items()]
     row_keys = [(r["config"], r["set"]) for r in rows]
     assert len(row_keys) == len(set(row_keys)), "duplicate (config, set) keys"
@@ -1083,11 +1099,13 @@ def audit_footnote(ds_rows_red):
 def _inkling_blocks():
     """The two Inkling lanes as summary blocks, so the Results, detail and token tables list them like the Hetzner free lanes."""
     prim = [r for r in summarize.inkling_rows() if r["config"] == configs.INKLING_PRIMARY]
+    lad = summarize.inkling_ladder_rows()
+    cr = summarize.colab_rows()
+    summarize.prefill_hier_boot([prim, lad] + ([cr] if cr else []))
     out = {}
-    for c, rr in ((configs.INKLING_PRIMARY, prim), (configs.INKLING_LADDER, summarize.inkling_ladder_rows())):
+    for c, rr in ((configs.INKLING_PRIMARY, prim), (configs.INKLING_LADDER, lad)):
         b = summarize.config_block(rr); total = sum(r["wall_s"] for r in rr) / 3600 * configs.BOX_USD_PER_HOUR  # estimated from box-hours
         out[c] = {**b, "cost_kind": "box-hours", "usd_per_1k_tokens": None, "usd_total": round(total, 4), "usd_per_call": round(total / len(rr), 6), **_est_per_pass(rr, b)}
-    cr = summarize.colab_rows()
     if cr:  # Colab L4: wall x units an hour x dollars a unit
         b = summarize.config_block(cr); total = sum(map(configs.est_usd, cr))
         out[configs.COLAB_CONFIG] = {**b, "cost_kind": configs.COLAB_COST_KIND, "usd_per_1k_tokens": None, "usd_total": round(total, 4), "usd_per_call": round(total / len(cr), 6), **_est_per_pass(cr, b)}
