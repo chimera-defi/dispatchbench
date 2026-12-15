@@ -134,7 +134,8 @@ def run_codex(mid, eff, prompt, w, config=None):
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
     return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
-                error=err or (r.stderr.strip()[-300:] if r.returncode else None), error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg), r.stdout
+                error=scrub_secrets(err) if err else scrub_secrets(r.stderr.strip()[-300:]) if r.returncode else None,
+                error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg), scrub_secrets(r.stdout)
 
 
 def agy_cmd(mid, eff, prompt):

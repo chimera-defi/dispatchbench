@@ -130,3 +130,20 @@ def test_model_cli_replies_and_errors_scrub_env_secrets(monkeypatch, tmp_path):
     assert "super-secret-claude-key" not in json.dumps(res) and "super-secret-claude-key" not in raw
     res, raw = run.call_agy("gemini-4-neon-medium", "medium", "p", str(tmp_path))
     assert "super-secret-gemini-key" not in json.dumps(res) and "super-secret-gemini-key" not in raw
+
+
+def test_codex_cli_replies_and_errors_scrub_env_secrets(monkeypatch, tmp_path):
+    import json
+
+    from bench import run
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-super-secret")
+    lines = [
+        json.dumps({"type": "error", "message": "OPENAI_API_KEY=sk-openai-super-secret"}),
+        json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": "echo sk-openai-super-secret"}}),
+    ]
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="sk-openai-super-secret", returncode=1))
+    monkeypatch.setattr(run, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({"HOME": str(tmp_path)}))
+    res, raw = run.call_codex("gpt-6.1-sol", "medium", "p", str(tmp_path))
+    assert "sk-openai-super-secret" not in json.dumps(res) and "sk-openai-super-secret" not in raw
+    assert "[REDACTED]" in res["error"] and "[REDACTED]" in res["text"]
