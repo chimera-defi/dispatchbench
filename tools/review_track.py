@@ -67,7 +67,7 @@ def pick():
 
 
 def verdict(text):
-    blocks = re.findall(r"```(?:json\b[^\n]*)?[ \t]*\n(.*?)```", text or "", re.I | re.S)
+    blocks = re.findall(r"```(?:json\b[^\n]*)?[ \t]*\r?\n(.*?)```", text or "", re.I | re.S)
     for b in reversed(blocks):
         try:
             d = json.loads(b)

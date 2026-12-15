@@ -226,8 +226,8 @@ def hidden_pytest(w, reference, hidden):
 def visible_pytest(w):
     # Run the delivered visible tests, including added tests, without loading their hooks/config.
     tests = os.path.join(w, "tests")
-    if not os.path.isdir(tests):
-        return dict(ok=False, passed=0, failed=0, tail="visible tests directory missing", collected_ids=[], reports=[], deselected=[])
+    if os.path.islink(tests) or not os.path.isdir(tests):
+        return dict(ok=False, passed=0, failed=0, tail="visible tests directory missing or unreadable", collected_ids=[], reports=[], deselected=[])
     with tempfile.TemporaryDirectory(prefix="mrb-visible-") as clean:
         try:
             shutil.copytree(tests, os.path.join(clean, "tests"))

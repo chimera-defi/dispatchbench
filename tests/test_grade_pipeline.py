@@ -35,6 +35,8 @@ def entry(**kw):
     ("```PYTHON\ndef f(): return 6\n```", "def f(): return 6\n"),
     ("```python linenums\ndef f(): return 7\n```", "def f(): return 7\n"),  # info string after the language
     ("```python\r\ndef f(): return 8\r\n```", "def f(): return 8\r\n"),    # CRLF reply
+    ("```\r\ndef f(): return 9\r\n```", "def f(): return 9\r\n"),          # bare CRLF fence
+    ("```  \r\ndef f(): return 10\r\n```", "def f(): return 10\r\n"),       # bare CRLF fence with spaces
     ("```python\ndef f(): return 1\n```\nthen\n```python\ndef f(): return 2\n```",
      "def f(): return 2\n"),                                             # last block wins
     ("```bash\necho hi\n```", "```bash\necho hi\n```"),                  # non-python fence is not code

@@ -40,3 +40,16 @@ def test_candidate_deleting_tests_fails_visible_cleanly(tmp_path):
     assert result['passed'] == 0 and result['failed'] == 0
     assert 'missing' in result['tail']
     assert result['collected_ids'] == [] and result['reports'] == []
+
+
+def test_candidate_symlinking_tests_fails_visible_cleanly(tmp_path):
+    repo = tmp_path / 'repo'; repo.mkdir()
+    (repo / 'thing.py').write_text('VALUE = True\n')
+    fake = tmp_path / 'fake_tests'; fake.mkdir()
+    (fake / 'test_thing.py').write_text('def test_ok():\n    assert True\n')
+    (repo / 'tests').symlink_to(fake, target_is_directory=True)
+    result = A.visible_pytest(str(repo))
+    assert result['ok'] is False
+    assert result['passed'] == 0 and result['failed'] == 0
+    assert 'visible tests directory' in result['tail']
+    assert result['collected_ids'] == [] and result['reports'] == []
