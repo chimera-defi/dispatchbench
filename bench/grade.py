@@ -6,6 +6,7 @@ limit max(2 s, 10 x reference time measured in the same sandbox)."""
 import hashlib, json, os, random, resource, subprocess, sys, tempfile
 
 from bench import problems
+from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXEC = os.path.join(ROOT, "bench", "sandbox_exec.py")
@@ -27,7 +28,7 @@ def run_sandbox(src_path, func, cases, wall_s):
         cp, op = os.path.join(d, "cases.json"), os.path.join(d, "out.json")
         json.dump(cases, open(cp, "w"))
         try:
-            r = subprocess.run([sys.executable, "-I", EXEC, src_path, func, cp, op], cwd=d, capture_output=True, text=True,
+            r = subprocess.run([sys.executable, "-I", EXEC, src_path, func, cp, op], cwd=d, env=sandbox_env(), capture_output=True, text=True,
                                timeout=wall_s, preexec_fn=_limits(wall_s), stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return None, "timeout"

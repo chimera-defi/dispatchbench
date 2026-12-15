@@ -9,7 +9,7 @@ import argparse, datetime, hashlib, json, os, re, shutil, subprocess, tempfile, 
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
-from bench.sandbox_env import sandbox_env
+from bench.sandbox_env import model_env, sandbox_env
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count
 from bench.codex_env import isolated_codex_env
 
@@ -51,7 +51,7 @@ def agy_bin():
 def cli_version(cli):
     if cli == "agy":
         if "agy" not in _bench_run._versions:
-            version = subprocess.run([agy_bin(), "--version"], capture_output=True, text=True).stdout
+            version = subprocess.run([agy_bin(), "--version"], env=model_env(), capture_output=True, text=True).stdout
             parts = version.strip().split()
             _bench_run._versions["agy"] = parts[0] if parts else "unknown"
         return _bench_run._versions["agy"]
@@ -86,7 +86,7 @@ def key_for(config, task, rep, legacy=False):
 def run_claude(mid, eff, prompt, w):
     check_claude_budget()
     cmd = [CLAUDE, "-p", prompt, "--model", mid, "--effort", eff] + CLAUDE_FLAGS
-    r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=1500)
+    r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=1500)
     res = {}; tools = {}
     for line in r.stdout.splitlines():
         try: ev = json.loads(line)
@@ -158,7 +158,7 @@ def _parse_agy_tools(raw_tools):
 def run_agy(mid, eff, prompt, w, timeout=1500):
     """Run Antigravity CLI (agy) headlessly inside the isolated repo worktree w."""
     cmd = agy_cmd(mid, eff, prompt)
-    r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=timeout)
+    r = subprocess.run(cmd, env=model_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=timeout)
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict):
