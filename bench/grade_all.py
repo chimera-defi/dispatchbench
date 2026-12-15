@@ -25,7 +25,7 @@ def grade_text(pid, code):
 
 
 def extract(text):
-    blocks = re.findall(r"```(?:python|py|python3)?[ \t]*\n(.*?)```", text or "", re.S)
+    blocks = re.findall(r"```(?:python3?|py)?[ \t]*\r?\n(.*?)```", text or "", re.S | re.I)
     return blocks[-1] if blocks else (text or "")
 
 

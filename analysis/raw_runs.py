@@ -30,14 +30,15 @@ def ignored(path, is_dir, patterns):
         negate = pattern.startswith("!")
         pattern = pattern.removeprefix("!")
         directory_only = pattern.endswith("/")
-        anchored = pattern.startswith("/") or "/" in pattern.rstrip("/")
+        name = pattern.rstrip("/")
+        anchored = pattern.startswith("/") or "/" in name
         parts = pattern.strip("/").split("/")
         for length in range(1, len(path.parts) + 1):
             if directory_only and length == len(path.parts) and not is_dir:
                 continue
             candidate = path.parts[:length]
             match = (len(parts) == len(candidate) and
-                     all(fnmatchcase(value, glob) for value, glob in zip(candidate, parts))) if anchored else fnmatchcase(candidate[-1], pattern)
+                     all(fnmatchcase(value, glob) for value, glob in zip(candidate, parts))) if anchored else fnmatchcase(candidate[-1], name)
             if match:
                 excluded = not negate
     return excluded
