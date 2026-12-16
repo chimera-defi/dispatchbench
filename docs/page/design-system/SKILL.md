@@ -6,10 +6,10 @@ user-invocable: true
 
 Read `readme.md`, then `guidelines/nocturne-guide.md`, `guidelines/site-guide.md` and `theme.json`.
 
-1. Link `styles.css` from every page (it imports tokens/ and components/patterns.css). Use Nocturne's classes (`.btn .tag .card .field .input .seg .nav .table .dialog .hr`) and the `ds-*` page patterns in `components/patterns.css`. Override variables only, never classes.
+1. Link `styles.css` from every page (it imports tokens/ and components/patterns.css). Use Nocturne's classes (`.btn .tag .card .field .input .seg .nav .table .dialog .hr`); in this repo `components/patterns.css` holds only the report's adapted selector subset (`.ex-kicker`, `.ex-values`, and the adapted `.btn` and `select.input` rules), not the full `ds-*` set. Override variables only, never classes.
 2. Every colour, font, space, radius and shadow is a `var(--*)`. Colours live only in `tokens/*.css`. Charts use `--data-*`; the accent means "best / selected".
 3. No Tailwind, framework or third-party script on pages built with this system.
-4. Before committing in a codebase, run `node design-system/scripts/check-tokens.mjs` from the repo root (it fails on hex, rgb/hsl/oklch literals and named colours outside token files).
-   Also run `node design-system/scripts/check-contrast.mjs` (WCAG AA pairs for the text and borders the classes use).
+4. Before committing in a codebase, run `node docs/page/design-system/scripts/check-tokens.mjs docs/page/design-system` from the repo root (it fails on hex, rgb/hsl/oklch literals and named colours outside token files; pass the design-system folder here so the report's generated token block is not scanned). For the report pages and charts, run `python3 tools/check_colours.py`.
+   Also run `node docs/page/design-system/scripts/check-contrast.mjs` (WCAG AA pairs for the text and borders the classes use), or `make contrast` in this repo.
 5. For mocks and slides, produce static HTML the user can open. For production code, apply the tokens in the codebase's own stylesheet. If invoked without guidance, ask what to build.
 6. Label concept pages as concepts and mark invented numbers as placeholders.
