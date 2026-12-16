@@ -15,7 +15,7 @@ def read_limits():
             for line in p.stdout:
                 try: m = json.loads(line)
                 except json.JSONDecodeError: continue
-                if m.get("id") == want: return m
+                if isinstance(m, dict) and m.get("id") == want: return m
             raise SystemExit("codex app-server closed without a reply")
         send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "dispatchbench-limits", "version": "1"}}}); recv(1)
         send({"method": "initialized"})
