@@ -142,7 +142,6 @@ def _quart(xs):
 
 
 RULE_FUNCTION, RULE_HIDDEN, RULE_COMPLETE = "function tests (reference + brute force)", "hidden tests", "task_complete"
-RULES = (RULE_FUNCTION, RULE_HIDDEN, RULE_COMPLETE)
 
 
 def _rule_fields(src, rr):
@@ -723,9 +722,6 @@ def _facts(s, arms):
     F["p04_wrong"] = str(len(w04)); F["p04_wrong_ex1"] = str(sum(r["grade_detail"] == "small case 0" for r in w04))
     hl_all = [r for r in rows if r["config"] == "haiku-low" and r["phase"] in ("main", "hard")]
     oc = {k: sum(r["outcome"] == k for r in hl_all) for k in ("timeout", "crash", "wrong")}; need(oc["wrong"] == 0, "haiku-low never wrong")
-    for name, phase in (("main", "main"), ("l7", "hard")):
-        rr = [r for r in hl_all if r["phase"] == phase]
-        F[f"hl_{name}_failures"] = f"{sum(r['outcome'] == 'timeout' for r in rr)} too slow, {sum(r['outcome'] == 'crash' for r in rr)} crash in {len(rr)} tries"
     worst = max(s["failures"], key=lambda p: sum(v["passed"] < v["n"] for v in s["failures"][p]["cells"].values()))
     misses = sum(v["passed"] < v["n"] for v in s["failures"][worst]["cells"].values())
     need(misses > 0 and worst in s["problems"], "the worst failure problem belongs to the main ladder")
@@ -863,13 +859,6 @@ def _facts(s, arms):
             need(source["passes"] == derived["passes"] and source["n"] == derived["n"]
                  and source["usd_per_pass"] == round(derived["usd_per_pass"], 6)
                  and source["latency_s"]["median"] == round(derived["median_s"], 2), "derived pipeline equals its builder's ff numbers")
-        F[f"pf_{k}_k"] = f"{pm['passes']}/{pm['n']}"; F[f"pf_{k}_hk"] = f"{ph['passes']}/{ph['n']}"
-        F[f"pf_{k}_upp"] = usd(pm["usd_per_pass"]); F[f"pf_{k}_med"] = f"{pm['median_s']:.1f}"
-        F[f"pf_{k}_dupp"] = usd(dm["usd_per_pass"]); F[f"pf_{k}_dmed"] = f"{dm['median_s']:.1f}"
-        F[f"pf_{k}_fails"] = str(checked[b1]["all"]["failures"])
-        F[f"pf_{k}_n_all"] = str(checked[b1]["main"]["n"] + checked[b1]["hard"]["n"])
-        F[f"pf_{k}_status"] = checked[b1]["all"]["status"]
-        need(all(F[f"pf_{k}_{field}"] == F[f"ff_{k}_{field}"] for field in ("k", "hk", "upp", "med", "dupp", "dmed")), "pf facts equal ff facts")
     fastest = min((c for c, v in every.items() if v["passes"] == v["n"]), key=lambda c: every[c]["latency_s"]["median"])
     F["fastest_nomiss"] = DISP(fastest)
     F["fastest_nomiss_med"] = f"{every[fastest]['latency_s']['median']:.1f}"
@@ -2254,13 +2243,6 @@ def _gpt62(ds, s):
         need(lanes_list == sorted(set(exp_m["lanes"]) | set(exp_h["lanes"])), f"{c} in-flight lanes match codex62")
         rows_by[c] = (m_row, h_row, m_raw, h_raw, lanes_str)
 
-        tag = c.replace("-", "_")
-        F[f"gpt62_{tag}_l6_k"] = f"{m_row['passes']}/{m_row['n']}"
-        F[f"gpt62_{tag}_l7_k"] = f"{h_row['passes']}/{h_row['n']}"
-        F[f"gpt62_{tag}_med"] = f"{median_seconds(m_row):.1f}"
-        F[f"gpt62_{tag}_l7_med"] = f"{median_seconds(h_row):.1f}"
-        F[f"gpt62_{tag}_out"] = n(m_row["tokens_out_mean"])
-        F[f"gpt62_{tag}_upp"] = usd(m_row["usd_per_pass"], 3)
         table.append([
             DISP(c),
             f"{m_row['passes']}/{m_row['n']}{coverage(m_raw, nprob)}",
@@ -2270,14 +2252,11 @@ def _gpt62(ds, s):
             lanes_str,
         ])
 
-    _sols = [rows_by[c][0] for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")]
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] == 60 and rows_by[c][1]["passes"] == rows_by[c][1]["n"] == 15
              for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")), "sol62 passed 60/60 L1-L6 and 15/15 L7 at all three effort levels")
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] and rows_by[c][1]["passes"] == rows_by[c][1]["n"]
              for c in configs.CODEX62_CONFIGS if c.startswith("astra62-")), "astra62 passed every attempt before the quota cut")
     s62h, _, s62h_m, s62h_h, _ = rows_by["sol62-high-fast"]
-    _s62x = rows_by["sol62-xhigh-fast"][0]
-    _s62u = rows_by["sol62-ultra-fast"][0]
     a62h, _, a62h_m, a62h_h, _ = rows_by["astra62-high-fast"]
     a62x = rows_by["astra62-xhigh-fast"][0]
     a62u = rows_by["astra62-ultra-fast"][0]
