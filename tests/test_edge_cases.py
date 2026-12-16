@@ -426,9 +426,11 @@ def test_rawindex_repo_task_counts_skips_malformed_and_non_object_rows(tmp_path)
         json.dumps({"config": "", "visible_pass": True, "hidden_pass": True}),
         json.dumps({"config": "haiku-low", "visible_pass": False, "hidden_pass": False}),
     ]
+    rows += [json.dumps({"config": 5, "visible_pass": True, "hidden_pass": True})]
     (results / "2026-10-22b-agentic.jsonl").write_text("\n".join(rows) + "\n")
     counts = rawindex.repo_task_counts(tmp_path)
     assert counts == ["| 2026-10-22b-agentic | haiku-low | 1/2 | 1/2 |"]
+    assert rawindex.lanes([{"cli": 5, "config": "haiku-low"}, {"cli": "claude-code"}]) == "claude"
 
 
 def test_review_track_cli_usage_errors(capsys):

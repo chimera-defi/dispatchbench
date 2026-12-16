@@ -153,12 +153,15 @@ _versions = {}
 
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
-    old = open(path).readlines() if os.path.exists(path) else []
-    gone = set(old) - set(lines)
-    if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
-    seen = set(old)
-    with open(path, "w") as f:
-        f.writelines(old)
+    import fcntl
+
+    with open(path, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        old = f.readlines()
+        gone = set(old) - set(lines)
+        if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
+        seen = set(old)
         for line in lines:
             if line not in seen:
                 seen.add(line); f.write(line)
@@ -258,21 +261,24 @@ def _token_count(container, key):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
+def subq_cost_of(d):
+    """SubQ $ for one row and its retained previous attempts; no usage counts at 200,000 output tokens."""
+    if not isinstance(d, dict): return 0.0
+    own = 0.0
+    if d.get("cli") == "subq":
+        if d.get("cost_usd") is not None:
+            own = d["cost_usd"]
+        elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
+            price = SUBQ_PRICE.get(d.get("model"))
+            if not price:
+                raise SystemExit(f"subq spend: unknown model {d.get('model')!r} has no price")
+            own = price[1] * 0.2 + 0.01
+    return own + subq_cost_of(d.get("previous_attempt"))
+
+
 def subq_spend(cache_root=None):
-    """SubQ $ across every cache row; a call with no usage counts at 200,000 output tokens."""
-    def amount(d):
-        if not isinstance(d, dict): return 0.0
-        own = 0.0
-        if d.get("cli") == "subq":
-            if d.get("cost_usd") is not None:
-                own = d["cost_usd"]
-            elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
-                price = SUBQ_PRICE.get(d.get("model"))
-                if not price:
-                    raise SystemExit(f"subq spend: unknown model {d.get('model')!r} has no price")
-                own = price[1] * 0.2 + 0.01
-        return own + amount(d.get("previous_attempt"))
-    return _spend_total(cache_root, CALLS, amount)
+    """SubQ $ across every cache row and retained retry receipt."""
+    return _spend_total(cache_root, CALLS, subq_cost_of)
 
 
 def bedrock_spend(cache_root=None):

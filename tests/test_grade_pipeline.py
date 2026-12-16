@@ -223,7 +223,7 @@ def _reply(rid, payload):
 
 
 def test_read_limits_parses_windows_and_kills_the_server(monkeypatch):
-    lines = ["not json\n",
+    lines = ["not json\n", "[]\n", "null\n",
              _reply(1, {"ok": True}),
              _reply(99, {"ignored": True}),
              _reply(2, {"rateLimits": {"planType": "pro",
