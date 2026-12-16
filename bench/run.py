@@ -153,12 +153,15 @@ _versions = {}
 
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
-    old = open(path).readlines() if os.path.exists(path) else []
-    gone = set(old) - set(lines)
-    if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
-    seen = set(old)
-    with open(path, "w") as f:
-        f.writelines(old)
+    import fcntl
+
+    with open(path, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        old = f.readlines()
+        gone = set(old) - set(lines)
+        if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
+        seen = set(old)
         for line in lines:
             if line not in seen:
                 seen.add(line); f.write(line)
