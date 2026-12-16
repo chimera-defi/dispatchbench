@@ -14,6 +14,7 @@ from decimal import Decimal
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path: sys.path.insert(0, ROOT)
 from analysis.stats import p90 as interpolated_p90
+from analysis.labels import span
 REPS = {1, 2, 3}
 PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
@@ -29,9 +30,7 @@ PUBLIC = {
     "gemini-4-neon": (3.0, 15.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
     "gemini-4-argon-medium": (4.0, 20.0, "Gemini API Standard list, https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing), read 2026-12-03; thinking tokens bill as output; cached-input discount not applied; unverified: read via a page summarizer 2026-12-03, no saved copy"),
 }
-CLAUDE_SRC = "Claude CLI total_cost_usd (API list-price equivalent; we pay a subscription), prices https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-02"
-OPERATOR_PLAN = "plan price not in repo; operator said about $20 or $100 a month (assumed, 2026-12-03)"
-GOOGLE_PLAN, GOOGLE_PLAN_SRC = 26.99, "Google AI Pro CA$26.99 a month (renewal price; CA$30.50 was charged 2026-11-25 with tax; both in results/2026-11-25-agy-quota.json; assumed plan)"
+GOOGLE_PLAN = 26.99  # Google AI Pro CA$26.99 a month (renewal price; CA$30.50 was charged 2026-11-25 with tax; both in results/2026-11-25-agy-quota.json; assumed plan)
 # (display, config, price family, chart label, kind, output cap text key, Pareto-eligible if uncapped and priced)
 MODELS = [
     ("Claude Opus 5.5 (medium)", "opus-medium", "claude-opus-5-5", "Opus 5.5", "claude"),
@@ -92,17 +91,6 @@ def cost(r, fam=None, lst=None):
 
 def p90(v):
     return interpolated_p90(v)
-
-
-def span(problems):
-    """Short problem names, runs of three or more joined: p06, p09–p15 (the rule of analysis.summarize.span)."""
-    nums = sorted({int(p[1:3]) for p in problems}); out = []; i = 0
-    while i < len(nums):
-        j = i
-        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1: j += 1
-        out += [f"p{nums[i]:02d}–p{nums[j]:02d}"] if j - i >= 2 else [f"p{x:02d}" for x in nums[i:j + 1]]
-        i = j + 1
-    return ", ".join(out)
 
 
 def stats(rs, fam=None, lst=None):
@@ -204,7 +192,7 @@ def sources():
 
 def gemini_note():
     """Lines: one rough-basis sentence, then one per model."""
-    return ["Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up."] + [f"{n.split(' (')[0]}: {gemini_ca(c)[1]}." for n, c, f, sh, k in MODELS if k == "gemini"]
+    return ["Gemini subscription arithmetic is rough: quota reads are +-1 point, and the shared account pushes the figure up."] + [f"{n.split(' (')[0]}: {gemini_ca(c)[1]}." for n, c, _f, _sh, k in MODELS if k == "gemini"]
 
 
 def cap_text(kind, s):

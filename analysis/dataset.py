@@ -142,7 +142,6 @@ def _quart(xs):
 
 
 RULE_FUNCTION, RULE_HIDDEN, RULE_COMPLETE = "function tests (reference + brute force)", "hidden tests", "task_complete"
-RULES = (RULE_FUNCTION, RULE_HIDDEN, RULE_COMPLETE)
 
 
 def _rule_fields(src, rr):
@@ -2270,14 +2269,11 @@ def _gpt62(ds, s):
             lanes_str,
         ])
 
-    _sols = [rows_by[c][0] for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")]
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] == 60 and rows_by[c][1]["passes"] == rows_by[c][1]["n"] == 15
              for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")), "sol62 passed 60/60 L1-L6 and 15/15 L7 at all three effort levels")
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] and rows_by[c][1]["passes"] == rows_by[c][1]["n"]
              for c in configs.CODEX62_CONFIGS if c.startswith("astra62-")), "astra62 passed every attempt before the quota cut")
     s62h, _, s62h_m, s62h_h, _ = rows_by["sol62-high-fast"]
-    _s62x = rows_by["sol62-xhigh-fast"][0]
-    _s62u = rows_by["sol62-ultra-fast"][0]
     a62h, _, a62h_m, a62h_h, _ = rows_by["astra62-high-fast"]
     a62x = rows_by["astra62-xhigh-fast"][0]
     a62u = rows_by["astra62-ultra-fast"][0]
