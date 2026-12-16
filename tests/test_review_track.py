@@ -12,6 +12,7 @@ def test_verdict_accepts_capitalised_info_string_and_crlf_fences():
     assert review_track.verdict(f"```\n{body}\n```") == payload
     assert review_track.verdict(f"```\r\n{body}\r\n```") == payload
     assert review_track.verdict(f"```  \r\n{body}\r\n```") == payload
+    assert review_track.verdict(f"```text\nnote\n```\n```json\n{body}\n```") == payload
 
 
 def test_verdict_takes_the_last_valid_block_and_rejects_bad_text():

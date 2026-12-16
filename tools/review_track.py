@@ -66,8 +66,12 @@ def pick():
     print(f"picked {len(items)} answers on {sorted({k['problem'] for k in key.values()})}; pool was {len(pool)} problems")
 
 
+FENCE = re.compile(r"```([^\r\n]*)\r?\n(.*?)```", re.S)
+
+
 def verdict(text):
-    blocks = re.findall(r"```(?:json\b[^\n]*)?[ \t]*\r?\n(.*?)```", text or "", re.I | re.S)
+    blocks = [body for info, body in FENCE.findall(text or "")
+              if not info.strip() or re.match(r"json\b", info.strip(), re.I)]
     for b in reversed(blocks):
         try:
             d = json.loads(b)

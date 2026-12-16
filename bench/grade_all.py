@@ -24,9 +24,13 @@ def grade_text(pid, code):
     return json.loads(result.stdout)
 
 
+FENCE = re.compile(r"```([^\r\n]*)\r?\n(.*?)```", re.S)
+
+
 def extract(text):
     # A python fence may carry a capitalised language, an info string or CRLF endings; anything else stays whole-reply.
-    blocks = re.findall(r"```(?:(?:python3|python|py)\b[^\n]*)?[ \t]*\r?\n(.*?)```", text or "", re.I | re.S)
+    blocks = [body for info, body in FENCE.findall(text or "")
+              if not info.strip() or re.match(r"(?:python3|python|py)\b", info.strip(), re.I)]
     return blocks[-1] if blocks else (text or "")
 
 

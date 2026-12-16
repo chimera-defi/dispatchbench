@@ -40,6 +40,8 @@ def entry(**kw):
     ("```python\ndef f(): return 1\n```\nthen\n```python\ndef f(): return 2\n```",
      "def f(): return 2\n"),                                             # last block wins
     ("```bash\necho hi\n```", "```bash\necho hi\n```"),                  # non-python fence is not code
+    ("```bash\necho hi\n```\n```python\ndef f(): return 11\n```", "def f(): return 11\n"),  # earlier non-python block skipped whole
+    ("```text\nnote\n```\n```\ndef f(): return 12\n```", "def f(): return 12\n"),
     ("no code at all", "no code at all"),
     (None, ""),
     ("", ""),
