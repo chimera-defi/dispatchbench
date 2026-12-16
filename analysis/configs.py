@@ -106,7 +106,6 @@ GEMINI_CONFIGS = ("hydrogen-low", "hydrogen-medium", "hydrogen-high", "gemini38f
 AGY_OTHER = ("agy-sonnet46-default", "agy-opus46-default", "agy-gptoss120b-medium", "agy-opus55-medium", "agy-sonnet55-default")  # other vendors' models through the same agy login: the same quota stopped them too
 AGY_CONFIGS = GEMINI_CONFIGS + AGY_OTHER
 ROUND2 = ("neon-low", "carbon-medium", "argon-medium", "orch-neon-medium", "agy-opus55-medium", "agy-sonnet55-default")
-ROUND3 = ("argon-medium", "neon-low")  # round 3 (2026-11-26 evening) completed these to 5 repeats and ran L7; it also finished hydrogen-high's ladder
 GEMINI_NOTE = "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars"
 NEON_L7 = {"neon-low": "; its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)", "neon-medium": "; L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)", "neon-high": "; L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)"}
 AGY_NAMES = {"hydrogen": "Google Gemini 4 Hydrogen", "neon": "Google Gemini 4 Neon", "gemini38flash": "Google Gemini 3.8 Flash", "agy-sonnet46": "Claude Sonnet 4.6 (Thinking)", "agy-opus46": "Claude Opus 4.6 (Thinking)", "agy-gptoss120b": "GPT-OSS 120B", "carbon": "Google Gemini 4 Carbon", "argon": "Google Gemini 4 Argon", "orch-neon": "Google Gemini Pro Orchestrator (Neon)", "agy-opus55": "Claude Opus 5.5", "agy-sonnet55": "Claude Sonnet 5.5"}
@@ -175,7 +174,6 @@ def est_usd(r):
 # tests/test_data.py compares them with that source when the history is present, so the report needs no git access.
 RETIRED_CALLERS = {"commit": "216aba0", "grok_timeout_s": 1200, "devin_timeout_s": 1200, "hetzner_wall_s": 1800,
                    "hetzner_body_keys": ("model", "messages", "stream", "stream_options"), "devin_argv": ("--model", "--permission-mode", "auto", "-p")}
-INKLING_SHOWN = (INKLING_PRIMARY, INKLING_LADDER)  # the two Inkling lanes that join tables and charts, like the Hetzner lanes
 FREE_TIER_CONFIGS = DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS + HETZNER_CONFIGS + INKLING_CONFIGS + (INKLING_LADDER, COLAB_CONFIG)  # Inkling's box-hour estimate is not a list price: it is priced only in the explorer. Others: no published $ comparison: off all $ charts, Winner and frontier
 CHART_HIDDEN = CHART_HIDDEN + FREE_TIER_CONFIGS
 HETZNER_NOTE = "exploratory calibration, 1 repeat, free tier, measured tokens"
