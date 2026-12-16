@@ -3,7 +3,7 @@
 Outcomes: pass | wrong | timeout | crash | no_code. Cases are generated from a fixed seed per problem.
 Small cases (fixed + 300 random) run in one sandbox process; each large case runs in its own process with
 limit max(2 s, 10 x reference time measured in the same sandbox)."""
-import hashlib, json, os, random, resource, subprocess, sys, tempfile
+import hashlib, json, os, random, re, resource, subprocess, sys, tempfile
 
 from bench import problems
 from bench.sandbox_env import sandbox_env
@@ -24,6 +24,7 @@ def _limits(cpu_s):
 
 def run_sandbox(src_path, func, cases, wall_s):
     """Returns (results | None, status) where status is ok | timeout | crash:<detail>."""
+    src_path = os.path.abspath(src_path)
     with tempfile.TemporaryDirectory(prefix="grade-") as d:
         cp, op = os.path.join(d, "cases.json"), os.path.join(d, "out.json")
         json.dump(cases, open(cp, "w"))
@@ -74,7 +75,7 @@ def expected_for(pid):
 def grade_source(pid, src_path):
     m = problems.load(pid)
     code = open(src_path).read()
-    if f"def {m.FUNC}" not in code:
+    if not re.search(rf"(?m)^[ \t]*(?:async[ \t]+)?def[ \t]+{re.escape(m.FUNC)}[ \t]*\(", code):
         return {"outcome": "no_code", "detail": "function definition not found"}
     exp = expected_for(pid); small, big = cases_for(pid)
     res, st = run_sandbox(src_path, m.FUNC, small, 60)
