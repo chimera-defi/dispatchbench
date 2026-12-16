@@ -102,7 +102,11 @@ def grade(cell, text):
 
 
 def spent():
-    return run.subq_spend() + sum(r.get("cost_usd") or 0 for r in map(json.loads, open(OUT)) if r["cli"] == "subq") if os.path.exists(OUT) else run.subq_spend()
+    total = run.subq_spend()
+    if os.path.exists(OUT):
+        with open(OUT) as src:
+            total += sum(run.subq_cost_of(json.loads(line)) for line in src if line.strip())
+    return total
 
 
 def haiku(prompt):

@@ -156,7 +156,12 @@ def write_rows(path, lines):
     old = open(path).readlines() if os.path.exists(path) else []
     gone = set(old) - set(lines)
     if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
-    with open(path, "w") as f: f.writelines(old + [line for line in lines if line not in set(old)])
+    seen = set(old)
+    with open(path, "w") as f:
+        f.writelines(old)
+        for line in lines:
+            if line not in seen:
+                seen.add(line); f.write(line)
 
 
 def cli_version(cli):
