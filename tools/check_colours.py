@@ -126,9 +126,10 @@ def files(paths):
 def check(paths=None):
     if paths is None:
         paths = [ROOT / 'docs/page']
-        page = ROOT / 'results/report/page.html'
-        if page.exists():
-            paths.append(page)
+        report = ROOT / 'results/report'
+        for extra in (report / 'page.html', report / 'ergo.html', report / 'charts'):
+            if extra.exists():
+                paths.append(extra)
     return [error for path in files(paths) for error in check_file(path)]
 
 

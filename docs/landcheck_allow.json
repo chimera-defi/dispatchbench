@@ -364,6 +364,14 @@
         "page text: 79.5",
         "page text: 806.3"
       ]
+    },
+    "astra63-deadline": {
+      "reason": "GPT-6.3 Astra verbal-deadline pass (PLAN.md deviation 54): in the deadline table, Earlier median s is '–' for low, xhigh and ultra because the 2026-12-12 run without a deadline matched only medium and high (plus high ⚡); the table's note says a dash means no matching run.",
+      "placeholder_cells": [
+        "astra63 | Effort / Passed / On time / Both / Median s / Earlier median s | low | Earlier median s: '–'",
+        "astra63 | Effort / Passed / On time / Both / Median s / Earlier median s | xhigh | Earlier median s: '–'",
+        "astra63 | Effort / Passed / On time / Both / Median s / Earlier median s | ultra | Earlier median s: '–'"
+      ]
     }
   },
   "removals": {

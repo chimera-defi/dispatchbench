@@ -3,10 +3,10 @@
 Fable = **Nocturne** (Claude Design's dark, compact system) re-themed **maroon**, plus a small data-colour layer for charts. It came out of the Breakout mock (28 Oct 2026) and is now the house theme for Chimeric Labs pages such as DispatchBench.
 
 ## Use it
-- Link one file: `design-system/styles.css`. It imports the Nocturne base (tokens + component classes), the maroon override, the data colours and the page patterns.
+- Link one file: `styles.css`. It imports the Nocturne base (tokens + component classes), the maroon override, the data colours and the page patterns.
 - Use Nocturne's classes as-is: `.btn`, `.tag`, `.card`, `.field`, `.input`, `.seg`, `.nav`, `.table`, `.dialog`. Override **variables only**, never classes.
 - Every colour, font, space, radius and shadow is a `var(--*)`. Chart category colours are `var(--data-*)`.
-- Full guide for the base system: `guidelines/nocturne-guide.md`. Theme sheet: `guidelines/palette.html`. Machine-readable tokens with contrast: `theme.json`.
+- Full guide for the base system: `guidelines/nocturne-guide.md`. Site usage guide: `guidelines/site-guide.md`. Machine-readable tokens with contrast: `theme.json`.
 
 ## Visual foundations
 - **Ground** #1d1f27, **surface** #2b2d37 (Nocturne lifted two steps), **text** #e9e9ed. One radial glow from top-right (accent-800 at 70%) is the only gradient.
@@ -26,7 +26,7 @@ Phosphor icons, inline SVG on currentColor. No icon fonts, no emoji.
 
 ## Files
 - `styles.css` — the entry point (imports only).
-- `components/patterns.css` — page patterns Nocturne lacks (listing + sticky panel, readout, feed, tool mock, steps, diagram, page shell), built from tokens only.
+- `components/patterns.css` — the report's adapted selector subset (`.ex-kicker`, `.ex-values`, and the adapted `.btn` and `select.input` rules), built from tokens only.
 - `scripts/check-tokens.mjs` — fails on colour literals outside token files.
 - `guidelines/site-guide.md` — how Chimeric Labs pages use this system.
 - `dispatchbench/` — the benchmark page theme, consumed by the bench repo.
@@ -34,7 +34,7 @@ Phosphor icons, inline SVG on currentColor. No icon fonts, no emoji.
 - `tokens/fable-maroon.css` — the maroon theme (grounds, accent ramp, section tokens, body glow).
 - `tokens/fable-data.css` — chart colours (intentional addition).
 - `theme.json` — tokens with OKLCH + WCAG contrast.
-- `guidelines/` — Nocturne guide, theme sheet, specimen cards.
+- `guidelines/` — Nocturne guide and Chimeric Labs site guide.
 - `SKILL.md` — agent skill for Claude Code.
 
 ## Intentional additions
