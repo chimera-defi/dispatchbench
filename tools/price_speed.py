@@ -13,7 +13,7 @@ from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path: sys.path.insert(0, ROOT)
-from analysis.stats import p90 as interpolated_p90
+from analysis.stats import p90
 from analysis.labels import span
 REPS = {1, 2, 3}
 PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
@@ -87,10 +87,6 @@ def cost(r, fam=None, lst=None):
         fresh = r["in_tok"] - (r.get("cached_tok") or 0)
         return k * (fresh * p["input"] + (r.get("cached_tok") or 0) * p["cached_input"] + r["out_tok"] * p["output"]) / 1e6
     return None
-
-
-def p90(v):
-    return interpolated_p90(v)
 
 
 def stats(rs, fam=None, lst=None):
