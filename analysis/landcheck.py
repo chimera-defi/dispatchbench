@@ -67,9 +67,12 @@ def merge_drops(base):
             for f in git("diff", "--name-only", mb, p).split():
                 if not SRC.match(f): continue
                 have = set(git("show", f"{H}:{f}").splitlines())
-                for line in git("diff", "-U0", mb, p, "--", f).splitlines():
-                    if line.startswith("+") and not line.startswith("+++") and len(line.strip()) > 3 and line[1:] not in have:
-                        out.append(f"merge {h} dropped {f}: {line[1:].strip()[:100]}")
+                in_hunk = False
+                for l in git("diff", "-U0", mb, p, "--", f).splitlines():
+                    if l.startswith("@@"):
+                        in_hunk = True
+                    elif in_hunk and l.startswith("+") and len(l.strip()) > 3 and l[1:] not in have:
+                        out.append(f"merge {h} dropped {f}: {l[1:].strip()[:100]}")
     return out
 
 

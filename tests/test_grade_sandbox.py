@@ -1,0 +1,78 @@
+"""Coverage for the function grader: sandbox execution and outcome classification."""
+from types import SimpleNamespace
+
+from bench import grade
+
+
+def _task(monkeypatch, small=None, big=None):
+    monkeypatch.setattr(grade.problems, "load", lambda pid: SimpleNamespace(FUNC="solve"))
+    small = [[2]] if small is None else small
+    big = [] if big is None else big
+    monkeypatch.setattr(grade, "cases_for", lambda pid: (small, big))
+
+
+def test_run_sandbox_resolves_relative_source_path(tmp_path, monkeypatch):
+    (tmp_path / "cand.py").write_text("def double(x):\n    return x * 2\n")
+    monkeypatch.chdir(tmp_path)
+    results, status = grade.run_sandbox("cand.py", "double", [[3], [5]], 10)
+    assert status == "ok"
+    assert [r["out"] for r in results] == [6, 10]
+
+
+def test_run_sandbox_reports_timeout_and_load_error(tmp_path):
+    slow = tmp_path / "slow.py"
+    slow.write_text("def spin(x):\n    while True:\n        pass\n")
+    results, status = grade.run_sandbox(slow, "spin", [[1]], 0.5)
+    assert results is None and status == "timeout"
+
+    bad = tmp_path / "bad.py"
+    bad.write_text("def solve(x):\n    return 1 / 0\n")
+    results, status = grade.run_sandbox(bad, "solve", [[1]], 10)
+    assert status == "ok" and "ZeroDivisionError" in results[0]["err"]
+
+
+def test_grade_source_no_code_needs_exact_function_name(monkeypatch, tmp_path):
+    _task(monkeypatch)
+    src = tmp_path / "cand.py"
+    src.write_text("def solve_extra(x):\n    return x * x\n")
+    monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: (_ for _ in ()).throw(AssertionError("sandbox should not run")))
+    assert grade.grade_source("p99", str(src)) == {
+        "outcome": "no_code",
+        "detail": "function definition not found",
+    }
+
+
+def test_grade_source_small_and_large_outcomes(monkeypatch, tmp_path):
+    src = tmp_path / "cand.py"
+    src.write_text("def solve(x):\n    return x * x\n")
+    _task(monkeypatch)
+    monkeypatch.setattr(grade, "expected_for", lambda pid: {"small": [4], "big": [], "ref_s": []})
+
+    def run_small(results, status="ok"):
+        monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: (results, status))
+
+    run_small([{"out": 4, "s": 0.1}])
+    assert grade.grade_source("p99", str(src))["outcome"] == "pass"
+    run_small([{"out": 5, "s": 0.1}])
+    assert grade.grade_source("p99", str(src))["outcome"] == "wrong"
+    run_small([{"err": "ValueError: boom", "s": 0.1}])
+    got = grade.grade_source("p99", str(src))
+    assert got["outcome"] == "crash" and "small case 0" in got["detail"]
+    run_small(None, "timeout")
+    got = grade.grade_source("p99", str(src))
+    assert got["outcome"] == "timeout" and got["detail"] == "small cases: timeout"
+
+    _task(monkeypatch, small=[[2]], big=[[2, 3]])
+    monkeypatch.setattr(grade, "expected_for", lambda pid: {"small": [4], "big": [6], "ref_s": [0.1]})
+    seq = iter([([{"out": 4, "s": 0.1}], "ok"), ([{"out": 6, "s": 0.5}], "ok")])
+    monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: next(seq))
+    got = grade.grade_source("p99", str(src))
+    assert got["outcome"] == "pass" and got["cases"] == 2
+    seq = iter([([{"out": 4, "s": 0.1}], "ok"), ([{"out": 6, "s": 3.0}], "ok")])
+    monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: next(seq))
+    got = grade.grade_source("p99", str(src))
+    assert got["outcome"] == "timeout" and got["case"] == "L0"
+    seq = iter([([{"out": 4, "s": 0.1}], "ok"), ([{"out": 7, "s": 0.1}], "ok")])
+    monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: next(seq))
+    got = grade.grade_source("p99", str(src))
+    assert got["outcome"] == "wrong" and got["detail"] == "large case 0"
