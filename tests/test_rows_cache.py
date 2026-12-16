@@ -1,4 +1,5 @@
 """Results files are history: write_rows appends and refuses to drop or alter a stored row; cache_state decides cached / retry / stop."""
+import builtins
 import json
 
 from bench import run
@@ -20,6 +21,23 @@ def test_write_rows_refuses_to_drop_an_existing_row(tmp_path):
         assert "refusing to rewrite" in str(e)
     else:
         raise AssertionError("write_rows rewrote history")
+    assert p.read_text() == "a\nb\n"
+
+
+def test_write_rows_never_truncates_the_history_file(tmp_path, monkeypatch):
+    p = tmp_path / "rows.jsonl"
+    run.write_rows(str(p), ["a\n"])
+    modes = []
+    real_open = builtins.open
+
+    def recording_open(file, mode="r", *args, **kwargs):
+        if str(file) == str(p):
+            modes.append(mode)
+        return real_open(file, mode, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", recording_open)
+    run.write_rows(str(p), ["a\n", "b\n"])
+    assert modes and all(not m.startswith("w") for m in modes)
     assert p.read_text() == "a\nb\n"
 
 
