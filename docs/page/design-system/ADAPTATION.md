@@ -1,7 +1,7 @@
 # DispatchBench's Fable adapter
 
 Source: `chimera-defi/chimericlabs-llc`, commit
-`c56032fca7ccb5a9661c247f0d6160a576c4b637`. `SOURCE.json` records every source path.
+`2109b3b149e92ca388c4392f57d9b48aa040b4fb`. `SOURCE.json` records every source path.
 CSS files carry the source path and SHA in their header. The three site token
 files, entry stylesheet, checker and guidance retain their upstream contents.
 The patterns and benchmark theme contain only the rules used by this report,
@@ -10,7 +10,7 @@ with selectors adapted by `scripts/sync.py`.
 Re-sync from the read-only GitHub contents API:
 
 ```sh
-make sync-design-system SHA=c56032fca7ccb5a9661c247f0d6160a576c4b637
+make sync-design-system SHA=2109b3b149e92ca388c4392f57d9b48aa040b4fb
 ```
 
 For an offline checkout with the same Git objects, append
