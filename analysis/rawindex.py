@@ -37,8 +37,9 @@ def run_date(path, rows):
 def lanes(rows):
     families = set()
     for row in rows:
-        if row.get("cli"):
-            families.add(row["cli"].split("-")[0])
+        cli = row.get("cli")
+        if isinstance(cli, str) and cli:
+            families.add(cli.split("-")[0])
             continue
         # Pipelines and older appendix rows have no cli field.
         text = " ".join(str(row.get(key, "")) for key in ("config", "builder", "builder_kind"))
@@ -68,7 +69,7 @@ def repo_task_counts(root):
                 row = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if isinstance(row, dict) and row.get("config"):
+            if isinstance(row, dict) and isinstance(row.get("config"), str) and row["config"]:
                 rows.append(row)
         for config in sorted({r["config"] for r in rows}):
             rr = [r for r in rows if r["config"] == config]
