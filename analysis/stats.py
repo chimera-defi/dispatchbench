@@ -43,11 +43,15 @@ def hier_boot(cells, n_boot=N_BOOT, seed=0):
     return res
 
 
+def _paired_key(a, b, n_boot=N_BOOT, seed=0):
+    keys = sorted(set(a) & set(b))
+    return (n_boot, seed, tuple((k, tuple(a[k])) for k in keys), tuple((k, tuple(b[k])) for k in keys))
+
+
 def paired_boot(a, b, n_boot=N_BOOT, seed=0):
     """Difference in pass rate a - b on the problems both have. The same problems are drawn for both configs in each
     resample; attempts are resampled within each config. Returns (point, lo, hi, n_problems)."""
-    ck = (n_boot, seed, tuple((k, tuple(a[k])) for k in sorted(set(a) & set(b))),
-          tuple((k, tuple(b[k])) for k in sorted(set(a) & set(b))))
+    ck = _paired_key(a, b, n_boot, seed)
     hit = _PAIRED_CACHE.get(ck)
     if hit is not None:
         return hit
@@ -123,15 +127,31 @@ def paired_boot_many(pairs):
     """Run independent paired_boot calls across processes; results are identical to calling paired_boot in order."""
     if len(pairs) < 2:
         return [paired_boot(a, b) for a, b in pairs]
+    pending = {}
+    keys = []
+    for a, b in pairs:
+        ck = _paired_key(a, b)
+        keys.append(ck)
+        if ck not in _PAIRED_CACHE and ck not in pending:
+            pending[ck] = (a, b)
+    if not pending:
+        return [_PAIRED_CACHE[ck] for ck in keys]
+    items = list(pending.items())
     import concurrent.futures, os
-    workers = min(8, os.cpu_count() or 1, len(pairs))
-    if workers < 2:
-        return [paired_boot(a, b) for a, b in pairs]
-    try:
-        with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
-            return list(pool.map(_paired_boot_pair, pairs))
-    except (OSError, PermissionError, concurrent.futures.process.BrokenProcessPool):
-        return [paired_boot(a, b) for a, b in pairs]
+    workers = min(8, os.cpu_count() or 1, len(items))
+    results = None
+    if workers >= 2:
+        try:
+            with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
+                results = list(pool.map(_paired_boot_pair, (pair for _, pair in items)))
+        except (OSError, PermissionError, concurrent.futures.process.BrokenProcessPool):
+            results = None
+    if results is None:
+        results = [paired_boot(a, b) for _, (a, b) in items]
+    else:
+        for (ck, _), res in zip(items, results):
+            _PAIRED_CACHE[ck] = res
+    return [_PAIRED_CACHE[ck] if ck in _PAIRED_CACHE else paired_boot(*pair) for ck, pair in zip(keys, pairs)]
 
 
 def p90(xs):
