@@ -396,7 +396,7 @@ def where(e, rest, chart_bodies):
     return "only here"
 
 
-def section(rest, ds, root, chart_bodies=None, grok_only=False, entries=None):
+def section(rest, ds, chart_bodies=None, grok_only=False, entries=None):
     """Render selected catalog entries; rest supplies the 'where it appears' column."""
     from analysis.dataset import catalog_rows, finished_text, latency_text, median_seconds, usd as money, price_text, pass_price_text
     chart_bodies = chart_bodies or {}
