@@ -1,6 +1,6 @@
 # course2
 
-Pilot problem (graded by `bench/pilot/checker.py`, not by `bench.grade`). Signature: `def findOrder(numCourses: int, prerequisites: list[list[int]]) -> list[int]:`
+Pilot problem (graded by the pilot's checker, removed in `2e798f2`, not by `bench.grade`). Signature: `def findOrder(numCourses: int, prerequisites: list[list[int]]) -> list[int]:`
 
 Recoverable code: 21 trim-probe completions (`cache/trim/` keeps their text). The problem has 54 rows in `results/2026-10-22-pilot.jsonl` (54 passed); those rows store no code and the pilot's `runs/*.py` were not kept, so they cannot be shown. Outcome below is the row's own `passed` from the pilot checker.
 

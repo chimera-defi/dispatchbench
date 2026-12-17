@@ -1,6 +1,6 @@
 # Pilot (2026-10-22), kept as run
 
-These are the scripts that produced `results/2026-10-22-pilot.jsonl` (205 rows) and `results/2026-10-22-pilot-agentic.jsonl` (6 rows). They are kept for provenance and are not used by `make report`. The changes are limited to CLI paths, which now come from `CLAUDE_BIN` and `CODEX_BIN`, and to stderr tails in the data, which had absolute paths replaced with `<path>`.
+These result rows came from the pilot scripts: `results/2026-10-22-pilot.jsonl` (205 rows) and `results/2026-10-22-pilot-agentic.jsonl` (6 rows). The scripts themselves were removed in `2e798f2`; the rows are kept for provenance and are not used by `make report`. Before removal, the scripts took their CLI paths from `CLAUDE_BIN` and `CODEX_BIN`, and the kept data has absolute paths in stderr tails replaced with `<path>`.
 
 Known problems with the pilot, all fixed in `bench/` and `PLAN.md`:
 - Every run passed, so the pilot shows no failure points.

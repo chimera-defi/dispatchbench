@@ -26,7 +26,7 @@ Start with the table: each problem folder has a `README.md` (summary, expected a
 | [minwindow](minwindow/README.md) | pilot | 0 | 0 | code not recoverable |
 | [wildcard](wildcard/README.md) | pilot | 0 | 0 | code not recoverable |
 
-Pilot problems (fizzbuzz, course2, candy, itinerary, minwindow, wildcard) are graded by `bench/pilot/checker.py` from the row's own `passed`, not by the grade-key check below. Only the trim-probe answers kept their code; the 205 main pilot rows and the repo-task pilot do not. The per-config table below covers p01-p15 only.
+Pilot problems (fizzbuzz, course2, candy, itinerary, minwindow, wildcard) were graded by the pilot's own checker (removed in `2e798f2`) from the row's own `passed`, not by the grade-key check below. Only the trim-probe answers kept their code; the 205 main pilot rows and the repo-task pilot do not. The per-config table below covers p01-p15 only.
 
 Every completion that was graded, as the code the grader saw. Browse `<problem>/index.md` for a table per problem (outcome, grade detail, size, and quality metrics when `results/quality.jsonl` exists).
 
