@@ -144,3 +144,16 @@ def test_subq_cached_input_is_priced_at_the_cached_rate(tmp_path, monkeypatch):
     res, _ = run.call_bedrock("subq-savant-1.4", "default", "hi", str(tmp_path), cli="subq")
     want = (100 * 0.10 + 900 * 0.01 + 500 * 0.50) / 1e6
     assert abs(res["cost_usd"] - want) < 1e-9
+
+
+def test_impossible_cached_usage_stays_unpriced(tmp_path, monkeypatch):
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=fake\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf))
+    monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    for cached in (-1, 1001, 0.5, "900"):
+        body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}],
+                           "usage": {"prompt_tokens": 1000, "completion_tokens": 500,
+                                     "prompt_tokens_details": {"cached_tokens": cached}}})
+        _reply(monkeypatch, body)
+        res, _ = run.call_bedrock("subq-savant-1.4", "default", "hi", str(tmp_path), cli="subq")
+        assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"], cached

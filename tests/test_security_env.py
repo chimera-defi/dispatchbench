@@ -314,3 +314,52 @@ def test_cli_metadata_fields_scrub_env_secrets(monkeypatch, tmp_path):
         stdout=json.dumps(payload), stderr="", returncode=0))
     res, raw = agentic_run.run_agy("gemini-4-argon-medium", "medium", "p", str(tmp_path))
     assert key not in json.dumps(res) and key not in raw
+
+
+def test_error_tail_is_scrubbed_before_truncation(monkeypatch, tmp_path):
+    import json
+
+    from bench import run
+
+    secret = "SECRET1234567890ABCDEFGHIJKLMN"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    stderr = "x" * 20 + secret + "y" * 290
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="not json", stderr=stderr, returncode=1))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "p", str(tmp_path))
+    assert secret not in json.dumps(res)
+    assert secret[-10:] not in (res["error"] or "")
+
+
+def test_agentic_codex_error_line_is_scrubbed_before_truncation(monkeypatch, tmp_path):
+    import json
+
+    secret = "SECRET1234567890ABCDEFGHIJKLMN"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    for pad in range(400):
+        event = {"type": "error", "message": "x" * pad + secret}
+        line = json.dumps(event)
+        if line.index(secret) <= 295 < line.index(secret) + len(secret):
+            break
+    else:
+        raise AssertionError("could not place the secret across the truncation boundary")
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=line, stderr="", returncode=1))
+    monkeypatch.setattr(agentic_run, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({"HOME": str(tmp_path)}))
+    res, _ = agentic_run.run_codex("gpt-6.1-sol", "medium", "p", str(tmp_path))
+    assert secret not in json.dumps(res)
+    assert not any(fragment and fragment in (res["error"] or "") for fragment in (secret[:8], secret[-8:]))
+
+
+def test_scrub_secrets_redacts_encoded_secret_echoes(monkeypatch):
+    import urllib.parse
+
+    from bench.sandbox_env import scrub_secrets
+
+    secret = "sk-live+abc/def="
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    unicode_echo = "".join(f"\\u{ord(c):04x}" for c in secret[:8]) + secret[8:]
+    mixed_unicode_echo = "sk-live" + "\\u002B" + "abc/def="
+    for echo in (urllib.parse.quote(secret, safe=""), urllib.parse.quote_plus(secret, safe=""), unicode_echo, mixed_unicode_echo):
+        redacted = scrub_secrets("prefix " + echo + " suffix")
+        assert secret not in redacted and echo not in redacted
+        assert redacted == "prefix [REDACTED] suffix"
