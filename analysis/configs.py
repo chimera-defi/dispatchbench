@@ -359,8 +359,20 @@ def unregistered_runs(res_dir):
         if not RUN_FILE.search(f): continue
         if f not in listed:
             fails.append(f"configs: results/{f} holds graded rows but is in neither SOURCES nor EXTRA_FILES in analysis/configs.py")
-        with open(os.path.join(res_dir, f)) as rows:
-            seen = {r["config"] if "config" in r else f"pipeline {r['pipeline']}" for r in map(json.loads, filter(str.strip, rows))}
+        path = os.path.join(res_dir, f)
+        try:
+            with open(path) as rows:
+                seen = set()
+                for no, line in enumerate(rows, 1):
+                    if not line.strip(): continue
+                    try: r = json.loads(line)
+                    except ValueError as exc:
+                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: {exc}")
+                    if not isinstance(r, dict):
+                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: expected a JSON object")
+                    seen.add(r["config"] if "config" in r else f"pipeline {r['pipeline']}")
+        except OSError as exc:
+            raise SystemExit(f"configs: cannot read results/{f}: {exc}")
         fails += [f"configs: {c} has graded rows in results/{f} but is not in the registry (analysis/configs.py)" for c in sorted(seen - names)]
     return fails
 

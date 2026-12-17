@@ -50,9 +50,12 @@ def _raw_rows(p):
         except UnicodeDecodeError as exc:
             raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
         for no, line in enumerate(lines, 1):
-            try: rows.append(json.loads(line))
+            try: row = json.loads(line)
             except ValueError as exc:
                 raise SystemExit(f"{os.path.relpath(p, ROOT)}:{no}: invalid JSON row: {exc}")
+            if not isinstance(row, dict):
+                raise SystemExit(f"{os.path.relpath(p, ROOT)}:{no}: invalid JSON row: expected a JSON object")
+            rows.append(row)
         hit = (stamp, rows)
         _LOAD_CACHE[ap] = hit
     return hit[1]

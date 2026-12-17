@@ -9,4 +9,4 @@
 
 **Results:** 21 pass, 0 fail of 21 graded answers. Table and code: [index.md](index.md).
 
-**To verify for yourself:** run it against the pilot's hidden checker: `python3 -I bench/pilot/checker.py course2 <file.py>` (prints JSON with `pass`), or paste it into the original LeetCode problem.
+**To verify for yourself:** paste it into the original LeetCode problem. The pilot's hidden checker was removed in `2e798f2`.

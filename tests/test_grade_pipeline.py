@@ -56,6 +56,11 @@ def test_extract_picks_the_last_python_block(text, expected):
 
 # --- bench.grade.run_sandbox / _norm ---
 
+def test_extract_does_not_close_a_fence_at_inline_backticks():
+    text = "```python\ndef f():\n    return '```'\n```"
+    assert grade_all.extract(text) == "def f():\n    return '```'\n"
+
+
 def test_run_sandbox_returns_outputs_and_timings(tmp_path):
     src = tmp_path / "cand.py"
     src.write_text("def add(a, b):\n    return a + b\n")
@@ -252,3 +257,11 @@ def test_read_limits_exits_when_the_server_closes_early(monkeypatch):
     with pytest.raises(SystemExit, match="closed without a reply"):
         codex_limits.read_limits()
     assert proc.killed
+
+
+def test_read_limits_ignores_non_object_json_lines(monkeypatch):
+    lines = ["[]\n", "null\n", _reply(1, {"ok": True}),
+             _reply(2, {"rateLimits": {"primary": None, "secondary": None, "planType": "pro"}})]
+    proc = _FakeProc(lines)
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", lambda *a, **k: proc)
+    assert codex_limits.read_limits()["plan"] == "pro"

@@ -1,6 +1,6 @@
 # fizzbuzz
 
-Pilot problem (graded by `bench/pilot/checker.py`, not by `bench.grade`). Signature: `def fizzBuzz(n: int) -> list[str]:`
+Pilot problem (graded by the pilot's checker, removed in `2e798f2`, not by `bench.grade`). Signature: `def fizzBuzz(n: int) -> list[str]:`
 
 Recoverable code: 27 trim-probe completions (`cache/trim/` keeps their text). The problem has 61 rows in `results/2026-10-22-pilot.jsonl` (61 passed); those rows store no code and the pilot's `runs/*.py` were not kept, so they cannot be shown. Outcome below is the row's own `passed` from the pilot checker.
 

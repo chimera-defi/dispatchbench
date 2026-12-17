@@ -1,6 +1,6 @@
 # wildcard
 
-Pilot problem (graded by `bench/pilot/checker.py`, not by `bench.grade`). Signature: `def isMatch(s: str, p: str) -> bool:`
+Pilot problem (graded by the pilot's checker, removed in `2e798f2`, not by `bench.grade`). Signature: `def isMatch(s: str, p: str) -> bool:`
 
 No code is recoverable. The problem has 12 rows in `results/2026-10-22-pilot.jsonl` (12 passed); they store only pass/fail and cost, and the pilot's `runs/*.py` were not kept.
 

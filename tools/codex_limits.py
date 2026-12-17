@@ -4,7 +4,7 @@ python3 tools/codex_limits.py results/2026-12-02-codex62-quota.json "before sol6
 
 Reads `account/rateLimits/read` from `codex app-server` (the CLI's own JSON-RPC). Keeps only the limit fields:
 no account id, credit ids or anything else from the reply. Readings include any other use of the same login."""
-import datetime, json, os, subprocess, sys
+import argparse, datetime, json, math, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -12,31 +12,64 @@ if ROOT not in sys.path:
 from bench.codex_env import isolated_codex_env
 
 
+
 def read_limits():
-    with isolated_codex_env() as env:
-        p = subprocess.Popen(["codex", "app-server"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        try:
-            def send(obj): p.stdin.write(json.dumps(obj) + "\n"); p.stdin.flush()
-            def recv(want):
-                for line in p.stdout:
-                    try: m = json.loads(line)
-                    except json.JSONDecodeError: continue
-                    if isinstance(m, dict) and m.get("id") == want: return m
-                raise SystemExit("codex app-server closed without a reply")
-            send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "dispatchbench-limits", "version": "1"}}}); recv(1)
-            send({"method": "initialized"})
-            send({"id": 2, "method": "account/rateLimits/read", "params": {}})
-            rl = recv(2)["result"]["rateLimits"]
-        finally:
-            p.kill()
-    win = lambda w: w and {"used_percent": w["usedPercent"], "window_mins": w["windowDurationMins"],
-                           "resets_at": datetime.datetime.fromtimestamp(w["resetsAt"], datetime.timezone.utc).isoformat(timespec="seconds")}
+    try:
+        with isolated_codex_env() as env:
+            p = subprocess.Popen(["codex", "app-server"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            try:
+                def send(obj): p.stdin.write(json.dumps(obj) + "\n"); p.stdin.flush()
+                def recv(want):
+                    for line in p.stdout:
+                        try: m = json.loads(line)
+                        except json.JSONDecodeError: continue
+                        if isinstance(m, dict) and m.get("id") == want: return m
+                    raise SystemExit("codex app-server closed without a reply")
+                send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "dispatchbench-limits", "version": "1"}}}); recv(1)
+                send({"method": "initialized"})
+                send({"id": 2, "method": "account/rateLimits/read", "params": {}})
+                reply = recv(2)
+                result = reply.get("result") if isinstance(reply, dict) else None
+                rl = result.get("rateLimits") if isinstance(result, dict) else None
+                if not isinstance(rl, dict):
+                    raise SystemExit("codex_limits: codex app-server returned malformed rateLimits")
+            finally:
+                p.kill()
+    except OSError as exc:
+        raise SystemExit(f"codex_limits: cannot run codex app-server: {exc}")
+    def win(w):
+        if not isinstance(w, dict) or not w:
+            return None
+        num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+        reset = num(w.get("resetsAt"))
+        resets_at = None
+        if reset is not None:
+            try: resets_at = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).isoformat(timespec="seconds")
+            except (OverflowError, OSError, ValueError): pass
+        return {"used_percent": num(w.get("usedPercent")), "window_mins": num(w.get("windowDurationMins")), "resets_at": resets_at}
     return {"plan": rl.get("planType"), "primary": win(rl.get("primary")), "secondary": win(rl.get("secondary")),
             "limit_reached": rl.get("rateLimitReachedType")}
 
 
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("path"); ap.add_argument("label")
+    a = ap.parse_args(argv)
+    rows = []
+    if os.path.exists(a.path):
+        try:
+            with open(a.path) as src: rows = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"codex_limits: cannot read {a.path}: {exc}")
+        if not isinstance(rows, list):
+            raise SystemExit(f"codex_limits: {a.path} is not a JSON list")
+    row = {"read_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "label": a.label, **read_limits()}
+    try:
+        with open(a.path, "w") as out: json.dump(rows + [row], out, indent=1)
+    except OSError as exc:
+        raise SystemExit(f"codex_limits: cannot write {a.path}: {exc}")
+    print(json.dumps(row))
+
+
 if __name__ == "__main__":
-    path, label = sys.argv[1], sys.argv[2]
-    row = {"read_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "label": label, **read_limits()}
-    rows = json.load(open(path)) if os.path.exists(path) else []
-    json.dump(rows + [row], open(path, "w"), indent=1); print(json.dumps(row))
+    main()

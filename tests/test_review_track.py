@@ -32,6 +32,11 @@ def test_verdict_ignores_an_inline_fence_before_the_json_block():
     assert review_track.verdict(bare) == payload
 
 
+def test_verdict_does_not_close_a_fence_at_backticks_inside_json_strings():
+    payload = {"verdict": "wrong", "call": "f('```')", "expected": "```"}
+    assert review_track.verdict(f"```json\n{json.dumps(payload, indent=1)}\n```") == payload
+
+
 def test_grade_replies_marks_non_string_content_malformed(tmp_path, monkeypatch):
     key = tmp_path / "key.json"
     key.write_text(json.dumps({"rv01": {"problem": "p01_overlap_minutes", "outcome": "pass", "grade_detail": ""}}))
@@ -44,3 +49,9 @@ def test_grade_replies_marks_non_string_content_malformed(tmp_path, monkeypatch)
     row = json.loads((tmp_path / "review-tester.jsonl").read_text().strip())
     assert row["result"] == "malformed reply"
     assert row["detail"] == "reply content is not a string"
+
+
+def test_verdict_ignores_an_inline_fence_before_a_bare_json_block():
+    payload = {"verdict": "correct"}
+    text = f"The helper prints ``` like this, then returns.\n\n```\n{json.dumps(payload)}\n```"
+    assert review_track.verdict(text) == payload
