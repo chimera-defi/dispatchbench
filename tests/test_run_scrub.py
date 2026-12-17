@@ -111,6 +111,14 @@ def test_subq_bedrock_path_prices_cached_input_at_cached_rate(tmp_path, monkeypa
     assert res["cached_tok"] == 800 and abs(res["cost_usd"] - expected) < 1e-9
 
 
+def test_subq_stream_impossible_usage_stays_unpriced(tmp_path, monkeypatch):
+    for usage in ({"prompt_tokens": -1, "completion_tokens": 500},
+                  {"prompt_tokens": 1000, "completion_tokens": float("inf")},
+                  {"prompt_tokens": 1000, "completion_tokens": 500, "prompt_tokens_details": {"cached_tokens": 1001}}):
+        res, _ = _subq_stream_setup(tmp_path, monkeypatch, usage)
+        assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"], usage
+
+
 def test_subq_stream_missing_usage_stays_unpriced(tmp_path, monkeypatch):
     res, _ = _subq_stream_setup(tmp_path, monkeypatch, None)
     assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]

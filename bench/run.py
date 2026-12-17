@@ -42,7 +42,7 @@ BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.10, 3.30),
     "openai.gpt-oss-120b-1:0": (0.15, 0.60), "moonshotai.kimi-k2.5": (0.60, 3.00)}
 SUBQ_URL = "https://api.subq.ai/v1/chat/completions"; SUBQ_KEY_FILE = os.path.expanduser("~/secrets/subq.env")  # SUBQ_API_KEY=...
 SUBQ_PRICE = {"subq-savant-1.4": (0.10, 0.50)}  # USD per 1M in / out; docs.subq.ai models page and subq.ai/pricing, read 2026-12-03 (PLAN.md deviation 40)
-SUBQ_CACHED_INPUT_PRICE = 0.01  # USD per 1M cached input tokens (PLAN.md deviation 40)
+SUBQ_CACHED_INPUT_PRICE = 0.01  # USD per 1M cached input tokens, same source
 SUBQ_BUDGET_USD = float(os.environ.get("SUBQ_BUDGET_USD", "2.00"))  # stop for the SubQ ledger
 BEDROCK_BUDGET_USD = float(os.environ.get("BEDROCK_BUDGET_USD", "15.00"))
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
@@ -248,6 +248,25 @@ def _spend_total(cache_root, default_root, amount):
     return total
 
 
+def _valid_cost(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 and (isinstance(value, int) or math.isfinite(value))
+
+
+def _cost_value(row):
+    value = row.get("cost_usd")
+    if value is not None and not _valid_cost(value):
+        raise ValueError("cost_usd must be a finite non-negative number")
+    return value
+
+
+def _clean_cost(value):
+    return value if _valid_cost(value) else None
+
+
+def _whole_number(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
 def claude_spend(cache_root=None):
     """Known Claude CLI cost across every cache directory, including retained retry receipts."""
     def amount(d):
@@ -283,9 +302,14 @@ def scrub_data(value):
     return value
 
 
+def _valid_token_count(value):
+    if isinstance(value, int) and not isinstance(value, bool): return value >= 0
+    return isinstance(value, float) and math.isfinite(value) and value >= 0 and value.is_integer()
+
+
 def _token_count(container, key):
     value = container.get(key, 0)
-    return value if _finite_count(value) else 0
+    return value if _valid_token_count(value) else 0
 
 
 def _finite_count(value):
@@ -317,10 +341,19 @@ def _amount(value, name):
     return value
 
 
-def _cached_tokens(usage, inp):
-    details = usage.get("prompt_tokens_details") if isinstance(usage.get("prompt_tokens_details"), dict) else {}
-    cached = _token_count(details, "cached_tokens")
-    return cached if 0 <= cached <= inp else 0
+def _usage_tokens(u):
+    """Validated OpenAI-shaped usage numbers, or None when they cannot support a price."""
+    if not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u:
+        return None
+    inp = u.get("prompt_tokens")
+    out = u.get("completion_tokens")
+    details = u.get("completion_tokens_details") if isinstance(u.get("completion_tokens_details"), dict) else {}
+    rs = details.get("reasoning_tokens", 0)
+    pd = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
+    cached = pd.get("cached_tokens", 0)
+    if not all(_valid_token_count(x) for x in (inp, out, rs, cached)) or cached > inp:
+        return None
+    return inp, cached, out, rs
 
 
 def subq_cost_of(d):
@@ -394,12 +427,18 @@ def error_kind(row):
 
 def cache_state(fp):
     if not os.path.exists(fp): return None, None
+    rel = os.path.relpath(fp, ROOT)
     try:
         with open(fp) as src: prior = json.load(src)
     except (OSError, ValueError) as exc:
-        raise SystemExit(f"cannot read cache row {os.path.relpath(fp, ROOT)}: {exc}")
+        raise SystemExit(f"cannot read cache row {rel}: {exc}")
     if not isinstance(prior, dict):
-        raise SystemExit(f"cannot read cache row {os.path.relpath(fp, ROOT)}: expected a JSON object")
+        raise SystemExit(f"cannot read cache row {rel}: expected a JSON object")
+    if prior.get("error") is not None and not isinstance(prior.get("error"), str):
+        raise SystemExit(f"cannot read cache row {rel}: error must be a string")
+    retry_count = prior.get("retry_count", 0)
+    if not isinstance(retry_count, int) or isinstance(retry_count, bool) or retry_count < 0:
+        raise SystemExit(f"cannot read cache row {rel}: retry_count must be a non-negative integer")
     if prior.get("is_error") and error_kind(prior) == "limit": return "stopped: quota/rate limit", prior
     if prior.get("is_error") and error_kind(prior) == "infrastructure" and retry_count(prior) < 1: return None, prior
     return "cached", prior
@@ -440,7 +479,7 @@ def call_claude(mid, eff, prompt, cwd):
                 in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
-                cost_usd=_cost_or_none(d.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns"))), scrub_secrets(r.stdout)
+                cost_usd=_cost_or_none(d.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)", turns=_whole_number(d.get("num_turns")))), scrub_secrets(r.stdout)
 
 
 def call_agy(mid, eff, prompt, cwd):
@@ -461,10 +500,10 @@ def call_agy(mid, eff, prompt, cwd):
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     return scrub_data(dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
                 error=scrub_secrets(str(response or "") + " " + stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
-                api_duration_ms=int(dur_s * 1000) if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) and math.isfinite(dur_s) else None,
+                api_duration_ms=duration_ms(dur_s, 1000),
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
-                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns"))), scrub_secrets(r.stdout)
+                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=_whole_number(d.get("num_turns")))), scrub_secrets(r.stdout)
 
 
 def bedrock_key():
@@ -527,16 +566,12 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     msg = ch.get("message") or {}
     if not isinstance(msg, dict): msg = {}
     content = msg.get("content") if isinstance(msg.get("content"), str) else ""
-    out = u.get("completion_tokens") if isinstance(u, dict) else None
-    inp = u.get("prompt_tokens", 0) if isinstance(u, dict) else 0
-    details = u.get("completion_tokens_details") if isinstance(u, dict) else None
-    rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u
-            or not _finite_count(out) or not _finite_count(inp) or not _finite_count(rs)):
+    usage = _usage_tokens(u)
+    if usage is None:
         res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
         return res, raw
+    inp, cached, out, rs = usage
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
-    cached = _cached_tokens(u, inp)
     input_cost = (inp - cached) * pin + cached * (SUBQ_CACHED_INPUT_PRICE if subq else pin)
     reasoning = msg.get("reasoning_content") or msg.get("reasoning")
     res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
@@ -585,15 +620,11 @@ def call_subq_stream(mid, prompt):
     res["wall_s"] = time.monotonic() - t
     fin = redact(fin, key) if isinstance(fin, str) else fin
     res.update(text=redact("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
-    out = usage.get("completion_tokens") if isinstance(usage, dict) else None
-    inp = usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0
-    details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
-    rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(usage, dict) or "prompt_tokens" not in usage or "completion_tokens" not in usage
-            or not _finite_count(out) or not _finite_count(inp) or not _finite_count(rs)):
+    valid = _usage_tokens(usage)
+    if valid is None:
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
+    inp, cached, out, rs = valid
     billed = out if rs <= out else out + rs
-    cached = _cached_tokens(usage, inp)
     input_cost = (inp - cached) * pin + cached * SUBQ_CACHED_INPUT_PRICE
     res.update(is_error=False, error=None, error_type="model", in_tok=inp, cached_tok=cached,
                out_tok=billed, reasoning_tok=rs, cost_usd=round((input_cost + billed * pout) / 1e6, 6))

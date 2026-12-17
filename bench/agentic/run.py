@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, retry_count, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -109,7 +109,7 @@ def run_claude(mid, eff, prompt, w):
     return scrub_data(dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), cost_usd=_cost_or_none(res.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)",
-                turns=res.get("num_turns"), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
+                turns=_whole_number(res.get("num_turns")), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
                 error=None if res and not res.get("is_error") and not r.returncode else err_text[-300:],
                 error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0)), scrub_secrets(r.stdout)
 
@@ -189,14 +189,9 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         error = scrub_secrets(" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
     else:
         error = None
-    dur_s = d.get("duration_seconds")
-    dur_ms = d.get("duration_ms")
-    if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) and math.isfinite(dur_s):
-        dur_ms = int(dur_s * 1000)
-    elif isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool) and math.isfinite(dur_ms):
-        dur_ms = int(dur_ms)
-    else:
-        dur_ms = None
+    dur_ms = duration_ms(d.get("duration_seconds"), 1000)
+    if dur_ms is None:
+        dur_ms = duration_ms(d.get("duration_ms"))
     return scrub_data(dict(
         in_tok=_token_count(u, "input_tokens"),
         cached_tok=_token_count(u, "cache_read_tokens"),
@@ -206,7 +201,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         cost_usd=None,
         cost_kind="subscription (tokens reported, no dollars)",
         api_duration_ms=dur_ms,
-        turns=d.get("num_turns"),
+        turns=_whole_number(d.get("num_turns")),
         tool_calls=_parse_agy_tools(d.get("tool_calls")),
         delegate_calls=None,
         is_error=bad,

@@ -44,3 +44,9 @@ def test_grade_replies_marks_non_string_content_malformed(tmp_path, monkeypatch)
     row = json.loads((tmp_path / "review-tester.jsonl").read_text().strip())
     assert row["result"] == "malformed reply"
     assert row["detail"] == "reply content is not a string"
+
+
+def test_verdict_ignores_an_inline_fence_before_a_bare_json_block():
+    payload = {"verdict": "correct"}
+    text = f"The helper prints ``` like this, then returns.\n\n```\n{json.dumps(payload)}\n```"
+    assert review_track.verdict(text) == payload
