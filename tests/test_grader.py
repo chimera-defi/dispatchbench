@@ -51,3 +51,17 @@ def test_candidate_symlinking_tests_fails_visible_cleanly(tmp_path):
     assert result['passed'] == 0 and result['failed'] == 0
     assert 'visible tests directory' in result['tail']
     assert result['collected_ids'] == [] and result['reports'] == []
+
+
+def test_candidate_symlinking_a_visible_test_file_fails_cleanly(tmp_path):
+    repo = tmp_path / 'repo'; repo.mkdir()
+    (repo / 'tests').mkdir()
+    (repo / 'thing.py').write_text('VALUE = True\n')
+    outside = tmp_path / 'outside_test.py'
+    outside.write_text('def test_ok():\n    assert True\n')
+    (repo / 'tests/test_thing.py').symlink_to(outside)
+    result = A.visible_pytest(str(repo))
+    assert result['ok'] is False
+    assert result['passed'] == 0 and result['failed'] == 0
+    assert 'symlink' in result['tail']
+    assert result['collected_ids'] == [] and result['reports'] == []
