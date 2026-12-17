@@ -370,6 +370,16 @@ def test_no_zero_dollar_labels_for_subscription_models():
     assert buf.getvalue() == ps
 
 
+def test_price_speed_subq_cost_uses_the_cached_input_rate():
+    from tools import price_speed as ps
+    row = {"config": "subq-savant14-default", "model": "subq-savant-1.4", "cost_kind": "list price x tokens",
+           "in_tok": 1000, "cached_tok": 900, "out_tok": 500}
+    want = (100 * 0.10 + 900 * 0.01 + 500 * 0.50) / 1e6
+    assert abs(ps.cost(row) - want) < 1e-12
+    ergo = dict(row, model="us.amazon.ergo-1.0", config="ergo10-default")
+    assert abs(ps.cost(ergo) - (1000 * 1.10 + 500 * 3.30) / 1e6) < 1e-12
+
+
 def test_price_speed_stats_toks_and_edge_cases():
     from tools import price_speed as ps
 

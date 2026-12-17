@@ -75219,7 +75219,7 @@
     [
      "SubQ Savant 1.4",
      "$0.0043",
-     "tokens x $0.1 in / $0.5 out per 1M (provider list)",
+     "tokens x $0.1 in / $0.5 out per 1M; cached input $0.01 per 1M (provider list)",
      "pay per token; no subscription"
     ],
     [
@@ -75553,7 +75553,7 @@
      "440.5",
      "58.2",
      "5,758 (5,065)",
-     "$0.0043 · tokens x $0.1 in / $0.5 out per 1M (provider list)",
+     "$0.0043 · tokens x $0.1 in / $0.5 out per 1M; cached input $0.01 per 1M (provider list)",
      "pay per token; no subscription",
      "none sent: SubQ documents no maximum (4M window shared with input)",
      "1"
