@@ -187,9 +187,11 @@ def test_env_secret_scrub_handles_encoded_forms(monkeypatch):
     monkeypatch.setenv("FAKE_API_KEY", key)
     enc = quote(key, safe="")
     esc = "\\u%04x" % ord(key[0]) + key[1:]
-    for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc):
+    upper = "\\U%04X" % ord(key[0]) + key[1:]
+    wide = "\\U%08x" % ord(key[0]) + key[1:]
+    for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc, upper, wide):
         out = sandbox_env.scrub_secrets(f"leak {text} end")
-        assert key not in out and enc not in out and enc.lower() not in out and esc not in out and "[REDACTED]" in out, out
+        assert key not in out and enc not in out and enc.lower() not in out and text not in out and "[REDACTED]" in out, out
 
 
 def test_cli_error_slices_after_scrubbing(monkeypatch, tmp_path):
