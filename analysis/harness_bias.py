@@ -11,14 +11,28 @@ REPS = range(11, 21)  # 10 fresh repeats, as pre-registered
 def boot(cells, fn, n=10000, seed=1):
     """cells: {problem: {(harness,cfg): [values by repeat]}} paired; fn(per-problem list of paired tuples)->stat"""
     rng = random.Random(seed)
-    probs = list(cells)
+    randrange = rng.randrange
+    groups = [(pairs := cells[p], len(pairs)) for p in cells]
     out = []
+    append = out.append
+    if fn is interaction:
+        total = sum(lp for _, lp in groups)
+        for _ in range(n):
+            s0 = s1 = s2 = s3 = 0
+            for pairs, lp in groups:
+                for _ in range(lp):
+                    t = pairs[randrange(lp)]
+                    s0 += t[0]["passed"]; s1 += t[1]["passed"]; s2 += t[2]["passed"]; s3 += t[3]["passed"]
+            a0 = s0 / total; a1 = s1 / total; a2 = s2 / total; a3 = s3 / total
+            append((a1 - a0) - (a3 - a2))
+        out.sort()
+        return out[int(0.025 * n)], out[int(0.975 * n) - 1]
     for _ in range(n):
         tot = []
-        for p in probs:
-            pairs = cells[p]
-            tot.extend(pairs[rng.randrange(len(pairs))] for _ in pairs)
-        out.append(fn(tot))
+        extend = tot.extend
+        for pairs, lp in groups:
+            extend([pairs[randrange(lp)] for _ in range(lp)])
+        append(fn(tot))
     out.sort()
     return out[int(0.025 * n)], out[int(0.975 * n) - 1]
 
@@ -44,8 +58,11 @@ def paired_cells(rows):
 def interaction(tot, f=lambda r: float(r["passed"])):
     """Change in the luna-minus-Haiku gap from Claude's harness to Codex's."""
     n = len(tot)
-    a = [sum(f(t[i]) for t in tot) / n for i in range(4)]
-    return (a[1] - a[0]) - (a[3] - a[2])
+    s0 = s1 = s2 = s3 = 0.0
+    for t in tot:
+        s0 += f(t[0]); s1 += f(t[1]); s2 += f(t[2]); s3 += f(t[3])
+    a0 = s0 / n; a1 = s1 / n; a2 = s2 / n; a3 = s3 / n
+    return (a1 - a0) - (a3 - a2)
 
 
 def pass_summary(rows):
