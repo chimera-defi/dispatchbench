@@ -30,3 +30,25 @@ def test_merge_drops_keeps_content_lines_starting_with_two_plus(monkeypatch):
         "merge m123 dropped analysis/foo.py: ++value",
         "merge m123 dropped analysis/foo.py: lost line here",
     ]
+
+
+def test_merge_drops_covers_tools_scripts(monkeypatch):
+    responses = {
+        ("log", "--merges", "--format=%H %h", "main..HEAD"): "mergehash m123\n",
+        ("rev-list", "--parents", "-n1", "mergehash"): "mergehash p1 p2",
+        ("merge-base", "p1", "p2"): "basehash",
+        ("diff", "--name-only", "basehash", "p1"): "tools/probe.py\n",
+        ("diff", "--name-only", "basehash", "p2"): "",
+        ("show", "mergehash:tools/probe.py"): "kept\n",
+        ("diff", "-U0", "basehash", "p1", "--", "tools/probe.py"): (
+            "diff --git a/tools/probe.py b/tools/probe.py\n"
+            "--- a/tools/probe.py\n"
+            "+++ b/tools/probe.py\n"
+            "@@ -0,0 +1,2 @@\n"
+            "+kept\n"
+            "+lost probe line\n"
+        ),
+    }
+
+    monkeypatch.setattr(landcheck, "git", lambda *args: responses[args])
+    assert landcheck.merge_drops("main") == ["merge m123 dropped tools/probe.py: lost probe line"]
