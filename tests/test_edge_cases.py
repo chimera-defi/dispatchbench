@@ -230,6 +230,18 @@ def test_agentic_cli_rejects_empty_duplicate_and_unsupported_configs(capsys):
         A.parse_configs("")
 
 
+def test_agentic_run_claude_tolerates_non_list_content(monkeypatch, tmp_path):
+    from bench.agentic import run as A
+    lines = [json.dumps({"type": "assistant", "message": {"content": 123}}),
+             json.dumps({"type": "assistant", "message": {"content": "plain text"}}),
+             json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash"}]}}),
+             json.dumps({"type": "result", "usage": {}, "result": "ok"})]
+    monkeypatch.setattr(A, "check_claude_budget", lambda: None)
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    res, _ = A.run_claude("claude-haiku-5-5", "low", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["tool_calls"] == {"Bash": 1}
+
+
 def test_agentic_run_codex_ignores_non_string_item_type(monkeypatch, tmp_path):
     import contextlib
     from bench.agentic import run as A
@@ -400,6 +412,23 @@ def test_grade_all_repairs_corrupt_grade_cache_atomically(monkeypatch, tmp_path)
     row = json.loads(out.read_text().strip())
     assert row["outcome"] == "pass" and row["passed"] is True
     assert not list(grades.glob("*.tmp"))
+
+
+def test_spend_accepts_null_cost_kind_and_rejects_bad_cost_values(tmp_path):
+    legacy = tmp_path / "legacy.json"
+    legacy.write_text(json.dumps({"cli": None, "model": None, "cost_kind": None, "cost_usd": 0.25}))
+    assert run.claude_spend(tmp_path) == 0.0
+    legacy.unlink()
+    row = tmp_path / "claude.json"
+    row.write_text(json.dumps({"cli": "claude", "cost_kind": "measured", "cost_usd": 0.25}))
+    assert run.claude_spend(tmp_path) == 0.25
+    row.unlink()
+    for bad in ("0.25", -1, True, float("nan")):
+        row = tmp_path / "bad.json"
+        row.write_text(json.dumps({"cli": "claude", "cost_kind": "measured", "cost_usd": bad}))
+        with pytest.raises(SystemExit, match="cannot read cache row"):
+            run.claude_spend(tmp_path)
+        row.unlink()
 
 
 def test_spend_rejects_unpriced_unknown_bedrock_model(tmp_path):

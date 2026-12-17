@@ -212,17 +212,32 @@ def key_for(config, pid, rep, prompt):
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
+def _valid_cost(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+
+
+def _cost_value(row):
+    value = row.get("cost_usd")
+    if value is not None and not _valid_cost(value):
+        raise ValueError("cost_usd must be a finite non-negative number")
+    return value
+
+
 def _spend_total(cache_root, default_root, amount):
     total = 0.0
     for base, _, files in os.walk(cache_root or default_root):
         for f in files:
             if not f.endswith(".json"): continue
             path = os.path.join(base, f)
+            rel = os.path.relpath(path, ROOT)
             try:
                 with open(path) as src: row = json.load(src)
             except (OSError, ValueError) as exc:
-                raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: {exc}")
-            total += amount(row)
+                raise SystemExit(f"cannot read cache row {rel}: {exc}")
+            try:
+                total += amount(row)
+            except (TypeError, KeyError, AttributeError, ValueError, OverflowError) as exc:
+                raise SystemExit(f"cannot read cache row {rel}: {type(exc).__name__}: {exc}") from exc
     return total
 
 
@@ -231,8 +246,8 @@ def claude_spend(cache_root=None):
     def amount(d):
         if not isinstance(d, dict): return 0.0
         claude = (d.get("cli") == "claude" or str(d.get("model", "")).startswith("claude") or
-                  (not d.get("cli") and not d.get("model") and d.get("cost_kind", "").startswith("measured")))
-        return ((d.get("cost_usd") or 0.0) if claude else 0.0) + amount(d.get("previous_attempt"))
+                  (not d.get("cli") and not d.get("model") and (d.get("cost_kind") or "").startswith("measured")))
+        return ((_cost_value(d) or 0.0) if claude else 0.0) + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, os.path.join(ROOT, "cache"), amount)
 
 
@@ -277,8 +292,9 @@ def subq_cost_of(d):
     if not isinstance(d, dict): return 0.0
     own = 0.0
     if d.get("cli") == "subq":
-        if d.get("cost_usd") is not None:
-            own = d["cost_usd"]
+        cost = _cost_value(d)
+        if cost is not None:
+            own = cost
         elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
             price = SUBQ_PRICE.get(d.get("model"))
             if not price:
@@ -298,8 +314,9 @@ def bedrock_spend(cache_root=None):
         if not isinstance(d, dict): return 0.0
         own = 0.0
         if d.get("cli") == "bedrock":
-            if d.get("cost_usd") is not None:
-                own = d["cost_usd"]
+            cost = _cost_value(d)
+            if cost is not None:
+                own = cost
             elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
                 price = BEDROCK_PRICE.get(d.get("model"))
                 if not price:

@@ -90,17 +90,24 @@ def build():
 
 
 def grade(cell, text):
-    m = re.findall(r"ANSWER\s*(\{.*\})", text or "")
+    if not isinstance(text, str): return "no_answer", None
+    m = re.findall(r"ANSWER\s*(\{.*\})", text)
     if not m: return "no_answer", None
     try: got = json.loads(m[-1])
     except ValueError: return "no_answer", None
+    if not isinstance(got, dict): return "wrong", got
     key = json.load(open(f"{PD}/key.json"))[cell[0]]
+
+    def num(z):
+        if isinstance(z, bool): return None
+        try: return float(str(z).strip())
+        except (TypeError, ValueError): return None
+
     if cell[0] == "M":
-        ok = abs(got.get("a_eth", 0) - key["a_eth"]) / key["a_eth"] < 0.02 and abs(got.get("gross_profit_eth", 0) - key["gross_profit_eth"]) / max(key["gross_profit_eth"], 1e-9) < 0.05
+        a, g = num(got.get("a_eth")), num(got.get("gross_profit_eth"))
+        ok = (a is not None and g is not None and abs(a - key["a_eth"]) / key["a_eth"] < 0.02
+              and abs(g - key["gross_profit_eth"]) / max(key["gross_profit_eth"], 1e-9) < 0.05)
     else:
-        def num(z):
-            try: return float(str(z).strip())
-            except ValueError: return None
         ok = all(str(got.get(k)).strip().lower() == str(v).strip().lower() or (isinstance(v, (int, float)) and num(got.get(k)) is not None and abs(num(got[k]) - v) < 1e-9) for k, v in key.items())
     return ("pass" if ok else "wrong"), got
 
