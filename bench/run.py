@@ -251,6 +251,16 @@ def _scrub(text, key):
     return redact(text, key)
 
 
+def scrub_data(value):
+    """Recursively scrub secret-looking environment values from strings, mapping keys and containers."""
+    if isinstance(value, str): return scrub_secrets(value)
+    if isinstance(value, dict):
+        return {scrub_data(k) if isinstance(k, str) else k: scrub_data(v) for k, v in value.items()}
+    if isinstance(value, list): return [scrub_data(v) for v in value]
+    if isinstance(value, tuple): return tuple(scrub_data(v) for v in value)
+    return value
+
+
 def _token_count(container, key):
     value = container.get(key, 0)
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
@@ -362,14 +372,14 @@ def call_claude(mid, eff, prompt, cwd):
     details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
     result = scrub_secrets(d.get("result") if isinstance(d.get("result"), str) else "")
     stderr = scrub_secrets(r.stderr if isinstance(r.stderr, str) else "")
-    return dict(wall_s=wall, text=result, is_error=bool(d.get("is_error")) or r.returncode != 0,
+    return scrub_data(dict(wall_s=wall, text=result, is_error=bool(d.get("is_error")) or r.returncode != 0,
                 error=(stderr or result)[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
                 api_duration_ms=d.get("duration_api_ms"),
                 in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
-                cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns")), scrub_secrets(r.stdout)
+                cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns"))), scrub_secrets(r.stdout)
 
 
 def call_agy(mid, eff, prompt, cwd):
@@ -388,12 +398,12 @@ def call_agy(mid, eff, prompt, cwd):
     response_text = response if isinstance(response, str) else ""
     stderr = r.stderr if isinstance(r.stderr, str) else ""
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
-    return dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
+    return scrub_data(dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
                 error=scrub_secrets(str(response or "") + " " + stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
                 api_duration_ms=int(dur_s * 1000) if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) and math.isfinite(dur_s) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
-                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns")), scrub_secrets(r.stdout)
+                cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=d.get("num_turns"))), scrub_secrets(r.stdout)
 
 
 def bedrock_key():
@@ -427,7 +437,8 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     scrub = lambda text: _scrub(text, key)
     cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
-    req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
                cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
     t = time.monotonic(); raw = ""
@@ -482,7 +493,8 @@ def call_subq_stream(mid, prompt):
     key = subq_key()
     pin, pout = SUBQ_PRICE[mid]
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "stream": True, "stream_options": {"include_usage": True}}).encode()
-    req = urllib.request.Request(SUBQ_URL, data=body, method="POST", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    req = urllib.request.Request(SUBQ_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
     t = time.monotonic(); parts = []; usage = None; fin = None
@@ -510,6 +522,7 @@ def call_subq_stream(mid, prompt):
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
+    fin = redact(fin, key) if isinstance(fin, str) else fin
     res.update(text=redact("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
     out = usage.get("completion_tokens") if isinstance(usage, dict) else None
     inp = usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0
@@ -523,7 +536,7 @@ def call_subq_stream(mid, prompt):
     input_cost = (inp - cached) * pin + cached * SUBQ_CACHED_INPUT_PRICE
     res.update(is_error=False, error=None, error_type="model", in_tok=inp, cached_tok=cached,
                out_tok=billed, reasoning_tok=rs, cost_usd=round((input_cost + billed * pout) / 1e6, 6))
-    return res, json.dumps({"usage": usage, "finish_reason": fin})
+    return res, redact(json.dumps({"usage": usage, "finish_reason": fin}), key)
 
 
 def parse_codex(stdout):
@@ -594,6 +607,8 @@ def one(config, pid, rep, phase, lanes):
         shutil.rmtree(cwd, ignore_errors=True)
     if res.get("error"):
         res["error"] = res["error"].replace(cwd, "<cwd>").replace(os.path.expanduser("~"), "~")
+    res = scrub_data(res)
+    raw = scrub_secrets(raw)
     entry = dict(key=key, ts=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), phase=phase, config=config, cli=cli,
                  cli_version=cli_version(cli), model=mid, effort=eff, problem=pid, repeat=rep, lanes=lanes,
                  prompt_sha=hashlib.sha256(prompt.encode()).hexdigest()[:12], **res)

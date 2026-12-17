@@ -288,3 +288,27 @@ def test_subq_probes_haiku_scrubs_env_secrets(monkeypatch, tmp_path):
         stdout=json.dumps({"is_error": True, "result": "echo " + key, "usage": {}}), stderr=key, returncode=0))
     res = subq_probes.haiku("hi")
     assert key not in json.dumps(res)
+
+
+def test_cli_metadata_fields_scrub_env_secrets(monkeypatch, tmp_path):
+    import json
+
+    from bench import run
+
+    key = "super-secret-metadata-key"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    monkeypatch.setenv("GEMINI_API_KEY", key)
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps({"type": "result", "usage": {"input_tokens": 1, "output_tokens": 1}, "result": "ok",
+                           "num_turns": key, "duration_api_ms": key}), stderr="", returncode=0))
+    res, raw = run.call_claude("claude-haiku-5-5", "low", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key not in raw
+
+    monkeypatch.setattr(agentic_run, "agy_bin", lambda: "/fake/agy")
+    payload = {"status": "SUCCESS", "response": "ok", "usage": {"input_tokens": 1, "output_tokens": 1},
+               "tool_calls": {"echo " + key: 1}, "num_turns": key}
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps(payload), stderr="", returncode=0))
+    res, raw = agentic_run.run_agy("gemini-4-argon-medium", "medium", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key not in raw

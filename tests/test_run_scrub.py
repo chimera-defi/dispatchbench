@@ -166,3 +166,14 @@ def test_subq_probe_budget_charges_unpriced_rows_at_worst_case(tmp_path, monkeyp
     monkeypatch.setattr(subq_probes, "OUT", str(out))
     monkeypatch.setattr(subq_probes.run, "subq_spend", lambda *a, **k: 0.5)
     assert abs(subq_probes.spent() - (0.5 + 0.11 + 0 + 1.25)) < 1e-9
+
+
+def test_subq_stream_finish_reason_and_raw_are_redacted(tmp_path, monkeypatch):
+    key = "ABSK-subq-secret/key+"
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=" + key + "\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    event = {"choices": [{"delta": {"content": "ok"}, "finish_reason": key}], "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
+    lines = [b"data: " + json.dumps(event).encode() + b"\n", b"data: [DONE]\n"]
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _stream(lines))
+    res, raw = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert key not in str(res["finish_reason"]) and key not in raw
