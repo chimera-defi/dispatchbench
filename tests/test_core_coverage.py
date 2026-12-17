@@ -79,3 +79,18 @@ def test_landcheck_allowed_reasons_expands_groups_and_removal_findings(monkeypat
     path.write_text(json.dumps(allow))
     monkeypatch.setattr(landcheck, "ALLOW", str(path))
     assert landcheck.removal_findings(["x", "y", "z"]) == ["z"]
+
+
+def test_subq_probe_build_keeps_every_log_row_when_not_truncated(monkeypatch, tmp_path):
+    from tools import subq_probes
+    rows = [
+        {"config": "a", "problem": "p01_x", "repeat": 1, "wall_s": 1.0, "outcome": "pass", "finish_reason": None, "out_tok": 1, "error": None},
+        {"config": "b", "problem": "p02_y", "repeat": 2, "wall_s": 5.0, "outcome": "pass", "finish_reason": None, "out_tok": 2, "error": None},
+    ]
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    monkeypatch.setattr(subq_probes, "files", lambda globs: [])
+    monkeypatch.setattr(subq_probes, "rows", lambda path: rows if "2026-12-02-ergo" in path else [])
+    subq_probes.build()
+    key = json.loads((tmp_path / "key.json").read_text())
+    assert key["C"] == {"q1": 2, "q2": 0, "q3": "p02_y/b"}
+    assert len((tmp_path / "C.txt").read_text().split("\n\n", 1)[0].splitlines()) == 2
