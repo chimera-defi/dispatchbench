@@ -3,6 +3,7 @@
 Every number in the README and the report comes from dataset.json, and every summary number is computed here
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
+import hashlib
 import json
 import os
 import statistics
@@ -36,21 +37,22 @@ def _raw_rows(p):
     LOADED.add(ap)
     if not os.path.exists(p): return []
     try:
-        st = os.stat(ap)
+        with open(ap, "rb") as src:
+            raw = src.read()
     except OSError as exc:
         raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
-    stamp = (st.st_mtime_ns, st.st_size)
+    stamp = hashlib.sha256(raw).digest()
     hit = _LOAD_CACHE.get(ap)
     if hit is None or hit[0] != stamp:
         rows = []
         try:
-            with open(p) as src:
-                for no, line in enumerate(src, 1):
-                    try: rows.append(json.loads(line))
-                    except ValueError as exc:
-                        raise SystemExit(f"{os.path.relpath(p, ROOT)}:{no}: invalid JSON row: {exc}")
-        except OSError as exc:
+            lines = raw.decode().splitlines()
+        except UnicodeDecodeError as exc:
             raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
+        for no, line in enumerate(lines, 1):
+            try: rows.append(json.loads(line))
+            except ValueError as exc:
+                raise SystemExit(f"{os.path.relpath(p, ROOT)}:{no}: invalid JSON row: {exc}")
         hit = (stamp, rows)
         _LOAD_CACHE[ap] = hit
     return hit[1]

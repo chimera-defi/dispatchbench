@@ -1,6 +1,7 @@
 """Single source of truth: dataset.json, its manifest, raw run index, and the numbers on the page."""
 import hashlib
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -31,6 +32,16 @@ def test_renderers_never_name_a_jsonl_or_summary_json():
                 bad.append(f'{name}:{n.lineno}')
     assert not bad
     assert not (ROOT / 'results/summary.json').exists()
+
+
+def test_load_cache_invalidates_when_same_size_rewrite_keeps_mtime(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    p.write_text('{"v": 0}\n')
+    assert summarize.load(str(p)) == [{"v": 0}]
+    st = p.stat()
+    p.write_text('{"v": 1}\n')
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert summarize.load(str(p)) == [{"v": 1}]
 
 
 def test_cached_dataset_current_and_keys_unique():
