@@ -68,7 +68,7 @@ def summary():
                 cached = json.loads((ROOT / "cache/calls" / (r["key"] + ".json")).read_text())
                 samples[r["key"]] = (r["problem"], extract(cached.get("text")))
     checks_by_sample = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         futures = {key: pool.submit(visible, pid, code) for key, (pid, code) in samples.items()}
         for key, fut in futures.items():
             checks_by_sample[key] = fut.result()[0]
