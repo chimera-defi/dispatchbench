@@ -171,6 +171,11 @@ def test_malformed_cache_rows_fail_cleanly_in_state_and_spend(tmp_path):
     assert run.claude_spend(str(clean)) == 0.0
 
 
+def test_claude_spend_tolerates_null_cost_kind(tmp_path):
+    row = tmp_path / "row.json"; row.write_text(json.dumps({"cost_kind": None, "cost_usd": 0.5}))
+    assert run.claude_spend(str(tmp_path)) == 0.0
+
+
 def test_call_subq_stream_ignores_non_list_choices(monkeypatch, tmp_path):
     kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=fake\n")
     monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf))
