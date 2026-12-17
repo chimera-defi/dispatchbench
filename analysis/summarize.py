@@ -3,7 +3,6 @@
 Every number in the README and the report comes from dataset.json, and every summary number is computed here
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
-import copy
 import json
 import os
 import statistics
@@ -32,7 +31,7 @@ LOADED = set()  # every results file the loaders have read this run; dataset.jso
 _LOAD_CACHE = {}
 
 
-def load(p):
+def _raw_rows(p):
     ap = os.path.abspath(p)
     LOADED.add(ap)
     if not os.path.exists(p): return []
@@ -54,11 +53,36 @@ def load(p):
             raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
         hit = (stamp, rows)
         _LOAD_CACHE[ap] = hit
-    return copy.deepcopy(hit[1])
+    return hit[1]
+
+
+def load(p):
+    return [dict(r) for r in _raw_rows(p)]
 
 
 def _sourced(path):
-    return [dict(r, _file=os.path.relpath(path, ROOT)) for r in load(path)]
+    rel = os.path.relpath(path, ROOT)
+    return [dict(r, _file=rel) for r in _raw_rows(path)]
+
+
+_DERIVED_CACHE = {}
+
+
+def _stat_key(p):
+    try:
+        st = os.stat(os.path.join(RES, p))
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def _memoized(key, paths, compute):
+    ck = (key, tuple((p, _stat_key(p)) for p in paths))
+    hit = _DERIVED_CACHE.get(ck)
+    if hit is None:
+        hit = compute()
+        _DERIVED_CACHE[ck] = hit
+    return [dict(r) for r in hit]
 
 
 def selected_rows(rows, tracks, cell_fields, item_fields):
@@ -90,25 +114,27 @@ TERRA_L7_CONFIGS = ("terra61-low", "terra61-high")
 def function_rows():
     # Clean-home replacements apply only to repo tasks.
     from bench import problems
-    rows = [dict(row, phase="hard") if name == "2026-11-02-terra-l7-fast-function.jsonl" else row
-            for name in SOURCES["main"] for row in _sourced(os.path.join(RES, name))
-            if row["config"] not in INKLING_CONFIGS + (COLAB_CONFIG,)  # Inkling has its own block (inkling_rows, colab_rows), outside the per-config statistics
-            and name not in ("2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl")
-            or (row["config"] in ("terra61-low-fast", "terra61-high-fast")
-                and row["problem"] in (problems.HARD if name == "2026-11-02-terra-l7-fast-function.jsonl" else problems.MAIN) and row["repeat"] in range(1, 6))]
-    # The follow-up file's L7 rows join the L7 set the same way (relabelled in memory; raw rows untouched).
-    # Its p04 repeats 16-35 and its sol61-high rows stay out: they are the Terra appendix's noise check.
-    return rows + [dict(row, phase="hard") for row in _sourced(os.path.join(RES, TERRA_L7_FOLLOWUP))
-                   if row["config"] in TERRA_L7_CONFIGS and row["problem"] in problems.HARD and row["repeat"] in range(1, 6)]
+    def compute():
+        rows = [dict(row, phase="hard") if name == "2026-11-02-terra-l7-fast-function.jsonl" else row
+                for name in SOURCES["main"] for row in _sourced(os.path.join(RES, name))
+                if row["config"] not in INKLING_CONFIGS + (COLAB_CONFIG,)  # Inkling has its own block (inkling_rows, colab_rows), outside the per-config statistics
+                and name not in ("2026-11-02-terra-priority-function.jsonl", "2026-11-02-terra-l7-fast-function.jsonl")
+                or (row["config"] in ("terra61-low-fast", "terra61-high-fast")
+                    and row["problem"] in (problems.HARD if name == "2026-11-02-terra-l7-fast-function.jsonl" else problems.MAIN) and row["repeat"] in range(1, 6))]
+        # The follow-up file's L7 rows join the L7 set the same way (relabelled in memory; raw rows untouched).
+        # Its p04 repeats 16-35 and its sol61-high rows stay out: they are the Terra appendix's noise check.
+        return rows + [dict(row, phase="hard") for row in _sourced(os.path.join(RES, TERRA_L7_FOLLOWUP))
+                       if row["config"] in TERRA_L7_CONFIGS and row["problem"] in problems.HARD and row["repeat"] in range(1, 6)]
+    return _memoized("function", tuple(SOURCES["main"]) + (TERRA_L7_FOLLOWUP,), compute)
 
 
 def inkling_rows():
-    return [r for name in SOURCES["main"] for r in _sourced(os.path.join(RES, name)) if r["config"] in INKLING_CONFIGS]
+    return _memoized("inkling", SOURCES["main"], lambda: [r for name in SOURCES["main"] for r in _sourced(os.path.join(RES, name)) if r["config"] in INKLING_CONFIGS])
 
 
 def colab_rows():
     """The Colab L4 lane, kept apart from inkling_rows: the ladder sums every row it is handed per task, and the CPU rows are priced from box-hours."""
-    return [r for name in SOURCES["main"] for r in _sourced(os.path.join(RES, name)) if r["config"] == COLAB_CONFIG]
+    return _memoized("colab", SOURCES["main"], lambda: [r for name in SOURCES["main"] for r in _sourced(os.path.join(RES, name)) if r["config"] == COLAB_CONFIG])
 
 
 INKLING_64K = os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")  # the Colab lane again at a 63,488 cap (PLAN.md deviation 38)
@@ -144,7 +170,8 @@ def inkling_ladder_rows(rows=None):
 
 
 def agentic_rows():
-    return selected_rows(_sourced(AGENT), ("agentic",), ("config",), ("task", "repeat"))
+    paths = (os.path.basename(AGENT), "2026-10-25-isolated-agentic.jsonl")
+    return _memoized("agentic", paths, lambda: selected_rows(_sourced(AGENT), ("agentic",), ("config",), ("task", "repeat")))
 
 
 AGENTIC_SETS = (("original run", "2026-10-22b-agentic.jsonl"), ("isolated rerun", "2026-10-25-isolated-agentic.jsonl"),
@@ -167,7 +194,7 @@ def agentic_counts():
 
 
 def rescue_rows():
-    return load(os.path.join(RES, "appendix", "luna_rescue.jsonl"))
+    return _memoized("rescue", ("appendix/luna_rescue.jsonl",), lambda: load(os.path.join(RES, "appendix", "luna_rescue.jsonl")))
 
 
 def harness_rows(rows=None):
