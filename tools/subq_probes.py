@@ -70,7 +70,11 @@ def build():
     logs = ["results/2026-12-02-ergo-function.jsonl", "results/2026-12-02-bedrock-open-function.jsonl", "results/2026-12-03-subq-function.jsonl", "results/2026-10-22b-function.jsonl"]
     R = [r for p in logs for r in rows(p)]
     C = "\n".join(json.dumps({k: r.get(k) for k in ("config", "problem", "repeat", "wall_s", "outcome", "finish_reason", "out_tok", "error")}) for r in R)
-    C = C[:440_000]; Rc = [json.loads(line) for line in C.split("\n")[:-1]]   # drop a possibly cut last line
+    cut = len(C) > 440_000
+    C = C[:440_000]
+    lines = C.split("\n")
+    if cut: lines = lines[:-1]   # drop the possibly cut last line
+    Rc = [json.loads(line) for line in lines]
     C = "\n".join(json.dumps(r) for r in Rc)
     ansC = {"q1": sum(1 for r in Rc if r["outcome"] == "pass"), "q2": sum(1 for r in Rc if r["finish_reason"] == "length"),
             "q3": max(Rc, key=lambda r: r["wall_s"] or 0)["problem"] + "/" + max(Rc, key=lambda r: r["wall_s"] or 0)["config"]}
