@@ -27,15 +27,28 @@ def grade_text(pid, code):
         raise SystemExit(f"bench.grade returned invalid JSON for {pid}: {exc}")
 
 
-FENCE = re.compile(r"```([^\r\n]*)\r?\n(.*?)```", re.S)
+def fences(text):
+    """(info, body) for each fenced block, left to right; a stray inline ``` is replaced by the next real fence."""
+    opened = None
+    for marker in re.finditer(r"```", text):
+        end = marker.end()
+        newline = text.find("\n", end)
+        line_end = len(text) if newline == -1 else newline
+        info = text[end:line_end].strip()
+        if opened is None or info:
+            opened = (line_end + 1 if newline != -1 else line_end, info)
+        else:
+            body_start, opened_info = opened
+            yield opened_info, text[body_start:marker.start()]
+            opened = None
 
 
 def extract(text):
     if not isinstance(text, str): return ""
     # A python fence may carry a capitalised language, an info string or CRLF endings; anything else stays whole-reply.
-    blocks = [body for info, body in FENCE.findall(text or "")
-              if not info.strip() or re.match(r"(?:python3|python|py)\b", info.strip(), re.I)]
-    return blocks[-1] if blocks else (text or "")
+    blocks = [body for info, body in fences(text)
+              if not info or re.match(r"(?:python3|python|py)\b", info, re.I)]
+    return blocks[-1] if blocks else text
 
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
