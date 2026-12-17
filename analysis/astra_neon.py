@@ -2,7 +2,7 @@
 at the same effort label, on L1-L6 (p01-p12) and L7 (p13-p15). Reads results/ only; no model calls.
 Prints markdown. Run: python3 -m analysis.astra_neon"""
 import glob, json, os, statistics
-from analysis.summarize import cost, ROOT
+from analysis.summarize import cost, pct, ROOT
 from analysis.terra_priority import wilson, newcombe
 
 RES = os.path.join(ROOT, "results")
@@ -25,7 +25,6 @@ def cell(rows, cfg, hard, reps=None):
     return [r for r in rows if r["config"] == cfg and r["problem"].startswith(HARD) == hard and (reps is None or r["repeat"] in reps)]
 
 
-def pct(x): return f"{100 * x:.0f}%"
 
 
 def kn(rr):

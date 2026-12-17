@@ -66334,28 +66334,10 @@
    "display": "3 to 23",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "hb_luna_low_gain": {
-   "value": 11,
-   "unit": "count",
-   "display": "11",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "hb_luna_low_change": {
    "value": "36→47",
    "unit": "text",
    "display": "36→47",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "hb_luna_low_n": {
-   "value": 60,
-   "unit": "count",
-   "display": "60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "hb_haiku_low_gain": {
-   "value": 3,
-   "unit": "count",
-   "display": "3",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_haiku_low_change": {
@@ -66364,10 +66346,10 @@
    "display": "57→60",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "hb_haiku_low_n": {
-   "value": 60,
+  "hb_luna_low_gain": {
+   "value": 11,
    "unit": "count",
-   "display": "60",
+   "display": "11",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "hb_luna_wrong_one": {
@@ -66574,12 +66556,6 @@
    "display": "95%",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "haiku_low_k": {
-   "value": "57/60",
-   "unit": "k/n",
-   "display": "57/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "haiku_low_upp": {
    "value": 0.0011,
    "unit": "usd",
@@ -66590,12 +66566,6 @@
    "value": 10.0,
    "unit": "count",
    "display": "10.0",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_low_rsn": {
-   "value": 1027,
-   "unit": "count",
-   "display": "1,027",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "haiku_low_rsn10": {
@@ -66610,12 +66580,6 @@
    "display": "4,498",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "haiku_medium_pass": {
-   "value": 98,
-   "unit": "percent",
-   "display": "98%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "haiku_medium_k": {
    "value": "59/60",
    "unit": "k/n",
@@ -66626,36 +66590,6 @@
    "value": 0.0015,
    "unit": "usd",
    "display": "$0.0015",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_medium_med": {
-   "value": 13.0,
-   "unit": "count",
-   "display": "13.0",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_medium_rsn": {
-   "value": 1836,
-   "unit": "count",
-   "display": "1,836",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_medium_rsn10": {
-   "value": 1840,
-   "unit": "count",
-   "display": "1,840",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_medium_in": {
-   "value": 4497,
-   "unit": "count",
-   "display": "4,497",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sonnet_medium_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "sonnet_medium_k": {
@@ -66676,34 +66610,10 @@
    "display": "10.1",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "sonnet_medium_rsn": {
-   "value": 292,
-   "unit": "count",
-   "display": "292",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sonnet_medium_rsn10": {
-   "value": 290,
-   "unit": "count",
-   "display": "290",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sonnet_medium_in": {
-   "value": 3719,
-   "unit": "count",
-   "display": "3,719",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "luna_low_pass": {
    "value": 77,
    "unit": "percent",
    "display": "77%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_low_k": {
-   "value": "46/60",
-   "unit": "k/n",
-   "display": "46/60",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "luna_low_upp": {
@@ -66712,19 +66622,7 @@
    "display": "$0.00090",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "luna_low_med": {
-   "value": 7.2,
-   "unit": "count",
-   "display": "7.2",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "luna_low_rsn": {
-   "value": 0,
-   "unit": "count",
-   "display": "0",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_low_rsn10": {
    "value": 0,
    "unit": "count",
    "display": "0",
@@ -66742,184 +66640,10 @@
    "display": "78%",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "luna_medium_k": {
-   "value": "47/60",
-   "unit": "k/n",
-   "display": "47/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_medium_upp": {
-   "value": 0.00089,
-   "unit": "usd",
-   "display": "$0.00089",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_medium_med": {
-   "value": 8.2,
-   "unit": "count",
-   "display": "8.2",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "luna_medium_rsn": {
    "value": 7,
    "unit": "count",
    "display": "7",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_medium_rsn10": {
-   "value": 10,
-   "unit": "count",
-   "display": "10",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_medium_in": {
-   "value": 14688,
-   "unit": "count",
-   "display": "14,688",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_medium_pass": {
-   "value": 97,
-   "unit": "percent",
-   "display": "97%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_medium_k": {
-   "value": "58/60",
-   "unit": "k/n",
-   "display": "58/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_medium_upp": {
-   "value": 0.015,
-   "unit": "usd",
-   "display": "$0.015",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_medium_med": {
-   "value": 22.6,
-   "unit": "count",
-   "display": "22.6",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_medium_rsn": {
-   "value": 209,
-   "unit": "count",
-   "display": "209",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_medium_rsn10": {
-   "value": 210,
-   "unit": "count",
-   "display": "210",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_medium_in": {
-   "value": 15380,
-   "unit": "count",
-   "display": "15,380",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_upp": {
-   "value": 0.075,
-   "unit": "usd",
-   "display": "$0.075",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_med": {
-   "value": 20.9,
-   "unit": "count",
-   "display": "20.9",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_rsn": {
-   "value": 127,
-   "unit": "count",
-   "display": "127",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_rsn10": {
-   "value": 130,
-   "unit": "count",
-   "display": "130",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_in": {
-   "value": 15319,
-   "unit": "count",
-   "display": "15,319",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_fast_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_fast_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_fast_upp": {
-   "value": 0.15,
-   "unit": "usd",
-   "display": "$0.15",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_fast_med": {
-   "value": 9.9,
-   "unit": "count",
-   "display": "9.9",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_fast_rsn": {
-   "value": 136,
-   "unit": "count",
-   "display": "136",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_fast_rsn10": {
-   "value": 140,
-   "unit": "count",
-   "display": "140",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "astra_medium_fast_in": {
-   "value": 15316,
-   "unit": "count",
-   "display": "15,316",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_high_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_high_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_high_upp": {
-   "value": 0.0028,
-   "unit": "usd",
-   "display": "$0.0028",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "haiku_high_med": {
@@ -66928,34 +66652,16 @@
    "display": "14.7",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "haiku_high_rsn": {
-   "value": 3353,
-   "unit": "count",
-   "display": "3,353",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_high_rsn10": {
-   "value": 3350,
-   "unit": "count",
-   "display": "3,350",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "haiku_high_in": {
-   "value": 4418,
-   "unit": "count",
-   "display": "4,418",
+  "luna_high_k": {
+   "value": "55/60",
+   "unit": "k/n",
+   "display": "55/60",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "luna_high_pass": {
    "value": 92,
    "unit": "percent",
    "display": "92%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_high_k": {
-   "value": "55/60",
-   "unit": "k/n",
-   "display": "55/60",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "luna_high_upp": {
@@ -66970,22 +66676,10 @@
    "display": "12.2",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "luna_high_rsn": {
-   "value": 526,
-   "unit": "count",
-   "display": "526",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "luna_high_rsn10": {
    "value": 530,
    "unit": "count",
    "display": "530",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_high_in": {
-   "value": 14688,
-   "unit": "count",
-   "display": "14,688",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "luna_low_bare_pass": {
@@ -66994,34 +66688,10 @@
    "display": "73%",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "luna_low_bare_k": {
-   "value": "44/60",
-   "unit": "k/n",
-   "display": "44/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "luna_low_bare_upp": {
    "value": 0.0008,
    "unit": "usd",
    "display": "$0.00080",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_low_bare_med": {
-   "value": 6.8,
-   "unit": "count",
-   "display": "6.8",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_low_bare_rsn": {
-   "value": 0,
-   "unit": "count",
-   "display": "0",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna_low_bare_rsn10": {
-   "value": 0,
-   "unit": "count",
-   "display": "0",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "luna_low_bare_in": {
@@ -67030,382 +66700,10 @@
    "display": "6,144",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "luna56_high_pass": {
-   "value": 93,
-   "unit": "percent",
-   "display": "93%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_high_k": {
-   "value": "56/60",
-   "unit": "k/n",
-   "display": "56/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_high_upp": {
-   "value": 0.003,
-   "unit": "usd",
-   "display": "$0.0030",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_high_med": {
-   "value": 11.4,
-   "unit": "count",
-   "display": "11.4",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_high_rsn": {
-   "value": 1147,
-   "unit": "count",
-   "display": "1,147",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_high_rsn10": {
-   "value": 1150,
-   "unit": "count",
-   "display": "1,150",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_high_in": {
-   "value": 12962,
-   "unit": "count",
-   "display": "12,962",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_low_pass": {
-   "value": 80,
-   "unit": "percent",
-   "display": "80%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_low_k": {
-   "value": "48/60",
-   "unit": "k/n",
-   "display": "48/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_low_upp": {
-   "value": 0.0022,
-   "unit": "usd",
-   "display": "$0.0022",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_low_med": {
-   "value": 9.2,
-   "unit": "count",
-   "display": "9.2",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_low_rsn": {
-   "value": 295,
-   "unit": "count",
-   "display": "295",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_low_rsn10": {
-   "value": 300,
-   "unit": "count",
-   "display": "300",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "luna56_low_in": {
-   "value": 12965,
-   "unit": "count",
-   "display": "12,965",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol56_high_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol56_high_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol56_high_upp": {
-   "value": 0.042,
-   "unit": "usd",
-   "display": "$0.042",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol56_high_med": {
-   "value": 14.5,
-   "unit": "count",
-   "display": "14.5",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol56_high_rsn": {
-   "value": 668,
-   "unit": "count",
-   "display": "668",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol56_high_rsn10": {
-   "value": 670,
-   "unit": "count",
-   "display": "670",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol56_high_in": {
-   "value": 14504,
-   "unit": "count",
-   "display": "14,504",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_upp": {
-   "value": 0.019,
-   "unit": "usd",
-   "display": "$0.019",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_med": {
-   "value": 27.4,
-   "unit": "count",
-   "display": "27.4",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_rsn": {
-   "value": 565,
-   "unit": "count",
-   "display": "565",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_rsn10": {
-   "value": 560,
-   "unit": "count",
-   "display": "560",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_in": {
-   "value": 15380,
-   "unit": "count",
-   "display": "15,380",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_fast_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_fast_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_fast_upp": {
-   "value": 0.036,
-   "unit": "usd",
-   "display": "$0.036",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_fast_med": {
-   "value": 17.4,
-   "unit": "count",
-   "display": "17.4",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_fast_rsn": {
-   "value": 541,
-   "unit": "count",
-   "display": "541",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_fast_rsn10": {
-   "value": 540,
-   "unit": "count",
-   "display": "540",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol61_high_fast_in": {
-   "value": 15380,
-   "unit": "count",
-   "display": "15,380",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_pass": {
-   "value": 97,
-   "unit": "percent",
-   "display": "97%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_k": {
-   "value": "58/60",
-   "unit": "k/n",
-   "display": "58/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_upp": {
-   "value": 0.0079,
-   "unit": "usd",
-   "display": "$0.0079",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_med": {
-   "value": 11.9,
-   "unit": "count",
-   "display": "11.9",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_rsn": {
-   "value": 135,
-   "unit": "count",
-   "display": "135",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_rsn10": {
-   "value": 140,
-   "unit": "count",
-   "display": "140",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_in": {
-   "value": 15668,
-   "unit": "count",
-   "display": "15,668",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_fast_pass": {
-   "value": 97,
-   "unit": "percent",
-   "display": "97%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_fast_k": {
-   "value": "58/60",
-   "unit": "k/n",
-   "display": "58/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_fast_upp": {
-   "value": 0.012,
-   "unit": "usd",
-   "display": "$0.012",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_fast_med": {
-   "value": 6.9,
-   "unit": "count",
-   "display": "6.9",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_fast_rsn": {
-   "value": 132,
-   "unit": "count",
-   "display": "132",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_fast_rsn10": {
-   "value": 130,
-   "unit": "count",
-   "display": "130",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_high_fast_in": {
-   "value": 14067,
-   "unit": "count",
-   "display": "14,067",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "terra61_low_upp": {
    "value": 0.01,
    "unit": "usd",
    "display": "$0.010",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_med": {
-   "value": 10.3,
-   "unit": "count",
-   "display": "10.3",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_rsn": {
-   "value": 21,
-   "unit": "count",
-   "display": "21",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_rsn10": {
-   "value": 20,
-   "unit": "count",
-   "display": "20",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_in": {
-   "value": 18871,
-   "unit": "count",
-   "display": "18,871",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_fast_pass": {
-   "value": 100,
-   "unit": "percent",
-   "display": "100%",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_fast_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_fast_upp": {
-   "value": 0.011,
-   "unit": "usd",
-   "display": "$0.011",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_fast_med": {
-   "value": 6.0,
-   "unit": "count",
-   "display": "6.0",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_fast_rsn": {
-   "value": 19,
-   "unit": "count",
-   "display": "19",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_fast_rsn10": {
-   "value": 20,
-   "unit": "count",
-   "display": "20",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra61_low_fast_in": {
-   "value": 14067,
-   "unit": "count",
-   "display": "14,067",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "model_names": {
@@ -67732,12 +67030,6 @@
    "display": "66",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
   },
-  "ag_haiku_high_usd": {
-   "value": 0.012,
-   "unit": "usd",
-   "display": "$0.012",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
   "ag_haiku_high_med": {
    "value": 58,
    "unit": "count",
@@ -67750,12 +67042,6 @@
    "display": "$0.0051",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
   },
-  "ag_haiku_low_med": {
-   "value": 28,
-   "unit": "count",
-   "display": "28",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
   "ag_luna_low_usd": {
    "value": 0.0033,
    "unit": "usd",
@@ -67766,12 +67052,6 @@
    "value": 24,
    "unit": "count",
    "display": "24",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
-  "ag_sol61_high_usd": {
-   "value": 0.097,
-   "unit": "usd",
-   "display": "$0.097",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
   },
   "ag_sol61_high_med": {
@@ -67796,12 +67076,6 @@
    "value": 0.054,
    "unit": "usd",
    "display": "$0.054",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
-  "ag_sonnet_medium_med": {
-   "value": 28,
-   "unit": "count",
-   "display": "28",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
   },
   "ag_spread": {
@@ -67858,34 +67132,10 @@
    "display": "$0.0015",
    "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
   },
-  "l7_luna_high_med": {
-   "value": 24,
-   "unit": "count",
-   "display": "24",
-   "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
-  },
-  "l7_sol61_medium_upp": {
-   "value": 0.017,
-   "unit": "usd",
-   "display": "$0.017",
-   "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
-  },
-  "l7_sol61_medium_med": {
-   "value": 35,
-   "unit": "count",
-   "display": "35",
-   "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
-  },
   "l7_sonnet_medium_upp": {
    "value": 0.018,
    "unit": "usd",
    "display": "$0.018",
-   "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
-  },
-  "l7_sonnet_medium_med": {
-   "value": 15,
-   "unit": "count",
-   "display": "15",
    "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
   },
   "l7_haiku_low_upp": {
@@ -67894,10 +67144,10 @@
    "display": "$0.0023",
    "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
   },
-  "l7_haiku_low_med": {
-   "value": 16,
+  "l7_sonnet_medium_med": {
+   "value": 15,
    "unit": "count",
-   "display": "16",
+   "display": "15",
    "source": "rows set L7 set (results/2026-10-22b-function.jsonl, phase hard)"
   },
   "l7_dear": {
@@ -68080,88 +67330,16 @@
    "display": "21/35",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_luna_low_upp": {
-   "value": 0.0013,
-   "unit": "usd",
-   "display": "$0.0013",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_s": {
-   "value": 9,
-   "unit": "seconds",
-   "display": "9s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_noshell_B1_k": {
-   "value": "25/35",
-   "unit": "k/n",
-   "display": "25/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_noshell_B1_upp": {
-   "value": 0.00097,
-   "unit": "usd",
-   "display": "$0.00097",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_noshell_B1_s": {
-   "value": 9,
-   "unit": "seconds",
-   "display": "9s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_noshell_B2_k": {
-   "value": "19/35",
-   "unit": "k/n",
-   "display": "19/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_noshell_B2_upp": {
-   "value": 0.0012,
-   "unit": "usd",
-   "display": "$0.0012",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_noshell_B2_s": {
-   "value": 9,
-   "unit": "seconds",
-   "display": "9s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_luna_low_selftest_k": {
    "value": "29/35",
    "unit": "k/n",
    "display": "29/35",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_luna_low_selftest_upp": {
-   "value": 0.0036,
-   "unit": "usd",
-   "display": "$0.0036",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_selftest_s": {
-   "value": 22,
-   "unit": "seconds",
-   "display": "22s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_luna_medium_bare_k": {
    "value": "21/35",
    "unit": "k/n",
    "display": "21/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_medium_bare_upp": {
-   "value": 0.0012,
-   "unit": "usd",
-   "display": "$0.0012",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_medium_bare_s": {
-   "value": 8,
-   "unit": "seconds",
-   "display": "8s",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "r_luna_high_bare_k": {
@@ -68176,28 +67354,10 @@
    "display": "$0.0010",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_luna_high_bare_s": {
-   "value": 13,
-   "unit": "seconds",
-   "display": "13s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_luna_low_haiku_low_repair_k": {
    "value": "35/35",
    "unit": "k/n",
    "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_haiku_low_repair_upp": {
-   "value": 0.0035,
-   "unit": "usd",
-   "display": "$0.0035",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_haiku_low_repair_s": {
-   "value": 27,
-   "unit": "seconds",
-   "display": "27s",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "r_haiku_low_plan_luna_low_k": {
@@ -68206,34 +67366,10 @@
    "display": "30/35",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_haiku_low_plan_luna_low_upp": {
-   "value": 0.0034,
-   "unit": "usd",
-   "display": "$0.0034",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_low_plan_luna_low_s": {
-   "value": 22,
-   "unit": "seconds",
-   "display": "22s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_haiku_low_plan_luna_high_bare_k": {
    "value": "31/35",
    "unit": "k/n",
    "display": "31/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_low_plan_luna_high_bare_upp": {
-   "value": 0.0036,
-   "unit": "usd",
-   "display": "$0.0036",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_low_plan_luna_high_bare_s": {
-   "value": 27,
-   "unit": "seconds",
-   "display": "27s",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "r_luna_high_bare_haiku_on_fail_k": {
@@ -68248,12 +67384,6 @@
    "display": "$0.0014",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_luna_high_bare_haiku_on_fail_s": {
-   "value": 11,
-   "unit": "seconds",
-   "display": "11s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_luna_high_bare_retry_on_fail_k": {
    "value": "32/35",
    "unit": "k/n",
@@ -68266,22 +67396,10 @@
    "display": "$0.0011",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_luna_high_bare_retry_on_fail_s": {
-   "value": 11,
-   "unit": "seconds",
-   "display": "11s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_luna_low_haiku_on_fail_k": {
    "value": "34/35",
    "unit": "k/n",
    "display": "34/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_haiku_on_fail_upp": {
-   "value": 0.0022,
-   "unit": "usd",
-   "display": "$0.0022",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "r_luna_low_haiku_on_fail_s": {
@@ -68302,28 +67420,10 @@
    "display": "$0.0035",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_luna_high_bare_haiku_review_all_s": {
-   "value": 26,
-   "unit": "seconds",
-   "display": "26s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_luna_low_haiku_review_all_k": {
    "value": "34/35",
    "unit": "k/n",
    "display": "34/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_haiku_review_all_upp": {
-   "value": 0.0039,
-   "unit": "usd",
-   "display": "$0.0039",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna_low_haiku_review_all_s": {
-   "value": 23,
-   "unit": "seconds",
-   "display": "23s",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "r_sol61_high_haiku_on_fail_k": {
@@ -68332,34 +67432,10 @@
    "display": "35/35",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "r_sol61_high_haiku_on_fail_upp": {
-   "value": 0.022,
-   "unit": "usd",
-   "display": "$0.022",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_high_haiku_on_fail_s": {
-   "value": 33,
-   "unit": "seconds",
-   "display": "33s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "r_astra_medium_haiku_on_fail_k": {
    "value": "35/35",
    "unit": "k/n",
    "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_haiku_on_fail_upp": {
-   "value": 0.087,
-   "unit": "usd",
-   "display": "$0.087",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_haiku_on_fail_s": {
-   "value": 21,
-   "unit": "seconds",
-   "display": "21s",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "r_haiku_low_k": {
@@ -68372,210 +67448,6 @@
    "value": 0.0016,
    "unit": "usd",
    "display": "$0.0016",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_low_s": {
-   "value": 13,
-   "unit": "seconds",
-   "display": "13s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_medium_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_medium_upp": {
-   "value": 0.0019,
-   "unit": "usd",
-   "display": "$0.0019",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_medium_s": {
-   "value": 15,
-   "unit": "seconds",
-   "display": "15s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_high_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_high_upp": {
-   "value": 0.0035,
-   "unit": "usd",
-   "display": "$0.0035",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_haiku_high_s": {
-   "value": 17,
-   "unit": "seconds",
-   "display": "17s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sonnet_medium_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sonnet_medium_upp": {
-   "value": 0.015,
-   "unit": "usd",
-   "display": "$0.015",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sonnet_medium_s": {
-   "value": 11,
-   "unit": "seconds",
-   "display": "11s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_medium_k": {
-   "value": "33/35",
-   "unit": "k/n",
-   "display": "33/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_medium_upp": {
-   "value": 0.018,
-   "unit": "usd",
-   "display": "$0.018",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_medium_s": {
-   "value": 26,
-   "unit": "seconds",
-   "display": "26s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_high_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_high_upp": {
-   "value": 0.022,
-   "unit": "usd",
-   "display": "$0.022",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_high_s": {
-   "value": 33,
-   "unit": "seconds",
-   "display": "33s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_high_fast_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_high_fast_upp": {
-   "value": 0.043,
-   "unit": "usd",
-   "display": "$0.043",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol61_high_fast_s": {
-   "value": 19,
-   "unit": "seconds",
-   "display": "19s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_upp": {
-   "value": 0.086,
-   "unit": "usd",
-   "display": "$0.086",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_s": {
-   "value": 26,
-   "unit": "seconds",
-   "display": "26s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_fast_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_fast_upp": {
-   "value": 0.17,
-   "unit": "usd",
-   "display": "$0.17",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_astra_medium_fast_s": {
-   "value": 11,
-   "unit": "seconds",
-   "display": "11s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol56_high_k": {
-   "value": "35/35",
-   "unit": "k/n",
-   "display": "35/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol56_high_upp": {
-   "value": 0.051,
-   "unit": "usd",
-   "display": "$0.051",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_sol56_high_s": {
-   "value": 19,
-   "unit": "seconds",
-   "display": "19s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna56_high_k": {
-   "value": "32/35",
-   "unit": "k/n",
-   "display": "32/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna56_high_upp": {
-   "value": 0.0036,
-   "unit": "usd",
-   "display": "$0.0036",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna56_high_s": {
-   "value": 14,
-   "unit": "seconds",
-   "display": "14s",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna56_low_k": {
-   "value": "29/35",
-   "unit": "k/n",
-   "display": "29/35",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna56_low_upp": {
-   "value": 0.0025,
-   "unit": "usd",
-   "display": "$0.0025",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "r_luna56_low_s": {
-   "value": 12,
-   "unit": "seconds",
-   "display": "12s",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "r_b1_gain": {
@@ -69322,40 +68194,10 @@
    "display": "15/15",
    "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
   },
-  "x_sol61_high_hupp": {
-   "value": 0.024,
-   "unit": "usd",
-   "display": "$0.024",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_sol56_high_k": {
-   "value": "60/60",
-   "unit": "k/n",
-   "display": "60/60",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_sol56_high_upp": {
-   "value": 0.042,
-   "unit": "usd",
-   "display": "$0.042",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_sol56_high_med": {
-   "value": 14.5,
-   "unit": "count",
-   "display": "14.5",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
   "x_sol56_high_hk": {
    "value": "13/15",
    "unit": "k/n",
    "display": "13/15",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_sol56_high_hupp": {
-   "value": 0.069,
-   "unit": "usd",
-   "display": "$0.069",
    "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
   },
   "x_astra_medium_k": {
@@ -69382,79 +68224,13 @@
    "display": "15/15",
    "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
   },
-  "x_astra_medium_hupp": {
-   "value": 0.083,
-   "unit": "usd",
-   "display": "$0.083",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_high_k": {
-   "value": "56/60",
-   "unit": "k/n",
-   "display": "56/60",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_high_upp": {
-   "value": 0.003,
-   "unit": "usd",
-   "display": "$0.0030",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_high_med": {
-   "value": 11.4,
-   "unit": "count",
-   "display": "11.4",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
   "x_luna56_high_hk": {
    "value": "9/15",
    "unit": "k/n",
    "display": "9/15",
    "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
   },
-  "x_luna56_high_hupp": {
-   "value": 0.0078,
-   "unit": "usd",
-   "display": "$0.0078",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_low_k": {
-   "value": "48/60",
-   "unit": "k/n",
-   "display": "48/60",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_low_upp": {
-   "value": 0.0022,
-   "unit": "usd",
-   "display": "$0.0022",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_low_med": {
-   "value": 9.2,
-   "unit": "count",
-   "display": "9.2",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_low_hk": {
-   "value": "8/15",
-   "unit": "k/n",
-   "display": "8/15",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_luna56_low_hupp": {
-   "value": 0.0046,
-   "unit": "usd",
-   "display": "$0.0046",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
   "x_base_luna_high_hk": {
-   "value": "15/15",
-   "unit": "k/n",
-   "display": "15/15",
-   "source": "rows main/* exploratory configs (results/2026-10-22b-function.jsonl)"
-  },
-  "x_base_sol61_medium_hk": {
    "value": "15/15",
    "unit": "k/n",
    "display": "15/15",
@@ -70094,12 +68870,6 @@
    "display": "10/12",
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
-  "hetzner_qwen36_median_s": {
-   "value": 341.5,
-   "unit": "count",
-   "display": "341.5",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
   "hetzner_qwen36_output_tokens": {
    "value": 330518,
    "unit": "count",
@@ -70116,12 +68886,6 @@
    "value": "9/10 finished calls; 2 killed at wall limit on p11, p12, not measured",
    "unit": "text",
    "display": "9/10 finished calls; 2 killed at wall limit on p11, p12, not measured",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
-  "hetzner_qwen38_median_s": {
-   "value": 820.6,
-   "unit": "count",
-   "display": "820.6",
    "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
   },
   "hetzner_qwen38_output_tokens": {
