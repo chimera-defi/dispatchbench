@@ -77,7 +77,7 @@ def pick():
 def verdict(text):
     if not isinstance(text, str):
         return None
-    blocks = [body for info, body in fences(text) if not info or re.match(r"json\b", info, re.I)]
+    blocks = [body for info, body in fences(text) if not info.strip() or re.match(r"json\b", info.strip(), re.I)]
     for b in reversed(blocks):
         try:
             d = json.loads(b)
