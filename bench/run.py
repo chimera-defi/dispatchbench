@@ -436,11 +436,11 @@ def cache_state(fp):
         raise SystemExit(f"cannot read cache row {rel}: expected a JSON object")
     if prior.get("error") is not None and not isinstance(prior.get("error"), str):
         raise SystemExit(f"cannot read cache row {rel}: error must be a string")
-    retry_count = prior.get("retry_count", 0)
-    if not isinstance(retry_count, int) or isinstance(retry_count, bool) or retry_count < 0:
+    retries = prior.get("retry_count", 0)
+    if not isinstance(retries, int) or isinstance(retries, bool) or retries < 0:
         raise SystemExit(f"cannot read cache row {rel}: retry_count must be a non-negative integer")
     if prior.get("is_error") and error_kind(prior) == "limit": return "stopped: quota/rate limit", prior
-    if prior.get("is_error") and error_kind(prior) == "infrastructure" and retry_count(prior) < 1: return None, prior
+    if prior.get("is_error") and error_kind(prior) == "infrastructure" and retries < 1: return None, prior
     return "cached", prior
 
 
