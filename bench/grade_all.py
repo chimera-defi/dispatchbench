@@ -19,8 +19,14 @@ def grade_text(pid, code):
     with tempfile.TemporaryDirectory(prefix="grade-input-") as d:
         src = os.path.join(d, "candidate.py")
         with open(src, "w") as f: f.write(code)
-        result = subprocess.run([sys.executable, "-m", "bench.grade", pid, src], cwd=ROOT, env=sandbox_env(),
-                                stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
+        try:
+            result = subprocess.run([sys.executable, "-m", "bench.grade", pid, src], cwd=ROOT, env=sandbox_env(),
+                                    stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
+        except subprocess.CalledProcessError as exc:
+            detail = (exc.stderr or exc.stdout or str(exc)).strip()[-300:]
+            raise SystemExit(f"bench.grade failed for {pid}: {detail}")
+        except OSError as exc:
+            raise SystemExit(f"cannot run bench.grade for {pid}: {exc}")
     try:
         return json.loads(result.stdout)
     except ValueError as exc:
@@ -127,6 +133,10 @@ def load_calls():
             raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: {exc}")
         if not isinstance(row, dict) or any(k not in row for k in ("ts", "config", "phase", "repeat", "problem")):
             raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: missing required fields")
+        if (not isinstance(row["ts"], str) or not isinstance(row["config"], str) or not isinstance(row["phase"], str)
+                or not isinstance(row["problem"], str) or row["problem"] not in problems.IDS
+                or not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool)):
+            raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: invalid field types")
         rows.append(row)
     return rows
 

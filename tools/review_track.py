@@ -111,6 +111,8 @@ def grade_replies(name, folder):
         key = json.load(open(KEY))
         if not isinstance(key, dict):
             raise ValueError("review key is not a JSON object")
+        if any(not isinstance(it, dict) or not isinstance(it.get("problem"), str) or "outcome" not in it for it in key.values()):
+            raise ValueError("review key entry is malformed")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {KEY}: {exc}")
     rows = []
@@ -134,7 +136,7 @@ def grade_replies(name, folder):
                          "result": "malformed reply", "detail": malformed[:200]})
             continue
         v = verdict(d.get("content")); bad = it["outcome"] != "pass"
-        row = {"reviewer": name, "id": rid, "problem": it["problem"], "truth": "fails" if bad else "passes", "truth_detail": it["grade_detail"],
+        row = {"reviewer": name, "id": rid, "problem": it["problem"], "truth": "fails" if bad else "passes", "truth_detail": it.get("grade_detail"),
                "finish_reason": d.get("finish_reason"), "out_tok": d.get("out_tok"), "wall_s": d.get("wall_s"), "verdict": (v or {}).get("verdict")}
         if not d: row["result"] = "not run"
         elif v is None: row["result"] = "cut off" if d.get("finish_reason") == "length" else "no verdict"

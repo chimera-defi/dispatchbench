@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, retry_count, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -51,9 +51,15 @@ def agy_bin():
 def cli_version(cli):
     if cli == "agy":
         if "agy" not in _bench_run._versions:
-            version = subprocess.run([agy_bin(), "--version"], env=model_env("agy"), capture_output=True, text=True).stdout
-            parts = version.strip().split()
-            _bench_run._versions["agy"] = parts[0] if parts else "unknown"
+            exe = agy_bin()
+            try:
+                version = subprocess.run([exe, "--version"], env=model_env("agy"), capture_output=True, text=True).stdout
+            except OSError as exc:
+                raise SystemExit(f"token-bench: cannot run `{exe}` to get the version for agy: {exc}")
+            parts = (version or "").strip().split()
+            if not parts:
+                raise SystemExit(f"token-bench: `{exe} --version` printed nothing; cannot key the cache for agy")
+            _bench_run._versions["agy"] = parts[0]
         return _bench_run._versions["agy"]
     return _bench_run.cli_version(cli)
 
@@ -88,7 +94,7 @@ def run_claude(mid, eff, prompt, w):
     cmd = [CLAUDE, "-p", prompt, "--model", mid, "--effort", eff] + CLAUDE_FLAGS
     r = subprocess.run(cmd, env=model_env("claude"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=1500)
     res = {}; tools = {}
-    for line in r.stdout.splitlines():
+    for line in (r.stdout or "").splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
@@ -102,7 +108,7 @@ def run_claude(mid, eff, prompt, w):
     err_text = scrub_secrets(r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout)
     return scrub_data(dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
-                out_tok=_token_count(u, "output_tokens"), cost_usd=res.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)",
+                out_tok=_token_count(u, "output_tokens"), cost_usd=_cost_or_none(res.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)",
                 turns=res.get("num_turns"), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
                 error=None if res and not res.get("is_error") and not r.returncode else err_text[-300:],
                 error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0)), scrub_secrets(r.stdout)
@@ -118,7 +124,7 @@ def run_codex(mid, eff, prompt, w, config=None):
     with isolated_codex_env() as env:
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1500)
     i = c = o = rs = 0; tools = {}; err = None; turns = 0; deleg = 0
-    for line in r.stdout.splitlines():
+    for line in (r.stdout or "").splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
@@ -352,7 +358,7 @@ def one(config, task, rep, lanes, regrade=False):
                  cli_version=cli_version(cli), model=mid, effort=eff, task=task, repeat=rep, lanes=lanes, wall_s=wall, **res,
                  visible_pass=vis["ok"], visible=vis, hidden_pass=hid["ok"], hidden=hid, task_complete=vis["ok"] and hid["ok"], own_tests=own, tests_tampered=tampered,
                  diff_stat=diff[-1] if diff else "", patch=os.path.relpath(os.path.join(PATCHES, key + ".patch"), ROOT))
-    entry["retry_count"] = (prior.get("retry_count", 0) + 1) if prior else 0
+    entry["retry_count"] = retry_count(prior) + 1 if prior else 0
     if cli == "codex": entry["codex_home"] = "isolated"
     if prior: entry["previous_attempt"] = prior
     if stop_message(entry): entry["quota_error"] = True
@@ -378,6 +384,11 @@ def export(output=None, keys=None, cli_filter=None):
             raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: {exc}")
         if not isinstance(row, dict) or any(k not in row for k in ("key", "config", "task", "repeat")):
             raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: missing required fields")
+        if (not isinstance(row["key"], str) or not isinstance(row["config"], str) or not isinstance(row["task"], str)
+                or not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool)
+                or (row.get("ts") is not None and not isinstance(row.get("ts"), str))
+                or (row.get("grader_version") is not None and (not isinstance(row.get("grader_version"), int) or isinstance(row.get("grader_version"), bool)))):
+            raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: invalid field types")
         rows.append(row)
     if keys is not None:
         rows = [r for r in rows if r["key"] in keys]
@@ -392,7 +403,7 @@ def export(output=None, keys=None, cli_filter=None):
             rows = [r for r in rows if r.get("cli") == "agy"]
         else:
             rows = [r for r in rows if r.get("cli") not in ("grok", "agy")]
-    rows.sort(key=lambda r: (r.get("grader_version", 1), r.get("ts", ""), r.get("key", "")))
+    rows.sort(key=lambda r: (1 if r.get("grader_version") is None else r["grader_version"], r.get("ts") or "", r["key"]))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
     rows = [latest[k] for k in sorted(latest)]
     write_rows(output, [json.dumps(r, sort_keys=True) + "\n" for r in rows])

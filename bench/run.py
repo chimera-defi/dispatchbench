@@ -156,16 +156,19 @@ def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl
 
-    with open(path, "a+") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        f.seek(0)
-        old = f.readlines()
-        gone = set(old) - set(lines)
-        if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
-        seen = set(old)
-        for line in lines:
-            if line not in seen:
-                seen.add(line); f.write(line)
+    try:
+        with open(path, "a+") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.seek(0)
+            old = f.readlines()
+            gone = set(old) - set(lines)
+            if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
+            seen = set(old)
+            for line in lines:
+                if line not in seen:
+                    seen.add(line); f.write(line)
+    except OSError as exc:
+        raise SystemExit(f"cannot write {os.path.relpath(path, ROOT)}: {exc}")
 
 
 def cli_version(cli):
@@ -278,7 +281,36 @@ def scrub_data(value):
 
 def _token_count(container, key):
     value = container.get(key, 0)
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+    return value if _finite_count(value) else 0
+
+
+def _finite_count(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value) and value >= 0
+    except OverflowError:
+        return False
+
+
+def duration_ms(value, scale=1):
+    """Finite, non-negative duration converted to whole milliseconds, or None for malformed values."""
+    if not _finite_count(value):
+        return None
+    try:
+        return int(value * scale)
+    except (OverflowError, ValueError):
+        return None
+
+
+def _cost_or_none(value):
+    return value if _valid_cost(value) else None
+
+
+def _amount(value, name):
+    if not _finite_count(value):
+        raise ValueError(f"{name} is not a finite non-negative number: {value!r}")
+    return value
 
 
 def _cached_tokens(usage, inp):
@@ -321,7 +353,9 @@ def bedrock_spend(cache_root=None):
                 price = BEDROCK_PRICE.get(d.get("model"))
                 if not price:
                     raise SystemExit(f"bedrock spend: unknown model {d.get('model')!r} has no price")
-                own = price[1] * (d.get("max_tokens") or BEDROCK_MAX_TOKENS) / 1e6 + 0.01
+                cap = d.get("max_tokens")
+                cap = BEDROCK_MAX_TOKENS if cap is None or cap == 0 else _amount(cap, "max_tokens")
+                own = price[1] * cap / 1e6 + 0.01
         return own + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, CALLS, amount)
 
@@ -340,9 +374,15 @@ def check_claude_budget():
         raise SpendLimit(f"refused: Claude spend ${spent:.2f} >= ${CLAUDE_BUDGET_USD}")
 
 
+def retry_count(row):
+    value = row.get("retry_count", 0) if isinstance(row, dict) else 0
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+
 def error_kind(row):
+    if not isinstance(row, dict): return "model"
     if row.get("cli") == "hetzner" and row.get("error_type") == "infrastructure": return "infrastructure"
-    msg = (row.get("error") or "").lower()
+    msg = str(row.get("error") or "").lower()
     if row.get("quota_error") or re.search(r"quota|rate[ _-]?limit|too many requests|\b(?:429|403)\b|usage limit", msg): return "limit"
     if row.get("error_type") == "infrastructure" or row.get("outcome") in ("timeout", "harness_error") or re.search(r"infrastructure|temporary|overloaded|connection|econn|timed? ?out|timeout|\b50[0234]\b", msg): return "infrastructure"
     return "model"
@@ -357,7 +397,7 @@ def cache_state(fp):
     if not isinstance(prior, dict):
         raise SystemExit(f"cannot read cache row {os.path.relpath(fp, ROOT)}: expected a JSON object")
     if prior.get("is_error") and error_kind(prior) == "limit": return "stopped: quota/rate limit", prior
-    if prior.get("is_error") and error_kind(prior) == "infrastructure" and prior.get("retry_count", 0) < 1: return None, prior
+    if prior.get("is_error") and error_kind(prior) == "infrastructure" and retry_count(prior) < 1: return None, prior
     return "cached", prior
 
 
@@ -392,11 +432,11 @@ def call_claude(mid, eff, prompt, cwd):
     return scrub_data(dict(wall_s=wall, text=result, is_error=bool(d.get("is_error")) or r.returncode != 0,
                 error=(stderr or result)[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
-                api_duration_ms=d.get("duration_api_ms"),
+                api_duration_ms=duration_ms(d.get("duration_api_ms")),
                 in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
-                cost_usd=d.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns"))), scrub_secrets(r.stdout)
+                cost_usd=_cost_or_none(d.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)", turns=d.get("num_turns"))), scrub_secrets(r.stdout)
 
 
 def call_agy(mid, eff, prompt, cwd):
@@ -487,8 +527,8 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     inp = u.get("prompt_tokens", 0) if isinstance(u, dict) else 0
     details = u.get("completion_tokens_details") if isinstance(u, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u or not isinstance(out, (int, float)) or isinstance(out, bool)
-            or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
+    if (not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u
+            or not _finite_count(out) or not _finite_count(inp) or not _finite_count(rs)):
         res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
         return res, raw
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
@@ -545,8 +585,8 @@ def call_subq_stream(mid, prompt):
     inp = usage.get("prompt_tokens", 0) if isinstance(usage, dict) else 0
     details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
     rs = (details.get("reasoning_tokens", 0) if isinstance(details, dict) else 0) or 0
-    if (not isinstance(usage, dict) or "prompt_tokens" not in usage or "completion_tokens" not in usage or not isinstance(out, (int, float)) or isinstance(out, bool)
-            or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
+    if (not isinstance(usage, dict) or "prompt_tokens" not in usage or "completion_tokens" not in usage
+            or not _finite_count(out) or not _finite_count(inp) or not _finite_count(rs)):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     billed = out if rs <= out else out + rs
     cached = _cached_tokens(usage, inp)
@@ -558,7 +598,7 @@ def call_subq_stream(mid, prompt):
 
 def parse_codex(stdout):
     i = c = o = rs = 0; tools = 0; err = None; text = ""
-    for line in stdout.splitlines():
+    for line in (stdout if isinstance(stdout, str) else "").splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
@@ -629,7 +669,7 @@ def one(config, pid, rep, phase, lanes):
     entry = dict(key=key, ts=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), phase=phase, config=config, cli=cli,
                  cli_version=cli_version(cli), model=mid, effort=eff, problem=pid, repeat=rep, lanes=lanes,
                  prompt_sha=hashlib.sha256(prompt.encode()).hexdigest()[:12], **res)
-    entry["retry_count"] = (prior.get("retry_count", 0) + 1) if prior else 0
+    entry["retry_count"] = retry_count(prior) + 1 if prior else 0
     if cli == "codex": entry["codex_home"] = "isolated"
     if target:
         entry.update(**target, within_limit=not entry["is_error"] and entry["wall_s"] <= target["limit_s"])
@@ -671,6 +711,7 @@ def main():
     ap.add_argument("--retry-limits", action="store_true", help="retry cells that stopped on a quota/rate limit (resume after the reset)")
     ap.add_argument("--recap", action="store_true", help="call again the Bedrock cells that ran out of an output cap lower than the model's documented maximum (deviation 38)")
     a = ap.parse_args()
+    if not a.phase.strip(): ap.error("--phase must not be empty")
     global RETRY_LIMITS, RECAP; RETRY_LIMITS = a.retry_limits; RECAP = a.recap
     cfgs = [c.strip() for c in a.configs.split(",") if c.strip()]
     if not cfgs: ap.error("--configs must name at least one config")
