@@ -230,7 +230,7 @@ def claude_spend(cache_root=None):
     def amount(d):
         if not isinstance(d, dict): return 0.0
         claude = (d.get("cli") == "claude" or str(d.get("model", "")).startswith("claude") or
-                  (not d.get("cli") and not d.get("model") and str(d.get("cost_kind") or "").startswith("measured")))
+                  (not d.get("cli") and not d.get("model") and d.get("cost_kind", "").startswith("measured")))
         return ((d.get("cost_usd") or 0.0) if claude else 0.0) + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, os.path.join(ROOT, "cache"), amount)
 
