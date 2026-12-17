@@ -67,11 +67,16 @@ def summary():
             if r["key"] not in samples:
                 cached = json.loads((ROOT / "cache/calls" / (r["key"] + ".json")).read_text())
                 samples[r["key"]] = (r["problem"], extract(cached.get("text")))
-    checks_by_sample = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        futures = {key: pool.submit(visible, pid, code) for key, (pid, code) in samples.items()}
-        for key, fut in futures.items():
-            checks_by_sample[key] = fut.result()[0]
+    unique = {}
+    for pid, code in samples.values():
+        unique.setdefault((pid, code), None)
+    workers = min(32, max(8, (os.cpu_count() or 1) * 8), len(unique)) or 1
+    results = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pair: pool.submit(visible, pair[0], pair[1]) for pair in unique}
+        for pair, fut in futures.items():
+            results[pair] = fut.result()[0]
+    checks_by_sample = {key: results[(pid, code)] for key, (pid, code) in samples.items()}
     out = {}
     for config in CONFIGS:
         rr = by_config[config]
