@@ -57,7 +57,7 @@ def _mult(r):
     """Fast-mode multiplier: summarize.cost already applies it to the fast configs; pilot rows carry their tier, and every
     priority-tier Codex pilot row is priced at the published multiplier (the pilot itself used 1.5x), as summarize.pilot_block does."""
     if summarize.priority_codex(r):
-        return json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]
+        return summarize.PRICES_ALL["fast_mode_multiplier"]
     return 1
 
 
