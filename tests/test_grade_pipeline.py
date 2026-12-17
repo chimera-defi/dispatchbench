@@ -43,6 +43,7 @@ def entry(**kw):
     ("```bash\necho hi\n```\n```python\ndef f(): return 11\n```", "def f(): return 11\n"),  # earlier non-python block skipped whole
     ("```text\nnote\n```\n```\ndef f(): return 12\n```", "def f(): return 12\n"),
     ("Use ``` to open a fence:\n```python\ndef f(): return 13\n```", "def f(): return 13\n"),  # stray inline fence does not swallow the code
+    ("Use ``` to open a fence:\n```\ndef f(): return 14\n```", "def f(): return 14\n"),  # nor a bare-fenced code block
     ("no code at all", "no code at all"),
     (None, ""),
     ("", ""),
