@@ -42,6 +42,7 @@ BEDROCK_PRICE = {"us.amazon.ergo-1.0": (1.10, 3.30),
     "openai.gpt-oss-120b-1:0": (0.15, 0.60), "moonshotai.kimi-k2.5": (0.60, 3.00)}
 SUBQ_URL = "https://api.subq.ai/v1/chat/completions"; SUBQ_KEY_FILE = os.path.expanduser("~/secrets/subq.env")  # SUBQ_API_KEY=...
 SUBQ_PRICE = {"subq-savant-1.4": (0.10, 0.50)}  # USD per 1M in / out; docs.subq.ai models page and subq.ai/pricing, read 2026-12-03 (PLAN.md deviation 40)
+SUBQ_CACHED_INPUT_PRICE = 0.01  # USD per 1M cached input tokens (PLAN.md deviation 40)
 SUBQ_BUDGET_USD = float(os.environ.get("SUBQ_BUDGET_USD", "2.00"))  # stop for the SubQ ledger
 BEDROCK_BUDGET_USD = float(os.environ.get("BEDROCK_BUDGET_USD", "15.00"))
 BEDROCK_REASONING_IN_COMPLETION = True  # OpenAI convention; checked on the stage-0 probe (deviation 33)
@@ -255,6 +256,12 @@ def _token_count(container, key):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
+def _cached_tokens(usage, inp):
+    details = usage.get("prompt_tokens_details") if isinstance(usage.get("prompt_tokens_details"), dict) else {}
+    cached = _token_count(details, "cached_tokens")
+    return cached if 0 <= cached <= inp else 0
+
+
 def subq_cost_of(d):
     """SubQ $ for one row and its retained previous attempts; no usage counts at 200,000 output tokens."""
     if not isinstance(d, dict): return 0.0
@@ -457,11 +464,12 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
         res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
         return res, raw
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
-    pd = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
+    cached = _cached_tokens(u, inp)
+    input_cost = (inp - cached) * pin + cached * (SUBQ_CACHED_INPUT_PRICE if subq else pin)
     reasoning = msg.get("reasoning_content") or msg.get("reasoning")
     res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
-               in_tok=inp, cached_tok=pd.get("cached_tokens", 0) or 0,
-               out_tok=billed_out, reasoning_tok=rs, cost_usd=round((inp * pin + billed_out * pout) / 1e6, 6),
+               in_tok=inp, cached_tok=cached,
+               out_tok=billed_out, reasoning_tok=rs, cost_usd=round((input_cost + billed_out * pout) / 1e6, 6),
                reasoning_chars=len(reasoning) if isinstance(reasoning, str) else 0)
     return res, raw
 
@@ -511,9 +519,10 @@ def call_subq_stream(mid, prompt):
             or not isinstance(inp, (int, float)) or isinstance(inp, bool) or not isinstance(rs, (int, float)) or isinstance(rs, bool)):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     billed = out if rs <= out else out + rs
-    pd = usage.get("prompt_tokens_details") if isinstance(usage.get("prompt_tokens_details"), dict) else {}
-    res.update(is_error=False, error=None, error_type="model", in_tok=inp, cached_tok=pd.get("cached_tokens", 0) or 0,
-               out_tok=billed, reasoning_tok=rs, cost_usd=round((inp * pin + billed * pout) / 1e6, 6))
+    cached = _cached_tokens(usage, inp)
+    input_cost = (inp - cached) * pin + cached * SUBQ_CACHED_INPUT_PRICE
+    res.update(is_error=False, error=None, error_type="model", in_tok=inp, cached_tok=cached,
+               out_tok=billed, reasoning_tok=rs, cost_usd=round((input_cost + billed * pout) / 1e6, 6))
     return res, json.dumps({"usage": usage, "finish_reason": fin})
 
 

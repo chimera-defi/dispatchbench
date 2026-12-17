@@ -87,6 +87,30 @@ def test_subq_stream_bills_reasoning_only_when_outside_completion(tmp_path, monk
     assert abs(res["cost_usd"] - (1000 * 0.10 + 1300 * 0.50) / 1e6) < 1e-9
 
 
+def test_subq_stream_prices_cached_input_at_cached_rate(tmp_path, monkeypatch):
+    res, _ = _subq_stream_setup(tmp_path, monkeypatch, {"prompt_tokens": 1000, "completion_tokens": 500,
+                                                        "prompt_tokens_details": {"cached_tokens": 800}})
+    expected = ((1000 - 800) * 0.10 + 800 * run.SUBQ_CACHED_INPUT_PRICE + 500 * 0.50) / 1e6
+    assert res["cached_tok"] == 800 and abs(res["cost_usd"] - expected) < 1e-9
+
+
+def test_subq_bedrock_path_prices_cached_input_at_cached_rate(tmp_path, monkeypatch):
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=fake\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    body = {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 1000, "completion_tokens": 500,
+                      "prompt_tokens_details": {"cached_tokens": 800}}}
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return json.dumps(body).encode()
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Response())
+    res, _ = run.call_bedrock("subq-savant-1.4", "default", "hi", str(tmp_path), cli="subq")
+    expected = ((1000 - 800) * 0.10 + 800 * run.SUBQ_CACHED_INPUT_PRICE + 500 * 0.50) / 1e6
+    assert res["cached_tok"] == 800 and abs(res["cost_usd"] - expected) < 1e-9
+
+
 def test_subq_stream_missing_usage_stays_unpriced(tmp_path, monkeypatch):
     res, _ = _subq_stream_setup(tmp_path, monkeypatch, None)
     assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]

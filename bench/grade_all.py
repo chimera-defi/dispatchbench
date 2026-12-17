@@ -28,9 +28,12 @@ def grade_text(pid, code):
 
 
 def fences(text):
-    """(info, body) for each fenced block, left to right; a stray inline ``` is replaced by the next real fence."""
+    """(info, body) for each fenced block, left to right; inline ``` in prose is ignored."""
     opened = None
     for marker in re.finditer(r"```", text):
+        line_start = text.rfind("\n", 0, marker.start()) + 1
+        if text[line_start:marker.start()].strip():
+            continue  # a ``` inside a line of prose is not a fence line
         end = marker.end()
         newline = text.find("\n", end)
         line_end = len(text) if newline == -1 else newline
