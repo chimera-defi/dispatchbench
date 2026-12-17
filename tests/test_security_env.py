@@ -147,3 +147,26 @@ def test_codex_cli_replies_and_errors_scrub_env_secrets(monkeypatch, tmp_path):
     res, raw = run.call_codex("gpt-6.1-sol", "medium", "p", str(tmp_path))
     assert "sk-openai-super-secret" not in json.dumps(res) and "sk-openai-super-secret" not in raw
     assert "[REDACTED]" in res["error"] and "[REDACTED]" in res["text"]
+
+
+def test_codex_limits_does_not_inherit_host_secrets(monkeypatch):
+    import io, json
+    from tools import codex_limits
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
+    seen = {}
+
+    class FakePopen:
+        def __init__(self, cmd, **kw):
+            seen.update(cmd=cmd, env=kw.get("env"))
+            self.stdin = io.StringIO()
+            replies = [{"id": 1, "result": {}}, {"id": 2, "result": {"rateLimits": {"planType": "plus", "primary": None, "secondary": None, "rateLimitReachedType": None}}}]
+            self.stdout = iter(json.dumps(r) + "\n" for r in replies)
+        def kill(self): pass
+
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", FakePopen)
+    row = codex_limits.read_limits()
+    assert row["plan"] == "plus"
+    assert "FAKE_SECRET_TOKEN" not in seen["env"] and "AWS_SECRET_ACCESS_KEY" not in seen["env"]
+    assert "HOME" in seen["env"] and "CODEX_HOME" in seen["env"]
