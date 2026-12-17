@@ -97,3 +97,21 @@ def test_missing_prompt_tokens_stays_unpriced(tmp_path, monkeypatch):
     _reply(monkeypatch, body)
     res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
     assert res["cost_usd"] is None and res["usage_missing"] and res["in_tok"] == 0 and not res["is_error"]
+
+
+def test_auth_header_is_not_forwarded_on_redirect(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    seen = {}
+    class R(io.BytesIO):
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    def ok(req, timeout):
+        seen["headers"] = req.headers
+        seen["unredirected"] = req.unredirected_hdrs
+        return R(json.dumps({"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+                             "usage": {"prompt_tokens": 1, "completion_tokens": 1}}).encode())
+    monkeypatch.setattr(run.urllib.request, "urlopen", ok)
+    run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert seen["unredirected"]["Authorization"] == "Bearer " + FAKE
+    assert "Authorization" not in seen["headers"]
