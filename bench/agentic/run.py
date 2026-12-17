@@ -94,7 +94,8 @@ def run_claude(mid, eff, prompt, w):
         if not isinstance(ev, dict): continue
         if ev.get("type") == "assistant":
             msg = ev.get("message") if isinstance(ev.get("message"), dict) else {}
-            for c in msg.get("content") or []:
+            content = msg.get("content")
+            for c in content if isinstance(content, list) else []:
                 if isinstance(c, dict) and c.get("type") == "tool_use" and isinstance(c.get("name"), str): tools[c["name"]] = tools.get(c["name"], 0) + 1
         if ev.get("type") == "result": res = ev
     u = res.get("usage") if isinstance(res.get("usage"), dict) else {}

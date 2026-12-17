@@ -230,6 +230,18 @@ def test_agentic_cli_rejects_empty_duplicate_and_unsupported_configs(capsys):
         A.parse_configs("")
 
 
+def test_agentic_run_claude_tolerates_non_list_content(monkeypatch, tmp_path):
+    from bench.agentic import run as A
+    lines = [json.dumps({"type": "assistant", "message": {"content": 123}}),
+             json.dumps({"type": "assistant", "message": {"content": "plain text"}}),
+             json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash"}]}}),
+             json.dumps({"type": "result", "usage": {}, "result": "ok"})]
+    monkeypatch.setattr(A, "check_claude_budget", lambda: None)
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    res, _ = A.run_claude("claude-haiku-5-5", "low", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["tool_calls"] == {"Bash": 1}
+
+
 def test_agentic_run_codex_ignores_non_string_item_type(monkeypatch, tmp_path):
     import contextlib
     from bench.agentic import run as A
