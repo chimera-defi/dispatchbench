@@ -6,7 +6,7 @@
 `make report` rewrites the blocks (python3 -m analysis.docs_index); `make audit` compares them and fails on a results entry
 that has no note in NOTES, or a note whose path is gone. The prose outside the markers stays hand-written.
 """
-import glob, json, os, re, sys
+import glob, hashlib, json, os, re, sys
 
 from analysis import configs
 from analysis.summarize import ROOT, RES
@@ -122,15 +122,27 @@ def entries():
     return sorted(rel(p) for p in out if "__pycache__" not in p)
 
 
+_READ_CACHE = {}
+
+
 def read_rows(path):
     """(non-empty lines, the object rows among them) of a jsonl file: the Rows figure matches docs/RAW_RUNS.md."""
-    lines = [line for line in open(os.path.join(ROOT, path), encoding="utf-8") if line.strip()]
+    full = os.path.join(ROOT, path)
+    with open(full, "rb") as src:
+        raw = src.read()
+    stamp = hashlib.sha256(raw).digest()
+    hit = _READ_CACHE.get(full)
+    if hit is not None and hit[0] == stamp:
+        return hit[1]
+    lines = [line for line in raw.decode("utf-8").split("\n") if line.strip()]
     rows = []
     for line in lines:
         try: r = json.loads(line)
         except ValueError: continue
         if isinstance(r, dict): rows.append(r)
-    return len(lines), rows
+    res = (len(lines), rows)
+    _READ_CACHE[full] = (stamp, res)
+    return res
 
 
 def file_count(path):

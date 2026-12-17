@@ -1,10 +1,22 @@
 """The hand-written docs stay in line with the tree: generated index blocks, the PLAN ledger, and commands that exist."""
+import os
 import re
 from pathlib import Path
 
 from analysis import docs_index
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_read_rows_cache_invalidates_when_same_size_rewrite_keeps_mtime(tmp_path, monkeypatch):
+    monkeypatch.setattr(docs_index, "ROOT", str(tmp_path))
+    p = tmp_path / "rows.jsonl"
+    p.write_text('{"v": 0}\n')
+    assert docs_index.read_rows("rows.jsonl") == (1, [{"v": 0}])
+    st = p.stat()
+    p.write_text('{"v": 1}\n')
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert docs_index.read_rows("rows.jsonl") == (1, [{"v": 1}])
 
 
 def test_results_index_names_every_file_with_its_row_count():
