@@ -53,6 +53,17 @@ def test_parse_codex_tolerates_non_numeric_usage(usage):
     assert (parsed["in_tok"], parsed["out_tok"], parsed["reasoning_tok"]) == (0, 0, 0)
 
 
+@pytest.mark.parametrize("usage", [
+    {"input_tokens": -1},
+    {"cached_input_tokens": float("inf")},
+    {"output_tokens": float("nan")},
+    {"reasoning_output_tokens": -0.5},
+])
+def test_parse_codex_rejects_impossible_token_counts(usage):
+    parsed = run.parse_codex(json.dumps({"type": "turn.completed", "usage": usage}))
+    assert (parsed["in_tok"], parsed["cached_tok"], parsed["out_tok"], parsed["reasoning_tok"]) == (0, 0, 0, 0)
+
+
 def test_call_claude_rejects_non_object_json(monkeypatch, tmp_path):
     monkeypatch.setattr(run, "check_claude_budget", lambda: None)
     monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="[]", stderr="", returncode=0))
@@ -156,6 +167,11 @@ def test_cli_version_handles_missing_binary_and_short_output(monkeypatch):
     assert run.cli_version("grok") == "1.0.70"
 
 
+def test_claude_spend_tolerates_null_cost_kind(tmp_path):
+    row = tmp_path / "row.json"; row.write_text(json.dumps({"cost_kind": None, "cost_usd": 0.5}))
+    assert run.claude_spend(str(tmp_path)) == 0.0
+
+
 def test_malformed_cache_rows_fail_cleanly_in_state_and_spend(tmp_path):
     bad = tmp_path / "bad.json"; bad.write_text("{oops")
     with pytest.raises(SystemExit, match="cannot read cache row"):
@@ -169,6 +185,38 @@ def test_malformed_cache_rows_fail_cleanly_in_state_and_spend(tmp_path):
     with pytest.raises(SystemExit, match="expected a JSON object"):
         run.cache_state(str(not_object))
     assert run.claude_spend(str(clean)) == 0.0
+
+
+@pytest.mark.parametrize("row", [
+    {"is_error": True, "error_type": "infrastructure", "error": "x", "retry_count": "1"},
+    {"is_error": True, "error_type": "infrastructure", "error": ["x"], "retry_count": 0},
+])
+def test_cache_state_rejects_malformed_field_types(tmp_path, row):
+    fp = tmp_path / "row.json"
+    fp.write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="cannot read cache row"):
+        run.cache_state(str(fp))
+
+
+@pytest.mark.parametrize("bad_cost", [-0.01, float("nan"), float("inf"), "0.1", True])
+@pytest.mark.parametrize("cli,model,spend", [
+    ("claude", "claude-haiku-5-5", run.claude_spend),
+    ("bedrock", "us.amazon.ergo-1.0", run.bedrock_spend),
+    ("subq", "subq-savant-1.4", run.subq_spend),
+])
+def test_spend_ledgers_reject_impossible_cost_rows(tmp_path, cli, model, spend, bad_cost):
+    row = {"cli": cli, "model": model, "cost_usd": bad_cost}
+    (tmp_path / "row.json").write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="cannot read cache row"):
+        spend(str(tmp_path))
+
+
+def test_spend_ledgers_reject_impossible_cost_in_previous_attempt(tmp_path):
+    row = {"cli": "bedrock", "model": "us.amazon.ergo-1.0", "cost_usd": 0.1,
+           "previous_attempt": {"cli": "bedrock", "model": "us.amazon.ergo-1.0", "cost_usd": -0.1}}
+    (tmp_path / "row.json").write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="cannot read cache row"):
+        run.bedrock_spend(str(tmp_path))
 
 
 def test_call_subq_stream_ignores_non_list_choices(monkeypatch, tmp_path):
@@ -500,3 +548,30 @@ def test_review_track_ask_bedrock_rejects_bad_model_and_missing_set(monkeypatch,
         review_track.ask_bedrock("no-such-model", str(tmp_path / "replies"), 1.0)
     with pytest.raises(SystemExit, match="cannot read"):
         review_track.ask_bedrock("us.amazon.ergo-1.0", str(tmp_path / "replies"), 1.0)
+
+
+def test_cli_cost_duration_and_turn_fields_are_sanitized(monkeypatch, tmp_path):
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    body = json.dumps({"result": "ok", "usage": {}, "total_cost_usd": "bad", "duration_api_ms": -5, "num_turns": "x"})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert (res["cost_usd"], res["api_duration_ms"], res["turns"]) == (None, None, None)
+
+    from bench.agentic import run as A
+    monkeypatch.setattr(A, "check_claude_budget", lambda: None)
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps({"type": "result", "usage": {}, "total_cost_usd": float("inf"), "num_turns": True}) + "\n", stderr="", returncode=0))
+    res, _ = A.run_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert (res["cost_usd"], res["turns"]) == (None, None)
+
+
+def test_agy_callers_tolerate_overflowing_duration(monkeypatch, tmp_path):
+    body = json.dumps({"status": "SUCCESS", "response": "ok", "usage": {}, "duration_seconds": 1e308})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
+    assert not res["is_error"] and res["api_duration_ms"] is None
+    from bench.agentic import run as A
+    monkeypatch.setattr(A, "agy_bin", lambda: "/fake/agy")
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = A.run_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
+    assert not res["is_error"] and res["api_duration_ms"] is None

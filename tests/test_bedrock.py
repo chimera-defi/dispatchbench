@@ -115,3 +115,32 @@ def test_auth_header_is_not_forwarded_on_redirect(tmp_path, monkeypatch):
     run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
     assert seen["unredirected"]["Authorization"] == "Bearer " + FAKE
     assert "Authorization" not in seen["headers"]
+
+
+def test_impossible_usage_stays_unpriced(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    cases = [
+        {"prompt_tokens": -1, "completion_tokens": 10},
+        {"prompt_tokens": 1, "completion_tokens": float("nan")},
+        {"prompt_tokens": 1.5, "completion_tokens": 10},
+        {"prompt_tokens": 1, "completion_tokens": 10.5},
+        {"prompt_tokens": 1, "completion_tokens": 10, "completion_tokens_details": {"reasoning_tokens": 0.5}},
+    ]
+    for usage in cases:
+        body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}], "usage": usage})
+        _reply(monkeypatch, body)
+        res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+        assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"], usage
+
+
+def test_subq_cached_input_is_priced_at_the_cached_rate(tmp_path, monkeypatch):
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=fake\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf))
+    monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}],
+                       "usage": {"prompt_tokens": 1000, "completion_tokens": 500,
+                                 "prompt_tokens_details": {"cached_tokens": 900}}})
+    _reply(monkeypatch, body)
+    res, _ = run.call_bedrock("subq-savant-1.4", "default", "hi", str(tmp_path), cli="subq")
+    want = (100 * 0.10 + 900 * 0.01 + 500 * 0.50) / 1e6
+    assert abs(res["cost_usd"] - want) < 1e-9
