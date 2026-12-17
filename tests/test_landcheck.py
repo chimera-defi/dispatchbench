@@ -52,3 +52,17 @@ def test_merge_drops_covers_tools_scripts(monkeypatch):
 
     monkeypatch.setattr(landcheck, "git", lambda *args: responses[args])
     assert landcheck.merge_drops("main") == ["merge m123 dropped tools/probe.py: lost probe line"]
+
+def test_merge_drops_checks_every_octopus_parent(monkeypatch):
+    responses = {
+        ("log", "--merges", "--format=%H %h", "main..HEAD"): "mergehash m123\n",
+        ("rev-list", "--parents", "-n1", "mergehash"): "mergehash p1 p2 p3",
+        ("merge-base", "--octopus", "p1", "p2", "p3"): "basehash",
+        ("diff", "--name-only", "basehash", "p1"): "",
+        ("diff", "--name-only", "basehash", "p2"): "",
+        ("diff", "--name-only", "basehash", "p3"): "tools/review_track.py\n",
+        ("show", "mergehash:tools/review_track.py"): "kept\n",
+        ("diff", "-U0", "basehash", "p3", "--", "tools/review_track.py"): "@@ -0,0 +1,1 @@\n+lost tool line\n",
+    }
+    monkeypatch.setattr(landcheck, "git", lambda *a: responses.get(a, ""))
+    assert landcheck.merge_drops("main") == ["merge m123 dropped tools/review_track.py: lost tool line"]
