@@ -402,6 +402,23 @@ def test_grade_all_repairs_corrupt_grade_cache_atomically(monkeypatch, tmp_path)
     assert not list(grades.glob("*.tmp"))
 
 
+def test_spend_accepts_null_cost_kind_and_rejects_bad_cost_values(tmp_path):
+    legacy = tmp_path / "legacy.json"
+    legacy.write_text(json.dumps({"cli": None, "model": None, "cost_kind": None, "cost_usd": 0.25}))
+    assert run.claude_spend(tmp_path) == 0.0
+    legacy.unlink()
+    row = tmp_path / "claude.json"
+    row.write_text(json.dumps({"cli": "claude", "cost_kind": "measured", "cost_usd": 0.25}))
+    assert run.claude_spend(tmp_path) == 0.25
+    row.unlink()
+    for bad in ("0.25", -1, True, float("nan")):
+        row = tmp_path / "bad.json"
+        row.write_text(json.dumps({"cli": "claude", "cost_kind": "measured", "cost_usd": bad}))
+        with pytest.raises(SystemExit, match="cannot read cache row"):
+            run.claude_spend(tmp_path)
+        row.unlink()
+
+
 def test_spend_rejects_unpriced_unknown_bedrock_model(tmp_path):
     unknown = tmp_path / "unknown.json"
     unknown.write_text(json.dumps({"cli": "bedrock", "model": "no-such-model", "cost_usd": None}))
