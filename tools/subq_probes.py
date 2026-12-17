@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 from bench import run
-from bench.sandbox_env import model_env
+from bench.sandbox_env import model_env, scrub_secrets
 
 ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl")
 STOP_USD = 2.00
@@ -111,12 +111,19 @@ def spent():
 
 def haiku(prompt):
     t = time.monotonic()
-    with open(os.path.join(PD, "in.tmp"), "w") as f: f.write(prompt)
-    r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), stdin=open(os.path.join(PD, "in.tmp")), capture_output=True, text=True, cwd=PD, timeout=1200)
-    try: d = json.loads(r.stdout)
-    except ValueError: return dict(is_error=True, error=(r.stderr or r.stdout)[-300:], text="", wall_s=time.monotonic() - t)
-    u = d.get("usage", {})
-    return dict(is_error=bool(d.get("is_error")), text=d.get("result", ""), wall_s=time.monotonic() - t, cost_usd=d.get("total_cost_usd"), finish_reason=d.get("stop_reason"),
+    inp = os.path.join(PD, "in.tmp")
+    with open(inp, "w") as f: f.write(prompt)
+    with open(inp) as stdin:
+        r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), stdin=stdin, capture_output=True, text=True, cwd=PD, timeout=1200)
+    try:
+        d = json.loads(r.stdout)
+        if not isinstance(d, dict): raise ValueError("expected a JSON object")
+    except (ValueError, TypeError):
+        return dict(is_error=True, error=scrub_secrets(r.stderr or r.stdout)[-300:], text="", wall_s=time.monotonic() - t)
+    u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
+    result = scrub_secrets(d.get("result") if isinstance(d.get("result"), str) else "")
+    bad = bool(d.get("is_error")) or r.returncode != 0
+    return dict(is_error=bad, text=result, error=scrub_secrets(r.stderr or result)[-300:] if bad else None, wall_s=time.monotonic() - t, cost_usd=d.get("total_cost_usd"), finish_reason=d.get("stop_reason"),
                 in_tok=u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0), out_tok=u.get("output_tokens", 0))
 
 

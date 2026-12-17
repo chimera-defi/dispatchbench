@@ -126,7 +126,8 @@ def run_codex(mid, eff, prompt, w, config=None):
             i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
             o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
-            err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
+            clean = scrub_secrets(line)
+            err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         kind = it.get("type")
         if ev.get("type") == "item.completed" and isinstance(kind, str) and kind not in ("agent_message", "reasoning"):
@@ -134,7 +135,7 @@ def run_codex(mid, eff, prompt, w, config=None):
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
     return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
-                error=scrub_secrets(err) if err else scrub_secrets(r.stderr.strip()[-300:]) if r.returncode else None,
+                error=scrub_secrets(err) if err else scrub_secrets(r.stderr.strip())[-300:] if r.returncode else None,
                 error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg), scrub_secrets(r.stdout)
 
 
@@ -170,7 +171,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
             in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
             cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
             api_duration_ms=None, turns=None, tool_calls=None, delegate_calls=None,
-            is_error=True, error=scrub_secrets((r.stderr or r.stdout or "missing agy JSON").strip()[-300:]),
+            is_error=True, error=scrub_secrets((r.stderr or r.stdout or "missing agy JSON").strip())[-300:],
             error_type="infrastructure",
         ), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
@@ -178,7 +179,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
     bad = r.returncode != 0 or status != "SUCCESS" or bool(d.get("is_error")) or bool(d.get("error"))
     if bad:
         err_parts = [p for p in (d.get("error"), r.stderr, d.get("response")) if p]  # error text first, so a long response cannot cut a 429 out of the 300 chars kept
-        error = scrub_secrets((" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300])
+        error = scrub_secrets(" ".join(str(p).strip() for p in err_parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
     else:
         error = None
     dur_s = d.get("duration_seconds")
