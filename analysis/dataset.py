@@ -35,10 +35,6 @@ from analysis.labels import pshort, plabel, DISP
 from analysis.summarize import FAST_CONFIGS, FUNC, calls_made, ci_text, cost_uncached, finished_text, pct
 
 HOST_AGENTS_MD = "1.3k"  # host AGENTS.md, measured once by hand (bytes / 4)
-BENCH_BUILD_HISTORY = {
-    "sandbox_bugs": 2,
-    "source": "71884b6:docs/page.tmpl.md#fair (recorded bench-build history, not graded rows)",
-}
 MIN_PASS = 0.90
 QUALITY = os.path.join(RES, "quality.jsonl")
 NEW_CODEX = ("sol61-high", "sol56-high", "astra-medium", "luna56-high", "luna56-low")
@@ -354,8 +350,6 @@ def fairness_facts():
     diff = result['diff']
     if lo <= 0 <= hi:
         answer = f"No bias of about {max(abs(lo), abs(hi)):.1f} or more was detectable."
-        detail = "The confidence interval contains zero."
-        takeaway = "The data do not establish a change in the models' pass-rate gap."
         uncertainty = "The interval includes zero bias."
     else:
         need(0 < lo and 0 < diff < 0.15, "harness-bias result is a positive tilt below the 0.15 bias threshold")
@@ -369,20 +363,15 @@ def fairness_facts():
             lifts[config] = rates['codex-tool-loop'] - rates['claude-one-shot']
         need(all(v > 0 for v in lifts.values()) and lifts['luna-low'] > lifts['haiku-low'],
              "both agent loops beat the one-shot runner, luna more")
-        takeaway = "Both vendor agent CLIs improved pass rates. Codex CLI helped luna-low more."
-        detail = (f"The pass-rate gap moved by {100 * diff:.0f} points. "
-                  f"We pre-set {100 * .15:.0f} points as the bar for calling it bias.")
         uncertainty = "The interval excludes zero. " + (
             "It also permits bias above our threshold." if hi > 0.15 else "It stays below our threshold.")
-    facts = dict(hb_answer=answer, hb_detail=detail, hb_diff=f"{diff:+.3f}", hb_takeaway=takeaway, hb_uncertainty=uncertainty, hb_ci=f"{lo:+.3f} to {hi:+.3f}",
+    facts = dict(hb_answer=answer, hb_uncertainty=uncertainty,
                  hb_n_problems=str(len({r['problem'] for r in rows})),
                  hb_repeats=str(len({r['repeat'] for r in rows})))
     for harness, prefix in (('claude-one-shot', 'claude'), ('codex-tool-loop', 'codex')):
         for config in harness_bias.CFGS:
             cell = [r for r in rows if (r['harness'], r['config']) == (harness, config)]
             facts[f"hb_{prefix}_{config.replace('-', '_')}"] = f"{sum(r['passed'] for r in cell)}/{len(cell)}"
-    improved = all(int(facts[f"hb_codex_{c.replace('-', '_')}"].split('/')[0]) >
-                   int(facts[f"hb_claude_{c.replace('-', '_')}"].split('/')[0]) for c in harness_bias.CFGS)
     facts.update(hb_diff_points=f"{100 * diff:.0f}", hb_bar_points=f"{100 * .15:.0f}",
                  hb_range_points=f"{100 * lo:.0f} to {100 * hi:.0f}")
     for c in harness_bias.CFGS:
@@ -395,24 +384,7 @@ def fairness_facts():
     if lo > 0:
         facts['hb_answer'] = (f"Slightly: luna-low gained {facts['hb_luna_low_gain']} of {facts['hb_luna_low_n']} passes and haiku-low {facts['hb_haiku_low_gain']} of {facts['hb_haiku_low_n']}, "
                               f"so the gap moved {facts['hb_diff_points']} percentage points.")
-        facts['hb_takeaway'] = (
-            f"luna-low: {facts['hb_luna_low_change']} of {facts['hb_luna_low_n']} inside Codex CLI. "
-            f"haiku-low: {facts['hb_haiku_low_change']} of {facts['hb_haiku_low_n']} inside Claude Code.")
-        facts['hb_detail'] = (
-            f"Gap moved {facts['hb_diff_points']} percentage points "
-            f"({95}% range {facts['hb_range_points']}); bias threshold was {facts['hb_bar_points']}.")
         facts['hb_uncertainty'] = "A bigger bias is possible."
-    facts['hb_summary'] = " ".join(facts[k] for k in ('hb_takeaway', 'hb_detail'))
-    facts['hb_qa'] = ([f"A: {facts['hb_answer']}",
-        f"Inside Codex CLI, luna-low went from {facts['hb_claude_luna_low'].split('/')[0]} "
-        f"to {facts['hb_codex_luna_low'].split('/')[0]} passes.",
-        f"Inside Claude Code, haiku-low went from {facts['hb_claude_haiku_low'].split('/')[0]} "
-        f"to {facts['hb_codex_haiku_low'].split('/')[0]} passes.",
-        f"The gap moved {facts['hb_diff_points']} percentage points, below our {facts['hb_bar_points']}-point bias threshold.",
-        f"The {95}% range is {facts['hb_range_points']} percentage points.",
-        "A larger bias is possible."] if lo > 0 else [facts['hb_answer']])
-    facts['hb_conclusion'] = ("Vendor agent CLIs improved both models." if improved
-                              else "The runner comparison uses paired attempts.")
     for harness, key in (('claude-one-shot', 'one'), ('codex-tool-loop', 'agent')):
         for oc in ('wrong', 'crash'):
             facts[f'hb_luna_{oc}_{key}'] = str(sum(r['outcome'] == oc for r in rows if (r['harness'], r['config']) == (harness, 'luna-low')))
@@ -496,7 +468,7 @@ def _facts(s, arms):
     rows = summarize.function_rows(); agent = summarize.agentic_rows(); main_rows = [r for r in rows if r["phase"] == "main"]
     every = {**cfg, **{c: v for c, v in ex.items() if c not in configs.ONE_REPEAT + configs.FREE_TIER_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS}}  # full-repeat Claude and Codex comparison only; free-tier lanes have no published dollar price; Ergo and GPT-6.2 have their own sections
     nprob = len(s["problems"]); ntask = len(next(iter(ag.values()))["by_task"])
-    F.update(n_ladder_configs=str(len(every)), n_problems=str(nprob), n_tasks=str(ntask), n_configs=str(len(cfg)), n_l7=str(len({p for v in hard.values() for p in v["by_problem"]})),
+    F.update(n_problems=str(nprob), n_tasks=str(ntask), n_configs=str(len(cfg)), n_l7=str(len({p for v in hard.values() for p in v["by_problem"]})),
              repeats=str(cfg["haiku-low"]["n"] // nprob), n_calls=str(cfg["haiku-low"]["n"]), n_all_problems=str(nprob + len({p for v in hard.values() for p in v["by_problem"]})),
              agent_repeats=str(next(iter(ag.values()))["n"] // ntask), n_rungs=str(len(cfg["haiku-low"]["by_rung"])), per_rung=str(nprob // len(cfg["haiku-low"]["by_rung"])))
     need(all(calls_made(v) == calls_made(cfg["haiku-low"]) for v in every.values()), "every function-track config has the same number of calls")
@@ -563,17 +535,13 @@ def _facts(s, arms):
     need(sep and all(abs(d["diff"]) < min(abs(x["diff"]) for x in sep) for d in s["paired"] if d not in sep), "paired gaps separate only above a threshold")
     F["sep_gap"] = f"{round(100 * min(abs(d['diff']) for d in sep))}"
     F["nosep_gap"] = f"{round(100 * max(abs(d['diff']) for d in s['paired'] if d not in sep))}"
-    F.update(main_set_label=configs.set_label("main ladder"), l7_set_label=configs.set_label("L7 set"))
-    F["l7_n"] = str(len({p for v in hard.values() for p in v["by_problem"]}) * int(F["repeats"]))
+    F["l7_set_label"] = configs.set_label("L7 set")
     F["n_rescue_problems"] = str(len(luna_rescue.PIDS))
     rule = ('luna-low', 'luna-medium', 'luna-low-bare')
     raw = rows
     missed = {r['problem'] for r in raw if r["config"] in rule and r['problem'] in s['problems'] and not r['passed']}
     need(missed == set(luna_rescue.PIDS), "the rescue set is exactly the problems luna-low, luna-medium or luna-low-bare missed")
     F["rescue_rule"] = "luna-low, luna-medium or luna-low-bare missed"
-    F["older_generation"] = "5.6"
-    F["quality_fast_note"] = quality_fast_note(s)
-    F["quality_fast_items"] = "".join(f"<li>{part}</li>" for part in quality_fast_parts(s))
     F["exploratory_items"] = "".join(f"<li>{DISP(c)}</li>" for c in ex)
     F["l7_problem_items"] = "".join(f"<li>{plabel(p)}</li>" for p in sorted({p for v in hard.values() for p in v["by_problem"]}))
     F["p90_percent"] = pct(0.90)
@@ -581,7 +549,6 @@ def _facts(s, arms):
     F["rung_attempts"] = str(cfg["haiku-low"]["by_rung"]["L1"]["n"])
     sp = s["spend"]
     F["claude_usd"] = usd(sp['claude_measured_usd']); F["codex_usd"] = usd(sp['codex_proxy_usd'])
-    F["agentic_fast_caption"] = ("⚡ configs are included" if any(c.endswith("-fast") for c in ag) else "No ⚡ repo-task data")
     for c, v in every.items():
         k = c.replace("-", "_")
         F[f"{k}_pass"] = pct(v["pass_at_1"]); F[f"{k}_k"] = f"{v['passes']}/{v['n']}"; F[f"{k}_upp"] = usd(v["usd_per_pass"])
@@ -633,17 +600,13 @@ def _facts(s, arms):
          "luna-low's red-suite runs are untampered, error-free, with failed visible tests")
     F["ag_hidden_rule"] = "hidden = our hidden suite only"; F["ag_complete_rule"] = "complete = hidden and the run's own visible suite both green"
     F["repo_legend"] = f"{F['ag_complete_rule']}; {F['ag_hidden_rule']}"
-    F["ag_tc_luna_orig_k"] = kk(orig["luna-low"], "task_complete"); F["ag_tc_luna_iso_k"] = kk(iso["luna-low"], "task_complete")
+    F["ag_tc_luna_iso_k"] = kk(iso["luna-low"], "task_complete")
     F["ag_hidden_luna_iso_k"] = kk(iso["luna-low"], "hidden_pass")
     F["ag_mark_luna_orig"] = mark(orig["luna-low"]); F["ag_mark_luna_iso"] = mark(iso["luna-low"])
-    F["ag_tc_luna_miss_orig"] = str(orig["luna-low"]["n"] - orig["luna-low"]["task_complete"]); F["ag_tc_luna_miss_iso"] = str(iso["luna-low"]["n"] - iso["luna-low"]["task_complete"])
     fails = [f for _, _, f in iso["luna-low"]["red_visible"]]; F["ag_red_lo"], F["ag_red_hi"] = str(min(fails)), str(max(fails))
     F["ag_red_runs"] = str(len(fails))
     F["ag_red_runs_all"] = str(len(fails) + orig["luna-low"]["n"] - orig["luna-low"]["task_complete"])
     F["ag_red_cases_iso"] = str(sum(fails))
-    F["ag_tc_all_k"] = f"{ag['sol61-high']['task_complete']}/{ag['sol61-high']['n']}"
-    F["ag_tc_line"] = (f"{F['ag_complete_rule']}: luna-low {F['ag_mark_luna_orig']} in the original run and {F['ag_mark_luna_iso']} in the clean-home rerun the page uses; "
-                       f"every other config completes every run")
     # Why luna's visible suites are red. From the rows: every failing test id of the clean-home red runs sits in a test file the run added.
     shipped = {os.path.basename(f) for task in os.listdir(os.path.join(ROOT, "bench", "agentic", "tasks"))
                for f in os.listdir(os.path.join(ROOT, "bench", "agentic", "tasks", task, "repo", "tests"))}
@@ -727,7 +690,6 @@ def _facts(s, arms):
     need(misses > 0 and worst in s["problems"], "the worst failure problem belongs to the main ladder")
     F["worst_failure"] = f"{plabel(worst)} has misses in {misses} of {len(every)} full-ladder Claude and Codex configs"
     F["hl_main_timeouts"] = str(sum(r["outcome"] == "timeout" for r in hl_all if r["phase"] == "main"))
-    F["hl_main_misses"] = str(hl["n"] - hl["passes"])
     F["hl_main_crashes"] = str(sum(r["outcome"] == "crash" for r in hl_all if r["phase"] == "main"))
     F["hl_timeouts"] = str(oc["timeout"]); F["hl_crashes"] = str(oc["crash"]); F["hl_attempts"] = str(len(hl_all))
     hm = [r for r in main_rows if r["config"] == "haiku-medium" and not r["passed"]]
@@ -867,7 +829,7 @@ def _facts(s, arms):
     F["growth_margin"] = str(GROWTH_MARGIN)
     F["n_solutions"] = str(sum(1 for _, _, fs in os.walk(os.path.join(RES, "solutions")) for f in fs if f.endswith(".py")))
     # Codex additions (exploratory, run after the report at the operator's request)
-    nr = [r for r in rows if r["config"] in NEW_CODEX and r["phase"] != "fastmode"]; F["new_date"] = min(r["ts"] for r in nr)[:10]; F["n_new_codex"] = str(len(NEW_CODEX))
+    nr = [r for r in rows if r["config"] in NEW_CODEX and r["phase"] != "fastmode"]; F["new_date"] = min(r["ts"] for r in nr)[:10]
     nu = sum(map(cost, nr + [r for r in agent if r["config"] in NEW_CODEX]))  # function and repo-task runs alike
     ffu = sum(map(cost, [r for r in rows if (r["config"] in FAST_CONFIGS or r["config"] in configs.ASTRA63_CONFIGS) and r["phase"] != "fastmode"]))  # fast-mode runs on the main ladder and L7 (2026-10-24)
     F["codex_new_usd"] = usd(nu); F["ff_usd"] = usd(ffu); F["fx_usd"] = usd(sp['codex_fastmode_usd'] + ffu)
@@ -907,7 +869,6 @@ def _facts(s, arms):
     pr_ = s["pilot_reprice"]; F["pilot_mult_used"] = "{:g}×".format(float(re.search(r"x([\d.]+) priority", next(r["cost_kind"] for r in load(os.path.join(RES, "2026-10-22-pilot.jsonl")) if "x1" in str(r.get("cost_kind")))).group(1))); F["pilot_usd_15x"] = usd(pr_["usd_at_1_5x"]); F["pilot_usd_2x"] = usd(pr_["usd_at_2x"]); F["pilot_reprice_rows"] = str(pr_["rows"])
     F["pilot_reprice_new_rows"] = str(pr_["newly_multiplied_rows"])
     F["pilot_reprice_already_rows"] = str(pr_["previously_multiplied_rows"])
-    F["pilot_total_usd"] = usd(sum(r_["usd"] or 0 for src_, _n, _st, r_ in out_rows if src_ == "pilot"))
     for c in NEW_CODEX:
         k = "x_" + c.replace("-", "_"); e, h = ex[c], hard[c]
         F[k + "_k"] = f"{e['passes']}/{e['n']}"; F[k + "_upp"] = usd(e["usd_per_pass"]); F[k + "_med"] = f"{e['latency_s']['median']:.1f}"
@@ -1027,11 +988,6 @@ def _facts(s, arms):
         "✓ pick = a Winner pick. 0 misses / missed N = raw miss count, no ranking. "
         "beaten = another row is as cheap and passes as often. "
         f"trade-off = pricier but passes more. avoid = below {F['min_pass']} on a full main ladder with no cut call, in any lane.")
-    F['dropped_pipeline_models'] = " and ".join(dict.fromkeys(
-        DISP(c.split('+')[0].removesuffix('-fast')) for c in configs.PLAIN_PIPELINE_DUPLICATES)) + " (normal and ⚡)"
-    F['l7_config_count'] = str(len(hard))
-    absent = [DISP(c) for c in every if c not in hard]
-    F['l7_absent'] = ", ".join(absent[:-1]) + " and " + absent[-1] if len(absent) > 1 else "".join(absent)
     rung_configs = list(cfg) + [c for c in ("sol61-high", "sol61-high-fast", "astra-medium", "astra-medium-fast", "terra61-low", "terra61-low-fast", "terra61-high", "terra61-high-fast") if c in ex]
     at = {}
     for c in rung_configs:
@@ -1040,8 +996,6 @@ def _facts(s, arms):
     F['bare_rung_break'] = lb['breaking_point']
     F['rung_caption'] = (f"Passes per rung. Tint = a miss; red = {F['break_at']} or less, the breaking point. "
                          f"{configs.set_label('L7 set').split()[0]} excluded.")
-    F['pipes_caption'] = (f"Bar length = passes out of {F['rescue_n']}. "
-                          "Text by each bar = passes · $ per pass · median seconds.")
     sf, hf = every['sol61-high-fast'], hard['sol61-high-fast']
     need(sf['passes'] == sf['n'] and hf['passes'] == hf['n'], "sol61-high ⚡ passes every main and L7 try")
     F['default_route_scope'] = (f"Tested with plain sol61-high: {F['r_sol61_high_haiku_on_fail_k']} on the "
@@ -1053,8 +1007,6 @@ def _facts(s, arms):
     F['hb_cause'] = (f"Bench and harness both differ, so the cause is not isolated. haiku-low was near its ceiling before the change ({F['hb_claude_haiku_low']}), which caps its gain at {int(F['hb_claude_haiku_low'].split('/')[1]) - int(F['hb_claude_haiku_low'].split('/')[0])}.")
     lo_pts, hi_pts = map(int, F['hb_range_points'].split(" to "))
     need(lo_pts < int(F['hb_bar_points']) < hi_pts and int(F['hb_diff_points']) < int(F['hb_bar_points']), "the bias point estimate is under the threshold and its range crosses it")
-    F['l7_set_description'] = (f"{configs.set_label('L7 set')}: " + ", ".join(plabel(p) for p in probs)
-                               + f"; scored separately. Added after every strong config passed L{max(v['rung'] for v in s['problems'].values())}.")
     return F
 
 
@@ -1238,24 +1190,6 @@ def quality_rows():
     return [r for r in load(QUALITY) if r["key"] in selected]
 
 
-def quality_fast_parts(s):
-    """Keep main-ladder and separate subset scores apart."""
-    q = [r for r in quality_rows() if r.get("outcome") == "pass"]
-    names = ("sol61-high-fast", "astra-medium-fast")
-    main = {c: sum(r["config"] == c and r["phase"] in ("main", "exploratory", "escalation") for r in q) for c in names}
-    subset = {c: sum(r["config"] == c and r["phase"] == "fastmode" for r in q) for c in names}
-    first = (f"{DISP(names[0])} and {DISP(names[1])}: main-ladder solutions not scored."
-             if not any(main.values()) else " ".join(f"{DISP(c)}: {main[c]} main-ladder solutions scored." for c in names))
-    short = configs.set_label('rescue set').removesuffix(' set')
-    second = " ".join(f"{DISP(c)}'s {subset[c]}-attempt {short} run is scored below;" if subset[c]
-                      else f"{DISP(c)} has no {short} scores." for c in names)
-    return [first, second]
-
-
-def quality_fast_note(s):
-    return " ".join(quality_fast_parts(s))
-
-
 def quality_table(s):
     q = [r for r in quality_rows() if r.get("phase") in ("main", "exploratory", "escalation") and r.get("outcome") == "pass"]
     if not q: return "_results/quality.jsonl not generated yet._"
@@ -1415,11 +1349,9 @@ def _equivalents(ds):
     F = ds["facts"]
     fast = min((q for q in codex if q["pass_rate"] == 1), key=lambda q: q["median_s"])
     need(fast["usd_per_pass"] > tm["usd_per_pass"], "the fastest 100% Codex config costs more than the cheapest")
-    F["equiv_fastest"] = f'Fastest Codex at 100%: {fast["display"]}, {fast["median_s"]:.0f} s. It costs {usd(fast["usd_per_pass"])} per pass.'
     lo = claude[0]  # best Codex config at no more than 1.5x the weakest Claude config's price
     near = max((q for q in codex if q["usd_per_pass"] <= 1.5 * lo["usd_per_pass"]), key=lambda q: q["pass_rate"])
     need(near["pass_rate"] < lo["pass_rate"], f"{near['config']} passes less often than {lo['config']}")
-    F["equiv_near"] = f'At {lo["display"]}\'s price, the best Codex is {near["display"]}: {pct(near)} to {pct(lo)}.'
     # The other way: every Codex config, matched to the cheapest Claude config that passes at least as often.
     back = []
     for q in sorted(codex, key=lambda q: (q["pass_rate"], q["usd_per_pass"])):
@@ -1476,8 +1408,6 @@ def _equivalents(ds):
                     for m in {id(m): m for _, m in pairs}.values()) if ns) + " "
         f'All {len(back)} Codex configs ({len(tiers["default"])} default tier, {len(tiers["fast"])} fast-mode twins, {len(tiers["gpt62"])} GPT-6.2 fast lanes) have Claude matches. Claude is cheaper for {len(cheaper)}. '
         'Only luna undercuts its Claude match, with more misses.')
-    F["equiv_back_takeaway"] = (f'Every Codex config has a Claude match. It is cheaper for {len(cheaper)} of {len(back)}. '
-                                'Only luna (not luna56) costs less, and it misses more.')
 
 
 
@@ -1487,8 +1417,6 @@ def _interesting(ds):
     hl, hh = (get(ds, c, ml) for c in ("haiku-low", "haiku-high"))
     need(hl["passes"] < hl["n"] == hh["n"] == hh["passes"] and hl["usd_per_pass"] < hh["usd_per_pass"],
          "haiku-high avoids cheaper haiku-low's main-ladder misses")
-    F["winner_fallback"] = (f'Codex out? Use haiku-high: {hh["passes"]}/{hh["n"]} passed on the main ladder. '
-                            f'It costs {usd(hh["usd_per_pass"])} per pass, cheapest among configs with no misses.')
     checks = ds["derived_pipelines"]
     need(all(checks[c]["all"]["n"] > 0 and checks[c]["all"]["failures"] == 0
              and checks[c]["rescue"]["pipeline"] is not None
@@ -1579,16 +1507,12 @@ def _interesting(ds):
         one, loop = cells
         need(one['n'] == loop['n'] and loop['passes'] > one['passes'], f"Codex's bench improved {c}")
         comparisons[c] = one, loop, loop['upp'] / one['upp'], loop['median'] / one['median']
-    lo, la, lc, lt = comparisons['luna-low']
-    ho, ha, hc, ht = comparisons['haiku-low']
+    _, _, lc, lt = comparisons['luna-low']
+    _, _, hc, ht = comparisons['haiku-low']
     need(2.5 <= lc < 3.5 and 2.5 <= lt < 3.5, "luna-low costs about three times per pass and takes about three times the median time")
     need(1 < hc < 1.2 and 0.95 < ht < 1.05, "haiku-low costs slightly more per pass with the same median time")
     # Shown once, under Whose bench?; the pass counts and cost multiples are already there.
     F["int_harness"] = f"Median call time on Codex's bench: ~{lt:.0f}× as long for luna-low, the same for haiku-low."
-    # Recorded history from 71884b6:docs/page.tmpl.md#fair, not graded rows.
-    # Keep the Interesting fact independent of the now-cut build-history prose.
-    F["int_build"] = (f'Codex\'s bench dry runs missed {BENCH_BUILD_HISTORY["sandbox_bugs"]} sandbox bugs; a live call found them. '
-                      'Its "plan and reorient" nudge changed no code.')
     cheap, dear = (get(ds, c, "L7 set") for c in ("luna-high", "sol56-high"))
     need(cheap["passes"] == cheap["n"] == dear["n"] > dear["passes"]
          and 0 < cheap["usd_per_pass"] < dear["usd_per_pass"],
@@ -1871,25 +1795,6 @@ def explorer_data(ds):
             "winner_picks": WINNER_PICKS, "winner_pricing": "Winner picks assume list price. On quota, Claude picks apply when Codex is out."}
 
 
-def explorer_finding(exp):
-    """Default chart takeaway, derived from the same eligible points and costs."""
-    st = next(s for s in exp["sets"] if s["id"] == exp["default_set"])
-    membership = st["views"]["list"]["front"]["membership"]
-    rows = [r for r in exp["rows"] if r["key"] in st["rows"] and membership[r["key"]]["eligible"]]
-    frontier = sorted((r for r in rows if membership[r["key"]]["on_frontier"]),
-                      key=lambda r: (r["usd_per_pass"], r["key"]))
-    if not frontier:
-        return "Default view: no eligible cost and pass-rate trade-offs."
-    top = max(r["pass_rate"] for r in rows)
-    cheapest = min(r["usd_per_pass"] for r in rows if r["pass_rate"] == top)
-    picks = sorted(r["display"] for r in rows if r["pass_rate"] == top and r["usd_per_pass"] == cheapest)
-    return (", ".join(picks) + f" is cheapest at {top:.0%}, at {usd(cheapest)} per pass. "
-            + "On the " + st["label"][0].lower() + st["label"][1:].replace(" + ", " plus ")
-            + ", at list price, that is the top observed pass rate; the frontier is "
-            + ", ".join(r["display"] for r in frontier) + ". "
-            + st["note"])
-
-
 def build(summary=None):
     from bench.problems.p13_xor_ring import STATEMENT as xor_statement
     ds = _base()
@@ -1913,12 +1818,11 @@ def build(summary=None):
     ds["report"] = s
     ds["grok_repository"] = repository_comparison()
     ds["facts"] = _facts(s, arms)
-    ds["facts"].update(rule_function=RULE_FUNCTION, rule_hidden=RULE_HIDDEN, rule_complete=RULE_COMPLETE)
+    ds["facts"].update(rule_function=RULE_FUNCTION, rule_complete=RULE_COMPLETE)
     # Per-config call counts: most configs ran the nominal grid; the exceptions are named from the data, never typed.
     fr = [r for r in ds["rows"] if r["source"] == "main" and r["set"] in ("main ladder", "partial ladder")]
     nominal = get(ds, "haiku-low", "main ladder")["n"]
     odd = [r for r in fr if calls_made(r) != nominal and r["config"] not in configs.INKLING_CONFIGS + (configs.INKLING_LADDER, configs.COLAB_CONFIG)]  # Inkling ran p01–p15: described in its own section
-    ds["facts"]["calls_exceptions"] = "; ".join(f"{r['config']} {calls_made(r)} calls" for r in odd)
     ds["facts"]["calls_exceptions_why"] = "; ".join(f"{r['config']} {calls_made(r)} calls ({'p01–p06 only' if r['config'] == 'grok47-medium' else 'one repeat' if calls_made(r) == int(ds['facts']['n_problems']) else 'a partial ladder'})" for r in odd)
     # One config count for README and REPORT. Every config with function-track rows outside the pilot and appendix arms: the ladder sets plus the
     # side comparisons. "Priced" = a dollar figure per call exists (CLI-reported or tokens at list price). The rest are FREE_TIER_CONFIGS:
@@ -1927,11 +1831,8 @@ def build(summary=None):
     fn = {r["config"] for r in fn_rows}; unpriced = fn & set(configs.FREE_TIER_CONFIGS); prereg = int(ds["facts"]["n_configs"])
     need(all(not r["unknown_usd"] for r in fn_rows if r["config"] not in unpriced) and prereg <= len(fn - unpriced), "every config counted as priced has a dollar figure on each of its rows")
     ds["facts"].update(n_configs_function=str(len(fn)), n_configs_priced=str(len(fn - unpriced)), n_configs_unpriced=str(len(unpriced)), n_configs_added=str(len(fn) - prereg))
-    odd_page = [r for r in odd if r["config"] not in configs.GROK_CONFIGS]
-    ds["facts"]["calls_exceptions_page"] = "; ".join(f"{r['config']} {calls_made(r)} calls" for r in odd_page) + ("; the Grok configs are counted in the Grok section" if len(odd_page) != len(odd) else "")
     hm = [get(ds, "haiku-medium", st) for st in ("main ladder", "L7 set")]
     ds["facts"]["hm_all_k"] = f"{sum(r['passes'] for r in hm)}/{sum(r['n'] for r in hm)}"
-    ds["facts"]["hm_main_k"] = f"{hm[0]['passes']}/{hm[0]['n']}"
     ds["annotations"] = annotations()
     ds["facts"]["audit_footnote"] = audit_footnote([x for r in ds["rows"] for x in r.get("red_runs", [])] + [x for v in ds["grok_repository"].get("metrics", {}).values() for x in v["red_runs"]])
     assert configs.PASS_FLOORS[-1] == MIN_PASS
@@ -1971,10 +1872,6 @@ def build(summary=None):
         ds["tables"].update(grok.full_tables(full, s["grok"], usd))
         ds["tables"]["grok_lead"], ds["tables"]["grok_better"] = grok.full_lead(full, s["grok"], usd)
         ds["facts"]["grok_full_note"] = grok.full_note(full, s["grok"], summarize.function_rows())
-        short = [c for c in s["grok"] if c not in grok.full_run(full, s["grok"])]
-        ds["facts"]["grok_not_run"] = (
-            (f"{', '.join(short)} covers {sorted(s['grok'][short[0]]['by_problem'])[0][:3]}–{sorted(s['grok'][short[0]]['by_problem'])[-1][:3]} only, "
-             "so its cells for the other problems are dashes. ") if short else "") + "A dash means no attempt, not a failure."
     ds["tables"]["grok_catalog"] = md_table(["name", "what it was"],
         [[r["display"], r["what"]] for r in sorted(catalog_rows(ds), key=lambda r: r["source"] != "main") if r["config"] in configs.GROK_CONFIGS])
     _devin(ds, s)
@@ -2005,7 +1902,6 @@ def build(summary=None):
     read = {os.path.relpath(p, ROOT) for p in summarize.LOADED} | {f for r in ds["rows"] for f in r["files"]}
     for g in ds["generated_from"]: g["used"] = g["path"] in read  # a jsonl no loader opened is listed but unused
     ds["explorer"] = explorer_data(ds)
-    ds["facts"]["explorer_finding"] = explorer_finding(ds["explorer"])
     return ds
 
 
@@ -2022,11 +1918,7 @@ def _devin(ds, s):
     by = {}
     for r in rows: by.setdefault(r["outcome"], []).append(r["problem"])
     names = lambda oc: ", ".join(pshort(p) for p in sorted(by.get(oc, []))) or "none"
-    F["devin_k"], F["devin_n"] = str(v["passes"]), str(v["n"])
     F["devin_median_s"] = f'{median_seconds(v):.1f}'
-    F["devin_model"] = v["model"]
-    F["devin_error"] = configs.DEVIN_UPGRADE_ERROR
-    F["devin_stage2_min"] = str(configs.DEVIN_STAGE2_MIN)
     F["devin_lead"] = (f"Devin ran each of the {v['n']} main-ladder problems once on {v['model']}. It passed {v['passes']}/{v['n']} (pass rate {pct(v['pass_at_1'])}), "
                        f"with a median {F['devin_median_s']} s per call. Timeouts: {names('timeout')}. Wrong answers: {names('wrong')}. Crashes: {names('crash')}. "
                        "It reports no tokens and no cost, so it has no $ per pass and appears on no $ chart, in no Winner pick and on no best-trade-offs line.")
@@ -2256,7 +2148,7 @@ def _gpt62(ds, s):
              for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")), "sol62 passed 60/60 L1-L6 and 15/15 L7 at all three effort levels")
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] and rows_by[c][1]["passes"] == rows_by[c][1]["n"]
              for c in configs.CODEX62_CONFIGS if c.startswith("astra62-")), "astra62 passed every attempt before the quota cut")
-    s62h, _, s62h_m, s62h_h, _ = rows_by["sol62-high-fast"]
+    s62h, _, s62h_m, _, _ = rows_by["sol62-high-fast"]
     a62h, _, a62h_m, a62h_h, _ = rows_by["astra62-high-fast"]
     a62x = rows_by["astra62-xhigh-fast"][0]
     a62u = rows_by["astra62-ultra-fast"][0]
@@ -2272,7 +2164,6 @@ def _gpt62(ds, s):
     a62h_early = sum(r.get("lanes") == 4 for r in a62h_m + a62h_h)
     need(a62h_early == 16, "astra62-high had 16 early calls at 4 in flight before switching to 12")
 
-    F["gpt62_close_utc"] = close_utc
     F["gpt62_total_spend"] = usd(sum(cost(r) for r in raw))
     F["gpt62_lead"] = (
         f"sol62 passed every try at high, xhigh and ultra, on L1–L6 and on L7. astra62 passed every try it made before the Codex weekly window closed at {close_utc}, "
@@ -2622,7 +2513,6 @@ def _inkling(ds, s):
          "Inkling: the first retry stage holds only tasks the primary run left at its token cap")
     hours = lambda sec: f"{sec / 3600:.2f} h"
     F["inkling_name"] = "Inkling 2 Mini"
-    F["inkling_primary"] = f"{p['passes']}/{k['n']}"
     F["inkling_ladder"] = f"{lad['passes']}/{k['n']}"
     F["inkling_cap"] = n(p["max_tokens"])
     F["inkling_primary_wall"] = hours(p["wall_s"])
@@ -3203,7 +3093,6 @@ FACT_SOURCES = (
     ("cut_ergo_rerun", "reruns/2026-12-03/ergo-corrected.json"),
     ("cut_price_basis", "results/prices.json and AWS model-card pricing recorded in tools/price_speed.py"),
     ("cut_rule", "analysis/summarize.py not_measured and analysis/dataset.py _row"),
-    ("int_build", BENCH_BUILD_HISTORY["source"]),
     ("hb_repeat_cap_", "c6528128a7a66fdc0ecd4031a9228ce8b53f5a98"),
     ("d_", None), ("t1v2_", "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"), ("audit_", "one reader's classification in an earlier audit session; its notes (stage2b/FORENSICS.md) are not in this repo and results/annotations.json is empty"),
     ("grok_cli_", "results/*grok*.jsonl, CLI-reported cost"), ("ag_", "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"),

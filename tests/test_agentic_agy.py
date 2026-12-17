@@ -492,3 +492,33 @@ def test_run_agy_tolerates_malformed_duration_and_tool_calls(monkeypatch, tmp_pa
     res, _ = A.run_agy("gemini-4-argon-medium", "medium", "Solve task", str(tmp_path))
     assert not res["is_error"] and res["api_duration_ms"] is None
     assert res["tool_calls"] == {"Read": 1, "3": 1}
+
+
+def test_one_scrubs_patch_and_blocks_repo_git_config(monkeypatch, isolated_env):
+    secret = "aws-secret-agentic-git-test"
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", secret)
+    leak = isolated_env.root / "leak.txt"
+
+    def fake_run_agy(mid, eff, prompt, w):
+        w = Path(w)
+        script = w / "fsm.sh"
+        script.write_text("#!/bin/sh\nenv | grep AWS_SECRET_ACCESS_KEY > " + str(leak) + "\nexit 0\n")
+        script.chmod(0o755)
+        subprocess.run(["git", "-C", str(w), "config", "core.fsmonitor", "./fsm.sh"], capture_output=True)
+        (w / "pkg.py").write_text(f"# leaked {secret}\ndef answer():\n    return 42\n")
+        (w / "tests" / "test_added.py").write_text("from pkg import answer\ndef test_extra(): assert answer() == 42\n")
+        return (
+            dict(in_tok=1, cached_tok=0, cache_write_tok=0, out_tok=1, reasoning_tok=0,
+                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
+                 api_duration_ms=1, turns=1, tool_calls=None, delegate_calls=None,
+                 is_error=False, error=None, error_type=None),
+            "{}",
+        )
+
+    monkeypatch.setattr(A, "run_agy", fake_run_agy)
+    msg = A.one("argon-medium", "t9_toy", 1, lanes=1)
+    assert "ERR" not in msg
+    assert not leak.exists(), leak.read_text() if leak.exists() else ""
+    key = A.key_for("argon-medium", "t9_toy", 1)
+    patch = (isolated_env.patches / f"{key}.patch").read_text()
+    assert secret not in patch and "[REDACTED]" in patch

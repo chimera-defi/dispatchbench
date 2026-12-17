@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -99,12 +99,12 @@ def run_claude(mid, eff, prompt, w):
         if ev.get("type") == "result": res = ev
     u = res.get("usage") if isinstance(res.get("usage"), dict) else {}
     err_text = scrub_secrets(r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout)
-    return dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
+    return scrub_data(dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), cost_usd=res.get("total_cost_usd"), cost_kind="measured (CLI total_cost_usd)",
                 turns=res.get("num_turns"), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
                 error=None if res and not res.get("is_error") and not r.returncode else err_text[-300:],
-                error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0), scrub_secrets(r.stdout)
+                error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0)), scrub_secrets(r.stdout)
 
 
 def codex_flags(config):
@@ -133,10 +133,10 @@ def run_codex(mid, eff, prompt, w, config=None):
         if ev.get("type") == "item.completed" and isinstance(kind, str) and kind not in ("agent_message", "reasoning"):
             tools[kind] = tools.get(kind, 0) + 1
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
-    return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
+    return scrub_data(dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
                 error=scrub_secrets(err) if err else scrub_secrets(r.stderr.strip())[-300:] if r.returncode else None,
-                error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg), scrub_secrets(r.stdout)
+                error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg)), scrub_secrets(r.stdout)
 
 
 def agy_cmd(mid, eff, prompt):
@@ -167,13 +167,13 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         if not isinstance(d, dict):
             raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
-        return dict(
+        return scrub_data(dict(
             in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
             cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
             api_duration_ms=None, turns=None, tool_calls=None, delegate_calls=None,
             is_error=True, error=scrub_secrets((r.stderr or r.stdout or "missing agy JSON").strip())[-300:],
             error_type="infrastructure",
-        ), scrub_secrets(r.stdout)
+        )), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     status = d.get("status")
     bad = r.returncode != 0 or status != "SUCCESS" or bool(d.get("is_error")) or bool(d.get("error"))
@@ -190,7 +190,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         dur_ms = int(dur_ms)
     else:
         dur_ms = None
-    return dict(
+    return scrub_data(dict(
         in_tok=_token_count(u, "input_tokens"),
         cached_tok=_token_count(u, "cache_read_tokens"),
         cache_write_tok=_token_count(u, "cache_write_tokens"),
@@ -205,7 +205,7 @@ def run_agy(mid, eff, prompt, w, timeout=1500):
         is_error=bad,
         error=error,
         error_type="infrastructure" if bad else None,
-    ), scrub_secrets(r.stdout)
+    )), scrub_secrets(r.stdout)
 
 
 def pytest(w, *args, source=None, collect=False):
@@ -274,6 +274,16 @@ def visible_pytest(w):
         return pytest(clean, "tests", source=w)
 
 
+def _git_env():
+    return sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
+
+
+def _git_run(worktree, *args, gitdir=None):
+    cmd = ["git"] + (["--git-dir", gitdir, "--work-tree", worktree] if gitdir else ["-C", worktree])
+    cmd += ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", *args]
+    return subprocess.run(cmd, capture_output=True, text=True, env=_git_env())
+
+
 def one(config, task, rep, lanes, regrade=False):
     if not regrade and os.path.exists(os.path.join(CACHE, key_for(config, task, rep, legacy=True) + ".json")):
         return "cached (grader_version=1)"
@@ -285,7 +295,7 @@ def one(config, task, rep, lanes, regrade=False):
     w = tempfile.mkdtemp(prefix="mrb-agent-")
     res = {}; raw = ""; wall = 0.0; tampered = []; own = False; diff = []; base = None
     vis = hid = dict(ok=False, passed=0, failed=0, tail="model call failed")
-    g = lambda *a: subprocess.run(["git", "-C", w, *a], capture_output=True, text=True)
+    g = lambda *a: _git_run(w, *a)
     def read_file(path):
         try:
             if os.path.islink(path) or not os.path.isfile(path): return None
@@ -319,11 +329,21 @@ def one(config, task, rep, lanes, regrade=False):
         return str(exc)
     finally:
         if base:
-            g("add", "-f", "-A")
-            diff = g("diff", "--cached", "--stat", base).stdout.strip().splitlines()
-            patch = g("diff", "--cached", "--binary", base).stdout
-            os.makedirs(PATCHES, exist_ok=True)
-            with open(os.path.join(PATCHES, key + ".patch"), "w") as f: f.write(patch)
+            with tempfile.TemporaryDirectory(prefix="mrb-git-") as tmpdir:
+                gitdir = os.path.join(tmpdir, "repo.git")
+                subprocess.run(["git", "init", "-q", "--bare", gitdir], capture_output=True, text=True, env=_git_env())
+                _git_run(os.path.join(t, "repo"), "config", "core.bare", "false", gitdir=gitdir)
+                _git_run(os.path.join(t, "repo"), "add", "-f", "-A", gitdir=gitdir)
+                _git_run(os.path.join(t, "repo"), "-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base", gitdir=gitdir)
+                base_ref = _git_run(os.path.join(t, "repo"), "rev-parse", "HEAD", gitdir=gitdir).stdout.strip()
+                dotgit = os.path.join(w, ".git")
+                if os.path.islink(dotgit) or os.path.isfile(dotgit): os.unlink(dotgit)
+                elif os.path.isdir(dotgit): shutil.rmtree(dotgit)
+                _git_run(w, "add", "-f", "-A", gitdir=gitdir)
+                diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
+                patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
+                os.makedirs(PATCHES, exist_ok=True)
+                with open(os.path.join(PATCHES, key + ".patch"), "w") as f: f.write(patch)
         shutil.rmtree(w, ignore_errors=True)
     if res.get("error"):
         res["error"] = scrub_secrets(res["error"].replace(w, "<cwd>").replace(os.path.expanduser("~"), "~"))
@@ -335,6 +355,8 @@ def one(config, task, rep, lanes, regrade=False):
     if cli == "codex": entry["codex_home"] = "isolated"
     if prior: entry["previous_attempt"] = prior
     if stop_message(entry): entry["quota_error"] = True
+    entry = scrub_data(entry)
+    raw = scrub_secrets(raw)
     os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, exist_ok=True)
     tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w") as f: json.dump(entry, f, indent=1)

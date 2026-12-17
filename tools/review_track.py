@@ -16,6 +16,7 @@ import re
 import sys
 
 from bench import grade, problems
+from bench.grade_all import fences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOL = os.path.join(ROOT, "results", "solutions")
@@ -73,32 +74,10 @@ def pick():
     print(f"picked {len(items)} answers on {sorted({k['problem'] for k in key.values()})}; pool was {len(pool)} problems")
 
 
-def fence_blocks(text):
-    """(info, body) for each fenced block, left to right.
-
-    A fence line with an info string opens a block and a bare fence closes it.
-    An info fence while a block is open means the earlier opening was inline
-    text (a stray ``` in a sentence), so it replaces it instead of swallowing
-    the real block that follows.
-    """
-    opened = None
-    for marker in re.finditer(r"```", text):
-        end = marker.end()
-        newline = text.find("\n", end)
-        line_end = len(text) if newline == -1 else newline
-        info = text[end:line_end].strip()
-        if opened is None or info:
-            opened = (line_end + 1 if newline != -1 else line_end, info)
-        else:
-            body_start, opened_info = opened
-            yield opened_info, text[body_start:marker.start()]
-            opened = None
-
-
 def verdict(text):
     if not isinstance(text, str):
         return None
-    blocks = [body for info, body in fence_blocks(text) if not info or re.match(r"json\b", info, re.I)]
+    blocks = [body for info, body in fences(text) if not info or re.match(r"json\b", info, re.I)]
     for b in reversed(blocks):
         try:
             d = json.loads(b)
