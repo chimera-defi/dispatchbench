@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
 from bench.codex_env import isolated_codex_env
-from bench.sandbox_env import model_env, scrub_secrets
+from bench.sandbox_env import model_env, redact_secret, scrub_secrets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CALLS = os.path.join(ROOT, "cache", "calls")
@@ -239,13 +239,7 @@ class SpendLimit(RuntimeError): pass
 
 
 def redact(text, key):
-    if not key: return text
-    for variant in (key, json.dumps(key)[1:-1]):
-        if variant: text = text.replace(variant, "[REDACTED]")
-    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe="")}:
-        if form:
-            text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
-    return text
+    return redact_secret(text, key)
 
 
 def _scrub(text, key):
@@ -337,7 +331,8 @@ def failure(exc, wall):
     timeout = isinstance(exc, subprocess.TimeoutExpired)
     raw = getattr(exc, "stdout", "") or ""
     if isinstance(raw, bytes): raw = raw.decode(errors="replace")
-    return dict(wall_s=wall, text="", is_error=True, error=str(exc)[-300:], error_type="infrastructure",
+    raw = scrub_secrets(raw)
+    return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets(str(exc))[-300:], error_type="infrastructure",
                 outcome="timeout" if timeout else "harness_error", cost_usd=None, in_tok=0, cached_tok=0,
                 cache_write_tok=0, out_tok=0, reasoning_tok=0), raw
 
@@ -355,7 +350,7 @@ def call_claude(mid, eff, prompt, cwd):
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
-        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets((r.stderr or r.stdout)[-300:]), error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
+        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
     result = scrub_secrets(d.get("result") if isinstance(d.get("result"), str) else "")
@@ -379,7 +374,7 @@ def call_agy(mid, eff, prompt, cwd):
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
     except (ValueError, TypeError):
-        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets((r.stderr or r.stdout)[-300:]), error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
+        return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets(r.stderr or r.stdout)[-300:], error_type="infrastructure", cost_usd=None), scrub_secrets(r.stdout)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     dur_s = d.get("duration_seconds")
     response = d.get("response")
@@ -387,7 +382,7 @@ def call_agy(mid, eff, prompt, cwd):
     stderr = r.stderr if isinstance(r.stderr, str) else ""
     bad = r.returncode != 0 or d.get("status") != "SUCCESS"
     return dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
-                error=scrub_secrets((str(response or "") + " " + stderr)[-300:]) if bad else None, error_type="infrastructure" if bad else "model",
+                error=scrub_secrets(str(response or "") + " " + stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
                 api_duration_ms=int(dur_s * 1000) if isinstance(dur_s, (int, float)) and not isinstance(dur_s, bool) and math.isfinite(dur_s) else None,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
@@ -552,7 +547,7 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
     p["text"] = scrub_secrets(p.get("text"))
     p["error"] = scrub_secrets(p.get("error"))
     p.update(wall_s=wall, is_error=bool(p["error"]) or r.returncode != 0, cost_usd=None, cost_kind="proxy (list price x tokens)")
-    if r.returncode and not p["error"]: p["error"] = scrub_secrets(r.stderr.strip()[-300:])
+    if r.returncode and not p["error"]: p["error"] = scrub_secrets(r.stderr.strip())[-300:]
     if p["is_error"]: p["error_type"] = "infrastructure"
     return p, scrub_secrets(r.stdout)
 

@@ -6,23 +6,29 @@ Reads `account/rateLimits/read` from `codex app-server` (the CLI's own JSON-RPC)
 no account id, credit ids or anything else from the reply. Readings include any other use of the same login."""
 import datetime, json, os, subprocess, sys
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from bench.codex_env import isolated_codex_env
+
 
 def read_limits():
-    p = subprocess.Popen(["codex", "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    try:
-        def send(obj): p.stdin.write(json.dumps(obj) + "\n"); p.stdin.flush()
-        def recv(want):
-            for line in p.stdout:
-                try: m = json.loads(line)
-                except json.JSONDecodeError: continue
-                if isinstance(m, dict) and m.get("id") == want: return m
-            raise SystemExit("codex app-server closed without a reply")
-        send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "dispatchbench-limits", "version": "1"}}}); recv(1)
-        send({"method": "initialized"})
-        send({"id": 2, "method": "account/rateLimits/read", "params": {}})
-        rl = recv(2)["result"]["rateLimits"]
-    finally:
-        p.kill()
+    with isolated_codex_env() as env:
+        p = subprocess.Popen(["codex", "app-server"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            def send(obj): p.stdin.write(json.dumps(obj) + "\n"); p.stdin.flush()
+            def recv(want):
+                for line in p.stdout:
+                    try: m = json.loads(line)
+                    except json.JSONDecodeError: continue
+                    if isinstance(m, dict) and m.get("id") == want: return m
+                raise SystemExit("codex app-server closed without a reply")
+            send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "dispatchbench-limits", "version": "1"}}}); recv(1)
+            send({"method": "initialized"})
+            send({"id": 2, "method": "account/rateLimits/read", "params": {}})
+            rl = recv(2)["result"]["rateLimits"]
+        finally:
+            p.kill()
     win = lambda w: w and {"used_percent": w["usedPercent"], "window_mins": w["windowDurationMins"],
                            "resets_at": datetime.datetime.fromtimestamp(w["resetsAt"], datetime.timezone.utc).isoformat(timespec="seconds")}
     return {"plan": rl.get("planType"), "primary": win(rl.get("primary")), "secondary": win(rl.get("secondary")),

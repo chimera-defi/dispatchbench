@@ -147,3 +147,144 @@ def test_codex_cli_replies_and_errors_scrub_env_secrets(monkeypatch, tmp_path):
     res, raw = run.call_codex("gpt-6.1-sol", "medium", "p", str(tmp_path))
     assert "sk-openai-super-secret" not in json.dumps(res) and "sk-openai-super-secret" not in raw
     assert "[REDACTED]" in res["error"] and "[REDACTED]" in res["text"]
+
+
+def test_codex_limits_does_not_inherit_host_secrets(monkeypatch):
+    import io, json
+    from tools import codex_limits
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
+    seen = {}
+
+    class FakePopen:
+        def __init__(self, cmd, **kw):
+            seen.update(cmd=cmd, env=kw.get("env"))
+            self.stdin = io.StringIO()
+            replies = [{"id": 1, "result": {}}, {"id": 2, "result": {"rateLimits": {"planType": "plus", "primary": None, "secondary": None, "rateLimitReachedType": None}}}]
+            self.stdout = iter(json.dumps(r) + "\n" for r in replies)
+        def kill(self): pass
+
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", FakePopen)
+    row = codex_limits.read_limits()
+    assert row["plan"] == "plus"
+    assert "FAKE_SECRET_TOKEN" not in seen["env"] and "AWS_SECRET_ACCESS_KEY" not in seen["env"]
+    assert "HOME" in seen["env"] and "CODEX_HOME" in seen["env"]
+
+
+def test_model_env_default_has_no_cli_auth(monkeypatch):
+    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "XAI_API_KEY", "DEVIN_API_KEY"):
+        monkeypatch.setenv(k, "x")
+    plain = sandbox_env.model_env()
+    assert not (set(sandbox_env.MODEL_AUTH_KEYS["claude"]) | sandbox_env.MODEL_AUTH_KEYS["agy"]
+                | sandbox_env.MODEL_AUTH_KEYS["codex"] | sandbox_env.MODEL_AUTH_KEYS["grok"]
+                | sandbox_env.MODEL_AUTH_KEYS["devin"]) & set(plain)
+
+
+def test_env_secret_scrub_handles_encoded_forms(monkeypatch):
+    from urllib.parse import quote
+    key = "ABSK-Fake/Key+ Secret"
+    monkeypatch.setenv("FAKE_API_KEY", key)
+    enc = quote(key, safe="")
+    esc = "\\u%04x" % ord(key[0]) + key[1:]
+    for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc):
+        out = sandbox_env.scrub_secrets(f"leak {text} end")
+        assert key not in out and enc not in out and enc.lower() not in out and esc not in out and "[REDACTED]" in out, out
+
+
+def test_cli_error_slices_after_scrubbing(monkeypatch, tmp_path):
+    import json
+
+    from bench import run
+
+    key = "super-secret-claude-key"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+
+    def fake_run(cmd, **kw):
+        return SimpleNamespace(stdout=json.dumps({"is_error": True, "result": "", "usage": {}}), stderr="x" * 100 + key + "y" * 290, returncode=0)
+
+    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    res, raw = run.call_claude("claude-haiku-5-5", "low", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[-8:] not in json.dumps(res) and key not in raw
+
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="not json xxxx", stderr="x" * 100 + key + "y" * 290, returncode=0))
+    res, raw = run.call_claude("claude-haiku-5-5", "low", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[-8:] not in json.dumps(res) and key not in raw
+
+
+def test_agy_and_codex_errors_slice_after_scrubbing(monkeypatch, tmp_path):
+    import contextlib, json
+
+    from bench import run
+
+    key = "super-secret-provider-key"
+    monkeypatch.setenv("GEMINI_API_KEY", key)
+    monkeypatch.setenv("OPENAI_API_KEY", key)
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps({"status": "ERROR", "response": "y" * 100 + key + "z" * 290, "usage": {}}), stderr="", returncode=1))
+    res, raw = run.call_agy("gemini-4-neon-medium", "medium", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[-8:] not in json.dumps(res) and key not in raw
+
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout="not json xxxx", stderr="x" * 100 + key + "y" * 290, returncode=0))
+    res, raw = run.call_agy("gemini-4-neon-medium", "medium", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[-8:] not in json.dumps(res) and key not in raw
+
+    monkeypatch.setattr(run, "isolated_codex_env", lambda: contextlib.nullcontext({"HOME": str(tmp_path)}))
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout="", stderr="x" * 100 + key + "y" * 290, returncode=1))
+    res, raw = run.call_codex("gpt-6.1-sol", "medium", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[-8:] not in json.dumps(res) and key not in raw
+
+
+def test_agentic_errors_slice_after_scrubbing(monkeypatch, tmp_path):
+    import json
+
+    key = "super-secret-agentic-key"
+    monkeypatch.setenv("GEMINI_API_KEY", key)
+    monkeypatch.setenv("OPENAI_API_KEY", key)
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps({"status": "ERROR", "response": "y" * 290 + key + "z" * 10, "usage": {}}), stderr="", returncode=1))
+    res, raw = agentic_run.run_agy("gemini-4-argon-medium", "medium", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[:8] not in res["error"] and key not in raw
+
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout="not json xxxx", stderr="x" * 100 + key + "y" * 290, returncode=0))
+    res, raw = agentic_run.run_agy("gemini-4-argon-medium", "medium", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[-8:] not in json.dumps(res) and key not in raw
+
+    prefix = '{"type":"error","message":"'
+    line = prefix + "x" * (300 - len(prefix) - 5) + key + "y" * 20 + '"}'
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=line + "\n", stderr="", returncode=1))
+    res, raw = agentic_run.run_codex("gpt-6.1-sol", "medium", "p", str(tmp_path))
+    assert key[:8] not in res["error"] and key not in raw
+
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout="", stderr="x" * 100 + key + "y" * 290, returncode=1))
+    res, raw = agentic_run.run_codex("gpt-6.1-sol", "medium", "p", str(tmp_path))
+    assert key not in json.dumps(res) and key[-8:] not in json.dumps(res) and key not in raw
+
+
+def test_timeout_output_scrubs_env_secrets(monkeypatch):
+    import subprocess
+
+    from bench import run
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t-timeout-value")
+    exc = subprocess.TimeoutExpired(cmd=["claude"], timeout=1, output="partial FAKE_SECRET_TOKEN=s3cr3t-timeout-value")
+    res, raw = run.failure(exc, 1.0)
+    assert "s3cr3t-timeout-value" not in raw and "s3cr3t-timeout-value" not in res["error"]
+
+
+def test_subq_probes_haiku_scrubs_env_secrets(monkeypatch, tmp_path):
+    import json
+    from tools import subq_probes
+
+    key = "super-secret-probe-key"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    monkeypatch.setattr(subq_probes.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps({"is_error": True, "result": "echo " + key, "usage": {}}), stderr=key, returncode=0))
+    res = subq_probes.haiku("hi")
+    assert key not in json.dumps(res)

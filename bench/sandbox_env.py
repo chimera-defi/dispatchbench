@@ -1,6 +1,5 @@
 """Environment allowlists for untrusted candidate code and model CLIs (shared by bench/grade.py too)."""
-import os
-import re
+import json, os, re, urllib.parse
 
 SAFE_ENV_KEYS = {"PATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "SYSTEMROOT", "WINDIR", "PYTHONIOENCODING"}
 MODEL_ENV_KEYS = SAFE_ENV_KEYS | {
@@ -28,10 +27,23 @@ def sandbox_env(**overrides):
 
 def model_env(cli=None, **overrides):
     """Environment for a model CLI: its own home, terminal and authentication, no unrelated host secrets."""
-    keys = MODEL_ENV_KEYS | (set().union(*MODEL_AUTH_KEYS.values()) if cli is None else MODEL_AUTH_KEYS.get(cli, set()))
+    keys = MODEL_ENV_KEYS | MODEL_AUTH_KEYS.get(cli, set())
     env = {k: v for k, v in os.environ.items() if k in keys}
     env.update(overrides)
     return env
+
+
+def redact_secret(text, key):
+    """Remove a secret and its common encoded echoes (JSON, URL percent/plus, unicode escapes)."""
+    if not isinstance(text, str) or not key: return text
+    for variant in (key, json.dumps(key)[1:-1]):
+        if variant: text = text.replace(variant, "[REDACTED]")
+    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe="")}:
+        if form: text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
+    if "\\u" in text:
+        escaped = "".join(f"(?:{re.escape(ch)}|\\\\u{ord(ch):04x})" if ord(ch) <= 0xFFFF else re.escape(ch) for ch in key)
+        text = re.sub(escaped, "[REDACTED]", text, flags=re.IGNORECASE)
+    return text
 
 
 def secret_values(environ=None):
@@ -44,5 +56,5 @@ def secret_values(environ=None):
 def scrub_secrets(text, environ=None):
     if not isinstance(text, str): return text
     for value in secret_values(environ):
-        text = text.replace(value, "[REDACTED]")
+        text = redact_secret(text, value)
     return text
