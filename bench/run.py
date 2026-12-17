@@ -164,9 +164,13 @@ def write_rows(path, lines):
             gone = set(old) - set(lines)
             if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
             seen = set(old)
+            missing = []
             for line in lines:
                 if line not in seen:
-                    seen.add(line); f.write(line)
+                    seen.add(line); missing.append(line)
+            if missing:
+                f.seek(0, os.SEEK_END)
+                f.writelines(missing)
     except OSError as exc:
         raise SystemExit(f"cannot write {os.path.relpath(path, ROOT)}: {exc}")
 

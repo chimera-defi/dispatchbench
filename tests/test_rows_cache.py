@@ -54,3 +54,31 @@ def test_cache_state(tmp_path):
     assert run.cache_state(str(fp))[0] == "cached"  # the retry already happened: do not loop forever
     fp.write_text(json.dumps({"is_error": False, "wall_s": 1.0}))
     assert run.cache_state(str(fp))[0] == "cached"
+
+
+def test_write_rows_does_not_truncate_history_if_the_write_fails(tmp_path, monkeypatch):
+    import builtins
+    p = tmp_path / "rows.jsonl"
+    run.write_rows(str(p), ["a\n"])
+    real_open = builtins.open
+
+    class BadFile:
+        def __init__(self, *a, **k): self.f = real_open(*a, **k)
+        def __enter__(self): return self
+        def __exit__(self, *a): self.f.close()
+        def __getattr__(self, name): return getattr(self.f, name)
+        def writelines(self, lines): raise RuntimeError("disk full")
+
+    def fake_open(file, mode="r", *a, **k):
+        if str(file) == str(p) and "a+" in mode: return BadFile(file, mode, *a, **k)
+        return real_open(file, mode, *a, **k)
+
+    monkeypatch.setattr("builtins.open", fake_open)
+    try:
+        run.write_rows(str(p), ["a\n", "b\n"])
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("expected the simulated write to fail")
+    monkeypatch.undo()
+    assert p.read_text() == "a\n"
