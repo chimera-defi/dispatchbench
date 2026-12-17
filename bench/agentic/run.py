@@ -251,12 +251,21 @@ def hidden_pytest(w, reference, hidden):
     return result
 
 
+def _has_symlink(root):
+    for base, dirs, files in os.walk(root, followlinks=False):
+        if any(os.path.islink(os.path.join(base, name)) for name in dirs + files):
+            return True
+    return False
+
+
 def visible_pytest(w):
     # Run the delivered visible tests, including added tests, without loading their hooks/config.
     tests = os.path.join(w, "tests")
     failed = dict(ok=False, passed=0, failed=0, tail="visible tests directory missing or unreadable", collected_ids=[], reports=[], deselected=[])
     if os.path.islink(tests) or not os.path.isdir(tests):
         return failed
+    if _has_symlink(tests):
+        return {**failed, "tail": "visible tests directory contains a symlink"}
     with tempfile.TemporaryDirectory(prefix="mrb-visible-") as clean:
         try:
             shutil.copytree(tests, os.path.join(clean, "tests"))
@@ -279,7 +288,7 @@ def one(config, task, rep, lanes, regrade=False):
     g = lambda *a: subprocess.run(["git", "-C", w, *a], capture_output=True, text=True)
     def read_file(path):
         try:
-            if not os.path.isfile(path): return None
+            if os.path.islink(path) or not os.path.isfile(path): return None
             return open(path, "rb").read()
         except OSError:
             return None
