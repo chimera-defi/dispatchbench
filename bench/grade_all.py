@@ -23,8 +23,8 @@ def grade_text(pid, code):
             result = subprocess.run([sys.executable, "-m", "bench.grade", pid, src], cwd=ROOT, env=sandbox_env(),
                                     stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
         except subprocess.CalledProcessError as exc:
-            detail = (exc.stderr or exc.stdout or str(exc)).strip()[-300:]
-            raise SystemExit(f"bench.grade failed for {pid}: {detail}")
+            detail = (exc.stderr or exc.stdout or "").strip()[-300:]
+            raise SystemExit(f"bench.grade failed for {pid} (rc={exc.returncode})" + (f": {detail}" if detail else ""))
         except OSError as exc:
             raise SystemExit(f"cannot run bench.grade for {pid}: {exc}")
     try:
@@ -60,7 +60,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "14975495da03384e7678fec0e26a5374edf5e905c180d16af0741cf6e3651636",
+GRADER_SHA = {"grade.py": "66716e3402bfc4baae6733d2845cdb731dac1e9e219f3d80372978007383b178",
               "sandbox_env.py": "cee06a74876e8321cb968f2cd79155b90a4df443227ca9e5bdf74ead4e3fa319",
               "sandbox_exec.py": "0440be72f984035604492c270785f989b29698061f7ba072df4ad32eaca63f2c"}
 
@@ -73,9 +73,33 @@ def check_grader():
             raise SystemExit(f"bench/{f} changed since cache/grades/ was written: clear cache/grades/ and update GRADER_SHA")
 
 
+REQUIRED_FIELDS = ("ts", "config", "phase", "repeat", "problem")
+
+
+def check_row(row, label, required=REQUIRED_FIELDS):
+    if not isinstance(row, dict) or any(k not in row for k in required):
+        raise SystemExit(f"cannot read cache row {label}: missing required fields")
+    for k in ("ts", "config", "problem"):
+        if not isinstance(row[k], str):
+            raise SystemExit(f"cannot read cache row {label}: {k} must be a string")
+    if "phase" in row and not isinstance(row["phase"], str):
+        raise SystemExit(f"cannot read cache row {label}: phase must be a string")
+    if row["problem"] not in problems.IDS:
+        raise SystemExit(f"cannot read cache row {label}: unknown problem {row['problem']!r}")
+    if "repeat" in row and (not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool)):
+        raise SystemExit(f"cannot read cache row {label}: repeat must be an integer")
+    if row.get("error") is not None and not isinstance(row["error"], str):
+        raise SystemExit(f"cannot read cache row {label}: error must be a string or null")
+    if row.get("previous_attempt") is not None and not isinstance(row["previous_attempt"], dict):
+        raise SystemExit(f"cannot read cache row {label}: previous_attempt must be an object or null")
+
+
 def main(entries, output=None):
     check_grader()
     rows = []
+    entries = list(entries)
+    for e in entries:
+        check_row(e, "entry", required=("ts", "config", "problem"))
     entries = sorted(entries, key=lambda e: (e["ts"], e["config"]))
     os.makedirs(GRADES, exist_ok=True)
     for e in entries:
@@ -131,12 +155,7 @@ def load_calls():
             with open(path) as src: row = json.load(src)
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: {exc}")
-        if not isinstance(row, dict) or any(k not in row for k in ("ts", "config", "phase", "repeat", "problem")):
-            raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: missing required fields")
-        if (not isinstance(row["ts"], str) or not isinstance(row["config"], str) or not isinstance(row["phase"], str)
-                or not isinstance(row["problem"], str) or row["problem"] not in problems.IDS
-                or not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool)):
-            raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: invalid field types")
+        check_row(row, os.path.relpath(path, ROOT))
         rows.append(row)
     return rows
 

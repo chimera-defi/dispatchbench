@@ -16,12 +16,21 @@ def rows_for(kind, d):
     config, cap, effort, out = RUNS[kind]; rows = []
     colab = kind == "colab"  # as run by results/inkling/runner_colab_l4.py: runner.py plus -ngl 99, CUDA 12.8 build
     flags = ["llama-server b12600" + (" CUDA 12.8" if colab else ""), "--jinja", "-c", "32768", "-t", "6", "-tb", "6", "-np", "1"] + (["-ngl", "99"] if colab else []) + ([f"reasoning_effort={effort}"] if effort != "default" else []) + ["--temp", "1.0", "--top-k", "50", "--top-p", "1.0", "--min-p", "0", f"max_tokens={cap}"]
+    if not os.path.isdir(d):
+        raise SystemExit(f"inkling_export: run directory not found: {d}")
     rawdir = os.path.join(RES, "inkling", "raw-" + kind)
     if not colab: os.makedirs(rawdir, exist_ok=True)  # the Colab raw files already live in inkling/colab-l4
     for pid in sorted(f[:-12] for f in os.listdir(d) if f.endswith(".result.json") and f.startswith("p")):
-        r = json.load(open(f"{d}/{pid}.result.json")); v = r.get("verdict") or {}; prompt = R.prompt_for(pid)
+        result_path = f"{d}/{pid}.result.json"
+        try:
+            with open(result_path) as src: r = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"inkling_export: cannot read result row {result_path}: {exc}")
+        if not isinstance(r, dict) or isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
+            raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a number")
+        v = r.get("verdict") if isinstance(r.get("verdict"), dict) else {}; prompt = R.prompt_for(pid)
         key = hashlib.sha256(json.dumps({"config": config, "flags": flags, "prompt": prompt, "problem": pid, "repeat": 1}, sort_keys=True).encode()).hexdigest()
-        rows.append({"ts": datetime.datetime.fromtimestamp(os.path.getmtime(f"{d}/{pid}.result.json"), datetime.timezone.utc).isoformat(timespec="seconds"),
+        rows.append({"ts": datetime.datetime.fromtimestamp(os.path.getmtime(result_path), datetime.timezone.utc).isoformat(timespec="seconds"),
             "phase": "exploratory", "config": config, "cli": configs.COLAB_CLI if colab else "llama.cpp", "cli_version": "b12600", "model": "Inkling-2-Mini-IQ4_NL.gguf", "effort": effort,
             "problem": pid, "repeat": 1, "lanes": 1, "wall_s": r["wall_s"], "api_duration_ms": None, "in_tok": r.get("prompt_tok"), "cached_tok": 0, "cache_write_tok": 0,
             "out_tok": r.get("out_tok"), "reasoning_tok": None, "cost_usd": 0.0, "cost_kind": configs.COLAB_COST_KIND if colab else "local CPU model (i7-8700); cost estimated from box-hours, not metered", "tool_items": None,
@@ -29,8 +38,10 @@ def rows_for(kind, d):
             "rung": R.problems.load(pid).RUNG, "outcome": v.get("outcome"), "passed": v.get("outcome") == "pass", "grade_detail": v.get("detail"),
             "code_lines": r.get("code_lines"), "finish_reason": r.get("finish_reason"), "max_tokens": cap, "gen_tok_per_s": r.get("gen_tps"),
             "prompt_tok_per_s": r.get("prompt_tps"), "peak_rss_kib": (r.get("rss_end") or {}).get("VmHWM") or r.get("peak_rss_kib"), "loadavg_start": r.get("loadavg_start")})
-        if not colab: shutil.copy(f"{d}/{pid}.raw.txt", f"{rawdir}/{pid}.raw.txt")
-    if out:
+        if not colab:
+            try: shutil.copy(f"{d}/{pid}.raw.txt", f"{rawdir}/{pid}.raw.txt")
+            except OSError as exc: raise SystemExit(f"inkling_export: cannot copy raw output for {pid}: {exc}")
+    if out and rows:
         with open(os.path.join(RES, out), "w") as f:
             for x in rows: f.write(json.dumps(x) + "\n")
     return rows
@@ -54,6 +65,7 @@ def table(rows):
 
 def main(prim, retry_root=None):
     a = rows_for("primary", prim)
+    if not a: raise SystemExit(f"inkling_export: no pNN.result.json files in {prim}")
     pa = sum(x["passed"] for x in a); ta = sum(x["wall_s"] for x in a)
     md = ["# Inkling 2 Mini on DispatchBench p01-p15 (2026-11-22)", "",
           "Local CPU model (i7-8700 6C/12T, ~63 GiB RAM, no GPU), llama.cpp b12600, IQ4_NL GGUF. **Not comparable on latency** with the API lanes; no list price.",
@@ -84,8 +96,20 @@ def main(prim, retry_root=None):
 
 def colab_main(d):
     """Colab L4 rows only (writes the one jsonl; the CPU files and inkling-mini.md stay as they are). Usage: python3 -m bench.inkling_export --colab results/inkling/colab-l4"""
-    rows = rows_for("colab", d); w = sum(x["wall_s"] for x in rows); k = sum(x["passed"] for x in rows)
+    rows = rows_for("colab", d)
+    if not rows: raise SystemExit(f"inkling_export: no pNN.result.json files in {d}")
+    w = sum(x["wall_s"] for x in rows); k = sum(x["passed"] for x in rows)
     print(f"{len(rows)} rows, {k} pass, wall {w:.0f} s, est ${configs.colab_usd(w):.3f}")
 
 
-if __name__ == "__main__": colab_main(sys.argv[2]) if sys.argv[1:2] == ["--colab"] else main(*sys.argv[1:])
+USAGE = ("usage: python3 -m bench.inkling_export <primary_run_dir> [<retry_root_dir>]\n"
+         "       python3 -m bench.inkling_export --colab <colab_run_dir>")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--colab"]:
+        if len(sys.argv) != 3: print(USAGE, file=sys.stderr); sys.exit(2)
+        colab_main(sys.argv[2])
+    else:
+        if len(sys.argv) not in (2, 3): print(USAGE, file=sys.stderr); sys.exit(2)
+        main(*sys.argv[1:])
