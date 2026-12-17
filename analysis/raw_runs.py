@@ -21,48 +21,76 @@ CACHES = {
 }
 
 
-def ignored(path, is_dir, patterns):
-    """Match the root .gitignore's basename and slash-separated glob entries."""
-    if "__pycache__" in path.parts:
+_PATTERN_CACHE = {}
+
+
+def _parse_patterns(patterns):
+    key = tuple(patterns)
+    hit = _PATTERN_CACHE.get(key)
+    if hit is None:
+        hit = []
+        for pattern in patterns:
+            negate = pattern.startswith("!")
+            pattern = pattern.removeprefix("!")
+            directory_only = pattern.endswith("/")
+            name = pattern.rstrip("/")
+            anchored = pattern.startswith("/") or "/" in name
+            parts = tuple(pattern.strip("/").split("/")) if anchored else None
+            hit.append((negate, directory_only, anchored, name, parts))
+        _PATTERN_CACHE[key] = hit
+    return hit
+
+
+def _ignored_parts(parts, is_dir, specs):
+    if "__pycache__" in parts:
         return True
     excluded = False
-    for pattern in patterns:
-        negate = pattern.startswith("!")
-        pattern = pattern.removeprefix("!")
-        directory_only = pattern.endswith("/")
-        name = pattern.rstrip("/")
-        anchored = pattern.startswith("/") or "/" in name
-        parts = pattern.strip("/").split("/")
-        for length in range(1, len(path.parts) + 1):
-            if directory_only and length == len(path.parts) and not is_dir:
-                continue
-            candidate = path.parts[:length]
-            match = (len(parts) == len(candidate) and
-                     all(fnmatchcase(value, glob) for value, glob in zip(candidate, parts, strict=True))) if anchored else fnmatchcase(candidate[-1], name)
-            if match:
-                excluded = not negate
+    n = len(parts)
+    for negate, directory_only, anchored, name, pparts in specs:
+        if anchored:
+            k = len(pparts)
+            if directory_only and k == n and not is_dir:
+                match = False
+            else:
+                match = k <= n and all(fnmatchcase(parts[i], glob) for i, glob in enumerate(pparts))
+        else:
+            upto = n - 1 if directory_only and not is_dir else n
+            match = any(fnmatchcase(parts[i], name) for i in range(upto))
+        if match:
+            excluded = not negate
     return excluded
+
+
+def ignored(path, is_dir, patterns):
+    """Match the root .gitignore's basename and slash-separated glob entries."""
+    return _ignored_parts(path.parts, is_dir, _parse_patterns(patterns))
 
 
 def published_files(directory, root=ROOT):
     """Walk actual files, including untracked files; prune ignored directories."""
+    directory = Path(directory)
+    root = Path(root)
     patterns = [line.strip() for line in (root / ".gitignore").read_text().splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
+    specs = _parse_patterns(patterns)
     files = []
     for base, dirs, names in os.walk(directory):
-        dirs[:] = sorted(name for name in dirs
-                         if not ignored((Path(base) / name).relative_to(root), True, patterns))
+        bpath = Path(base)
+        relbase = () if bpath == root else bpath.relative_to(root).parts
+        dirs[:] = sorted(name for name in dirs if not _ignored_parts(relbase + (name,), True, specs))
         for name in names:
-            path = Path(base) / name
-            if path.is_file() and not ignored(path.relative_to(root), False, patterns):
-                files.append(path)
+            if not _ignored_parts(relbase + (name,), False, specs):
+                path = bpath / name
+                if path.is_file():
+                    files.append(path)
     return sorted(files)
 
 
 def directory_hash(directory, root=ROOT):
     directory = root / directory
     files = published_files(directory, root)
-    lines = sorted(f"{sha256(path)}  {path.relative_to(directory).as_posix()}\n" for path in files)
+    prefix = str(directory) + os.sep
+    lines = sorted(f"{sha256(path)}  {str(path)[len(prefix):].replace(os.sep, '/')}\n" for path in files)
     return len(files), hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
 
 
