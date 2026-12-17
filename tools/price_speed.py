@@ -75,7 +75,7 @@ def rows():
     return out
 
 
-def cost(r, fam=None, lst=None):
+def cost(r, fam=None):
     """API list-price equivalent in dollars, or None where no list price is on record."""
     if str(r.get("cost_kind", "")).startswith("measured") and r.get("cost_usd") is not None:
         return r["cost_usd"]
@@ -91,7 +91,7 @@ def cost(r, fam=None, lst=None):
     return None
 
 
-def stats(rs, fam=None, lst=None):
+def stats(rs, fam=None):
     if not rs: return None
     w = [r["wall_s"] for r in rs]; c = [cost(r, fam) for r in rs]
     t_in = [r["in_tok"] for r in rs if r.get("in_tok")]
@@ -147,7 +147,7 @@ def subscription(kind, cfg):
     return "plan price assumed (see notes); " + ("weekly quota burned: %d points over %d calls (rough, shared login)" % q if q else ("quota burn not separable: shared window, PLAN.md deviation 35" if cfg != "terra61-low-fast" else "quota burn not read"))
 
 
-def api_basis(kind, model, fam=None):
+def api_basis(kind, model):
     if kind == "claude": return "CLI total_cost_usd"
     if model in PUBLIC:
         pi, po, _ = PUBLIC[model]
@@ -266,11 +266,11 @@ def result_rows(res, *, rates=False):
 
 def dollar_rows(res):
     out = []
-    for name, cfg, fam, _short, kind in MODELS:
-        m, h = res[cfg]
+    for name, cfg, _fam, _short, kind in MODELS:
+        m = res[cfg][0]
         usd = f"${m['usd']:.4f}" if m["usd"] is not None else "no price"
         if m["cut"]: usd += " (cap-limited)"
-        out.append([name, usd, api_basis(kind, m["model"], fam), subscription(kind, cfg)])
+        out.append([name, usd, api_basis(kind, m["model"]), subscription(kind, cfg)])
     return out
 
 

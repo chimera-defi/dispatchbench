@@ -139,7 +139,7 @@ def to_html(md, dots=False):
     return "\n".join(out)
 
 
-def data_block(ds, s, used, T, page_tmpl, chart_bodies, W, include_widgets=True):
+def data_block(ds, s, used, T, page_tmpl, W, include_widgets=True):
     """Embed interactive measurements and unique numeric witnesses from dataset-derived renderers."""
     tables = sorted(set(re.findall(r"\{\{table:([^}]+)\}\}", page_tmpl)))
     # Witnesses come from dataset-derived renderers, never parsed from the page.
@@ -203,13 +203,13 @@ def render(used_facts=None):
     widget_names = {k[2:] for k in PLACE.findall(page_tmpl) if k.startswith("w_")}
     W = pagew.widgets(s, need, ds, names=widget_names)
     body = fill(page_tmpl, Facts({**F, **{"w_" + k: v for k, v in W.items()}, "w_everything": ""}, used=used_facts), T, "page", chart_bodies)  # first pass: the page without the section
-    W["everything"] = configs.section(body, ds, ROOT, chart_bodies, grok_only=None, entries=pagew.catalog_rows(ds))  # current evidence, with locations read from the first pass
+    W["everything"] = configs.section(body, ds, chart_bodies, grok_only=None, entries=pagew.catalog_rows(ds))  # current evidence, with locations read from the first pass
     body = fill(page_tmpl, Facts({**F, **{"w_" + k: v for k, v in W.items()}}, used=used_facts), T, "page", chart_bodies)
     body = dated_kicker(body, F)
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
     script = open(os.path.join(PAGE_DIR, "sort.js")).read().strip().replace("__RESCUE_SET_LABEL__", json.dumps(configs.set_label("rescue set")))
-    block = data_block(ds, s, used_facts, T, page_tmpl, chart_bodies, W)
+    block = data_block(ds, s, used_facts, T, page_tmpl, W)
     page = shell_page(
         body.replace("__DATA__", block),
         title="DispatchBench",
@@ -234,7 +234,7 @@ def render_ergo(used_facts=None, ds=None, s=None):
     body = fill(tmpl, ds_facts, T, "page", chart_bodies={})
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
-    block = data_block(ds, s, used_facts, T, tmpl, {}, {}, include_widgets=False)
+    block = data_block(ds, s, used_facts, T, tmpl, {}, include_widgets=False)
     script = ergo_script(open(os.path.join(PAGE_DIR, "sort.js")).read())
     body += "\n<style>" + open(os.path.join(PAGE_DIR, "ergo.css")).read().strip() + "</style>"
     return shell_page(

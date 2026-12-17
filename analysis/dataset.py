@@ -322,8 +322,7 @@ def n(v):
     return f"{v:,}"
 
 
-def x(a, b, d=1, *, money=False, sig=2):
-    # money/sig are kept for call sites; the ratio uses raw values so it matches the dataset
+def x(a, b, d=1):
     return f"{a / b:.{d}f}×"
 
 
@@ -374,15 +373,17 @@ def fairness_facts():
             facts[f"hb_{prefix}_{config.replace('-', '_')}"] = f"{sum(r['passed'] for r in cell)}/{len(cell)}"
     facts.update(hb_diff_points=f"{100 * diff:.0f}", hb_bar_points=f"{100 * .15:.0f}",
                  hb_range_points=f"{100 * lo:.0f} to {100 * hi:.0f}")
+    gains, counts = {}, {}
     for c in harness_bias.CFGS:
         one = [r for r in rows if r['config'] == c and r['harness'] == 'claude-one-shot']
         agent = [r for r in rows if r['config'] == c and r['harness'] == 'codex-tool-loop']
         key = c.replace('-', '_')
-        facts[f'hb_{key}_gain'] = str(sum(r['passed'] for r in agent) - sum(r['passed'] for r in one))
+        gains[key] = sum(r['passed'] for r in agent) - sum(r['passed'] for r in one)
+        counts[key] = len(one)
         facts[f'hb_{key}_change'] = f"{sum(r['passed'] for r in one)}→{sum(r['passed'] for r in agent)}"
-        facts[f'hb_{key}_n'] = str(len(one))
+    facts['hb_luna_low_gain'] = str(gains['luna_low'])
     if lo > 0:
-        facts['hb_answer'] = (f"Slightly: luna-low gained {facts['hb_luna_low_gain']} of {facts['hb_luna_low_n']} passes and haiku-low {facts['hb_haiku_low_gain']} of {facts['hb_haiku_low_n']}, "
+        facts['hb_answer'] = (f"Slightly: luna-low gained {gains['luna_low']} of {counts['luna_low']} passes and haiku-low {gains['haiku_low']} of {counts['haiku_low']}, "
                               f"so the gap moved {facts['hb_diff_points']} percentage points.")
         facts['hb_uncertainty'] = "A bigger bias is possible."
     for harness, key in (('claude-one-shot', 'one'), ('codex-tool-loop', 'agent')):
@@ -407,7 +408,6 @@ def fairness_facts():
     end = max(datetime.fromisoformat(r['ts']).timestamp() + r['wall_s'] for r in codex)
     facts['hb_minutes'] = f"{(end - start) / 60:.0f}"
     return facts
-
 
 REGRADE = os.path.join(RES, "2026-10-28-t1-hidden-v2-regrade.jsonl")
 
@@ -549,11 +549,16 @@ def _facts(s, arms):
     F["rung_attempts"] = str(cfg["haiku-low"]["by_rung"]["L1"]["n"])
     sp = s["spend"]
     F["claude_usd"] = usd(sp['claude_measured_usd']); F["codex_usd"] = usd(sp['codex_proxy_usd'])
+    stat_fields = {"pass": lambda v: pct(v["pass_at_1"]), "k": lambda v: f"{v['passes']}/{v['n']}",
+                   "upp": lambda v: usd(v["usd_per_pass"]), "med": lambda v: f"{median_seconds(v):.1f}",
+                   "rsn": lambda v: n(v["tokens_mean"]["reasoning_tok"]), "rsn10": lambda v: about(v["tokens_mean"]["reasoning_tok"]),
+                   "in": lambda v: n(v["tokens_mean"]["in_tok"])}
+    needed = {"haiku_low": "pass upp med rsn10 in", "haiku_medium": "k upp", "haiku_high": "med",
+              "luna_low": "pass upp rsn in", "luna_low_bare": "pass upp in", "luna_medium": "pass rsn",
+              "luna_high": "k pass upp med rsn10", "sonnet_medium": "k upp med", "terra61_low": "upp"}
     for c, v in every.items():
         k = c.replace("-", "_")
-        F[f"{k}_pass"] = pct(v["pass_at_1"]); F[f"{k}_k"] = f"{v['passes']}/{v['n']}"; F[f"{k}_upp"] = usd(v["usd_per_pass"])
-        F[f"{k}_med"] = f"{median_seconds(v):.1f}"; F[f"{k}_rsn"] = n(v["tokens_mean"]["reasoning_tok"]); F[f"{k}_rsn10"] = about(v["tokens_mean"]["reasoning_tok"])
-        F[f"{k}_in"] = n(v["tokens_mean"]["in_tok"])
+        for f in needed.get(k, "").split(): F[f"{k}_{f}"] = stat_fields[f](v)
     F["model_names"] = f"luna = {cfg['luna-low']['model']}, sol61 = {ex['sol61-high']['model']}, astra = {ex['astra-medium']['model']}"
     F["ref_unit"] = f"{1:.2f}"
     missed = statistics.mean(1 - every[c]["pass_at_1"] for c in ("luna-low", "luna-low-bare", "luna-medium"))
@@ -644,8 +649,11 @@ def _facts(s, arms):
                       f"The {F['t1v2_nopatch']} t1 runs of the 10-22 main run stored no patch and cannot be regraded. Headline counts stay on the suite each run was graded with. "
                       "The task text says \"pct: int\", which does not say whether a boolean counts; the reference rejects it, so the gap was in our hidden suite.")
     for c, v in ag.items():
-        k = c.replace("-", "_"); F[f"ag_{k}_usd"] = usd(v['usd_per_run']) if v["usd_per_run"] is not None and v["usd_per_run"] < 0.01 else usd(v['usd_per_run'])
-        F[f"ag_{k}_med"] = f"{v['latency_s']['median']:.0f}"
+        k = c.replace("-", "_")
+        if c in ("astra-medium", "haiku-low", "luna-low", "sol61-medium", "sonnet-medium"):
+            F[f"ag_{k}_usd"] = usd(v['usd_per_run']) if v["usd_per_run"] is not None and v["usd_per_run"] < 0.01 else usd(v['usd_per_run'])
+        if c in ("astra-medium", "claude", "haiku-high", "luna-low", "other", "sol61-high", "sol61-medium"):
+            F[f"ag_{k}_med"] = f"{v['latency_s']['median']:.0f}"
     AG_BASE = ("luna-low", "haiku-low", "sonnet-medium", "sol61-medium")  # the four first run; sol61-high and astra-medium added 2026-10-23
     usds = [ag[c]["usd_per_run"] for c in AG_BASE]; F["ag_spread"] = f"{max(usds) / min(usds):.0f}×"
     others = [ag[c]["latency_s"]["median"] for c in ("haiku-low", "sonnet-medium")]
@@ -666,8 +674,9 @@ def _facts(s, arms):
     hrows = [r for r in rows if r["phase"] == "hard" and r["config"] == "haiku-low" and not r["passed"]]
     need(len({r["problem"] for r in hrows}) == 1 and len({r["grade_detail"] for r in hrows}) == 1, "same p15 case")
     F["l7_hl_fail"] = str(len(hrows)); F["l7_hl_pass_p15"] = str(hh["by_problem"]["p15_paint_erase"])
-    for c in ("luna-high", "sol61-medium", "sonnet-medium", "haiku-low"):
-        F[f"l7_{c.replace('-', '_')}_upp"] = usd(hard[c]["usd_per_pass"]); F[f"l7_{c.replace('-', '_')}_med"] = f"{hard[c]['latency_s']['median']:.0f}"
+    for c in ("luna-high", "sonnet-medium", "haiku-low"):
+        F[f"l7_{c.replace('-', '_')}_upp"] = usd(hard[c]["usd_per_pass"])
+    F["l7_sonnet_medium_med"] = f"{hard['sonnet-medium']['latency_s']['median']:.0f}"
     lo, hi = sorted([hard["sol61-medium"]["usd_per_pass"], hard["sonnet-medium"]["usd_per_pass"]]); F["l7_dear"] = f"{usd(lo)}–{usd(hi)}"
     L7_BASE = ("luna-high", "sol61-medium", "sonnet-medium", "haiku-low")  # the pre-registered L7 configs; the 2026-10-23 Codex additions are reported apart
     need(min(L7_BASE, key=lambda c: hard[c]["latency_s"]["median"]) == "sonnet-medium", "sonnet-medium fastest on L7")
@@ -707,7 +716,15 @@ def _facts(s, arms):
     # appendix: luna rescue
     a = arms; F["rescue_n"] = str(a["luna-low"]["n"])
     for c, v in a.items():
-        k = re.sub(r"\W", "_", c); F[f"r_{k}_k"] = f"{v['passes']}/{v['n']}"; F[f"r_{k}_upp"] = usd(v["usd_per_pass"]); F[f"r_{k}_s"] = f"{v['median_s']:.0f}s"
+        k = re.sub(r"\W", "_", c)
+        if k in ("astra_medium_haiku_on_fail", "haiku_low", "haiku_low_plan_luna_high_bare", "haiku_low_plan_luna_low",
+                 "luna_high_bare", "luna_high_bare_haiku_on_fail", "luna_high_bare_haiku_review_all", "luna_high_bare_retry_on_fail",
+                 "luna_low", "luna_low_haiku_low_repair", "luna_low_haiku_on_fail", "luna_low_haiku_review_all", "luna_low_selftest",
+                 "luna_medium_bare", "sol61_high_haiku_on_fail"):
+            F[f"r_{k}_k"] = f"{v['passes']}/{v['n']}"
+        if k in ("haiku_low", "luna_high_bare", "luna_high_bare_haiku_on_fail", "luna_high_bare_haiku_review_all", "luna_high_bare_retry_on_fail"):
+            F[f"r_{k}_upp"] = usd(v["usd_per_pass"])
+        if k == "luna_low_haiku_on_fail": F[f"r_{k}_s"] = f"{v['median_s']:.0f}s"
     b0, b1, b2, sc, ee = a["luna-low"], a["luna-low-noshell-B1"], a["luna-low-noshell-B2"], a["luna-low-selftest"], a["luna-low+haiku-low-repair"]
     F["r_b1_gain"] = str(b1["passes"] - b0["passes"]); F["r_b2_loss"] = str(b1["passes"] - b2["passes"])
     F["r_c_cost_x"] = x(sc["usd_per_pass"], b0["usd_per_pass"]); F["r_c_time_x"] = x(sc["median_s"], b0["median_s"])
@@ -723,7 +740,7 @@ def _facts(s, arms):
     need(hv["passes"] == hv["n"] == sm["passes"], "luna-high + Haiku review and sonnet-medium never failed on the rescue set")
     hm = a["haiku-medium"]; need(hm["passes"] == hm["n"] and hm["usd_per_pass"] < hv["usd_per_pass"], "haiku-medium alone: no miss, cheaper than the pipeline")
     F["hm_vs_pipe_x"] = x(hv["usd_per_pass"], hm["usd_per_pass"])
-    F["sm_vs_hh_x"] = x(cfg["sonnet-medium"]["usd_per_pass"], ex["haiku-high"]["usd_per_pass"], money=True)
+    F["sm_vs_hh_x"] = x(cfg["sonnet-medium"]["usd_per_pass"], ex["haiku-high"]["usd_per_pass"])
     hm7 = hard["haiku-medium"]; F["hm_l7_k"] = f"{hm7['passes']}/{hm7['n']}"
     F["hm_l7_miss"] = " and ".join(f"{v} {k}" for k, v in sorted(hm7["outcomes"].items()) if k != "pass") or "none"
     F["g_hi_fixed"] = str(sum(r["repaired"] for r in hr["rows"]))
@@ -780,7 +797,7 @@ def _facts(s, arms):
         qx = {c: [r for r in quality_rows() if r.get("phase") == "fastmode" and r.get("outcome") == "pass" and r["config"] == c] for c in ("sol61-high", "sol61-xhigh")}
         med = lambda c, k: statistics.median(r[k] for r in qx[c])
         need(all(med("sol61-xhigh", k) >= med("sol61-high", k) for k in ("loc", "cc_max", "lint_warnings")), "xhigh code is no better: LOC, complexity and lint no lower than high")
-        F["fm_x_cost"] = x(cx["usd_per_pass"], c0["usd_per_pass"], money=True, sig=3); F["fm_x_out"] = f"{cx['out_median'] / c0['out_median']:.1f}×"
+        F["fm_x_cost"] = x(cx["usd_per_pass"], c0["usd_per_pass"]); F["fm_x_out"] = f"{cx['out_median'] / c0['out_median']:.1f}×"
         b = json.load(open(BLIND)) if os.path.exists(BLIND) else None
         if b:
             F["bl_n"] = str(len(b["items"])); F["bl_probs"] = str(len({i["problem"] for i in b["items"]})); F["bl_cfgs"] = str(len({i["config"] for i in b["items"]}))
@@ -871,10 +888,11 @@ def _facts(s, arms):
     F["pilot_reprice_already_rows"] = str(pr_["previously_multiplied_rows"])
     for c in NEW_CODEX:
         k = "x_" + c.replace("-", "_"); e, h = ex[c], hard[c]
-        F[k + "_k"] = f"{e['passes']}/{e['n']}"; F[k + "_upp"] = usd(e["usd_per_pass"]); F[k + "_med"] = f"{e['latency_s']['median']:.1f}"
-        F[k + "_hk"] = f"{h['passes']}/{h['n']}"; F[k + "_hupp"] = usd(h["usd_per_pass"])
-    for c in ("luna-high", "sol61-medium"):
-        F["x_base_" + c.replace("-", "_") + "_hk"] = f"{hard[c]['passes']}/{hard[c]['n']}" if c in hard else "–"
+        if c in ("sol61-high", "astra-medium"):
+            F[k + "_k"] = f"{e['passes']}/{e['n']}"; F[k + "_upp"] = usd(e["usd_per_pass"]); F[k + "_med"] = f"{e['latency_s']['median']:.1f}"
+        if c != "luna56-low":
+            F[k + "_hk"] = f"{h['passes']}/{h['n']}"
+    F["x_base_luna_high_hk"] = f"{hard['luna-high']['passes']}/{hard['luna-high']['n']}"
     need(all(ex[c]["passes"] == ex[c]["n"] for c in ("sol56-high", "astra-medium")), "sol56-high and astra-medium never failed L1-L6")
     need(hard["luna-high"]["passes"] > hard["luna56-high"]["passes"] and ex["luna56-high"]["usd_per_pass"] > ex["luna-high"]["usd_per_pass"], "gpt-6 luna-high beats 5.6 luna-high on L7 and costs less")
     need(hard["astra-medium"]["passes"] == hard["astra-medium"]["n"] > hard["sol56-high"]["passes"], "astra perfect on L7, sol56-high not")
@@ -1010,7 +1028,7 @@ def _facts(s, arms):
     return F
 
 
-def md_table(head, rows, bold=None):
+def md_table(head, rows):
     """Persist table cells, including derived numbers, before rendering."""
     return {"head": head, "rows": rows}
 
@@ -1893,7 +1911,7 @@ def build(summary=None):
     _astra_neon(ds, s)
     _deadline(ds)
     _inkling(ds, s)
-    _fairness(ds, s)
+    _fairness(ds)
     _stale(ds, s)
     _equivalents(ds)
     _interesting(ds)
@@ -2228,7 +2246,6 @@ def _hetzner(ds, s):
              f"{c} median wall time and reported output total match the stored calibration")
         short = c.rsplit("-", 1)[1]
         F[f"hetzner_{short}_pass"] = finished_text(r, f"{r['passes']}/{r['n']}")
-        F[f"hetzner_{short}_median_s"] = f"{median_seconds(r):.1f}"
         F[f"hetzner_{short}_output_tokens"] = n(sum(x["out_tok"] for x in raw))
         F[f"hetzner_{short}_input_tokens"] = n(sum(x["in_tok"] for x in raw))
         table.append([DISP(c), r["model"], F[f"hetzner_{short}_pass"], latency_text(c, median_seconds(r)),
@@ -2618,7 +2635,7 @@ def _cache_entry(r):
     return json.load(open(path)) if os.path.exists(path) else {}
 
 
-def _fairness(ds, s):
+def _fairness(ds):
     """Where conditions differed between lanes, stated beside the numbers they touch (page audit, PLAN.md deviation 44).
     Nothing here changes a grade or a pick: it applies one cut rule to every lane and writes the disclosures. Every number
     comes from the graded rows, the cached calls or the runner's own source."""
