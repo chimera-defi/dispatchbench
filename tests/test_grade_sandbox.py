@@ -76,3 +76,19 @@ def test_grade_source_small_and_large_outcomes(monkeypatch, tmp_path):
     monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: next(seq))
     got = grade.grade_source("p99", str(src))
     assert got["outcome"] == "wrong" and got["detail"] == "large case 0"
+
+def test_corrupt_expected_cache_is_regenerated(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    pid = "p01_overlap_minutes"
+    monkeypatch.setattr(grade, "EXPECTED_DIR", str(tmp_path))
+    monkeypatch.setattr(grade, "cases_for", lambda _pid: ([[1]], [[2]]))
+    monkeypatch.setattr(grade.problems, "load", lambda _pid: SimpleNamespace(ref=lambda x: x + 1))
+    monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: ([{"out": 3, "s": 0.1}], "ok"))
+    h = hashlib.sha256(open(grade.problems.path(pid), "rb").read()).hexdigest()[:16]
+    fp = tmp_path / f"{pid}-{h}.json"
+    fp.write_text('{"small": [0,')
+    data = grade.expected_for(pid)
+    assert data == {"small": [2], "big": [3], "ref_s": [0.1]}
+    assert json.loads(fp.read_text()) == data

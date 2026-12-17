@@ -3,7 +3,7 @@
 Outcomes: pass | wrong | timeout | crash | no_code. Cases are generated from a fixed seed per problem.
 Small cases (fixed + 300 random) run in one sandbox process; each large case runs in its own process with
 limit max(2 s, 10 x reference time measured in the same sandbox)."""
-import hashlib, json, os, random, re, resource, subprocess, sys, tempfile
+import hashlib, json, math, os, random, re, resource, subprocess, sys, tempfile
 
 from bench import problems
 from bench.sandbox_env import sandbox_env
@@ -54,13 +54,37 @@ def cases_for(pid):
     return small, big
 
 
+def _valid_expected(data, small, big):
+    """A cache entry is usable only if it covers exactly this problem's generated cases."""
+    return (isinstance(data, dict) and isinstance(data.get("small"), list) and isinstance(data.get("big"), list) and isinstance(data.get("ref_s"), list)
+            and len(data["small"]) == len(small) and len(data["big"]) == len(big) and len(data["ref_s"]) == len(big)
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x >= 0 for x in data["ref_s"]))
+
+
+def _write_json_atomic(fp, data):
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(fp) + ".", dir=os.path.dirname(fp), text=True)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, fp)
+    except BaseException:
+        try: os.remove(tmp)
+        except FileNotFoundError: pass
+        raise
+
+
 def expected_for(pid):
     """Reference outputs and reference timings, cached by the problem file's hash."""
     h = hashlib.sha256(open(problems.path(pid), "rb").read()).hexdigest()[:16]
     fp = os.path.join(EXPECTED_DIR, f"{pid}-{h}.json")
-    if os.path.exists(fp):
-        return json.load(open(fp))
     small, big = cases_for(pid); m = problems.load(pid)
+    if os.path.exists(fp):
+        try:
+            data = json.load(open(fp))
+        except (OSError, ValueError):
+            data = None
+        if _valid_expected(data, small, big):
+            return data
     exp_small = [_norm(m.ref(*a)) for a in small]
     exp_big, ref_s = [], []
     for a in big:
@@ -68,7 +92,7 @@ def expected_for(pid):
         assert st == "ok" and "out" in res[0], (pid, st, res)
         exp_big.append(res[0]["out"]); ref_s.append(res[0]["s"])
     data = {"small": exp_small, "big": exp_big, "ref_s": ref_s}
-    os.makedirs(EXPECTED_DIR, exist_ok=True); json.dump(data, open(fp, "w"))
+    os.makedirs(EXPECTED_DIR, exist_ok=True); _write_json_atomic(fp, data)
     return data
 
 
