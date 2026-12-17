@@ -37,9 +37,14 @@ def run_sandbox(src_path, func, cases, wall_s):
             return None, "timeout"
         if not os.path.exists(op):
             return None, f"crash:rc={r.returncode} {r.stderr.strip()[-200:]}"
-        res = json.load(open(op))
+        try:
+            with open(op) as src: res = json.load(src)
+        except (OSError, ValueError) as exc:
+            return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
         if isinstance(res, dict):
-            return None, f"crash:{res['load_error']}"
+            return None, f"crash:{res.get('load_error', 'unexpected sandbox output')}"
+        if not isinstance(res, list):
+            return None, f"crash:rc={r.returncode} unexpected sandbox output"
         return res, "ok"
 
 
@@ -136,5 +141,24 @@ def grade_text(pid, code):
         os.remove(p)
 
 
+USAGE = "usage: python3 -m bench.grade <problem> <source.py>"
+
+
+def main(argv):
+    if len(argv) != 3:
+        print(USAGE, file=sys.stderr); return 2
+    pid, src_path = argv[1], argv[2]
+    if pid not in problems.IDS:
+        print(f"grade: unknown problem {pid!r}\n{USAGE}", file=sys.stderr); return 2
+    if not os.path.isfile(src_path):
+        print(f"grade: cannot read source {src_path}", file=sys.stderr); return 2
+    try:
+        result = grade_source(pid, src_path)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"grade: cannot read source {src_path}: {exc}", file=sys.stderr); return 2
+    print(json.dumps(result))
+    return 0
+
+
 if __name__ == "__main__":
-    print(json.dumps(grade_source(sys.argv[1], sys.argv[2])))
+    sys.exit(main(sys.argv))

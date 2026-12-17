@@ -35,6 +35,10 @@ def check(pid):
 
 if __name__ == "__main__":
     ids = sys.argv[1:] or problems.IDS
+    unknown = [pid for pid in ids if pid not in problems.IDS]
+    if unknown:
+        print(f"usage: python3 -m bench.selftest [problem ...]\nunknown problem(s): {', '.join(unknown)}", file=sys.stderr)
+        sys.exit(2)
     bad = 0
     with ProcessPoolExecutor(4) as ex:
         for pid, errs, wrong, secs in ex.map(check, ids):

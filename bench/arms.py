@@ -45,7 +45,22 @@ CONFIGS = {
 
 
 def export():
-    rows = [json.load(open(os.path.join(CACHE, f))) for f in sorted(os.listdir(CACHE)) if f.endswith(".json")] if os.path.isdir(CACHE) else []
+    rows = []
+    for f in sorted(os.listdir(CACHE)) if os.path.isdir(CACHE) else []:
+        if not f.endswith(".json"): continue
+        path = os.path.join(CACHE, f); label = os.path.relpath(path, ROOT)
+        try:
+            with open(path) as src: row = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"cannot read trim cache row {label}: {exc}")
+        if not isinstance(row, dict) or any(k not in row for k in ("step", "config", "problem", "round")):
+            raise SystemExit(f"cannot read trim cache row {label}: missing required fields")
+        for k in ("step", "config", "problem"):
+            if not isinstance(row[k], str):
+                raise SystemExit(f"cannot read trim cache row {label}: {k} must be a string")
+        if not isinstance(row["round"], int) or isinstance(row["round"], bool):
+            raise SystemExit(f"cannot read trim cache row {label}: round must be an integer")
+        rows.append(row)
     rows.sort(key=lambda r: (r["step"], r["config"], r["problem"], r["round"]))
     write_rows(OUT, [json.dumps({k: v for k, v in r.items() if k != "text"}, sort_keys=True) + "\n" for r in rows])
     print(f"{len(rows)} trim rows -> {os.path.relpath(OUT, ROOT)}")

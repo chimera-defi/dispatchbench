@@ -219,17 +219,6 @@ def key_for(config, pid, rep, prompt):
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
-def _valid_cost(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
-
-
-def _cost_value(row):
-    value = row.get("cost_usd")
-    if value is not None and not _valid_cost(value):
-        raise ValueError("cost_usd must be a finite non-negative number")
-    return value
-
-
 def _spend_total(cache_root, default_root, amount):
     total = 0.0
     for base, _, files in os.walk(cache_root or default_root):
@@ -272,7 +261,7 @@ def claude_spend(cache_root=None):
     def amount(d):
         if not isinstance(d, dict): return 0.0
         claude = (d.get("cli") == "claude" or str(d.get("model", "")).startswith("claude") or
-                  (not d.get("cli") and not d.get("model") and (d.get("cost_kind") or "").startswith("measured")))
+                  (not d.get("cli") and not d.get("model") and str(d.get("cost_kind") or "").startswith("measured")))
         return ((_cost_value(d) or 0.0) if claude else 0.0) + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, os.path.join(ROOT, "cache"), amount)
 
@@ -354,6 +343,15 @@ def _usage_tokens(u):
     if not all(_valid_token_count(x) for x in (inp, out, rs, cached)) or cached > inp:
         return None
     return inp, cached, out, rs
+
+
+def _priced(micro_dollars):
+    """Dollar cost from a per-1M-token price expression, or None when the token counts overflow it."""
+    try:
+        cost = round(micro_dollars() / 1e6, 6)
+    except (OverflowError, ValueError):
+        return None
+    return cost if math.isfinite(cost) and cost >= 0 else None
 
 
 def subq_cost_of(d):
@@ -572,11 +570,14 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
         return res, raw
     inp, cached, out, rs = usage
     billed_out = out if BEDROCK_REASONING_IN_COMPLETION and rs <= out else out + rs
-    input_cost = (inp - cached) * pin + cached * (SUBQ_CACHED_INPUT_PRICE if subq else pin)
+    cost = _priced(lambda: (inp - cached) * pin + cached * (SUBQ_CACHED_INPUT_PRICE if subq else pin) + billed_out * pout)
+    if cost is None:
+        res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"), usage_missing=True)
+        return res, raw
     reasoning = msg.get("reasoning_content") or msg.get("reasoning")
     res.update(text=content, is_error=False, error=None, error_type="model", finish_reason=ch.get("finish_reason"),
                in_tok=inp, cached_tok=cached,
-               out_tok=billed_out, reasoning_tok=rs, cost_usd=round((input_cost + billed_out * pout) / 1e6, 6),
+               out_tok=billed_out, reasoning_tok=rs, cost_usd=cost,
                reasoning_chars=len(reasoning) if isinstance(reasoning, str) else 0)
     return res, raw
 
@@ -625,9 +626,11 @@ def call_subq_stream(mid, prompt):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     inp, cached, out, rs = valid
     billed = out if rs <= out else out + rs
-    input_cost = (inp - cached) * pin + cached * SUBQ_CACHED_INPUT_PRICE
+    cost = _priced(lambda: (inp - cached) * pin + cached * SUBQ_CACHED_INPUT_PRICE + billed * pout)
+    if cost is None:
+        res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     res.update(is_error=False, error=None, error_type="model", in_tok=inp, cached_tok=cached,
-               out_tok=billed, reasoning_tok=rs, cost_usd=round((input_cost + billed * pout) / 1e6, 6))
+               out_tok=billed, reasoning_tok=rs, cost_usd=cost)
     return res, redact(json.dumps({"usage": usage, "finish_reason": fin}), key)
 
 

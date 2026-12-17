@@ -53,8 +53,8 @@ def cli_version(cli):
         if "agy" not in _bench_run._versions:
             exe = agy_bin()
             try:
-                version = subprocess.run([exe, "--version"], env=model_env("agy"), capture_output=True, text=True).stdout
-            except OSError as exc:
+                version = subprocess.run([exe, "--version"], env=model_env("agy"), capture_output=True, text=True, timeout=60).stdout
+            except (OSError, subprocess.TimeoutExpired) as exc:
                 raise SystemExit(f"token-bench: cannot run `{exe}` to get the version for agy: {exc}")
             parts = (version or "").strip().split()
             if not parts:
@@ -377,13 +377,20 @@ def export(output=None, keys=None, cli_filter=None):
             with open(path) as src: row = json.load(src)
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: {exc}")
+        label = os.path.relpath(path, ROOT)
         if not isinstance(row, dict) or any(k not in row for k in ("key", "config", "task", "repeat")):
-            raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: missing required fields")
-        if (not isinstance(row["key"], str) or not isinstance(row["config"], str) or not isinstance(row["task"], str)
-                or not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool)
-                or (row.get("ts") is not None and not isinstance(row.get("ts"), str))
-                or (row.get("grader_version") is not None and (not isinstance(row.get("grader_version"), int) or isinstance(row.get("grader_version"), bool)))):
-            raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: invalid field types")
+            raise SystemExit(f"cannot read cached agentic row {label}: missing required fields")
+        for k in ("key", "config", "task"):
+            if not isinstance(row[k], str):
+                raise SystemExit(f"cannot read cached agentic row {label}: {k} must be a string")
+        if not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool):
+            raise SystemExit(f"cannot read cached agentic row {label}: repeat must be an integer")
+        if row.get("ts") is not None and not isinstance(row["ts"], str):
+            raise SystemExit(f"cannot read cached agentic row {label}: ts must be a string")
+        if row.get("cli") is not None and not isinstance(row["cli"], str):
+            raise SystemExit(f"cannot read cached agentic row {label}: cli must be a string")
+        if row.get("grader_version") is not None and (not isinstance(row["grader_version"], int) or isinstance(row["grader_version"], bool)):
+            raise SystemExit(f"cannot read cached agentic row {label}: grader_version must be an integer")
         rows.append(row)
     if keys is not None:
         rows = [r for r in rows if r["key"] in keys]

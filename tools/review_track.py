@@ -89,6 +89,9 @@ def verdict(text):
 def check(it, v):
     """Does the reviewed code really fail on the reviewer's input? Returns (failed, detail, the reviewer's expected value was right)."""
     m = problems.load(it["problem"])
+    rel = it.get("file")
+    if not isinstance(rel, str) or not rel:
+        return False, "review item has no answer file", None
     try:
         call = ast.parse(str(v.get("call", "")).strip(), mode="eval").body
         args = [ast.literal_eval(a) for a in call.args]
@@ -99,7 +102,7 @@ def check(it, v):
     except Exception as e: return False, f"ref() rejects the input: {type(e).__name__}", None
     try: said = grade._norm(ast.literal_eval(str(v.get("expected")))) == want
     except Exception: said = False
-    res, st = grade.run_sandbox(os.path.join(ROOT, it["file"]), m.FUNC, [grade._norm(args)], 20)
+    res, st = grade.run_sandbox(os.path.join(ROOT, rel), m.FUNC, [grade._norm(args)], 20)
     if st != "ok": return True, st[:80], said
     r = res[0]
     if "err" in r: return True, "raises " + r["err"][:60], said
@@ -111,8 +114,8 @@ def grade_replies(name, folder):
         key = json.load(open(KEY))
         if not isinstance(key, dict):
             raise ValueError("review key is not a JSON object")
-        if any(not isinstance(it, dict) or not isinstance(it.get("problem"), str) or "outcome" not in it for it in key.values()):
-            raise ValueError("review key entry is malformed")
+        if not all(isinstance(it, dict) and isinstance(it.get("problem"), str) and isinstance(it.get("outcome"), str) for it in key.values()):
+            raise ValueError("review key entries must be objects with string problem and outcome")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {KEY}: {exc}")
     rows = []
@@ -147,6 +150,7 @@ def grade_replies(name, folder):
             row["result"] = ("catch" if failed else "flagged, input does not fail") if bad else ("false alarm" if not failed else "false alarm, but the input does fail")
         rows.append(row)
     out = os.path.join(OUT, f"review-{name}.jsonl")
+    os.makedirs(OUT, exist_ok=True)
     open(out, "w").write("".join(json.dumps(r) + "\n" for r in rows))
     tally = {}
     for r in rows: tally[r["result"]] = tally.get(r["result"], 0) + 1
@@ -168,17 +172,36 @@ def ask_bedrock(mid, folder, stop_at):
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {SET}: {exc}")
     os.makedirs(folder, exist_ok=True)
-    cost = lambda d: d["cost_usd"] if d.get("cost_usd") is not None else run.BEDROCK_PRICE[mid][1] * d["max_tokens"] / 1e6  # no usage = worst case
+
+    def cost_file(path):
+        try:
+            with open(path) as src: d = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"review_track: cannot read reply {path}: {exc}")
+        if not isinstance(d, dict):
+            raise SystemExit(f"review_track: cannot read reply {path}: expected a JSON object")
+        if d.get("cost_usd") is not None:
+            value = d["cost_usd"]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise SystemExit(f"review_track: invalid cost_usd in reply {path}")
+            return value
+        mt = d.get("max_tokens")  # no usage = worst case
+        if isinstance(mt, bool) or not isinstance(mt, (int, float)) or not math.isfinite(mt) or mt < 0:
+            raise SystemExit(f"review_track: reply {path} has neither cost_usd nor max_tokens")
+        return run.BEDROCK_PRICE[mid][1] * mt / 1e6
+
     for p in prompts:
         fp = os.path.join(folder, p["id"] + ".json")
-        spent = sum(cost(json.load(open(f))) for f in glob.glob(os.path.join(folder, "rv*.json")))
+        spent = sum(cost_file(f) for f in glob.glob(os.path.join(folder, "rv*.json")))
         if os.path.exists(fp): continue
         if spent >= stop_at: print(f"stopped before {p['id']}: ${spent:.4f} >= ${stop_at}"); break
         res, _ = run.call_bedrock(mid, "default", p["prompt"], ROOT)
         d = {"id": p["id"], "model": mid, "content": res["text"], **{k: res.get(k) for k in ("finish_reason", "in_tok", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "max_tokens", "error", "http_status")}}
-        json.dump(d, open(fp, "w"), indent=1)
+        tmp = f"{fp}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f: json.dump(d, f, indent=1)
+        os.replace(tmp, fp)
         print(p["id"], d["finish_reason"], d["out_tok"], round(d["wall_s"], 1), d["cost_usd"], d["error"] or "", flush=True)
-    print(f"spent ${sum(cost(json.load(open(f))) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
+    print(f"spent ${sum(cost_file(f) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
 
 
 USAGE = "usage: python3 -m tools.review_track pick | grade NAME REPLIES | ask-bedrock MODEL_ID REPLIES STOP_AT_USD"

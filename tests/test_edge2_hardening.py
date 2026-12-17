@@ -1,0 +1,112 @@
+"""Malformed CLI arguments, cache rows, replies and token counts fail cleanly instead of with a traceback."""
+import json
+import subprocess
+import sys
+
+import pytest
+
+from bench import arms, grade, grade_all, inkling_export, run
+from bench.agentic import run as A
+from tools import codex_limits, review_track
+
+
+def test_priced_returns_none_when_token_counts_overflow():
+    assert run._priced(lambda: 1_000_000 * 2.5) == 2.5
+    assert run._priced(lambda: 10 ** 400 * 2.5) is None
+    assert run._priced(lambda: 1e308 * 10) is None
+    assert run._priced(lambda: -1.0) is None
+
+
+def test_claude_spend_tolerates_non_string_cost_kind(tmp_path):
+    (tmp_path / "a.json").write_text(json.dumps({"cost_kind": 5, "cost_usd": 1.0}))
+    (tmp_path / "b.json").write_text(json.dumps({"cli": "claude", "cost_usd": 0.5}))
+    assert run.claude_spend(str(tmp_path)) == 0.5
+
+
+def test_grade_cli_rejects_bad_arguments(tmp_path, capsys):
+    assert grade.main(["grade"]) == 2
+    assert grade.main(["grade", "p99_nope", str(tmp_path / "x.py")]) == 2
+    assert "unknown problem" in capsys.readouterr().err
+    assert grade.main(["grade", "p01_overlap_minutes", str(tmp_path / "missing.py")]) == 2
+    assert "cannot read source" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("row, msg", [
+    ({"ts": "t", "config": "c", "problem": "p01_overlap_minutes", "error": 5}, "error must be a string"),
+    ({"ts": "t", "config": "c", "problem": "p01_overlap_minutes", "previous_attempt": []}, "previous_attempt must be an object"),
+    ({"ts": "t", "config": "c", "problem": "p99_nope"}, "unknown problem"),
+    ({"ts": 1, "config": "c", "problem": "p01_overlap_minutes"}, "ts must be a string"),
+])
+def test_grade_all_rejects_malformed_entries(row, msg):
+    with pytest.raises(SystemExit, match=msg):
+        grade_all.check_row(row, "entry", required=("ts", "config", "problem"))
+
+
+def test_grade_all_reports_failed_grader_without_traceback(monkeypatch):
+    def boom(*a, **kw):
+        raise subprocess.CalledProcessError(2, a[0], output="", stderr="")
+    monkeypatch.setattr(grade_all.subprocess, "run", boom)
+    with pytest.raises(SystemExit, match=r"bench.grade failed for p01_overlap_minutes \(rc=2\)$"):
+        grade_all.grade_text("p01_overlap_minutes", "def f(): pass")
+
+
+def test_review_key_requires_string_outcome(tmp_path, monkeypatch):
+    key = tmp_path / "key.json"
+    key.write_text(json.dumps({"rv01": {"problem": "p01_overlap_minutes", "outcome": None}}))
+    monkeypatch.setattr(review_track, "KEY", str(key))
+    monkeypatch.setattr(review_track, "OUT", str(tmp_path / "out"))
+    with pytest.raises(SystemExit, match="string problem and outcome"):
+        review_track.grade_replies("tester", str(tmp_path))
+
+
+def test_review_check_needs_an_answer_file():
+    failed, detail, said = review_track.check({"problem": "p01_overlap_minutes"}, {"call": "f(1)", "expected": "1"})
+    assert (failed, detail, said) == (False, "review item has no answer file", None)
+
+
+def test_selftest_rejects_unknown_problem():
+    r = subprocess.run([sys.executable, "-m", "bench.selftest", "p99_nope"], cwd=run.ROOT, capture_output=True, text=True)
+    assert r.returncode == 2 and "unknown problem(s): p99_nope" in r.stderr
+
+
+def test_inkling_export_rejects_missing_and_empty_run_dirs(tmp_path, monkeypatch):
+    monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
+    with pytest.raises(SystemExit, match="run directory not found"):
+        inkling_export.rows_for("primary", str(tmp_path / "missing"))
+    empty = tmp_path / "empty"; empty.mkdir()
+    with pytest.raises(SystemExit, match="no pNN.result.json files"):
+        inkling_export.main(str(empty))
+    (empty / "p01_overlap_minutes.result.json").write_text(json.dumps({"wall_s": "slow"}))
+    with pytest.raises(SystemExit, match="wall_s must be a number"):
+        inkling_export.rows_for("primary", str(empty))
+
+
+def test_trim_export_rejects_malformed_rows(tmp_path, monkeypatch):
+    cache = tmp_path / "trim"; cache.mkdir()
+    monkeypatch.setattr(arms, "CACHE", str(cache))
+    monkeypatch.setattr(arms, "OUT", str(tmp_path / "out.jsonl"))
+    (cache / "a.json").write_text(json.dumps({"step": "s", "config": "c", "problem": "p", "round": "1"}))
+    with pytest.raises(SystemExit, match="round must be an integer"):
+        arms.export()
+    (cache / "a.json").write_text("[1]")
+    with pytest.raises(SystemExit, match="missing required fields"):
+        arms.export()
+    assert not (tmp_path / "out.jsonl").exists()
+
+
+def test_agentic_export_rejects_non_string_cli(monkeypatch, tmp_path):
+    cache = tmp_path / "cache"; cache.mkdir()
+    monkeypatch.setattr(A, "CACHE", str(cache))
+    (cache / "a.json").write_text(json.dumps({"key": "k", "config": "c", "task": "t", "repeat": 1, "cli": 7}))
+    with pytest.raises(SystemExit, match="cli must be a string"):
+        A.export(str(tmp_path / "out.jsonl"))
+
+
+def test_codex_limits_appends_atomically(tmp_path, monkeypatch):
+    path = tmp_path / "limits.json"
+    path.write_text("[]")
+    monkeypatch.setattr(codex_limits, "read_limits", lambda: {"primary": 1})
+    codex_limits.main([str(path), "after"])
+    rows = json.loads(path.read_text())
+    assert len(rows) == 1 and rows[0]["label"] == "after" and rows[0]["primary"] == 1
+    assert [p.name for p in tmp_path.iterdir()] == ["limits.json"]
