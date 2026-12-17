@@ -1579,8 +1579,8 @@ def _interesting(ds):
         one, loop = cells
         need(one['n'] == loop['n'] and loop['passes'] > one['passes'], f"Codex's bench improved {c}")
         comparisons[c] = one, loop, loop['upp'] / one['upp'], loop['median'] / one['median']
-    lo, la, lc, lt = comparisons['luna-low']
-    ho, ha, hc, ht = comparisons['haiku-low']
+    _, _, lc, lt = comparisons['luna-low']
+    _, _, hc, ht = comparisons['haiku-low']
     need(2.5 <= lc < 3.5 and 2.5 <= lt < 3.5, "luna-low costs about three times per pass and takes about three times the median time")
     need(1 < hc < 1.2 and 0.95 < ht < 1.05, "haiku-low costs slightly more per pass with the same median time")
     # Shown once, under Whose bench?; the pass counts and cost multiples are already there.
@@ -2256,7 +2256,7 @@ def _gpt62(ds, s):
              for c in configs.CODEX62_CONFIGS if c.startswith("sol62-")), "sol62 passed 60/60 L1-L6 and 15/15 L7 at all three effort levels")
     need(all(rows_by[c][0]["passes"] == rows_by[c][0]["n"] and rows_by[c][1]["passes"] == rows_by[c][1]["n"]
              for c in configs.CODEX62_CONFIGS if c.startswith("astra62-")), "astra62 passed every attempt before the quota cut")
-    s62h, _, s62h_m, s62h_h, _ = rows_by["sol62-high-fast"]
+    s62h, _, s62h_m, _, _ = rows_by["sol62-high-fast"]
     a62h, _, a62h_m, a62h_h, _ = rows_by["astra62-high-fast"]
     a62x = rows_by["astra62-xhigh-fast"][0]
     a62u = rows_by["astra62-ultra-fast"][0]
