@@ -61,9 +61,11 @@ def merge_drops(base):
     out = []
     for line in git("log", "--merges", "--format=%H %h", f"{base}..HEAD").splitlines():
         H, h = line.split()
-        p1, p2 = git("rev-list", "--parents", "-n1", H).split()[1:3]
-        mb = git("merge-base", p1, p2).strip()
-        for p in (p1, p2):
+        parents = git("rev-list", "--parents", "-n1", H).split()[1:]
+        if len(parents) < 2: continue
+        mb = (git("merge-base", parents[0], parents[1]) if len(parents) == 2
+              else git("merge-base", "--octopus", *parents)).strip()
+        for p in parents:
             for f in git("diff", "--name-only", mb, p).split():
                 if not SRC.match(f): continue
                 have = set(git("show", f"{H}:{f}").splitlines())

@@ -39,7 +39,7 @@ Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and t
 | DeepSeek V3.2 | $0.0043 | tokens x $0.62 in / $1.85 out per 1M (AWS list) | pay per token on AWS; no subscription |
 | gpt-oss-120b | $0.0016 | tokens x $0.15 in / $0.6 out per 1M (AWS list) | pay per token on AWS; no subscription |
 | Kimi K2.5 | $0.0167 | tokens x $0.6 in / $3 out per 1M (AWS list) | pay per token on AWS; no subscription |
-| SubQ Savant 1.4 | $0.0043 | tokens x $0.1 in / $0.5 out per 1M (provider list) | pay per token; no subscription |
+| SubQ Savant 1.4 | $0.0043 | tokens x $0.1 in / $0.5 out per 1M; cached input $0.01 per 1M (provider list) | pay per token; no subscription |
 | Gemini 4 Neon (medium) | $0.1206 | tokens x $3 in / $15 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy) | CA$0.0073 per call (assumed; arithmetic in notes) |
 | Gemini 4 Argon (medium) | $0.0867 | tokens x $4 in / $20 out per 1M (unverified: page summarizer, 2026-12-03, no saved copy) | CA$0.0091 per call (assumed; arithmetic in notes) |
 | Devin SWE-2 Flash (medium, free tier) | no price | none: tokens not reported | free tier; tokens not reported |

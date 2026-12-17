@@ -44,6 +44,8 @@ def entry(**kw):
     ("```text\nnote\n```\n```\ndef f(): return 12\n```", "def f(): return 12\n"),
     ("Use ``` to open a fence:\n```python\ndef f(): return 13\n```", "def f(): return 13\n"),  # stray inline fence does not swallow the code
     ("Use ``` to open a fence:\n```\ndef f(): return 14\n```", "def f(): return 14\n"),  # nor a bare-fenced code block
+    ("```python\ndef f():\n    s = \'\'\'\n    ```\n    still\'\'\'\n    return 15\n```", "def f():\n    s = \'\'\'\n    ```\n    still\'\'\'\n    return 15\n"),  # 4-space indent is code, not a closing fence
+    ("```python\ndef f():\n    s = \'\'\'\n```note\nstill\'\'\'\n    return 16\n```", "def f():\n    s = \'\'\'\n```note\nstill\'\'\'\n    return 16\n"),  # an info line inside code is not a close
     ("no code at all", "no code at all"),
     (None, ""),
     ("", ""),

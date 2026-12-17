@@ -27,37 +27,35 @@ def grade_text(pid, code):
         raise SystemExit(f"bench.grade returned invalid JSON for {pid}: {exc}")
 
 
+OPEN_FENCE = re.compile(r"(?m)^[ \t]{0,3}```([^\r\n]*)\r?\n")
+CLOSE_FENCE = re.compile(r"(?m)^[ \t]{0,3}```[ \t]*(?:\r?\n|$)")
+
+
 def fences(text):
-    """(info, body) for each fenced block, left to right; inline ``` in prose is ignored."""
-    opened = None
-    for marker in re.finditer(r"```", text):
-        line_start = text.rfind("\n", 0, marker.start()) + 1
-        if text[line_start:marker.start()].strip():
-            continue  # a ``` inside a line of prose is not a fence line
-        end = marker.end()
-        newline = text.find("\n", end)
-        line_end = len(text) if newline == -1 else newline
-        info = text[end:line_end].strip()
-        if opened is None or info:
-            opened = (line_end + 1 if newline != -1 else line_end, info)
-        else:
-            body_start, opened_info = opened
-            yield opened_info, text[body_start:marker.start()]
-            opened = None
+    """Yield (info, body) for each complete fenced block in order, closing only at a line-start fence."""
+    if not isinstance(text, str): return
+    pos = 0
+    while True:
+        opening = OPEN_FENCE.search(text, pos)
+        if not opening: return
+        closing = CLOSE_FENCE.search(text, opening.end())
+        if not closing: return
+        yield opening.group(1), text[opening.end():closing.start()]
+        pos = closing.end()
 
 
 def extract(text):
     if not isinstance(text, str): return ""
     # A python fence may carry a capitalised language, an info string or CRLF endings; anything else stays whole-reply.
     blocks = [body for info, body in fences(text)
-              if not info or re.match(r"(?:python3|python|py)\b", info, re.I)]
+              if not info.strip() or re.match(r"(?:python3|python|py)\b", info.strip(), re.I)]
     return blocks[-1] if blocks else text
 
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "3dadb74e123762d8c6dae2483204c237e4878118a3d95764bae73a66e641798e",
-              "sandbox_env.py": "756bfa5e2c1b802dd95bb13f3c41a6e46126c65c4e44a85d3d2b5a5eb22dede2",
+GRADER_SHA = {"grade.py": "14975495da03384e7678fec0e26a5374edf5e905c180d16af0741cf6e3651636",
+              "sandbox_env.py": "cee06a74876e8321cb968f2cd79155b90a4df443227ca9e5bdf74ead4e3fa319",
               "sandbox_exec.py": "0440be72f984035604492c270785f989b29698061f7ba072df4ad32eaca63f2c"}
 
 

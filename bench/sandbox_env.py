@@ -33,6 +33,20 @@ def model_env(cli=None, **overrides):
     return env
 
 
+def _unicode_echo_pattern(key):
+    parts = []
+    for ch in key:
+        code = ord(ch)
+        if code <= 0xFFFF:
+            escaped = rf"\\[uU](?:0000)?{code:04x}"
+        else:
+            wide = ch.encode("utf-16-be")
+            escaped = "".join(rf"\\[uU]{int.from_bytes(wide[i:i + 2], 'big'):04x}" for i in range(0, len(wide), 2))
+            escaped = f"(?:{escaped}|\\[uU]{code:08x})"
+        parts.append(f"(?:{re.escape(ch)}|{escaped})")
+    return "".join(parts)
+
+
 def redact_secret(text, key):
     """Remove a secret and its common encoded echoes (JSON, URL percent/plus, unicode escapes)."""
     if not isinstance(text, str) or not key: return text
@@ -40,9 +54,8 @@ def redact_secret(text, key):
         if variant: text = text.replace(variant, "[REDACTED]")
     for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe="")}:
         if form: text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
-    if "\\u" in text:
-        escaped = "".join(f"(?:{re.escape(ch)}|\\\\u{ord(ch):04x})" if ord(ch) <= 0xFFFF else re.escape(ch) for ch in key)
-        text = re.sub(escaped, "[REDACTED]", text, flags=re.IGNORECASE)
+    if "\\u" in text or "\\U" in text:
+        text = re.sub(_unicode_echo_pattern(key), "[REDACTED]", text, flags=re.IGNORECASE)
     return text
 
 

@@ -94,3 +94,18 @@ def test_subq_probe_build_keeps_every_log_row_when_not_truncated(monkeypatch, tm
     key = json.loads((tmp_path / "key.json").read_text())
     assert key["C"] == {"q1": 2, "q2": 0, "q3": "p02_y/b"}
     assert len((tmp_path / "C.txt").read_text().split("\n\n", 1)[0].splitlines()) == 2
+
+def test_subq_probe_grade_rejects_malformed_answer_values(monkeypatch, tmp_path):
+    from tools import subq_probes
+    (tmp_path / "key.json").write_text(json.dumps({
+        "C": {"q1": 2, "q2": 0, "q3": "p02_y/b"},
+        "M": {"a_eth": 10.0, "gross_profit_eth": 0.2},
+    }))
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    assert subq_probes.grade("C-subq", 'ANSWER {"q1": 2, "q2": 0, "q3": "p02_y/b"}')[0] == "pass"
+    assert subq_probes.grade("C-subq", 'ANSWER {"q1": "bad", "q2": 0, "q3": "p02_y/b"}')[0] == "wrong"
+    assert subq_probes.grade("C-subq", 'ANSWER {"q1": 2, "q2": 0}')[0] == "wrong"
+    assert subq_probes.grade("M-subq", 'ANSWER {"a_eth": "bad", "gross_profit_eth": 0.2}')[0] == "wrong"
+    assert subq_probes.grade("M-subq", 'ANSWER {"a_eth": 10.0, "gross_profit_eth": "bad"}')[0] == "wrong"
+    assert subq_probes.grade("M-subq", 'ANSWER {"a_eth": 10.1, "gross_profit_eth": 0.2}')[0] == "pass"
+    assert subq_probes.grade("M-subq", ["not", "text"]) == ("no_answer", None)

@@ -81,7 +81,9 @@ def cost(r, fam=None, lst=None):
         return r["cost_usd"]
     if r.get("model") in PUBLIC and r.get("in_tok") is not None:
         pi, po, _ = PUBLIC[r["model"]]
-        return (r["in_tok"] * pi + r["out_tok"] * po) / 1e6
+        cached = r.get("cached_tok") or 0
+        pci = PRICES.get(r["model"], {}).get("cached_input", pi) if r["model"].startswith("subq") else pi
+        return ((r["in_tok"] - cached) * pi + cached * pci + r["out_tok"] * po) / 1e6
     if fam in PRICES and r.get("in_tok") is not None:
         p = PRICES[fam]; k = 2.0 if "fast" in r["config"] else 1.0
         fresh = r["in_tok"] - (r.get("cached_tok") or 0)
@@ -147,7 +149,11 @@ def subscription(kind, cfg):
 
 def api_basis(kind, model, fam=None):
     if kind == "claude": return "CLI total_cost_usd"
-    if model in PUBLIC: return f"tokens x ${PUBLIC[model][0]:g} in / ${PUBLIC[model][1]:g} out per 1M" + (" (US CRIS)" if kind == "bedrock" else (" (provider list)" if model.startswith("subq") else " (AWS list)") if kind == "bopen" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
+    if model in PUBLIC:
+        pi, po, _ = PUBLIC[model]
+        pci = PRICES.get(model, {}).get("cached_input", pi) if model.startswith("subq") else pi
+        cached = f"; cached input ${pci:g} per 1M" if pci != pi else ""
+        return f"tokens x ${pi:g} in / ${po:g} out per 1M{cached}" + (" (US CRIS)" if kind == "bedrock" else (" (provider list)" if model.startswith("subq") else " (AWS list)") if kind == "bopen" else " (unverified: page summarizer, 2026-12-03, no saved copy)" if kind == "gemini" else "")
     if kind == "codex": p = PRICES[model]; return f"tokens x ${2 * p['input']:g} in / ${2 * p['output']:g} out per 1M (list x2 Fast)"
     return "none: tokens not reported" if kind == "devin" else "none: no list price"
 

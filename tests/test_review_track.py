@@ -28,6 +28,8 @@ def test_verdict_ignores_an_inline_fence_before_the_json_block():
     payload = {"verdict": "wrong", "call": "f(1)", "expected": "2"}
     text = f"The helper prints ``` like this, then returns.\n\n```json\n{json.dumps(payload)}\n```"
     assert review_track.verdict(text) == payload
+    bare = f"The helper prints ``` like this, then returns.\n\n```\n{json.dumps(payload)}\n```"
+    assert review_track.verdict(bare) == payload
 
 
 def test_grade_replies_marks_non_string_content_malformed(tmp_path, monkeypatch):
