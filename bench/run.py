@@ -772,7 +772,7 @@ def one(config, pid, rep, phase, lanes):
     entry = scrub_data(entry)
     os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
     write_file_atomic(fp, json.dumps(entry, indent=1))
-    write_file_atomic(os.path.join(RAW, key + ".out"), raw)
+    write_file_atomic(os.path.join(RAW, key + ".out"), raw, mode=0o600)
     if stop: return stop
     if target and entry["is_error"]:
         return f'ERR {entry["error"]}'
