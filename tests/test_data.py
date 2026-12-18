@@ -300,3 +300,33 @@ def test_avoid_is_one_rule_for_every_full_main_ladder_row():
     rows = re.findall(r'<tr[^>]*>(<td>.*?)</tr>', HTML)
     low = [r for r in rows if 'verdict-cell' in r and (m := re.search(r'>(\d+)% \((\d+)/60\)<', r)) and int(m.group(2)) < 54]
     assert len(low) >= 6 and all(re.search(r'verdict-cell"[^>]*>avoid', r) for r in low)
+
+
+def test_currency_ticks_handle_zero():
+    ticks = dataset._currency_ticks([0.0, 1.0])
+    assert ticks[0] == (0.0, "$0")
+    assert (1.0, "$1.00") in ticks
+    assert all(v >= 0 for v, _ in ticks)
+    assert dataset._currency_ticks([0.0])[0] == (0.0, "$0")
+
+
+def test_usd_axis_ticks_drop_trailing_zeros_from_one():
+    assert dataset.usd(1, tick=False) == "$1.00"
+    assert dataset.usd(1, tick=True) == "$1"
+    assert dataset.usd(2.5, tick=True) == "$2.5"
+    assert dataset.usd(1000, tick=True) == "$1,000"
+
+
+def test_explorer_panel_staircase_is_its_own_frontier(ds):
+    exp = ds["explorer"]
+    rows = {r["key"]: r for r in exp["rows"]}
+    for st in exp["sets"]:
+        for pricing in ("list", "quota"):
+            for view in exp["views"]:
+                data = st["views"][pricing][view]
+                for panel, block in data["panels"].items():
+                    group = [rows[k] for k in st["rows"] if rows[k]["panel"] == panel]
+                    on = [r for r in group if data["membership"][r["key"]]["on_frontier"]]
+                    assert len(block["staircase"]) == len(on) == block["on_frontier"], (st["id"], pricing, view, panel)
+                    points = {(r["quota_usd_per_pass"] if pricing == "quota" else r["usd_per_pass"], r["pass_rate"], r["median_s"]) for r in on}
+                    assert {tuple(p) for p in block["staircase"]} == points

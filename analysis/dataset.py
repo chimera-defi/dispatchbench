@@ -260,7 +260,9 @@ def usd(v, sig=2, tick=False):
     """
     if v is None: return "–"
     if v == 0: return "$0"
-    if v >= 1: return f"${v:,.2f}"
+    if v >= 1:
+        text = f"{v:,.2f}"
+        return "$" + (text.rstrip("0").rstrip(".") if tick else text)
     d = Decimal(f"{v:.{sig}g}")
     value = format(d, "f")
     if tick:
@@ -1317,10 +1319,11 @@ def _currency_ticks(values):
         for high in values:
             if low > high: continue
             lo, hi = low / 1.5, high * 1.5
-            for e in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1):
-                for m in (1, 2, 5):
-                    v = m * 10 ** e
-                    if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v)
+            if lo > 0:
+                for e in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1):
+                    for m in (1, 2, 5):
+                        v = m * 10 ** e
+                        if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v)
             pad = (high - low or abs(high) or 1) * .12
             lo, hi = max(0, low - pad), high + pad
             step = 10 ** math.floor(math.log10((hi - lo) / 5))
@@ -1798,7 +1801,7 @@ def explorer_data(ds):
                 panels = {}
                 for panel in sorted({r["panel"] for r in rr}):
                     group = [r for r in rr if r["panel"] == panel]
-                    frontier = [r for r in rr if membership[r["key"]]["on_frontier"]]
+                    frontier = [r for r in rr if r["panel"] == panel and membership[r["key"]]["on_frontier"]]
                     first = EXPLORER_VIEWS[v]["objectives"][0][0]
                     frontier.sort(key=lambda r: (r["quota_usd_per_pass"] if quota else r["usd_per_pass"]) if first == "cost" else r[first])
                     panels[panel] = {"on_frontier": sum(membership[r["key"]]["on_frontier"] for r in group), "total": len(group),
