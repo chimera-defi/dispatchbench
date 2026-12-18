@@ -1,4 +1,6 @@
 """The agentic grader must not let a candidate skip, xfail or remove hidden tests."""
+import os
+
 import pytest
 
 from bench.agentic import run as A
@@ -64,4 +66,18 @@ def test_candidate_symlinking_a_visible_test_file_fails_cleanly(tmp_path):
     assert result['ok'] is False
     assert result['passed'] == 0 and result['failed'] == 0
     assert 'symlink' in result['tail']
+    assert result['collected_ids'] == [] and result['reports'] == []
+
+
+def test_candidate_hardlinking_a_visible_test_file_fails_cleanly(tmp_path):
+    repo = tmp_path / 'repo'; repo.mkdir()
+    (repo / 'tests').mkdir()
+    (repo / 'thing.py').write_text('VALUE = True\n')
+    outside = tmp_path / 'outside_test.py'
+    outside.write_text('def test_ok():\n    assert True\n')
+    os.link(outside, repo / 'tests/test_thing.py')
+    result = A.visible_pytest(str(repo))
+    assert result['ok'] is False
+    assert result['passed'] == 0 and result['failed'] == 0
+    assert 'hard link' in result['tail']
     assert result['collected_ids'] == [] and result['reports'] == []

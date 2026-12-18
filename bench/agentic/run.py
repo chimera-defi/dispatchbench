@@ -261,11 +261,23 @@ def hidden_pytest(w, reference, hidden):
     return result
 
 
-def _has_symlink(root):
+def _unsafe_tree_entry(root):
     for base, dirs, files in os.walk(root, followlinks=False):
-        if any(os.path.islink(os.path.join(base, name)) for name in dirs + files):
-            return True
-    return False
+        for name in dirs + files:
+            path = os.path.join(base, name)
+            try:
+                st = os.lstat(path)
+            except OSError as exc:
+                return f"unreadable entry: {exc}"
+            if stat.S_ISLNK(st.st_mode):
+                return "symlink"
+            if stat.S_ISDIR(st.st_mode):
+                continue
+            if not stat.S_ISREG(st.st_mode):
+                return "non-regular file"
+            if st.st_nlink > 1:
+                return "hard link"
+    return None
 
 
 def visible_pytest(w):
@@ -274,8 +286,9 @@ def visible_pytest(w):
     failed = dict(ok=False, passed=0, failed=0, tail="visible tests directory missing or unreadable", collected_ids=[], reports=[], deselected=[])
     if os.path.islink(tests) or not os.path.isdir(tests):
         return failed
-    if _has_symlink(tests):
-        return {**failed, "tail": "visible tests directory contains a symlink"}
+    unsafe = _unsafe_tree_entry(tests)
+    if unsafe:
+        return {**failed, "tail": f"visible tests directory contains a {unsafe}"}
     with tempfile.TemporaryDirectory(prefix="mrb-visible-") as clean:
         try:
             shutil.copytree(tests, os.path.join(clean, "tests"))
@@ -308,7 +321,8 @@ def one(config, task, rep, lanes, regrade=False):
     g = lambda *a: _git_run(w, *a)
     def read_file(path):
         try:
-            if os.path.islink(path) or not os.path.isfile(path): return None
+            st = os.lstat(path)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: return None
             return open(path, "rb").read()
         except OSError:
             return None
@@ -367,11 +381,14 @@ def one(config, task, rep, lanes, regrade=False):
     if stop_message(entry): entry["quota_error"] = True
     entry = scrub_data(entry)
     raw = scrub_secrets(raw)
-    os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, exist_ok=True)
+    os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
     tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w") as f: json.dump(entry, f, indent=1)
     os.replace(tmp, fp)
-    with open(os.path.join(RAW, "agentic-" + key + ".out"), "w") as f: f.write(raw)
+    raw_path = os.path.join(RAW, "agentic-" + key + ".out")
+    fd = os.open(raw_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w") as f: f.write(raw)
     return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{wall:.0f}s hidden={hid['passed']}/{hid['passed'] + hid['failed']} visible={vis['ok']}"
 
 

@@ -741,12 +741,15 @@ def one(config, pid, rep, phase, lanes):
     stop = stop_message(entry)
     if stop: entry["quota_error"] = True
     entry = scrub_data(entry)
-    os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, exist_ok=True)
+    os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
     tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w") as f:
         json.dump(entry, f, indent=1)
     os.replace(tmp, fp)
-    with open(os.path.join(RAW, key + ".out"), "w") as f:
+    raw_path = os.path.join(RAW, key + ".out")
+    fd = os.open(raw_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w") as f:
         f.write(raw)
     if stop: return stop
     if target and entry["is_error"]:
