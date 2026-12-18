@@ -5,7 +5,7 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, math, os, re, shutil, subprocess, tempfile, threading, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
@@ -222,7 +222,10 @@ def pytest(w, *args, source=None, collect=False):
     bad_receipt = dict(collected_ids=[], reports=[], deselected=[])
     try:
         if os.path.exists(output):
-            fd = os.open(output, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            st = os.stat(output, follow_symlinks=False)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                raise OSError("refusing to read a linked or non-regular pytest receipt")
+            fd = os.open(output, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
             with os.fdopen(fd) as f:
                 receipt = json.load(f)
         else:

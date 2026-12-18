@@ -1,19 +1,36 @@
 """Runs inside the sandbox subprocess: python3 -I sandbox_exec.py <source.py> <func> <cases.json> <out.json>.
 Loads <source.py>, calls <func>(*args) for each case, and writes [{"out": ..., "s": seconds} | {"err": "..."}]."""
-import json, os, runpy, sys, time, traceback
+import json, os, runpy, stat, sys, time, traceback
 
 src, func, cases_path, out_path = sys.argv[1:5]
+out_dir, out_name = os.path.split(os.path.abspath(out_path))
+out_dir_fd = os.open(out_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
 cases = json.load(open(cases_path))
 sys.argv = [src]
 
 
 def write_output(data):
-    # Candidate code runs in this process and can create a symlink at out_path;
-    # never let the trusted writer follow it to an arbitrary host file.
-    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(out_path, flags, 0o600)
+    # Candidate code runs in this process and controls out_path. Refuse to write
+    # through a symlink or hard link, and write via the directory fd with an
+    # atomic replace so a swapped path cannot redirect the trusted write.
+    try:
+        st = os.stat(out_name, dir_fd=out_dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        st = None
+    if st is not None and (not stat.S_ISREG(st.st_mode) or st.st_nlink > 1):
+        data = {"load_error": "refusing to write through an unsafe output path"}
+    for _ in range(100):
+        tmp = f".{out_name}.{os.getpid()}.{os.urandom(8).hex()}.tmp"
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=out_dir_fd)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise OSError("cannot create a temporary output file")
     with os.fdopen(fd, "w") as f:
         json.dump(data, f)
+    os.replace(tmp, out_name, src_dir_fd=out_dir_fd, dst_dir_fd=out_dir_fd)
 
 
 try:

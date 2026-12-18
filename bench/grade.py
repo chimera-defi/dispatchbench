@@ -3,7 +3,7 @@
 Outcomes: pass | wrong | timeout | crash | no_code. Cases are generated from a fixed seed per problem.
 Small cases (fixed + 300 random) run in one sandbox process; each large case runs in its own process with
 limit max(2 s, 10 x reference time measured in the same sandbox)."""
-import hashlib, json, math, os, random, re, resource, subprocess, sys, tempfile
+import hashlib, json, math, os, random, re, resource, stat, subprocess, sys, tempfile
 
 from bench import problems
 from bench.sandbox_env import sandbox_env
@@ -38,7 +38,10 @@ def run_sandbox(src_path, func, cases, wall_s):
         if not os.path.exists(op):
             return None, f"crash:rc={r.returncode} {r.stderr.strip()[-200:]}"
         try:
-            fd = os.open(op, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            st = os.stat(op, follow_symlinks=False)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                raise OSError("refusing to read a linked or non-regular sandbox output")
+            fd = os.open(op, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
             with os.fdopen(fd) as src: res = json.load(src)
         except (OSError, ValueError) as exc:
             return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
