@@ -337,6 +337,8 @@ def _restore_tree(root, snap):
     for rel, data in sorted(snap.items()):
         path = os.path.join(root, *rel.rstrip("/").split("/"))
         if rel.endswith("/"):
+            if os.path.lexists(path) and (os.path.islink(path) or not os.path.isdir(path)):
+                os.unlink(path)
             os.makedirs(path, exist_ok=True)
             continue
         os.makedirs(os.path.dirname(path), exist_ok=True)
