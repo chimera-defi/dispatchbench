@@ -607,7 +607,7 @@ def call_subq_stream(mid, prompt):
     req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
-    t = time.monotonic(); parts = []; usage = None; fin = None
+    t = time.monotonic(); parts = []; usage = None; fin = None; stream_error = None
     scrub = lambda s: _scrub(s, key)
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
@@ -618,6 +618,9 @@ def call_subq_stream(mid, prompt):
                 try: d = json.loads(line[5:])
                 except ValueError: continue
                 if not isinstance(d, dict): continue
+                if d.get("error"):
+                    stream_error = d["error"]
+                    break
                 if isinstance(d.get("usage"), dict): usage = d["usage"]
                 choices = d.get("choices")
                 for ch in choices if isinstance(choices, list) else []:
@@ -632,6 +635,11 @@ def call_subq_stream(mid, prompt):
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
+    if stream_error is not None:
+        detail = stream_error if isinstance(stream_error, str) else json.dumps(stream_error, ensure_ascii=False, sort_keys=True)
+        res.update(text=scrub("".join(parts)), finish_reason=None, is_error=True,
+                   error=scrub(detail)[:300], error_type="infrastructure")
+        return res, scrub(json.dumps({"error": stream_error}))
     fin = scrub(fin) if isinstance(fin, str) else None
     res.update(text=scrub("".join(parts)), finish_reason=fin)  # a model that echoes the key must not get it into the cache
     valid = _usage_tokens(usage)

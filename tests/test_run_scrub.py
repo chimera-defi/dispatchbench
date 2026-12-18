@@ -200,6 +200,19 @@ def test_subq_stream_non_string_finish_reason_cannot_leak_key(tmp_path, monkeypa
     assert res["finish_reason"] is None
 
 
+def test_subq_stream_error_event_is_a_scrubbed_failure(tmp_path, monkeypatch):
+    key = "ABSK-subq-stream-error-key"
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=" + key + "\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    event = {"error": {"message": "overloaded: echo " + key}}
+    lines = [b"data: " + json.dumps(event).encode() + b"\n", b"data: [DONE]\n"]
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _stream(lines))
+    res, raw = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert res["is_error"] and res["error_type"] == "infrastructure" and res["cost_usd"] is None
+    assert "overloaded" in res["error"] and "overloaded" in raw
+    assert key not in json.dumps(res) and key not in raw
+
+
 def test_scrub_escaped_surrogates_stay_writable_as_utf8():
     # A cut-off error body with an escaped emoji used to decode to lone surrogates, so one() crashed writing the raw file.
     cut = run._scrub('{"error": "reset \\ud83d\\ude00 and \\ud83d', "fake-key")
