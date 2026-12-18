@@ -32,6 +32,17 @@ def test_subq_spend_counts_previous_attempts(tmp_path):
     assert run.subq_spend(tmp_path) == 2.5
 
 
+def test_subq_stream_text_is_not_json_reformatted(tmp_path, monkeypatch):
+    content = '{"a":1,"b":[2,3]}'
+    kf = tmp_path / "k.env"; kf.write_text("SUBQ_API_KEY=fake\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    event = {"choices": [{"delta": {"content": content}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
+    lines = [b"data: " + json.dumps(event).encode() + b"\n", b"data: [DONE]\n"]
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _stream(lines))
+    res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert res["text"] == content
+
+
 def test_stream_text_is_redacted(tmp_path, monkeypatch):
     key = "fake-subq-key"
     kf = tmp_path / "k.env"; kf.write_text(f"SUBQ_API_KEY={key}\n")
