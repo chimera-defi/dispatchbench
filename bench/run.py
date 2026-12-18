@@ -502,9 +502,15 @@ def call_agy(mid, eff, prompt, cwd):
     response = d.get("response")
     response_text = response if isinstance(response, str) else ""
     stderr = r.stderr if isinstance(r.stderr, str) else ""
-    bad = r.returncode != 0 or d.get("status") != "SUCCESS"
+    status = d.get("status")
+    bad = r.returncode != 0 or status != "SUCCESS" or bool(d.get("is_error")) or bool(d.get("error"))
+    if bad:
+        parts = [str(p).strip() for p in (d.get("error"), stderr, response) if p]
+        error = scrub_secrets(" ".join(parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
+    else:
+        error = None
     return scrub_data(dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
-                error=scrub_secrets(str(response or "") + " " + stderr)[-300:] if bad else None, error_type="infrastructure" if bad else "model",
+                error=error, error_type="infrastructure" if bad else "model",
                 api_duration_ms=duration_ms(dur_s, 1000),
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),

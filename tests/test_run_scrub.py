@@ -206,3 +206,15 @@ def test_scrub_escaped_surrogates_stay_writable_as_utf8():
     whole = run._scrub('{"error": "stray \\udc00"}', "fake-key")
     for text in (cut, whole):
         text.encode("utf-8")
+
+
+def test_call_agy_keeps_quota_error_ahead_of_long_response(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    payload = {"status": "ERROR", "error": "RESOURCE_EXHAUSTED (code 429): Individual quota reached.",
+               "response": "x" * 5000, "usage": {}}
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps(payload), stderr="", returncode=1))
+    res, _ = run.call_agy("gemini-4-argon-medium", "medium", "Solve task", str(tmp_path))
+    assert res["is_error"] and "429" in res["error"] and len(res["error"]) <= 300
+    assert run.error_kind(res) == "limit"
+    assert run.stop_message(res) == "stopped: quota/rate limit"
