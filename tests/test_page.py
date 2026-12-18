@@ -412,6 +412,22 @@ def test_price_speed_stats_toks_and_edge_cases():
     assert ps.fmt_toks(s_noreas) == "800 (—)"
 
 
+def test_ergo_loader_skips_blank_lines_without_weakening_shared_loader(tmp_path):
+    import pytest
+    from analysis import summarize
+    from tools import ergo_recompute as er
+
+    path = tmp_path / "ergo.jsonl"
+    path.write_text('{"n":1}\n\n \t \n{"n":2}\n')
+    assert er.load(path) == [{"n": 1}, {"n": 2}]
+    with pytest.raises(SystemExit, match=r"ergo\.jsonl:2: invalid JSON row"):
+        summarize.load(path)
+
+    path.write_text('{"n":1}\n\ninvalid\n')
+    with pytest.raises(SystemExit, match=r"ergo\.jsonl:3: invalid JSON row"):
+        er.load(path)
+
+
 def test_ergo_recompute_p90_uses_the_interpolated_rule():
     from analysis.stats import p90 as interpolated
     from tools import ergo_recompute as er
