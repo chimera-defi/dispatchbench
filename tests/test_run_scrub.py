@@ -185,3 +185,16 @@ def test_subq_stream_finish_reason_and_raw_are_redacted(tmp_path, monkeypatch):
     monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _stream(lines))
     res, raw = run.call_subq_stream("subq-savant-1.4", "hi")
     assert key not in str(res["finish_reason"]) and key not in raw
+
+
+def test_subq_stream_non_string_finish_reason_cannot_leak_key(tmp_path, monkeypatch):
+    key = "ABSK-subq-nonstring-finish-key"
+    kf = tmp_path / "subq.env"; kf.write_text("SUBQ_API_KEY=" + key + "\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    event = {"choices": [{"delta": {"content": "ok"}, "finish_reason": {"echo": key}}],
+             "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
+    lines = [b"data: " + json.dumps(event).encode() + b"\n", b"data: [DONE]\n"]
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: _stream(lines))
+    res, raw = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert key not in json.dumps(res) and key not in raw
+    assert res["finish_reason"] is None
