@@ -1,5 +1,5 @@
 """Trusted pytest receipt writer; launched with isolated Python outside the candidate repo."""
-import json, site, sys
+import json, os, site, sys
 sys.path.append(site.getusersitepackages())  # trusted harness installation, even under -I
 import pytest
 
@@ -17,6 +17,10 @@ if __name__ == "__main__":
     sys.path.insert(0, source)  # import the submitted package, never candidate pytest configuration
     receipt = Receipt()
     code = pytest.main(args, plugins=[receipt])
-    with open(output, "w") as f:
+    # Candidate code runs in this process and can create a symlink at output;
+    # never let the trusted writer follow it to an arbitrary host file.
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(output, flags, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump(dict(collected_ids=receipt.collected, reports=receipt.reports, deselected=receipt.deselected), f)
     sys.exit(code)

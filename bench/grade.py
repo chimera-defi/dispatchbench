@@ -38,7 +38,8 @@ def run_sandbox(src_path, func, cases, wall_s):
         if not os.path.exists(op):
             return None, f"crash:rc={r.returncode} {r.stderr.strip()[-200:]}"
         try:
-            with open(op) as src: res = json.load(src)
+            fd = os.open(op, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            with os.fdopen(fd) as src: res = json.load(src)
         except (OSError, ValueError) as exc:
             return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
         if isinstance(res, dict):

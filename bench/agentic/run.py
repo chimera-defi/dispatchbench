@@ -221,7 +221,12 @@ def pytest(w, *args, source=None, collect=False):
         return dict(ok=False, passed=0, failed=0, tail="pytest timeout", collected_ids=[], reports=[], deselected=[])
     bad_receipt = dict(collected_ids=[], reports=[], deselected=[])
     try:
-        receipt = json.load(open(output)) if os.path.exists(output) else bad_receipt
+        if os.path.exists(output):
+            fd = os.open(output, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            with os.fdopen(fd) as f:
+                receipt = json.load(f)
+        else:
+            receipt = bad_receipt
         if not isinstance(receipt, dict): raise ValueError("receipt is not an object")
         ids = receipt["collected_ids"]; reports = receipt["reports"]; deselected = receipt["deselected"]
         if not isinstance(ids, list) or not isinstance(reports, list) or not isinstance(deselected, list):

@@ -134,8 +134,12 @@ def haiku(prompt):
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     result = scrub_secrets(d.get("result") if isinstance(d.get("result"), str) else "")
     bad = bool(d.get("is_error")) or r.returncode != 0
-    return dict(is_error=bad, text=result, error=scrub_secrets(r.stderr or result)[-300:] if bad else None, wall_s=time.monotonic() - t, cost_usd=d.get("total_cost_usd"), finish_reason=d.get("stop_reason"),
-                in_tok=u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0), out_tok=u.get("output_tokens", 0))
+    res = dict(is_error=bad, text=result, error=scrub_secrets(r.stderr or result)[-300:] if bad else None, wall_s=time.monotonic() - t,
+               cost_usd=run._cost_or_none(d.get("total_cost_usd")),
+               finish_reason=d.get("stop_reason") if isinstance(d.get("stop_reason"), str) else None,
+               in_tok=run._token_count(u, "input_tokens") + run._token_count(u, "cache_creation_input_tokens") + run._token_count(u, "cache_read_input_tokens"),
+               out_tok=run._token_count(u, "output_tokens"))
+    return run.scrub_data(res)
 
 
 def cell(name):
