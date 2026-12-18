@@ -161,15 +161,19 @@ def write_rows(path, lines):
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
             old = f.readlines()
-            gone = set(old) - set(lines)
+            line_end = lambda line: line if line.endswith("\n") else line + "\n"
+            gone = {line_end(line) for line in old} - {line_end(line) for line in lines}
             if gone: raise SystemExit(f"{os.path.relpath(path, ROOT)}: refusing to rewrite {len(gone)} existing rows; write new results to a new file")
-            seen = set(old)
+            seen = {line_end(line) for line in old}
             missing = []
             for line in lines:
-                if line not in seen:
-                    seen.add(line); missing.append(line)
+                key = line_end(line)
+                if key not in seen:
+                    seen.add(key); missing.append(key)
             if missing:
                 f.seek(0, os.SEEK_END)
+                if old and not old[-1].endswith("\n"):
+                    f.write("\n")
                 f.writelines(missing)
     except OSError as exc:
         raise SystemExit(f"cannot write {os.path.relpath(path, ROOT)}: {exc}")
