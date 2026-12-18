@@ -82,12 +82,32 @@ def lanes(rows):
 REPO_TASK_FILES = ("2026-10-22b-agentic", "2026-10-25-isolated-agentic", "2026-10-27-grok-agentic")
 
 
+def _through_symlink(path, base):
+    try: rel = path.relative_to(base)
+    except ValueError: return False
+    cur = base
+    for part in rel.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return True
+    return False
+
+
+def _regular_file(path, base=None):
+    try: st = os.lstat(path)
+    except OSError: return False
+    return stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and not (base is not None and _through_symlink(path, base))
+
+
 def repo_task_counts(root):
     """Per config and file: runs that are task complete (the headline: hidden and visible tests pass), and runs that passed our hidden suite alone."""
     out = []
+    results = root / "results"
+    if results.is_symlink():
+        return out
     for name in REPO_TASK_FILES:
-        path = root / "results" / f"{name}.jsonl"
-        if not path.exists() or path.is_symlink():
+        path = results / f"{name}.jsonl"
+        if not _regular_file(path, results):
             continue
         try:
             raw = read_bytes(path)
@@ -122,8 +142,10 @@ def file_index(root=ROOT):
     """One entry per results/**/*.jsonl: run id, path, rows (non-empty lines), date, lanes, sha256."""
     results = root / "results"
     out = []
+    if results.is_symlink():
+        return out
     for path in sorted(results.rglob("*.jsonl"), key=lambda p: p.relative_to(results).as_posix()):
-        if path.is_symlink():
+        if not _regular_file(path, results):
             continue
         try:
             raw = read_bytes(path)

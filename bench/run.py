@@ -192,6 +192,27 @@ def write_file_atomic(path, data, mode=0o644):
         raise
 
 
+def ensure_private_dir(path, mode=0o700):
+    """Create a directory if needed and set its mode without following a symlink at path."""
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+    try:
+        os.mkdir(path, mode)
+    except FileExistsError:
+        pass
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        raise SystemExit(f"cannot use {path}: {exc}")
+    try:
+        if not stat.S_ISDIR(os.fstat(fd).st_mode):
+            raise SystemExit(f"cannot use {path}: not a directory")
+        os.fchmod(fd, mode)
+    finally:
+        os.close(fd)
+
+
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl
