@@ -8,9 +8,11 @@
 Exits 1 for unacknowledged findings. Intentional removals and page findings need
 individual reasons in docs/landcheck_allow.json; --ack can also acknowledge removals.
 """
-import argparse, json, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys
 from html.parser import HTMLParser
 from pathlib import Path
+
+from bench.sandbox_env import sandbox_env
 
 PAGE = "results/report/page.html"
 ERGO_PAGE = "results/report/ergo.html"
@@ -19,8 +21,19 @@ ALLOW = "docs/landcheck_allow.json"
 SRC = re.compile(r"^(docs/.*\.tmpl\.md|docs/page/.*|analysis/.*\.py|bench/.*\.py|tests/.*\.py|tools/.*\.py|Makefile)$")
 
 
+def _git_env():
+    return sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat")
+
+
 def git(*a):
-    return subprocess.run(["git", *a], capture_output=True, text=True).stdout
+    cmd = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
+    if a and a[0] == "diff":
+        cmd += ["diff", "--no-ext-diff", "--no-textconv", *a[1:]]
+    elif a and a[0] == "show":
+        cmd += ["show", "--no-textconv", *a[1:]]
+    else:
+        cmd += list(a)
+    return subprocess.run(cmd, capture_output=True, text=True, env=_git_env()).stdout
 
 
 class Text(HTMLParser):
