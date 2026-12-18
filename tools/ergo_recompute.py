@@ -8,15 +8,11 @@ in the rows (old rows at $1 / $3 per 1M, rerun rows at $1.10 / $3.30) and all at
 import json, os, statistics as st
 
 from analysis.stats import p90
+from analysis.summarize import ROOT, load
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OLD = ["results/2026-12-02-ergo-function.jsonl", "results/2026-12-02-ergo-hard-function.jsonl"]
-NEW = "reruns/2026-12-03/ergo-caprerun-function.jsonl"
+OLD = [os.path.join(ROOT, "results", f) for f in ("2026-12-02-ergo-function.jsonl", "2026-12-02-ergo-hard-function.jsonl")]
+NEW = os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")
 PRICE = (1.10, 3.30)  # US cross-Region profile, per 1M input / output
-
-
-def load(p):
-    return [json.loads(line) for line in open(os.path.join(ROOT, p)) if line.strip()]
 
 
 def usd(r):
