@@ -494,3 +494,4 @@ def test_run_one_does_not_write_through_candidate_symlink(monkeypatch, tmp_path)
     assert victim.read_text() == "ORIGINAL"
     raw = tmp_path / "raw" / (key + ".out")
     assert not raw.is_symlink() and raw.read_text() == "MODEL OUTPUT"
+    assert raw.stat().st_mode & 0o777 == 0o600
