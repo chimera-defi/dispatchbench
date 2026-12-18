@@ -32,8 +32,9 @@ LOADED = set()  # every results file the loaders have read this run; dataset.jso
 _LOAD_CACHE = {}
 
 
-def _raw_rows(p):
+def _raw_rows(p, *, skip_blank=False):
     ap = os.path.abspath(p)
+    cache_key = (ap, skip_blank)
     LOADED.add(ap)
     if not os.path.exists(p): return []
     try:
@@ -42,7 +43,7 @@ def _raw_rows(p):
     except OSError as exc:
         raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
     stamp = hashlib.sha256(raw).digest()
-    hit = _LOAD_CACHE.get(ap)
+    hit = _LOAD_CACHE.get(cache_key)
     if hit is None or hit[0] != stamp:
         rows = []
         try:
@@ -50,6 +51,8 @@ def _raw_rows(p):
         except UnicodeDecodeError as exc:
             raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
         for no, line in enumerate(lines, 1):
+            if skip_blank and not line.strip():
+                continue
             try: row = json.loads(line)
             except ValueError as exc:
                 raise SystemExit(f"{os.path.relpath(p, ROOT)}:{no}: invalid JSON row: {exc}")
@@ -57,12 +60,12 @@ def _raw_rows(p):
                 raise SystemExit(f"{os.path.relpath(p, ROOT)}:{no}: invalid JSON row: expected a JSON object")
             rows.append(row)
         hit = (stamp, rows)
-        _LOAD_CACHE[ap] = hit
+        _LOAD_CACHE[cache_key] = hit
     return hit[1]
 
 
-def load(p):
-    return [dict(r) for r in _raw_rows(p)]
+def load(p, *, skip_blank=False):
+    return [dict(r) for r in _raw_rows(p, skip_blank=skip_blank)]
 
 
 def _sourced(path):
