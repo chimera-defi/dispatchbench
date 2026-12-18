@@ -339,9 +339,11 @@ def _usage_tokens(u):
     inp = u.get("prompt_tokens")
     out = u.get("completion_tokens")
     details = u.get("completion_tokens_details") if isinstance(u.get("completion_tokens_details"), dict) else {}
-    rs = details.get("reasoning_tokens", 0)
+    rs = details.get("reasoning_tokens")
     pd = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
-    cached = pd.get("cached_tokens", 0)
+    cached = pd.get("cached_tokens")
+    rs = 0 if rs is None else rs
+    cached = 0 if cached is None else cached
     if not all(_valid_token_count(x) for x in (inp, out, rs, cached)) or cached > inp:
         return None
     return inp, cached, out, rs
