@@ -434,3 +434,42 @@ def test_agentic_pytest_does_not_write_through_symlinked_receipt(tmp_path):
     result = agentic_run.pytest(str(tmp_path), "tests", source=str(tmp_path))
     assert victim.read_text() == "ORIGINAL"
     assert not result["ok"]
+def test_direct_provider_and_probe_outputs_scrub_env_secrets(monkeypatch, tmp_path):
+    import json
+
+    from bench import run
+    from tools import subq_probes
+
+    secret = "super-secret-direct-provider-value"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    kf = tmp_path / "key"; kf.write_text("APIKEY-123\n")
+    monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(kf)); monkeypatch.setattr(run, "bedrock_spend", lambda *a, **k: 0.0)
+    class Reply:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": "echo " + secret}, "finish_reason": "stop"}],
+                               "usage": {"prompt_tokens": 1, "completion_tokens": 2}}).encode()
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Reply())
+    res, raw = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+    assert secret not in json.dumps(res) and secret not in raw
+
+    sf = tmp_path / "subq.env"; sf.write_text("SUBQ_API_KEY=SUBQKEY123\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(sf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    lines = [b"data: " + json.dumps({"choices": [{"delta": {"content": "echo " + secret}, "finish_reason": "stop"}],
+                                      "usage": {"prompt_tokens": 1, "completion_tokens": 2}}).encode() + b"\n", b"data: [DONE]\n"]
+    class Stream:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def __iter__(self): return iter(lines)
+    monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Stream())
+    res, raw = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert secret not in json.dumps(res) and secret not in raw
+
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    body = json.dumps({"is_error": False, "result": "ok", "usage": {"input_tokens": 1, "output_tokens": 2},
+                       "total_cost_usd": secret, "stop_reason": "stop " + secret})
+    monkeypatch.setattr(subq_probes.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    assert secret not in json.dumps(subq_probes.haiku("hi"))
