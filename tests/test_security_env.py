@@ -494,3 +494,28 @@ def test_run_one_does_not_write_through_candidate_symlink(monkeypatch, tmp_path)
     assert victim.read_text() == "ORIGINAL"
     raw = tmp_path / "raw" / (key + ".out")
     assert not raw.is_symlink() and raw.read_text() == "MODEL OUTPUT"
+
+
+def test_run_one_writes_raw_output_owner_only(monkeypatch, tmp_path):
+    import os, stat
+
+    from bench import run
+
+    pid, cfg = "p01_overlap_minutes", "astra-medium"
+    prompt = run.prompt_for(pid)
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir(mode=0o755)
+    monkeypatch.setattr(run, "CALLS", str(tmp_path / "calls"))
+    monkeypatch.setattr(run, "RAW", str(raw_dir))
+    monkeypatch.setattr(run, "cli_version", lambda cli: "test")
+    key = run.key_for(cfg, pid, 1, prompt)
+
+    def fake_codex(mid, effort, prompt, cwd, flags):
+        return dict(text="answer", is_error=False, wall_s=0.1, in_tok=1, cached_tok=0, cache_write_tok=0,
+                    out_tok=1, reasoning_tok=0, cost_usd=None, cost_kind="proxy (list price x tokens)"), "RAW OUTPUT"
+
+    monkeypatch.setattr(run, "call_codex", fake_codex)
+    run.one(cfg, pid, 1, "main", 1)
+    raw = raw_dir / (key + ".out")
+    assert raw.read_text() == "RAW OUTPUT"
+    assert stat.S_IMODE(os.stat(raw).st_mode) == 0o600
