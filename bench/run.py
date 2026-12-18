@@ -273,17 +273,22 @@ def redact(text, key):
     return redact_secret(text, key)
 
 
-def _scrub(text, key):
-    # Decode valid JSON first so structured echoes are normalized, then redact the plain,
-    # JSON-escaped, URL-encoded and unicode-escaped forms (escaped surrogates included).
+def _scrub_text(text, key):
     if not isinstance(text, str):
         return redact(text, key)
-    try: text = json.dumps(json.loads(text), ensure_ascii=False)
-    except (ValueError, TypeError): pass
     # Lone surrogates from unpaired or cut \udXXX escapes cannot be written as UTF-8:
     # join valid pairs and replace strays with U+FFFD before writing or redacting.
     text = text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
     return scrub_secrets(redact(text, key))
+
+
+def _scrub(text, key):
+    # Decode valid JSON first so structured echoes are normalized, then redact the plain,
+    # JSON-escaped, URL-encoded and unicode-escaped forms (escaped surrogates included).
+    if isinstance(text, str):
+        try: text = json.dumps(json.loads(text), ensure_ascii=False)
+        except (ValueError, TypeError): pass
+    return _scrub_text(text, key)
 
 
 def scrub_data(value):
@@ -632,8 +637,8 @@ def call_subq_stream(mid, prompt):
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
-    fin = scrub(fin) if isinstance(fin, str) else None
-    res.update(text=scrub("".join(parts)), finish_reason=fin)  # a model that echoes the key must not get it into the cache
+    fin = _scrub_text(fin, key) if isinstance(fin, str) else None
+    res.update(text=_scrub_text("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
     valid = _usage_tokens(usage)
     if valid is None:
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
