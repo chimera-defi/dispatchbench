@@ -152,6 +152,23 @@ Reply with only the code in a single ```python block. Do not run any commands or
 _versions = {}
 
 
+def write_file_atomic(path, data, mode=0o644):
+    """Write a fresh regular file and atomically replace path, never following a symlink there."""
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(directory, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=directory)
+    try:
+        with os.fdopen(fd, "wb" if isinstance(data, bytes) else "w") as f:
+            f.write(data)
+            f.flush(); os.fsync(f.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try: os.unlink(tmp)
+        except OSError: pass
+        raise
+
+
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl
@@ -746,15 +763,8 @@ def one(config, pid, rep, phase, lanes):
     if stop: entry["quota_error"] = True
     entry = scrub_data(entry)
     os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
-    tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w") as f:
-        json.dump(entry, f, indent=1)
-    os.replace(tmp, fp)
-    raw_path = os.path.join(RAW, key + ".out")
-    fd = os.open(raw_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    os.fchmod(fd, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(raw)
+    write_file_atomic(fp, json.dumps(entry, indent=1))
+    write_file_atomic(os.path.join(RAW, key + ".out"), raw)
     if stop: return stop
     if target and entry["is_error"]:
         return f'ERR {entry["error"]}'

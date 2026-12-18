@@ -197,9 +197,7 @@ def ask_bedrock(mid, folder, stop_at):
         if spent >= stop_at: print(f"stopped before {p['id']}: ${spent:.4f} >= ${stop_at}"); break
         res, _ = run.call_bedrock(mid, "default", p["prompt"], ROOT)
         d = {"id": p["id"], "model": mid, "content": res["text"], **{k: res.get(k) for k in ("finish_reason", "in_tok", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "max_tokens", "error", "http_status")}}
-        tmp = f"{fp}.{os.getpid()}.tmp"
-        with open(tmp, "w") as f: json.dump(d, f, indent=1)
-        os.replace(tmp, fp)
+        run.write_file_atomic(fp, json.dumps(d, indent=1))
         print(p["id"], d["finish_reason"], d["out_tok"], round(d["wall_s"], 1), d["cost_usd"], d["error"] or "", flush=True)
     print(f"spent ${sum(cost_file(f) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
 

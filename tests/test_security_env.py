@@ -468,3 +468,29 @@ def test_direct_provider_outputs_scrub_env_secrets(monkeypatch, tmp_path):
     monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Stream())
     res, raw = run.call_subq_stream("subq-savant-1.4", "hi")
     assert secret not in json.dumps(res) and secret not in raw
+
+
+def test_run_one_does_not_write_through_candidate_symlink(monkeypatch, tmp_path):
+    from bench import run
+
+    pid, cfg = "p01_overlap_minutes", "astra-medium"
+    prompt = run.prompt_for(pid)
+    monkeypatch.setattr(run, "CALLS", str(tmp_path / "calls"))
+    monkeypatch.setattr(run, "RAW", str(tmp_path / "raw"))
+    monkeypatch.setattr(run, "cli_version", lambda cli: "test")
+    key = run.key_for(cfg, pid, 1, prompt)
+    victim = tmp_path / "victim.txt"
+    victim.write_text("ORIGINAL")
+
+    def fake_codex(mid, effort, prompt, cwd, flags):
+        raw = tmp_path / "raw" / (key + ".out")
+        raw.parent.mkdir(parents=True, exist_ok=True)
+        raw.symlink_to(victim)
+        return dict(text="answer", is_error=False, wall_s=0.1, in_tok=1, cached_tok=0, cache_write_tok=0,
+                    out_tok=1, reasoning_tok=0, cost_usd=None, cost_kind="proxy (list price x tokens)"), "MODEL OUTPUT"
+
+    monkeypatch.setattr(run, "call_codex", fake_codex)
+    run.one(cfg, pid, 1, "main", 1)
+    assert victim.read_text() == "ORIGINAL"
+    raw = tmp_path / "raw" / (key + ".out")
+    assert not raw.is_symlink() and raw.read_text() == "MODEL OUTPUT"
