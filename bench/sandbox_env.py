@@ -15,7 +15,7 @@ MODEL_AUTH_KEYS = {
     "grok": {"XAI_API_KEY", "GROK_API_KEY"},
     "devin": {"DEVIN_API_KEY"},
 }
-SECRET_ENV_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL|AUTH)", re.I)
+SECRET_ENV_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL|AUTH|(?<!NO_)PROXY)", re.I)
 
 
 def sandbox_env(**overrides):
@@ -50,7 +50,8 @@ def _unicode_echo_pattern(key):
 def redact_secret(text, key):
     """Remove a secret and its common encoded echoes (JSON, URL percent/plus, unicode escapes)."""
     if not isinstance(text, str) or not key: return text
-    for variant in (key, json.dumps(key)[1:-1]):
+    escaped_json = json.dumps(key)[1:-1]
+    for variant in (key, escaped_json, key.replace("/", "\\/"), escaped_json.replace("/", "\\/")):
         if variant: text = text.replace(variant, "[REDACTED]")
     for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}:
         if form: text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
