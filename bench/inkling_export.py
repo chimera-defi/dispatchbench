@@ -1,8 +1,23 @@
 """Turn local Inkling 2 Mini runner output (pNN.result.json, results/inkling/runner.py) into DispatchBench rows and a report.
 Offline, no model calls. Usage: python3 -m bench.inkling_export <primary_run_dir> [<retry_root_dir with sec_medium_16384, sec_low_16384, sec_default_24576>]"""
-import datetime, hashlib, json, os, shutil, sys
+import datetime, hashlib, json, os, stat, sys
 from bench import run as R
 from analysis import configs
+
+
+def _read_regular(path, binary=False):
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+            raise OSError("refusing to read a linked or non-regular file")
+        with os.fdopen(fd, "rb" if binary else "r") as f:
+            fd = None
+            return f.read()
+    finally:
+        if fd is not None:
+            try: os.close(fd)
+            except OSError: pass
 
 RES = os.path.join(R.ROOT, "results")
 RUNS = {"primary": ("inkling2mini-default", 12288, "default", "2026-11-22-inkling-function.jsonl"),
@@ -23,27 +38,29 @@ def rows_for(kind, d):
     for pid in sorted(f[:-12] for f in os.listdir(d) if f.endswith(".result.json") and f.startswith("p")):
         result_path = f"{d}/{pid}.result.json"
         try:
-            with open(result_path) as src: r = json.load(src)
+            r = json.loads(_read_regular(result_path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"inkling_export: cannot read result row {result_path}: {exc}")
         if not isinstance(r, dict) or isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
             raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a number")
         v = r.get("verdict") if isinstance(r.get("verdict"), dict) else {}; prompt = R.prompt_for(pid)
         key = hashlib.sha256(json.dumps({"config": config, "flags": flags, "prompt": prompt, "problem": pid, "repeat": 1}, sort_keys=True).encode()).hexdigest()
-        rows.append({"ts": datetime.datetime.fromtimestamp(os.path.getmtime(result_path), datetime.timezone.utc).isoformat(timespec="seconds"),
+        rows.append(R.scrub_data({"ts": datetime.datetime.fromtimestamp(os.path.getmtime(result_path), datetime.timezone.utc).isoformat(timespec="seconds"),
             "phase": "exploratory", "config": config, "cli": configs.COLAB_CLI if colab else "llama.cpp", "cli_version": "b12600", "model": "Inkling-2-Mini-IQ4_NL.gguf", "effort": effort,
             "problem": pid, "repeat": 1, "lanes": 1, "wall_s": r["wall_s"], "api_duration_ms": None, "in_tok": r.get("prompt_tok"), "cached_tok": 0, "cache_write_tok": 0,
             "out_tok": r.get("out_tok"), "reasoning_tok": None, "cost_usd": 0.0, "cost_kind": configs.COLAB_COST_KIND if colab else "local CPU model (i7-8700); cost estimated from box-hours, not metered", "tool_items": None,
             "is_error": bool(r.get("error")), "error": r.get("error"), "key": key, "prompt_sha": hashlib.sha256(prompt.encode()).hexdigest()[:12], "codex_home": None,
             "rung": R.problems.load(pid).RUNG, "outcome": v.get("outcome"), "passed": v.get("outcome") == "pass", "grade_detail": v.get("detail"),
             "code_lines": r.get("code_lines"), "finish_reason": r.get("finish_reason"), "max_tokens": cap, "gen_tok_per_s": r.get("gen_tps"),
-            "prompt_tok_per_s": r.get("prompt_tps"), "peak_rss_kib": (r.get("rss_end") or {}).get("VmHWM") or r.get("peak_rss_kib"), "loadavg_start": r.get("loadavg_start")})
+            "prompt_tok_per_s": r.get("prompt_tps"), "peak_rss_kib": (r.get("rss_end") or {}).get("VmHWM") or r.get("peak_rss_kib"), "loadavg_start": r.get("loadavg_start")}))
         if not colab:
-            try: shutil.copy(f"{d}/{pid}.raw.txt", f"{rawdir}/{pid}.raw.txt")
-            except OSError as exc: raise SystemExit(f"inkling_export: cannot copy raw output for {pid}: {exc}")
+            try:
+                data = _read_regular(f"{d}/{pid}.raw.txt", binary=True)
+                R.write_file_atomic(f"{rawdir}/{pid}.raw.txt", data, mode=0o644)
+            except OSError as exc:
+                raise SystemExit(f"inkling_export: cannot copy raw output for {pid}: {exc}")
     if out and rows:
-        with open(os.path.join(RES, out), "w") as f:
-            for x in rows: f.write(json.dumps(x) + "\n")
+        R.write_file_atomic(os.path.join(RES, out), "".join(json.dumps(x) + "\n" for x in rows), mode=0o644)
     return rows
 
 
@@ -75,8 +92,7 @@ def main(prim, retry_root=None):
     if retry_root:
         stages = [(k, rows_for(k, os.path.join(retry_root, STAGE_DIRS[k]))) for k in ("medium", "low", "def24") if os.path.isdir(os.path.join(retry_root, STAGE_DIRS[k]))]
         allr = [x for _, rr in stages for x in rr]
-        with open(os.path.join(RES, RETRY_OUT), "w") as f:
-            for x in allr: f.write(json.dumps(x) + "\n")
+        R.write_file_atomic(os.path.join(RES, RETRY_OUT), "".join(json.dumps(x) + "\n" for x in allr), mode=0o644)
         best = {x["problem"]: x for x in a}
         for k, rr in stages:  # a later stage only ran because the earlier one was capped, so the last row per task is the end of the ladder
             for x in rr:
@@ -91,7 +107,7 @@ def main(prim, retry_root=None):
             c, cap, eff, _ = RUNS[k]
             md += ["", f"### Stage `{c}` (effort {eff}, max_tokens {cap}): {sum(x['passed'] for x in rr)}/{len(rr)} pass", "", table(rr)]
         md += [""]
-    open(os.path.join(RES, "inkling-mini.md"), "w").write("\n".join(md) + "\n"); print("\n".join(md[:8]))
+    R.write_file_atomic(os.path.join(RES, "inkling-mini.md"), "\n".join(md) + "\n", mode=0o644); print("\n".join(md[:8]))
 
 
 def colab_main(d):
