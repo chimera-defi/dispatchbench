@@ -1,0 +1,45 @@
+"""isolated_codex_env: a throwaway Codex home that carries auth and the transport allowlist, nothing else."""
+import os
+from pathlib import Path
+import pytest
+from bench import codex_env
+
+def _fake_home(monkeypatch, tmp_path):
+    host = tmp_path / "host"
+    (host / ".codex").mkdir(parents=True)
+    monkeypatch.setattr(codex_env.Path, "home", classmethod(lambda cls: host))
+    return host
+
+def test_env_is_allowlisted_and_home_points_at_auth(monkeypatch, tmp_path):
+    host = _fake_home(monkeypatch, tmp_path)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-fake")
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid:1")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-fake")
+    with codex_env.isolated_codex_env() as env:
+        home = Path(env["HOME"])
+        assert env["CODEX_HOME"] == str(home / ".codex")
+        assert env["OPENAI_API_KEY"] == "sk-fake" and env["HTTPS_PROXY"] == "http://proxy.invalid:1"
+        assert env["SHELL"] == "/bin/bash" and env["LANG"] == "C.UTF-8" and env["TMPDIR"] == "/tmp"
+        assert "ANTHROPIC_API_KEY" not in env and "AWS_SECRET_ACCESS_KEY" not in env
+        assert set(env) <= set(codex_env.ENV_KEYS) | {"HOME", "CODEX_HOME", "SHELL", "LANG", "TMPDIR"}
+        auth = home / ".codex" / "auth.json"
+        assert auth.is_symlink() and os.readlink(auth) == str(host / ".codex" / "auth.json")
+        assert sorted(p.name for p in (home / ".codex").iterdir()) == ["auth.json"]  # no host config copied
+    assert not home.exists()
+
+def test_home_is_removed_when_the_body_raises(monkeypatch, tmp_path):
+    _fake_home(monkeypatch, tmp_path)
+    seen = {}
+    with pytest.raises(RuntimeError, match="codex died"):
+        with codex_env.isolated_codex_env() as env:
+            seen["home"] = Path(env["HOME"])
+            raise RuntimeError("codex died")
+    assert not seen["home"].exists()
+
+def test_missing_auth_is_not_read(monkeypatch, tmp_path):
+    host = _fake_home(monkeypatch, tmp_path)  # no auth.json on the host: the link dangles, nothing is opened
+    with codex_env.isolated_codex_env() as env:
+        auth = Path(env["CODEX_HOME"]) / "auth.json"
+        assert auth.is_symlink() and not auth.exists()
+    assert not (host / ".codex" / "auth.json").exists()
