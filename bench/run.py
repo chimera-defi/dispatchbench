@@ -283,7 +283,7 @@ def _scrub(text, key):
     # Lone surrogates from unpaired or cut \udXXX escapes cannot be written as UTF-8:
     # join valid pairs and replace strays with U+FFFD before writing or redacting.
     text = text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
-    return redact(text, key)
+    return scrub_secrets(redact(text, key))
 
 
 def scrub_data(value):
@@ -626,8 +626,9 @@ def call_subq_stream(mid, prompt):
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
-    fin = redact(fin, key) if isinstance(fin, str) else None
-    res.update(text=redact("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
+    fin = _scrub(fin, key) if isinstance(fin, str) else None
+    res.update(text=_scrub("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
+    res = scrub_data(res)
     valid = _usage_tokens(usage)
     if valid is None:
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
@@ -638,7 +639,7 @@ def call_subq_stream(mid, prompt):
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""
     res.update(is_error=False, error=None, error_type="model", in_tok=inp, cached_tok=cached,
                out_tok=billed, reasoning_tok=rs, cost_usd=cost)
-    return res, redact(json.dumps({"usage": usage, "finish_reason": fin}), key)
+    return res, _scrub(json.dumps({"usage": usage, "finish_reason": fin}), key)
 
 
 def parse_codex(stdout):

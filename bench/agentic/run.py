@@ -254,7 +254,10 @@ def hidden_pytest(w, reference, hidden):
     with tempfile.TemporaryDirectory(prefix="mrb-hidden-") as clean:
         shutil.copyfile(hidden, os.path.join(clean, "test_hidden.py"))
         expected = pytest(clean, "test_hidden.py", source=reference, collect=True)
-        result = pytest(clean, "test_hidden.py", source=w)
+        if _has_symlink(w):
+            result = dict(ok=False, passed=0, failed=0, tail="candidate source contains a symlink", collected_ids=[], reports=[], deselected=[])
+        else:
+            result = pytest(clean, "test_hidden.py", source=w)
     result["expected_ids"] = expected["collected_ids"]
     result["expected_collection"] = dict(ok=expected["ok"], tail=expected["tail"])
     result["ok"] = result["ok"] and expected["ok"] and result["collected_ids"] == result["expected_ids"]
@@ -276,6 +279,8 @@ def visible_pytest(w):
         return failed
     if _has_symlink(tests):
         return {**failed, "tail": "visible tests directory contains a symlink"}
+    if _has_symlink(w):
+        return {**failed, "tail": "candidate source contains a symlink"}
     with tempfile.TemporaryDirectory(prefix="mrb-visible-") as clean:
         try:
             shutil.copytree(tests, os.path.join(clean, "tests"))
