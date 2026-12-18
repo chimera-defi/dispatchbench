@@ -463,6 +463,14 @@ def terra_priority_facts():
         terra_priority_cost=f"Low ⚡ cost per pass is about {cheaper:.0f}× lower than sol61-high ⚡ (list price, priority multiplier included).")
 
 
+def _later_codex_builds(rows, prefix, label):
+    """One sentence per Codex CLI build used by the configs starting with prefix, naming its models."""
+    seen = defaultdict(set)
+    for r in rows:
+        if r["config"].startswith(prefix): seen[r["cli_version"]].add(r["model"])
+    return "".join(f" {label} rows, Codex CLI {v}: {', '.join(sorted(m))}." for v, m in sorted(seen.items()))
+
+
 def _facts(s, arms):
     F = Facts(); cfg, ex, ag, hard = s["configs"], {**s["exploratory"], **s.get("hetzner", {})}, s["agentic"], s["hard"]
     rows = summarize.function_rows(); agent = summarize.agentic_rows(); main_rows = [r for r in rows if r["phase"] == "main"]
@@ -481,14 +489,8 @@ def _facts(s, arms):
     vers = dict(by_cli)
     F["versions_claude"] = next(f"Main bench, Claude Code {v}: {', '.join(sorted(m))}." for (c, v), m in vers.items() if c == "claude")
     F["versions_codex"] = next(f"Main bench, Codex CLI {v}: {', '.join(sorted(m))}." for (c, v), m in vers.items() if c == "codex")
-    terra = defaultdict(set)  # the Terra rows (2026-10-28) ran on a later Codex build
-    for r in rows:
-        if r["config"].startswith("terra"): terra[r["cli_version"]].add(r["model"])
-    F["versions_codex"] += "".join(f" Terra rows, Codex CLI {v}: {', '.join(sorted(m))}." for v, m in sorted(terra.items()))
-    a63 = defaultdict(set)  # GPT-6.3 Astra rows (2026-12-12) ran on a later Codex build
-    for r in rows:
-        if r["config"].startswith("astra63"): a63[r["cli_version"]].add(r["model"])
-    F["versions_codex"] += "".join(f" GPT-6.3 Astra rows, Codex CLI {v}: {', '.join(sorted(m))}." for v, m in sorted(a63.items()))
+    F["versions_codex"] += _later_codex_builds(rows, "terra", "Terra")  # the Terra rows (2026-10-28) ran on a later Codex build
+    F["versions_codex"] += _later_codex_builds(rows, "astra63", "GPT-6.3 Astra")  # GPT-6.3 Astra rows (2026-12-12) too
     # The Codex-built bench (Whose bench?) also ran newer CLI builds.
     norm = lambda v: v.replace("codex-cli ", "").replace(" (Claude Code)", "")
     extra = defaultdict(set)
