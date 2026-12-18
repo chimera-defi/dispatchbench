@@ -278,6 +278,8 @@ def _scrub(text, key):
     try: text = json.dumps(json.loads(text), ensure_ascii=False)
     except (ValueError, TypeError):
         text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+    # \uXXXX pairs decode to lone surrogates, which cannot be written as UTF-8: join pairs, replace strays with U+FFFD
+    text = text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
     return redact(text, key)
 
 
