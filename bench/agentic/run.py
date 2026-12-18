@@ -5,7 +5,7 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
@@ -399,13 +399,8 @@ def one(config, task, rep, lanes, regrade=False):
     entry = scrub_data(entry)
     raw = scrub_secrets(raw)
     os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
-    tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w") as f: json.dump(entry, f, indent=1)
-    os.replace(tmp, fp)
-    raw_path = os.path.join(RAW, "agentic-" + key + ".out")
-    fd = os.open(raw_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    os.fchmod(fd, 0o600)
-    with os.fdopen(fd, "w") as f: f.write(raw)
+    write_file_atomic(fp, json.dumps(entry, indent=1))
+    write_file_atomic(os.path.join(RAW, "agentic-" + key + ".out"), raw)
     return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{wall:.0f}s hidden={hid['passed']}/{hid['passed'] + hid['failed']} visible={vis['ok']}"
 
 
