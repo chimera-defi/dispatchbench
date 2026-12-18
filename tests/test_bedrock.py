@@ -90,6 +90,18 @@ def test_missing_usage_stays_unpriced(tmp_path, monkeypatch):
     assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"]
 
 
+def test_null_optional_usage_details_are_treated_as_zero(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    for extra in ({"completion_tokens_details": {"reasoning_tokens": None}},
+                  {"prompt_tokens_details": {"cached_tokens": None}}):
+        body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}],
+                           "usage": {"prompt_tokens": 100, "completion_tokens": 50, **extra}})
+        _reply(monkeypatch, body)
+        res, _ = run.call_bedrock("us.amazon.ergo-1.0", "default", "hi", str(tmp_path))
+        assert not res.get("usage_missing") and (res["in_tok"], res["out_tok"], res["cached_tok"], res["reasoning_tok"]) == (100, 50, 0, 0)
+        assert abs(res["cost_usd"] - (100 * 1.10 + 50 * 3.30) / 1e6) < 1e-9
+
+
 def test_missing_prompt_tokens_stays_unpriced(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
     body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}],
