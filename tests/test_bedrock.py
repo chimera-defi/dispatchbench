@@ -51,6 +51,10 @@ def test_recap_picks_only_rows_cut_by_a_lower_cap():
     assert not run.cut_by_old_cap({**base, "finish_reason": "stop", "max_tokens": 32000})  # a wrong answer is not a cap fault
     assert not run.cut_by_old_cap({**base, "finish_reason": "length", "max_tokens": 131072})  # already at the maximum: no second rerun
     assert not run.cut_by_old_cap({"cli": "agy", "model": "x", "finish_reason": "length"}) and not run.cut_by_old_cap(None)
+    assert not run.cut_by_old_cap("bedrock")  # truthy non-object cache row
+    assert not run.cut_by_old_cap({"cli": "bedrock", "finish_reason": "length", "max_tokens": 32000})  # missing model
+    assert not run.cut_by_old_cap({**base, "finish_reason": "length", "max_tokens": "32000"})  # malformed cap
+    assert not run.cut_by_old_cap({**base, "finish_reason": "length", "max_tokens": False})  # bool is not a cap
 
 
 def test_spend_ledger_worst_case(tmp_path, monkeypatch):

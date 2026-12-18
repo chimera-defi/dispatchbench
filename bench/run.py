@@ -433,7 +433,15 @@ RECAP = False  # --recap: call again the cells whose cached row ran out of an ou
 
 
 def cut_by_old_cap(prior):
-    return bool(prior) and prior.get("cli") == "bedrock" and prior.get("finish_reason") == "length" and (prior.get("max_tokens") or 0) < bedrock_cap(prior["model"])
+    if not isinstance(prior, dict) or prior.get("cli") != "bedrock" or prior.get("finish_reason") != "length":
+        return False
+    model = prior.get("model")
+    if not isinstance(model, str):
+        return False
+    cap = 0 if prior.get("max_tokens") is None else prior.get("max_tokens")
+    if not _finite_count(cap):
+        return False
+    return cap < bedrock_cap(model)
 
 
 def check_claude_budget():
