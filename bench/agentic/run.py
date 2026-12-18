@@ -5,12 +5,12 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -222,11 +222,11 @@ def pytest(w, *args, source=None, collect=False):
     bad_receipt = dict(collected_ids=[], reports=[], deselected=[])
     try:
         if os.path.exists(output):
-            st = os.stat(output, follow_symlinks=False)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-                raise OSError("refusing to read a linked or non-regular pytest receipt")
             fd = os.open(output, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
             with os.fdopen(fd) as f:
+                st = os.fstat(f.fileno())
+                if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                    raise ValueError("receipt is not a fresh regular file")
                 receipt = json.load(f)
         else:
             receipt = bad_receipt
@@ -254,7 +254,11 @@ def hidden_pytest(w, reference, hidden):
     with tempfile.TemporaryDirectory(prefix="mrb-hidden-") as clean:
         shutil.copyfile(hidden, os.path.join(clean, "test_hidden.py"))
         expected = pytest(clean, "test_hidden.py", source=reference, collect=True)
-        result = pytest(clean, "test_hidden.py", source=w)
+        unsafe = _unsafe_tree_entry(w)
+        if unsafe:
+            result = dict(ok=False, passed=0, failed=0, tail=f"candidate source contains a {unsafe}", collected_ids=[], reports=[], deselected=[])
+        else:
+            result = pytest(clean, "test_hidden.py", source=w)
     result["expected_ids"] = expected["collected_ids"]
     result["expected_collection"] = dict(ok=expected["ok"], tail=expected["tail"])
     result["ok"] = result["ok"] and expected["ok"] and result["collected_ids"] == result["expected_ids"]
@@ -314,7 +318,11 @@ def one(config, task, rep, lanes, regrade=False):
     status, prior = cache_state(fp)
     if status: return status
     cli, mid, eff = CONFIGS[config]
-    t = os.path.join(TASKS, task); prompt = open(os.path.join(t, "TASK.md")).read()
+    t = os.path.join(TASKS, task)
+    assets = tempfile.mkdtemp(prefix="mrb-task-")
+    task_dir = os.path.join(assets, "task")
+    shutil.copytree(t, task_dir)
+    prompt = open(os.path.join(task_dir, "TASK.md")).read()
     w = tempfile.mkdtemp(prefix="mrb-agent-")
     res = {}; raw = ""; wall = 0.0; tampered = []; own = False; diff = []; base = None
     vis = hid = dict(ok=False, passed=0, failed=0, tail="model call failed")
@@ -327,7 +335,7 @@ def one(config, task, rep, lanes, regrade=False):
         except OSError:
             return None
     try:
-        shutil.copytree(os.path.join(t, "repo"), w, dirs_exist_ok=True)
+        shutil.copytree(os.path.join(task_dir, "repo"), w, dirs_exist_ok=True)
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
         base = g("rev-parse", "HEAD").stdout.strip()
         tests_dir = os.path.join(w, "tests")
@@ -348,7 +356,7 @@ def one(config, task, rep, lanes, regrade=False):
         own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
         if not res.get("is_error"):
             vis = visible_pytest(w)
-            hid = hidden_pytest(w, os.path.join(t, "solution"), os.path.join(t, "hidden", "test_hidden.py"))
+            hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
     except SpendLimit as exc:
         return str(exc)
     finally:
@@ -356,24 +364,33 @@ def one(config, task, rep, lanes, regrade=False):
             with tempfile.TemporaryDirectory(prefix="mrb-git-") as tmpdir:
                 gitdir = os.path.join(tmpdir, "repo.git")
                 subprocess.run(["git", "init", "-q", "--bare", gitdir], capture_output=True, text=True, env=_git_env())
-                _git_run(os.path.join(t, "repo"), "config", "core.bare", "false", gitdir=gitdir)
-                _git_run(os.path.join(t, "repo"), "add", "-f", "-A", gitdir=gitdir)
-                _git_run(os.path.join(t, "repo"), "-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base", gitdir=gitdir)
-                base_ref = _git_run(os.path.join(t, "repo"), "rev-parse", "HEAD", gitdir=gitdir).stdout.strip()
+                _git_run(os.path.join(task_dir, "repo"), "config", "core.bare", "false", gitdir=gitdir)
+                _git_run(os.path.join(task_dir, "repo"), "add", "-f", "-A", gitdir=gitdir)
+                _git_run(os.path.join(task_dir, "repo"), "-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base", gitdir=gitdir)
+                base_ref = _git_run(os.path.join(task_dir, "repo"), "rev-parse", "HEAD", gitdir=gitdir).stdout.strip()
                 dotgit = os.path.join(w, ".git")
                 if os.path.islink(dotgit) or os.path.isfile(dotgit): os.unlink(dotgit)
                 elif os.path.isdir(dotgit): shutil.rmtree(dotgit)
                 _git_run(w, "add", "-f", "-A", gitdir=gitdir)
                 diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
                 patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
-                os.makedirs(PATCHES, exist_ok=True)
-                with open(os.path.join(PATCHES, key + ".patch"), "w") as f: f.write(patch)
+                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch)
         shutil.rmtree(w, ignore_errors=True)
+        try: changed = tree_hash(t) != tree_hash(task_dir)
+        except OSError: changed = True
+        if changed:
+            try:
+                if os.path.islink(t) or os.path.isfile(t): os.unlink(t)
+                elif os.path.isdir(t): shutil.rmtree(t)
+                shutil.copytree(task_dir, t)
+            except OSError:
+                pass
+        shutil.rmtree(assets, ignore_errors=True)
     if res.get("error"):
         res["error"] = scrub_secrets(res["error"].replace(w, "<cwd>").replace(os.path.expanduser("~"), "~"))
     entry = dict(key=key, ts=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), track="agentic", grader_version=grader_version(task), config=config, cli=cli,
                  cli_version=cli_version(cli), model=mid, effort=eff, task=task, repeat=rep, lanes=lanes, wall_s=wall, **res,
-                 visible_pass=vis["ok"], visible=vis, hidden_pass=hid["ok"], hidden=hid, task_complete=vis["ok"] and hid["ok"], own_tests=own, tests_tampered=tampered,
+                 visible_pass=vis["ok"], visible=vis, hidden_pass=hid["ok"], hidden=hid, task_complete=vis["ok"] and hid["ok"] and not tampered, own_tests=own, tests_tampered=tampered,
                  diff_stat=diff[-1] if diff else "", patch=os.path.relpath(os.path.join(PATCHES, key + ".patch"), ROOT))
     entry["retry_count"] = retry_count(prior) + 1 if prior else 0
     if cli == "codex": entry["codex_home"] = "isolated"

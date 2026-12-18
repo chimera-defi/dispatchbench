@@ -1,11 +1,11 @@
 """Grade every cached completion serially and write results/<run>-function.jsonl. No model calls.
 
 Grades are cached in cache/grades by (problem file hash, code hash), so a rebuild only grades what changed."""
-import argparse, hashlib, json, os, re, subprocess, sys, tempfile, threading
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
 from bench.sandbox_env import sandbox_env
-from bench.run import CALLS, ROOT, write_rows
+from bench.run import CALLS, ROOT, write_file_atomic, write_rows
 
 GRADES = os.path.join(ROOT, "cache", "grades")
 OUT = os.path.join(ROOT, "results", "2026-10-22b-function.jsonl")
@@ -119,10 +119,7 @@ def main(entries, output=None):
             g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
-            os.makedirs(GRADES, exist_ok=True)
-            tmp = f"{gp}.{os.getpid()}.{threading.get_ident()}.tmp"
-            with open(tmp, "w") as f: json.dump(g, f)
-            os.replace(tmp, gp)
+            write_file_atomic(gp, json.dumps(g))
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
         row.update({k: e[k] for k in ("finish_reason", "max_tokens", "http_status") if k in e})  # Bedrock rows only; older rows keep their exact shape
