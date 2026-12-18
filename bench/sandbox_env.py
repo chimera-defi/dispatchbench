@@ -42,7 +42,7 @@ def _unicode_echo_pattern(key):
         else:
             wide = ch.encode("utf-16-be")
             escaped = "".join(rf"\\[uU]{int.from_bytes(wide[i:i + 2], 'big'):04x}" for i in range(0, len(wide), 2))
-            escaped = f"(?:{escaped}|\\[uU]{code:08x})"
+            escaped = rf"(?:{escaped}|\\[uU]{code:08x})"
         parts.append(f"(?:{re.escape(ch)}|{escaped})")
     return "".join(parts)
 
@@ -52,7 +52,7 @@ def redact_secret(text, key):
     if not isinstance(text, str) or not key: return text
     for variant in (key, json.dumps(key)[1:-1]):
         if variant: text = text.replace(variant, "[REDACTED]")
-    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe="")}:
+    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}:
         if form: text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
     if "\\u" in text or "\\U" in text:
         text = re.sub(_unicode_echo_pattern(key), "[REDACTED]", text, flags=re.IGNORECASE)

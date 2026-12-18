@@ -274,10 +274,15 @@ def redact(text, key):
 
 
 def _scrub(text, key):
-    # Decode JSON first so an escaped echo (e.g. \u0041...) is caught too, then redact the plain and JSON-escaped forms.
+    # Decode valid JSON first so structured echoes are normalized, then redact the plain,
+    # JSON-escaped, URL-encoded and unicode-escaped forms (escaped surrogates included).
+    if not isinstance(text, str):
+        return redact(text, key)
     try: text = json.dumps(json.loads(text), ensure_ascii=False)
-    except (ValueError, TypeError):
-        text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+    except (ValueError, TypeError): pass
+    # Lone surrogates from unpaired or cut \udXXX escapes cannot be written as UTF-8:
+    # join valid pairs and replace strays with U+FFFD before writing or redacting.
+    text = text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
     return redact(text, key)
 
 
@@ -619,7 +624,7 @@ def call_subq_stream(mid, prompt):
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
-    fin = redact(fin, key) if isinstance(fin, str) else fin
+    fin = redact(fin, key) if isinstance(fin, str) else None
     res.update(text=redact("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
     valid = _usage_tokens(usage)
     if valid is None:
@@ -714,6 +719,7 @@ def one(config, pid, rep, phase, lanes):
     if prior: entry["previous_attempt"] = prior
     stop = stop_message(entry)
     if stop: entry["quota_error"] = True
+    entry = scrub_data(entry)
     os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, exist_ok=True)
     tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w") as f:

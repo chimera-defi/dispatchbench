@@ -92,3 +92,13 @@ def test_corrupt_expected_cache_is_regenerated(tmp_path, monkeypatch):
     data = grade.expected_for(pid)
     assert data == {"small": [2], "big": [3], "ref_s": [0.1]}
     assert json.loads(fp.read_text()) == data
+
+
+def test_run_sandbox_does_not_write_through_candidate_symlink(tmp_path):
+    victim = tmp_path / "victim.txt"
+    victim.write_text('[{"out": 2, "s": 0.0}]')
+    src = tmp_path / "cand.py"
+    src.write_text(f"import os\ntry: os.symlink({str(victim)!r}, 'out.json')\nexcept FileExistsError: pass\ndef f(x):\n    return x + 1\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
+    assert status != "ok"
+    assert victim.read_text() == '[{"out": 2, "s": 0.0}]'

@@ -363,3 +363,74 @@ def test_scrub_secrets_redacts_encoded_secret_echoes(monkeypatch):
         redacted = scrub_secrets("prefix " + echo + " suffix")
         assert secret not in redacted and echo not in redacted
         assert redacted == "prefix [REDACTED] suffix"
+
+
+def test_env_secret_scrub_handles_astral_unicode_escapes():
+    import json
+    key = "\U0001f600secret!"
+    variants = (key, json.dumps(key)[1:-1], "\\U%08x" % ord(key[0]) + key[1:],
+                "\\u%04x\\u%04x" % (0xD83D, 0xDE00) + key[1:])
+    for text in variants:
+        out = sandbox_env.scrub_secrets(f"leak {text} end", {"FAKE_API_KEY": key})
+        assert key not in out and text not in out and "[REDACTED]" in out, out
+
+
+def test_plain_text_scrub_keeps_astral_surrogate_redaction():
+    from bench import run
+    key = "\U0001f600secret!"
+    for text in ("leak \\U0001f600" + key[1:] + " end", "leak \\ud83d\\ude00" + key[1:] + " end"):
+        out = run._scrub(text, key)
+        assert key not in out and key[1:] not in out.replace("[REDACTED]", "") and "[REDACTED]" in out, repr(out)
+
+
+def test_scrub_escaped_surrogates_are_writable_and_redacted():
+    from bench import run
+    cut = '{"error": "reset \\ud83d\\ude00 and \\ud83d'
+    whole = '{"error": "stray \\udc00"}'
+    for text in (cut, whole):
+        run._scrub(text, "fake-key").encode("utf-8")
+    out = run._scrub(whole, "fake-key")
+    assert "\ufffd" in out and "\udc00" not in out
+    secret = "\U0001f600secret!"
+    leaked = run._scrub("leak \\ud83d\\ude00secret! end", secret)
+    assert secret not in leaked and "[REDACTED]" in leaked
+
+
+def test_env_secret_scrub_handles_encodeURIComponent_form(monkeypatch):
+    import urllib.parse
+    key = "abc!def/ghi+jkl"
+    monkeypatch.setenv("FAKE_API_KEY", key)
+    encoded = urllib.parse.quote(key, safe="-_.!~*'()")
+    assert key not in encoded
+    out = sandbox_env.scrub_secrets(f"leak {encoded} end")
+    assert encoded not in out and "[REDACTED]" in out
+
+
+def test_subq_probes_haiku_scrubs_metadata_and_validates_counts(monkeypatch, tmp_path):
+    import json
+    from tools import subq_probes
+    key = "super-secret-probe-metadata"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    payload = {"is_error": False, "result": "ok", "stop_reason": key, "total_cost_usd": key,
+               "usage": {"input_tokens": key, "output_tokens": 2}}
+    monkeypatch.setattr(subq_probes.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        stdout=json.dumps(payload), stderr="", returncode=0))
+    res = subq_probes.haiku("hi")
+    assert key not in json.dumps(res)
+    assert res["cost_usd"] is None and res["in_tok"] == 0 and res["out_tok"] == 2
+
+
+def test_agentic_pytest_does_not_write_through_symlinked_receipt(tmp_path):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("ORIGINAL")
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_evil.py").write_text(
+        "import os\n"
+        "def test_x():\n"
+        f"    try: os.symlink({str(victim)!r}, 'receipt.json')\n"
+        "    except FileExistsError: pass\n")
+    result = agentic_run.pytest(str(tmp_path), "tests", source=str(tmp_path))
+    assert victim.read_text() == "ORIGINAL"
+    assert not result["ok"]

@@ -1,5 +1,5 @@
 """Trusted pytest receipt writer; launched with isolated Python outside the candidate repo."""
-import json, site, sys
+import json, os, site, stat, sys
 sys.path.append(site.getusersitepackages())  # trusted harness installation, even under -I
 import pytest
 
@@ -14,9 +14,33 @@ class Receipt:
 
 if __name__ == "__main__":
     source, output, *args = sys.argv[1:]
+    output = os.path.abspath(output)
+    out_dir, out_name = os.path.split(output)
+    out_dir_fd = os.open(out_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     sys.path.insert(0, source)  # import the submitted package, never candidate pytest configuration
     receipt = Receipt()
     code = pytest.main(args, plugins=[receipt])
-    with open(output, "w") as f:
-        json.dump(dict(collected_ids=receipt.collected, reports=receipt.reports, deselected=receipt.deselected), f)
+    # Candidate code runs in this process and controls output. Refuse to write
+    # through a symlink or hard link, and write via the directory fd with an
+    # atomic replace so a swapped path cannot redirect the trusted write.
+    data = dict(collected_ids=receipt.collected, reports=receipt.reports, deselected=receipt.deselected)
+    try:
+        st = os.stat(out_name, dir_fd=out_dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        st = None
+    if st is not None and (not stat.S_ISREG(st.st_mode) or st.st_nlink > 1):
+        data = dict(collected_ids=[], reports=[], deselected=[])
+        code = 1
+    for _ in range(100):
+        tmp = f".{out_name}.{os.getpid()}.{os.urandom(8).hex()}.tmp"
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=out_dir_fd)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise OSError("cannot create a temporary receipt file")
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, out_name, src_dir_fd=out_dir_fd, dst_dir_fd=out_dir_fd)
     sys.exit(code)
