@@ -82,3 +82,10 @@ def test_write_rows_does_not_truncate_history_if_the_write_fails(tmp_path, monke
         raise AssertionError("expected the simulated write to fail")
     monkeypatch.undo()
     assert p.read_text() == "a\n"
+
+
+def test_write_rows_separates_new_row_when_history_lacks_trailing_newline(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    p.write_text('{"a": 1}')
+    run.write_rows(str(p), ['{"a": 1}\n', '{"b": 2}\n'])
+    assert p.read_text() == '{"a": 1}\n{"b": 2}\n'
