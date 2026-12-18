@@ -36,6 +36,10 @@ class GitError(SystemExit):
         self.stderr = stderr
 
 
+def _git_env():
+    return sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat")
+
+
 def git(*a):
     cmd = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
     if a and a[0] == "diff":
