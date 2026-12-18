@@ -15,7 +15,7 @@ import random
 import re
 import sys
 
-from bench import grade, problems
+from bench import grade, problems, run
 from bench.grade_all import fences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -70,7 +70,7 @@ def pick():
         code = open(os.path.join(ROOT, it["file"])).read().strip()
         prompts.append({"id": rid, "prompt": PROMPT.format(statement=m.STATEMENT.strip(), signature=m.SIGNATURE, code=code)})
         key[rid] = it
-    json.dump(prompts, open(SET, "w"), indent=1); json.dump(key, open(KEY, "w"), indent=1)
+    run.write_file_atomic(SET, json.dumps(prompts, indent=1)); run.write_file_atomic(KEY, json.dumps(key, indent=1))
     print(f"picked {len(items)} answers on {sorted({k['problem'] for k in key.values()})}; pool was {len(pool)} problems")
 
 
@@ -151,7 +151,7 @@ def grade_replies(name, folder):
         rows.append(row)
     out = os.path.join(OUT, f"review-{name}.jsonl")
     os.makedirs(OUT, exist_ok=True)
-    open(out, "w").write("".join(json.dumps(r) + "\n" for r in rows))
+    run.write_file_atomic(out, "".join(json.dumps(r) + "\n" for r in rows))
     tally = {}
     for r in rows: tally[r["result"]] = tally.get(r["result"], 0) + 1
     print(name, tally, "->", os.path.relpath(out, ROOT))

@@ -122,10 +122,7 @@ def spent():
 
 def haiku(prompt):
     t = time.monotonic()
-    inp = os.path.join(PD, "in.tmp")
-    with open(inp, "w") as f: f.write(prompt)
-    with open(inp) as stdin:
-        r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), stdin=stdin, capture_output=True, text=True, cwd=PD, timeout=1200)
+    r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), input=prompt, capture_output=True, text=True, cwd=PD, timeout=1200)
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")

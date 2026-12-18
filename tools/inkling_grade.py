@@ -26,12 +26,12 @@ def new(folder, config, ctx, output):
         d = json.load(open(fp)); pid = d["id"]; prompt = run.prompt_for(pid)
         g, code = grade_content(pid, d["content"]) if not d.get("error") else ({"outcome": "harness_error", "detail": d["error"]}, "")
         cut = d.get("finish_reason") == "length"
-        rows.append({"ts": d["ts"], "phase": "caprerun", "config": config, "cli": "llama.cpp-cuda", "cli_version": "b12600", "model": "Inkling-2-Mini-IQ4_NL.gguf",
+        rows.append(run.scrub_data({"ts": d["ts"], "phase": "caprerun", "config": config, "cli": "llama.cpp-cuda", "cli_version": "b12600", "model": "Inkling-2-Mini-IQ4_NL.gguf",
                      "effort": "default", "problem": pid, "repeat": 1, "lanes": 1, "wall_s": d["wall_s"], "in_tok": d.get("in_tok"), "out_tok": d.get("out_tok"),
                      "reasoning_chars": len(d.get("reasoning") or ""), "cost_usd": 0.0, "cost_kind": "colab-units", "is_error": bool(d.get("error")), "error": d.get("error"),
                      "prompt_sha": hashlib.sha256(prompt.encode()).hexdigest()[:12], "rung": problems.load(pid).RUNG, "outcome": g["outcome"], "passed": g["outcome"] == "pass",
                      "cut_off": cut, "grade_detail": g.get("detail"), "code_lines": code.count("\n"), "finish_reason": d.get("finish_reason"), "max_tokens": d["max_tokens"],
-                     "context": int(ctx), "gen_tok_per_s": d.get("gen_tps"), "over_1200_s": d["wall_s"] > 1200, "host": "Colab L4", "extractor": "bench.grade_all.extract"})
+                     "context": int(ctx), "gen_tok_per_s": d.get("gen_tps"), "over_1200_s": d["wall_s"] > 1200, "host": "Colab L4", "extractor": "bench.grade_all.extract"}))
     rows.sort(key=lambda r: r["ts"])
     run.write_rows(os.path.join(ROOT, output), [json.dumps(r) + "\n" for r in rows])
     print(f"{len(rows)} rows -> {output}:", {o: sum(r['outcome'] == o for r in rows) for o in sorted({r['outcome'] for r in rows})}, "cut off:", sum(r["cut_off"] for r in rows))

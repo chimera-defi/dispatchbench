@@ -59,7 +59,7 @@ def repo_task_counts(root):
     out = []
     for name in REPO_TASK_FILES:
         path = root / "results" / f"{name}.jsonl"
-        if not path.exists():
+        if not path.exists() or path.is_symlink():
             continue
         rows = []
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -83,6 +83,8 @@ def file_index(root=ROOT):
     """One entry per results/**/*.jsonl: run id, path, rows (non-empty lines), date, lanes, sha256."""
     out = []
     for path in sorted((root / "results").rglob("*.jsonl")):
+        if path.is_symlink():
+            continue
         lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
         rows = []
         for line in lines:
