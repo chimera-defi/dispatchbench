@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
@@ -173,8 +173,19 @@ def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl
 
+    def no_follow(p, flags):
+        fd = os.open(p, flags | getattr(os, "O_NOFOLLOW", 0), 0o644)
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                raise OSError("refusing to write through a linked or non-regular results file")
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
+
     try:
-        with open(path, "a+") as f:
+        with open(path, "a+", opener=no_follow) as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
             old = f.readlines()
@@ -771,6 +782,7 @@ def one(config, pid, rep, phase, lanes):
     if stop: entry["quota_error"] = True
     entry = scrub_data(entry)
     os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
+    os.chmod(RAW, 0o700)
     write_file_atomic(fp, json.dumps(entry, indent=1))
     write_file_atomic(os.path.join(RAW, key + ".out"), raw, mode=0o600)
     if stop: return stop

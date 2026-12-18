@@ -77,11 +77,12 @@ def published_files(directory, root=ROOT):
     for base, dirs, names in os.walk(directory):
         bpath = Path(base)
         relbase = () if bpath == root else bpath.relative_to(root).parts
-        dirs[:] = sorted(name for name in dirs if not _ignored_parts(relbase + (name,), True, specs))
+        dirs[:] = sorted(name for name in dirs if not _ignored_parts(relbase + (name,), True, specs)
+                         and not os.path.islink(os.path.join(base, name)))
         for name in names:
             if not _ignored_parts(relbase + (name,), False, specs):
                 path = bpath / name
-                if path.is_file():
+                if path.is_file() and not path.is_symlink():
                     files.append(path)
     return sorted(files)
 

@@ -7,6 +7,8 @@ import sys
 import tempfile
 from html import escape
 from analysis import dataset
+from bench.run import write_file_atomic
+from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "report", "og.png")
@@ -45,14 +47,16 @@ def build():
     with tempfile.TemporaryDirectory() as d:
         src, png = os.path.join(d, "card.html"), os.path.join(d, "og.png")
         open(src, "w").write(card_html(facts, ds))
+        env = sandbox_env(HOME=d, XDG_CONFIG_HOME=os.path.join(d, "config"), XDG_CACHE_HOME=os.path.join(d, "cache"),
+                          XDG_DATA_HOME=os.path.join(d, "data"), XDG_STATE_HOME=os.path.join(d, "state"), TMPDIR=d)
         r = subprocess.run([chrome, "--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--window-size=1200,630", "--virtual-time-budget=10000",
-                            f"--screenshot={png}", "file://" + src], capture_output=True, text=True, timeout=120)
+                            f"--screenshot={png}", "file://" + src], capture_output=True, text=True, timeout=120, env=env)
         if r.returncode or not os.path.exists(png):
             print("og.png: Chrome failed; kept the existing file:", r.stderr.strip()[-200:]); return 0
         data = open(png, "rb").read()
     if len(data) > MAX_BYTES:
         print(f"og.png: {len(data):,} bytes is over {MAX_BYTES:,}; kept the existing file"); return 1
-    os.makedirs(os.path.dirname(OUT), exist_ok=True); open(OUT, "wb").write(data)
+    write_file_atomic(OUT, data, mode=0o644)
     print(f"og.png: {len(data):,} bytes -> {os.path.relpath(OUT, ROOT)}"); return 0
 
 

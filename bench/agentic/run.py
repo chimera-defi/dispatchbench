@@ -284,6 +284,77 @@ def _unsafe_tree_entry(root):
     return None
 
 
+def _snapshot_tree(root):
+    snap = {}
+    if os.path.islink(root) or not os.path.isdir(root):
+        return None
+    for base, dirs, files in os.walk(root, followlinks=False):
+        for name in dirs + files:
+            path = os.path.join(base, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            try:
+                st = os.lstat(path)
+            except OSError:
+                return None
+            if stat.S_ISLNK(st.st_mode):
+                return None
+            if stat.S_ISDIR(st.st_mode):
+                snap[rel + "/"] = b""
+            elif not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                return None
+            else:
+                fd = None
+                try:
+                    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+                    st = os.fstat(fd)
+                    if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                        return None
+                    with os.fdopen(fd, "rb") as f:
+                        fd = None
+                        snap[rel] = f.read()
+                except OSError:
+                    return None
+                finally:
+                    if fd is not None:
+                        os.close(fd)
+    return snap
+
+
+def _restore_tree(root, snap):
+    if os.path.lexists(root) and (os.path.islink(root) or not os.path.isdir(root)):
+        os.unlink(root)
+    os.makedirs(root, exist_ok=True)
+    for base, dirs, files in os.walk(root, topdown=False, followlinks=False):
+        for name in files + dirs:
+            path = os.path.join(base, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            if rel not in snap and rel + "/" not in snap:
+                st = os.lstat(path)
+                if stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode):
+                    shutil.rmtree(path)
+                else:
+                    os.unlink(path)
+    for rel, data in sorted(snap.items()):
+        path = os.path.join(root, *rel.rstrip("/").split("/"))
+        if rel.endswith("/"):
+            if os.path.lexists(path) and (os.path.islink(path) or not os.path.isdir(path)):
+                os.unlink(path)
+            os.makedirs(path, exist_ok=True)
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if os.path.lexists(path):
+            st = os.lstat(path)
+            if not stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
+                if stat.S_ISDIR(st.st_mode):
+                    shutil.rmtree(path)
+                else:
+                    os.unlink(path)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(path, flags, 0o644)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+
+
 def visible_pytest(w):
     # Run the delivered visible tests, including added tests, without loading their hooks/config.
     tests = os.path.join(w, "tests")
@@ -322,18 +393,30 @@ def one(config, task, rep, lanes, regrade=False):
     assets = tempfile.mkdtemp(prefix="mrb-task-")
     task_dir = os.path.join(assets, "task")
     shutil.copytree(t, task_dir)
+    snapshot = _snapshot_tree(task_dir)
+    if snapshot is None:
+        shutil.rmtree(assets, ignore_errors=True)
+        raise SystemExit(f"cannot snapshot task template {task}")
     prompt = open(os.path.join(task_dir, "TASK.md")).read()
     w = tempfile.mkdtemp(prefix="mrb-agent-")
     res = {}; raw = ""; wall = 0.0; tampered = []; own = False; diff = []; base = None
     vis = hid = dict(ok=False, passed=0, failed=0, tail="model call failed")
     g = lambda *a: _git_run(w, *a)
     def read_file(path):
+        fd = None
         try:
-            st = os.lstat(path)
+            fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            st = os.fstat(fd)
             if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: return None
-            return open(path, "rb").read()
+            with os.fdopen(fd, "rb") as f:
+                fd = None
+                return f.read()
         except OSError:
             return None
+        finally:
+            if fd is not None:
+                try: os.close(fd)
+                except OSError: pass
     try:
         shutil.copytree(os.path.join(task_dir, "repo"), w, dirs_exist_ok=True)
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
@@ -351,15 +434,23 @@ def one(config, task, rep, lanes, regrade=False):
             res, raw = failure(exc, time.monotonic() - t0)
         wall = time.monotonic() - t0
         res.pop("wall_s", None)
-        tampered = [f for f, b in orig_tests.items() if read_file(os.path.join(w, "tests", f)) != b]
-        want = re.findall(r"tests/(test_\w+\.py)", prompt)
-        own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
-        if not res.get("is_error"):
-            vis = visible_pytest(w)
-            hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
+        if _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot:
+            _restore_tree(task_dir, snapshot)
+            if _snapshot_tree(t) != snapshot:
+                _restore_tree(t, snapshot)
+            vis = hid = dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+        else:
+            tampered = [f for f, b in orig_tests.items() if read_file(os.path.join(w, "tests", f)) != b]
+            want = re.findall(r"tests/(test_\w+\.py)", prompt)
+            own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
+            if not res.get("is_error"):
+                vis = visible_pytest(w)
+                hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
     except SpendLimit as exc:
         return str(exc)
     finally:
+        if _snapshot_tree(task_dir) != snapshot:
+            _restore_tree(task_dir, snapshot)
         if base:
             with tempfile.TemporaryDirectory(prefix="mrb-git-") as tmpdir:
                 gitdir = os.path.join(tmpdir, "repo.git")
@@ -371,18 +462,19 @@ def one(config, task, rep, lanes, regrade=False):
                 dotgit = os.path.join(w, ".git")
                 if os.path.islink(dotgit) or os.path.isfile(dotgit): os.unlink(dotgit)
                 elif os.path.isdir(dotgit): shutil.rmtree(dotgit)
-                _git_run(w, "add", "-f", "-A", gitdir=gitdir)
-                diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
-                patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
-                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch)
+                unsafe = _unsafe_tree_entry(w)
+                if unsafe:
+                    diff = [f"patch capture skipped: worktree contains a {unsafe}"]
+                    patch = ""
+                else:
+                    _git_run(w, "add", "-f", "-A", gitdir=gitdir)
+                    diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
+                    patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
+                os.makedirs(PATCHES, mode=0o700, exist_ok=True); os.chmod(PATCHES, 0o700)
+                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch, mode=0o600)
         shutil.rmtree(w, ignore_errors=True)
-        try: changed = tree_hash(t) != tree_hash(task_dir)
-        except OSError: changed = True
-        if changed:
-            try:
-                if os.path.islink(t) or os.path.isfile(t): os.unlink(t)
-                elif os.path.isdir(t): shutil.rmtree(t)
-                shutil.copytree(task_dir, t)
+        if _snapshot_tree(t) != snapshot:
+            try: _restore_tree(t, snapshot)
             except OSError:
                 pass
         shutil.rmtree(assets, ignore_errors=True)
@@ -399,8 +491,9 @@ def one(config, task, rep, lanes, regrade=False):
     entry = scrub_data(entry)
     raw = scrub_secrets(raw)
     os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
+    os.chmod(RAW, 0o700)
     write_file_atomic(fp, json.dumps(entry, indent=1))
-    write_file_atomic(os.path.join(RAW, "agentic-" + key + ".out"), raw)
+    write_file_atomic(os.path.join(RAW, "agentic-" + key + ".out"), raw, mode=0o600)
     return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{wall:.0f}s hidden={hid['passed']}/{hid['passed'] + hid['failed']} visible={vis['ok']}"
 
 
