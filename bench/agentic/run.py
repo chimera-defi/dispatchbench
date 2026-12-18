@@ -5,12 +5,12 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -352,8 +352,7 @@ def one(config, task, rep, lanes, regrade=False):
                 _git_run(w, "add", "-f", "-A", gitdir=gitdir)
                 diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
                 patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
-                os.makedirs(PATCHES, exist_ok=True)
-                with open(os.path.join(PATCHES, key + ".patch"), "w") as f: f.write(patch)
+                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch)
         shutil.rmtree(w, ignore_errors=True)
     if res.get("error"):
         res["error"] = scrub_secrets(res["error"].replace(w, "<cwd>").replace(os.path.expanduser("~"), "~"))
@@ -367,11 +366,8 @@ def one(config, task, rep, lanes, regrade=False):
     if stop_message(entry): entry["quota_error"] = True
     entry = scrub_data(entry)
     raw = scrub_secrets(raw)
-    os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, exist_ok=True)
-    tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w") as f: json.dump(entry, f, indent=1)
-    os.replace(tmp, fp)
-    with open(os.path.join(RAW, "agentic-" + key + ".out"), "w") as f: f.write(raw)
+    write_file_atomic(fp, json.dumps(entry, indent=1))
+    write_file_atomic(os.path.join(RAW, "agentic-" + key + ".out"), raw)
     return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{wall:.0f}s hidden={hid['passed']}/{hid['passed'] + hid['failed']} visible={vis['ok']}"
 
 

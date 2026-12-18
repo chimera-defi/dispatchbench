@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
@@ -150,6 +150,23 @@ Implement exactly this function (a top-level function, not a class):
 Reply with only the code in a single ```python block. Do not run any commands or tools."""
 
 _versions = {}
+
+
+def write_file_atomic(path, data, mode=0o644):
+    """Write a fresh regular file and atomically replace path, never following a symlink there."""
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(directory, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=directory)
+    try:
+        with os.fdopen(fd, "wb" if isinstance(data, bytes) else "w") as f:
+            f.write(data)
+            f.flush(); os.fsync(f.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try: os.unlink(tmp)
+        except OSError: pass
+        raise
 
 
 def write_rows(path, lines):
@@ -728,13 +745,8 @@ def one(config, pid, rep, phase, lanes):
     stop = stop_message(entry)
     if stop: entry["quota_error"] = True
     entry = scrub_data(entry)
-    os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, exist_ok=True)
-    tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w") as f:
-        json.dump(entry, f, indent=1)
-    os.replace(tmp, fp)
-    with open(os.path.join(RAW, key + ".out"), "w") as f:
-        f.write(raw)
+    write_file_atomic(fp, json.dumps(entry, indent=1))
+    write_file_atomic(os.path.join(RAW, key + ".out"), raw)
     if stop: return stop
     if target and entry["is_error"]:
         return f'ERR {entry["error"]}'

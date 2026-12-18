@@ -10,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from bench.codex_env import isolated_codex_env
+from bench.run import write_file_atomic
 
 
 
@@ -64,13 +65,9 @@ def main(argv=None):
         if not isinstance(rows, list):
             raise SystemExit(f"codex_limits: {a.path} is not a JSON list")
     row = {"read_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "label": a.label, **read_limits()}
-    tmp = f"{a.path}.{os.getpid()}.tmp"
     try:
-        with open(tmp, "w") as out: json.dump(rows + [row], out, indent=1)
-        os.replace(tmp, a.path)
+        write_file_atomic(a.path, json.dumps(rows + [row], indent=1))
     except OSError as exc:
-        try: os.unlink(tmp)
-        except OSError: pass
         raise SystemExit(f"codex_limits: cannot write {a.path}: {exc}")
     print(json.dumps(row))
 
