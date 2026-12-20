@@ -25,17 +25,6 @@ def _git_env():
     return sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat")
 
 
-class GitError(SystemExit):
-    def __init__(self, args, returncode, stderr):
-        detail = stderr.strip()
-        msg = f"landcheck: git {' '.join(args)} failed (exit {returncode})"
-        if detail: msg += f": {detail}"
-        super().__init__(msg)
-        self.git_args = args
-        self.returncode = returncode
-        self.stderr = stderr
-
-
 def git(*a):
     cmd = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
     if a and a[0] == "diff":
@@ -44,25 +33,7 @@ def git(*a):
         cmd += ["show", "--no-textconv", *a[1:]]
     else:
         cmd += list(a)
-    p = subprocess.run(cmd, capture_output=True, text=True, env=_git_env())
-    if p.returncode != 0:
-        raise GitError(a, p.returncode, p.stderr)
-    return p.stdout
-
-
-def _show_path(ref, path, allow_missing=False):
-    try:
-        return git("show", f"{ref}:{path}")
-    except GitError as exc:
-        if not allow_missing:
-            raise
-        try:
-            found = git("ls-tree", "-r", "--name-only", ref, "--", path)
-        except GitError:
-            raise exc
-        if not found.strip():
-            return None
-        raise
+    return subprocess.run(cmd, capture_output=True, text=True, env=_git_env()).stdout
 
 
 class Text(HTMLParser):
@@ -93,7 +64,7 @@ def read(html):
 
 
 def page_removals(base):
-    old, new = read(_show_path(base, PAGE, allow_missing=True) or ""), read(_read_page(PAGE))
+    old, new = read(git("show", f"{base}:{PAGE}")), read(open(PAGE).read())
     gone = sorted(old.lines - new.lines)
     heads = sorted(set(old.heads) - set(new.heads))
     return [f"page text: {t}" for t in gone] + [f"table header: {h}" for h in heads]
@@ -102,9 +73,7 @@ def page_removals(base):
 def merge_drops(base):
     out = []
     for line in git("log", "--merges", "--format=%H %h", f"{base}..HEAD").splitlines():
-        parts = line.split()
-        if len(parts) != 2: continue
-        H, h = parts
+        H, h = line.split()
         parents = git("rev-list", "--parents", "-n1", H).split()[1:]
         if len(parents) < 2: continue
         mb = (git("merge-base", parents[0], parents[1]) if len(parents) == 2
@@ -112,7 +81,7 @@ def merge_drops(base):
         for p in parents:
             for f in git("diff", "--name-only", mb, p).split():
                 if not SRC.match(f): continue
-                have = set((_show_path(H, f, allow_missing=True) or "").splitlines())
+                have = set(git("show", f"{H}:{f}").splitlines())
                 in_hunk = False
                 for l in git("diff", "-U0", mb, p, "--", f).splitlines():
                     if l.startswith("@@"):
@@ -136,11 +105,7 @@ class Tables(HTMLParser):
         if self.table is None: return
         if tag == "tr": self.row = []
         if tag in ("td", "th") and self.row is not None:
-            try:
-                span = int(attrs.get("colspan", 1))
-            except (TypeError, ValueError):
-                span = 1
-            self.cell = dict(tag=tag, text=[], span=span)
+            self.cell = dict(tag=tag, text=[], span=int(attrs.get("colspan", 1)))
 
     def handle_data(self, data):
         if self.cell is not None: self.cell["text"].append(data)
@@ -174,33 +139,6 @@ def placeholder_cells(html):
     return sorted(set(out))
 
 
-def _load_allow():
-    try:
-        allow = json.loads(Path(ALLOW).read_text())
-    except (OSError, ValueError) as exc:
-        raise SystemExit(f"landcheck: cannot read {ALLOW}: {exc}")
-    if not isinstance(allow, dict):
-        raise SystemExit(f"landcheck: {ALLOW} must be a JSON object")
-    for key in ("removals", "dropped_facts", "placeholder_cells"):
-        if key in allow and not isinstance(allow[key], dict):
-            raise SystemExit(f"landcheck: {ALLOW}: {key} must be an object")
-    groups = allow.get("groups", {})
-    if not isinstance(groups, dict) or any(not isinstance(g, dict) for g in groups.values()):
-        raise SystemExit(f"landcheck: {ALLOW}: groups must be an object of objects")
-    for group in groups.values():
-        for key in ("removals", "dropped_facts", "placeholder_cells"):
-            if key in group and not isinstance(group[key], list):
-                raise SystemExit(f"landcheck: {ALLOW}: group {key} must be a list")
-    return allow
-
-
-def _read_page(path):
-    try:
-        return Path(path).read_text()
-    except (OSError, UnicodeDecodeError) as exc:
-        raise SystemExit(f"landcheck: cannot read {path}: {exc}")
-
-
 def page_integrity(base="origin/main"):
     """Dropped facts: rendered on base, no longer rendered here (a fact lost in a rewrite)."""
     from analysis import report
@@ -208,20 +146,11 @@ def page_integrity(base="origin/main"):
     rendered = report.render(used_facts=used)[2]
     ergo_used = set()
     ergo_rendered = report.render_ergo(used_facts=ergo_used)
-    built = _read_page(PAGE)
-    ergo_built = _read_page(ERGO_PAGE) if Path(ERGO_PAGE).exists() else ""
-    shown = _show_path(base, USED, allow_missing=True)
+    built = Path(PAGE).read_text()
+    ergo_built = Path(ERGO_PAGE).read_text() if Path(ERGO_PAGE).exists() else ""
+    shown = git("show", f"{base}:{USED}")
     # No list on base (first landing with this guard): say so rather than report a silent zero.
-    if shown is not None:
-        try:
-            base_used = json.loads(shown)
-        except ValueError as exc:
-            raise SystemExit(f"landcheck: cannot read {base}:{USED}: {exc}")
-        if not isinstance(base_used, list):
-            raise SystemExit(f"landcheck: {base}:{USED} must be a JSON list")
-        dropped = sorted(set(base_used) - (used | ergo_used))
-    else:
-        dropped = None
+    dropped = sorted(set(json.loads(shown)) - (used | ergo_used)) if shown else None
     cells = sorted(set(placeholder_cells(built) + placeholder_cells(ergo_built)))
     return dropped, cells, built == rendered and ergo_built == ergo_rendered
 
@@ -239,7 +168,7 @@ def allowed_reasons(allow, kind):
 
 def page_findings(base="origin/main"):
     dropped, cells, current = page_integrity(base)
-    allow = _load_allow()
+    allow = json.loads(Path(ALLOW).read_text())
     items = [] if current else ["page differs from current render; rebuild before landcheck"]
     if dropped is None:  # first landing with this guard: say so rather than report a silent zero
         print(f"landcheck: dropped-facts check SKIPPED: {base} has no {USED}"); dropped = []
@@ -250,23 +179,13 @@ def page_findings(base="origin/main"):
 
 
 def removal_findings(items):
-    reasons = allowed_reasons(_load_allow(), "removals")
+    reasons = allowed_reasons(json.loads(Path(ALLOW).read_text()), "removals")
     return [item for item in items if not isinstance(reasons.get(item), str) or not reasons[item].strip()]
 
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--base", default="origin/main"); a.add_argument("--ack", action="store_true")
     o = a.parse_args()
-    probe = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{o.base}^{{commit}}"], capture_output=True, text=True, env=_git_env())
-    if probe.returncode != 0:
-        print(f"landcheck: unknown base ref {o.base!r}", file=sys.stderr)
-        sys.exit(2)
-    if not Path(PAGE).exists():
-        print(f"landcheck: missing rendered page {PAGE}; run make report", file=sys.stderr)
-        sys.exit(2)
-    if not Path(ALLOW).exists():
-        print(f"landcheck: missing allow list {ALLOW}", file=sys.stderr)
-        sys.exit(2)
     integrity = page_findings(o.base)
     items = page_removals(o.base) + merge_drops(o.base)
     pending = removal_findings(items)

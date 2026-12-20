@@ -1,5 +1,4 @@
 """One paced pass of the Astra verbal deadline comparison (PLAN deviation 54)."""
-import argparse
 import json
 import math
 import time
@@ -16,22 +15,12 @@ FAST = "astra63-high-timed-fast"
 ARMS[FAST] = "high"
 
 
-def _finite_seconds(value):
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return False
-    try:
-        return math.isfinite(float(value))
-    except OverflowError:
-        return False
-
-
 @lru_cache
 def targets(path=BASE):
-    path = Path(path)
     best = {}
     try:
         src = path.open()
-    except (OSError, TypeError) as exc:
+    except OSError as exc:
         raise SystemExit(f"cannot read deadline baseline {path}: {exc}")
     with src:
         for line in src:
@@ -47,7 +36,7 @@ def targets(path=BASE):
             wall = r.get("wall_s")
             if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or isinstance(r.get("repeat"), bool) or r.get("is_error")
                     or r.get("phase") not in ("main", "exploratory", "hard")
-                    or not _finite_seconds(wall) or wall <= 0):
+                    or not isinstance(wall, (int, float)) or isinstance(wall, bool) or wall < 0):
                 continue
             pair = best.setdefault(pid, {})
             pair[family] = min(pair.get(family, math.inf), wall)
@@ -61,14 +50,7 @@ def prefix(seconds):
     return f"Quick, I need this in {n} minute{'s' if n != 1 else ''}. This is a hard deadline.\n\n"
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--run", action="store_true",
-                    help="start the live timed cells; this spends provider quota")
-    a = ap.parse_args(argv)
-    if not a.run:
-        ap.error("refusing to start live timed cells without --run (pass --run to spend provider quota)")
-
+def main():
     from bench import run
 
     jobs = deque((cfg, pid) for pid in problems.IDS for cfg in ARMS)

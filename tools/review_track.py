@@ -16,7 +16,6 @@ import re
 import sys
 
 from bench import grade, problems, run
-from bench.run import scrub_data
 from bench.grade_all import fences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,60 +43,9 @@ or
 {{"verdict": "wrong", "call": "<one Python call of the function with literal arguments, within the task's constraints>", "expected": "<the right return value, as a Python literal>"}}"""
 
 
-def _simple_id(value):
-    return isinstance(value, str) and bool(value) and value not in (".", "..") and not any(ch in value for ch in ("/", "\\", "\0"))
-
-
-def _answer_path(rel, base=None):
-    if not isinstance(rel, str) or not rel or "\0" in rel:
-        return None
-    base = os.path.realpath(base or ROOT)
-    path = os.path.realpath(os.path.join(ROOT, rel))
-    try:
-        return path if os.path.commonpath([path, base]) == base else None
-    except ValueError:
-        return None
-
-
-def _finite_nonnegative(value):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-        return False
-    try:
-        return math.isfinite(float(value))
-    except OverflowError:
-        return False
-
-
-def _write_pair(files):
-    """Stage every file before replacing any, and put back the files already replaced if a later one fails."""
-    staged = []; replaced = []
-    try:
-        for path, data in files:
-            tmp = f"{path}.{os.getpid()}.staged"
-            run.write_file_atomic(tmp, data)
-            staged.append((tmp, path))
-        for tmp, path in staged:
-            old = run.read_regular(path, binary=True) if os.path.lexists(path) else None
-            os.replace(tmp, path)
-            replaced.append((path, old))
-    except BaseException:
-        for path, old in replaced:
-            if old is None: os.unlink(path)
-            else: run.write_file_atomic(path, old)
-        raise
-    finally:
-        for tmp, _ in staged:
-            try: os.unlink(tmp)
-            except OSError: pass
-
-
 def answers(pid):
     """(outcome, grade detail, path) for every listed answer whose author is not a reviewer in this track."""
-    try:
-        text = run.read_regular(os.path.join(SOL, pid, "index.md"))
-    except OSError as exc:
-        raise SystemExit(f"review_track: cannot read answer index for {pid}: {exc}")
-    for line in text.splitlines():
+    for line in open(os.path.join(SOL, pid, "index.md")):
         c = [x.strip() for x in line.split("|")]
         m = re.search(r"\]\(([^)]+\.py)\)", line)
         if len(c) > 6 and m and not c[1].startswith("haiku") and "+" not in c[1]:
@@ -111,8 +59,6 @@ def pick():
         bad = [r for r in rows if r[0] in ("wrong", "crash") and r[1].startswith("small case")]  # a small failing input exists
         good = [r for r in rows if r[0] == "pass"]
         if bad and good: pool[pid] = (bad, good)
-    if len(pool) < N_PROBLEMS:
-        raise SystemExit(f"review_track: need {N_PROBLEMS} problems with both passing and failing answers, found {len(pool)}")
     items = []
     for pid in sorted(rng.sample(sorted(pool), N_PROBLEMS)):
         for r in (rng.choice(pool[pid][0]), rng.choice(pool[pid][1])):
@@ -121,16 +67,10 @@ def pick():
     os.makedirs(OUT, exist_ok=True); prompts, key = [], {}
     for i, it in enumerate(items, 1):
         m = problems.load(it["problem"]); rid = f"rv{i:02d}"
-        path = _answer_path(it["file"], SOL)
-        if path is None:
-            raise SystemExit(f"review_track: answer file is outside results/solutions: {it['file']!r}")
-        try:
-            code = run.read_regular(path).strip()
-        except OSError as exc:
-            raise SystemExit(f"review_track: cannot read answer {it['file']}: {exc}")
+        code = open(os.path.join(ROOT, it["file"])).read().strip()
         prompts.append({"id": rid, "prompt": PROMPT.format(statement=m.STATEMENT.strip(), signature=m.SIGNATURE, code=code)})
         key[rid] = it
-    _write_pair([(SET, json.dumps(prompts, indent=1)), (KEY, json.dumps(key, indent=1))])
+    run.write_file_atomic(SET, json.dumps(prompts, indent=1)); run.write_file_atomic(KEY, json.dumps(key, indent=1))
     print(f"picked {len(items)} answers on {sorted({k['problem'] for k in key.values()})}; pool was {len(pool)} problems")
 
 
@@ -148,81 +88,65 @@ def verdict(text):
 
 def check(it, v):
     """Does the reviewed code really fail on the reviewer's input? Returns (failed, detail, the reviewer's expected value was right)."""
+    m = problems.load(it["problem"])
     rel = it.get("file")
     if not isinstance(rel, str) or not rel:
         return False, "review item has no answer file", None
-    path = _answer_path(rel)
-    if path is None:
-        return False, "answer file is outside the repository", None
-    try:
-        m = problems.load(it["problem"])
-    except (KeyError, ModuleNotFoundError, TypeError):
-        return False, f"unknown problem: {it.get('problem')!r}", None
     try:
         call = ast.parse(str(v.get("call", "")).strip(), mode="eval").body
         args = [ast.literal_eval(a) for a in call.args]
         assert isinstance(call, ast.Call) and not call.keywords
     except Exception as e:
         return False, f"call not readable: {type(e).__name__}", None
-    try: want = grade._norm(m.ref(*grade._norm(args)))
+    try: want = grade._norm(m.ref(*json.loads(json.dumps(args, default=list))))
     except Exception as e: return False, f"ref() rejects the input: {type(e).__name__}", None
-    try: said = grade._same(grade._norm(ast.literal_eval(str(v.get("expected")))), want)
+    try: said = grade._norm(ast.literal_eval(str(v.get("expected")))) == want
     except Exception: said = False
-    res, st = grade.run_sandbox(path, m.FUNC, [grade._norm(args)], 20)
+    res, st = grade.run_sandbox(os.path.join(ROOT, rel), m.FUNC, [grade._norm(args)], 20)
     if st != "ok": return True, st[:80], said
     r = res[0]
     if "err" in r: return True, "raises " + r["err"][:60], said
-    differs = not grade._same(r["out"], want)
-    return differs, "output differs" if differs else "same output as ref()", said
+    return r["out"] != want, "output differs" if r["out"] != want else "same output as ref()", said
 
 
 def grade_replies(name, folder):
-    if not _simple_id(name):
-        raise SystemExit(f"review_track: invalid reviewer name {name!r}")
-    if not isinstance(folder, str) or not folder.strip():
-        raise SystemExit("review_track: REPLIES folder must not be empty")
-    if os.path.exists(folder) and not os.path.isdir(folder):
-        raise SystemExit(f"review_track: REPLIES is not a directory: {folder}")
     try:
-        key = json.loads(run.read_regular(KEY))
+        key = json.load(open(KEY))
         if not isinstance(key, dict):
             raise ValueError("review key is not a JSON object")
         if not all(isinstance(it, dict) and isinstance(it.get("problem"), str) and isinstance(it.get("outcome"), str) for it in key.values()):
             raise ValueError("review key entries must be objects with string problem and outcome")
-        if not all(_simple_id(rid) for rid in key):
-            raise ValueError("review key ids must be simple non-empty names")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {KEY}: {exc}")
     rows = []
     for rid, it in sorted(key.items()):
         fp = os.path.join(folder, rid + ".json")
-        present = os.path.exists(fp)
         d = {}; malformed = None
-        if present:
+        if os.path.exists(fp):
             try:
-                raw = json.loads(run.read_regular(fp))
+                raw = json.load(open(fp))
                 if isinstance(raw, dict):
                     d = raw
                 else:
                     malformed = "reply is not a JSON object"
             except (OSError, ValueError) as exc:
                 malformed = str(exc)
-        if present and not malformed and not isinstance(d.get("content"), str):
+        if not malformed and d and not isinstance(d.get("content"), str):
             malformed = "reply content is not a string"
         if malformed:
-            rows.append(scrub_data({"reviewer": name, "id": rid, "problem": it.get("problem"), "truth": "fails" if it.get("outcome") != "pass" else "passes",
+            rows.append({"reviewer": name, "id": rid, "problem": it.get("problem"), "truth": "fails" if it.get("outcome") != "pass" else "passes",
                          "truth_detail": it.get("grade_detail"), "finish_reason": None, "out_tok": None, "wall_s": None, "verdict": None,
-                         "result": "malformed reply", "detail": scrub_data(malformed)[:200]}))
+                         "result": "malformed reply", "detail": malformed[:200]})
             continue
         v = verdict(d.get("content")); bad = it["outcome"] != "pass"
         row = {"reviewer": name, "id": rid, "problem": it["problem"], "truth": "fails" if bad else "passes", "truth_detail": it.get("grade_detail"),
                "finish_reason": d.get("finish_reason"), "out_tok": d.get("out_tok"), "wall_s": d.get("wall_s"), "verdict": (v or {}).get("verdict")}
-        if not present: row["result"] = "not run"
+        if not d: row["result"] = "not run"
         elif v is None: row["result"] = "cut off" if d.get("finish_reason") == "length" else "no verdict"
         elif v["verdict"] == "correct": row["result"] = "missed" if bad else "correct accept"
         else:
             failed, detail, said = check(it, v)
-            row.update(call=scrub_data(str(v.get("call")))[:300], expected=scrub_data(str(v.get("expected")))[:200], check=detail, expected_right=said)
+            row.update(call=str(v.get("call"))[:300], expected=str(v.get("expected"))[:200], check=detail, expected_right=said)
             row["result"] = ("catch" if failed else "flagged, input does not fail") if bad else ("false alarm" if not failed else "false alarm, but the input does fail")
         rows.append(row)
     out = os.path.join(OUT, f"review-{name}.jsonl")
@@ -236,56 +160,46 @@ def grade_replies(name, folder):
 def ask_bedrock(mid, folder, stop_at):
     """Send each review prompt once to a Bedrock model (same call as the function bench: no effort, no sampling, the model's output maximum).
     Replies are saved beside the set, not in cache/calls, so this spend is NOT in run.bedrock_spend(): no new call starts once it reaches stop_at."""
+    from bench import run
     if mid not in run.BEDROCK_PRICE:
         raise SystemExit(f"review_track: unknown Bedrock model {mid!r}")
-    if not isinstance(folder, str) or not folder.strip():
-        raise SystemExit("review_track: REPLIES folder must not be empty")
-    if not _finite_nonnegative(stop_at):
+    if not math.isfinite(stop_at) or stop_at < 0:
         raise SystemExit("review_track: STOP_AT_USD must be a finite non-negative number")
     try:
-        prompts = json.loads(run.read_regular(SET))
-        if not isinstance(prompts, list) or not all(isinstance(p, dict) and _simple_id(p.get("id")) and isinstance(p.get("prompt"), str) for p in prompts):
-            raise ValueError("review set is not a list of {id, prompt} objects with simple ids")
-        if len({p["id"] for p in prompts}) != len(prompts):
-            raise ValueError("review set prompt ids must be unique")
+        prompts = json.load(open(SET))
+        if not isinstance(prompts, list) or not all(isinstance(p, dict) and isinstance(p.get("id"), str) and isinstance(p.get("prompt"), str) for p in prompts):
+            raise ValueError("review set is not a list of {id, prompt} objects")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {SET}: {exc}")
-    try:
-        os.makedirs(folder, exist_ok=True)
-    except OSError as exc:
-        raise SystemExit(f"review_track: cannot create replies folder {folder}: {exc}")
+    os.makedirs(folder, exist_ok=True)
 
     def cost_file(path):
         try:
-            d = json.loads(run.read_regular(path))
+            with open(path) as src: d = json.load(src)
         except (OSError, ValueError) as exc:
             raise SystemExit(f"review_track: cannot read reply {path}: {exc}")
         if not isinstance(d, dict):
             raise SystemExit(f"review_track: cannot read reply {path}: expected a JSON object")
         if d.get("cost_usd") is not None:
             value = d["cost_usd"]
-            if not _finite_nonnegative(value):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                 raise SystemExit(f"review_track: invalid cost_usd in reply {path}")
             return value
         mt = d.get("max_tokens")  # no usage = worst case
-        if not _finite_nonnegative(mt):
+        if isinstance(mt, bool) or not isinstance(mt, (int, float)) or not math.isfinite(mt) or mt < 0:
             raise SystemExit(f"review_track: reply {path} has neither cost_usd nor max_tokens")
         return run.BEDROCK_PRICE[mid][1] * mt / 1e6
 
-    def spent_usd():
-        # Every saved reply counts, also one whose prompt has since left the set.
-        return sum(cost_file(f) for f in sorted(glob.glob(os.path.join(glob.escape(folder), "*.json"), include_hidden=True)))
-
     for p in prompts:
         fp = os.path.join(folder, p["id"] + ".json")
-        spent = spent_usd()
+        spent = sum(cost_file(f) for f in glob.glob(os.path.join(folder, "rv*.json")))
         if os.path.exists(fp): continue
         if spent >= stop_at: print(f"stopped before {p['id']}: ${spent:.4f} >= ${stop_at}"); break
         res, _ = run.call_bedrock(mid, "default", p["prompt"], ROOT)
         d = {"id": p["id"], "model": mid, "content": res["text"], **{k: res.get(k) for k in ("finish_reason", "in_tok", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "max_tokens", "error", "http_status")}}
         run.write_file_atomic(fp, json.dumps(d, indent=1))
         print(p["id"], d["finish_reason"], d["out_tok"], round(d["wall_s"], 1), d["cost_usd"], d["error"] or "", flush=True)
-    print(f"spent ${spent_usd():.4f}")
+    print(f"spent ${sum(cost_file(f) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
 
 
 USAGE = "usage: python3 -m tools.review_track pick | grade NAME REPLIES | ask-bedrock MODEL_ID REPLIES STOP_AT_USD"
@@ -293,8 +207,7 @@ USAGE = "usage: python3 -m tools.review_track pick | grade NAME REPLIES | ask-be
 
 def usage_error(message):
     print(USAGE, file=sys.stderr)
-    print(f"review_track: {message}", file=sys.stderr)
-    raise SystemExit(2)
+    raise SystemExit(f"review_track: {message}")
 
 
 def main(argv=None):
@@ -313,7 +226,7 @@ def main(argv=None):
             stop_at = float(argv[3])
         except ValueError:
             usage_error(f"invalid STOP_AT_USD {argv[3]!r}")
-        if not _finite_nonnegative(stop_at):
+        if not math.isfinite(stop_at) or stop_at < 0:
             usage_error("STOP_AT_USD must be a finite non-negative number")
         ask_bedrock(argv[1], argv[2], stop_at)
     else:

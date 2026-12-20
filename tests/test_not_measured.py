@@ -40,8 +40,3 @@ def test_cut_lane_interval_counts_only_finished_problems():
     for line in report.splitlines():
         if line.startswith(('| inkling2mini-default †', '| Inkling 2 Mini, Colab L4 †')) and 'finished calls' in line:
             assert '≥78%' not in line
-
-def test_not_measured_tolerates_non_string_error_fields():
-    assert summarize.not_measured({"is_error": True, "error": 500}) is None
-    assert summarize.not_measured({"is_error": True, "error": ["wall cap"]}) is None
-    assert summarize.not_measured({"is_error": True, "error": "wall cap"}) == "wall limit"

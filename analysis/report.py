@@ -249,15 +249,15 @@ def render_ergo(used_facts=None, ds=None, s=None):
 
 
 def main():
-    from bench.run import write_file_atomic
     used = set()
     readme, report, page = render(used_facts=used)
     ergo_used = set()
     ergo = render_ergo(used_facts=ergo_used)
     # The facts the pages render; landcheck flags any that a later branch stops rendering.
-    write_file_atomic(dataset.FACTS_USED, json.dumps(sorted(used | ergo_used), indent=0) + "\n")
-    write_file_atomic(README, readme); write_file_atomic(REPORT, report)
-    write_file_atomic(PAGE, page); write_file_atomic(ERGO_PAGE, ergo)
+    open(dataset.FACTS_USED, "w").write(json.dumps(sorted(used | ergo_used), indent=0) + "\n")
+    open(README, "w").write(readme); open(REPORT, "w").write(report)
+    os.makedirs(os.path.dirname(PAGE), exist_ok=True)
+    open(PAGE, "w").write(page); open(ERGO_PAGE, "w").write(ergo)
     print(f"report -> README.md ({len(readme):,} chars), docs/REPORT.md ({len(report):,} chars), {os.path.relpath(PAGE, ROOT)} ({len(page):,} chars), {os.path.relpath(ERGO_PAGE, ROOT)} ({len(ergo):,} chars)")
 
 

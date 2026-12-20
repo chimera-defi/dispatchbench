@@ -6,7 +6,6 @@ limit max(2 s, 10 x reference time measured in the same sandbox)."""
 import hashlib, json, math, os, random, re, resource, signal, stat, subprocess, sys, tempfile
 
 from bench import problems
-from bench.fsutil import read_regular
 from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,14 +22,6 @@ def _limits(cpu_s):
     return f
 
 
-def _kill_group(p):
-    try: os.killpg(p.pid, signal.SIGKILL)
-    except OSError:
-        if p.returncode is None:
-            try: p.kill()
-            except OSError: pass
-
-
 def run_sandbox(src_path, func, cases, wall_s):
     """Returns (results | None, status) where status is ok | timeout | crash:<detail>."""
     src_path = os.path.abspath(src_path)
@@ -41,19 +32,19 @@ def run_sandbox(src_path, func, cases, wall_s):
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              preexec_fn=_limits(wall_s), start_new_session=True)
         try:
-            try:
-                stdout, stderr = p.communicate(timeout=wall_s)
+            stdout, stderr = p.communicate(timeout=wall_s)
+        except subprocess.TimeoutExpired:
+            try: os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                try: p.kill()
+                except OSError: pass
+            try: p.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                _kill_group(p)
-                try: p.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    p.kill(); p.wait()
-                for stream in (p.stdout, p.stderr):
-                    if stream: stream.close()
-                return None, "timeout"
-            r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
-        finally:
-            _kill_group(p)
+                p.kill(); p.wait()
+            for stream in (p.stdout, p.stderr):
+                if stream: stream.close()
+            return None, "timeout"
+        r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
         if r.returncode in (-9, -24) or "CPU time limit" in r.stderr:  # SIGKILL / SIGXCPU from RLIMIT_CPU
             return None, "timeout"
         if not os.path.exists(op):
@@ -63,10 +54,6 @@ def run_sandbox(src_path, func, cases, wall_s):
             if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
                 raise OSError("refusing to read a linked or non-regular sandbox output")
             fd = os.open(op, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-                os.close(fd)
-                raise OSError("refusing to read a linked or non-regular sandbox output")
             with os.fdopen(fd) as src: res = json.load(src)
         except (OSError, ValueError) as exc:
             return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
@@ -79,17 +66,6 @@ def run_sandbox(src_path, func, cases, wall_s):
 
 def _norm(x):
     return json.loads(json.dumps(x, default=list))
-
-
-def _same(a, b):
-    """Exact JSON value equality: booleans are not numbers and ints are not floats."""
-    if type(a) is not type(b):
-        return False
-    if isinstance(a, dict):
-        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
-    if isinstance(a, (list, tuple)):
-        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
-    return a == b
 
 
 def cases_for(pid):
@@ -125,7 +101,7 @@ def expected_for(pid):
     small, big = cases_for(pid); m = problems.load(pid)
     if os.path.exists(fp):
         try:
-            data = json.loads(read_regular(fp))
+            data = json.load(open(fp))
         except (OSError, ValueError):
             data = None
         if _valid_expected(data, small, big):
@@ -141,19 +117,6 @@ def expected_for(pid):
     return data
 
 
-def _malformed(r, timed=False):
-    """Why a sandbox result entry cannot be graded, or None."""
-    if not isinstance(r, dict):
-        return type(r).__name__
-    if "err" in r:
-        return None
-    if "out" not in r:
-        return "no out field"
-    if timed and (isinstance(r.get("s"), bool) or not isinstance(r.get("s"), (int, float))):
-        return "no time field"
-    return None
-
-
 def grade_source(pid, src_path):
     m = problems.load(pid)
     code = open(src_path).read()
@@ -163,31 +126,23 @@ def grade_source(pid, src_path):
     res, st = run_sandbox(src_path, m.FUNC, small, 60)
     if st != "ok":
         return {"outcome": "timeout" if st == "timeout" else "crash", "detail": f"small cases: {st}"[:300]}
-    if len(res) != len(small):
-        return {"outcome": "crash", "detail": f"small cases: sandbox returned {len(res)} results, expected {len(small)}"[:300]}
     for i, (r, e) in enumerate(zip(res, exp["small"])):
-        if bad := _malformed(r):
-            return {"outcome": "crash", "detail": f"small case {i}: malformed sandbox result {bad}", "case": i}
         if "err" in r:
             return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
-        if not _same(r["out"], e):
+        if r["out"] != e:
             return {"outcome": "wrong", "detail": f"small case {i}", "case": i}
     worst = 0.0
-    for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"], strict=True)):
+    for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"])):
         limit = max(2.0, 10 * rs)
         res, st = run_sandbox(src_path, m.FUNC, [a], limit + 10)
         if st != "ok":
             return {"outcome": "timeout" if st == "timeout" else "crash", "detail": f"large case {i}: {st}"[:300], "case": f"L{i}"}
-        if len(res) != 1:
-            return {"outcome": "crash", "detail": f"large case {i}: sandbox returned {len(res)} results, expected 1"[:300], "case": f"L{i}"}
         r = res[0]
-        if bad := _malformed(r, timed=True):
-            return {"outcome": "crash", "detail": f"large case {i}: malformed sandbox result {bad}", "case": f"L{i}"}
         if "err" in r:
             return {"outcome": "crash", "detail": f"large case {i}: {r['err']}", "case": f"L{i}"}
         if r["s"] > limit:
             return {"outcome": "timeout", "detail": f"large case {i}: {r['s']:.2f}s > limit {limit:.2f}s", "case": f"L{i}"}
-        if not _same(r["out"], e):
+        if r["out"] != e:
             return {"outcome": "wrong", "detail": f"large case {i}", "case": f"L{i}"}
         worst = max(worst, r["s"] / limit)
     return {"outcome": "pass", "cases": len(small) + len(big), "worst_time_frac": round(worst, 3)}

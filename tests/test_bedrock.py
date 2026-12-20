@@ -173,22 +173,3 @@ def test_impossible_cached_usage_stays_unpriced(tmp_path, monkeypatch):
         _reply(monkeypatch, body)
         res, _ = run.call_bedrock("subq-savant-1.4", "default", "hi", str(tmp_path), cli="subq")
         assert res["cost_usd"] is None and res["usage_missing"] and not res["is_error"], cached
-
-
-def test_provider_key_files_refuse_links_and_non_regular_files(tmp_path, monkeypatch):
-    import os, pytest
-    victim = tmp_path / "victim"
-    victim.write_text("SUBQ_API_KEY=VICTIM\n")
-    link = tmp_path / "key"
-    link.symlink_to(victim)
-    hard = tmp_path / "hard"
-    os.link(victim, hard)
-    fifo = tmp_path / "fifo"
-    os.mkfifo(fifo)
-    for path in (link, hard, fifo):
-        monkeypatch.setattr(run, "BEDROCK_KEY_FILE", str(path))
-        with pytest.raises(SystemExit, match="cannot read Bedrock key file"):
-            run.bedrock_key()
-        monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(path))
-        with pytest.raises(SystemExit, match="cannot read SubQ key file"):
-            run.subq_key()

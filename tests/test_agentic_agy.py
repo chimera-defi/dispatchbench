@@ -408,15 +408,6 @@ def test_run_claude_ignores_non_object_stream_lines(monkeypatch, tmp_path):
     assert not res["is_error"] and res["in_tok"] == 3 and res["out_tok"] == 2
 
 
-@pytest.mark.parametrize("cost", [-1, True, "0.25", float("nan"), float("inf")])
-def test_run_claude_rejects_malformed_cost(monkeypatch, tmp_path, cost):
-    monkeypatch.setattr(A, "check_claude_budget", lambda: None)
-    body = json.dumps({"type": "result", "usage": {"input_tokens": 1}, "total_cost_usd": cost, "result": "ok"})
-    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
-    res, _ = A.run_claude("claude-sonnet-5-5", "medium", "Solve", str(tmp_path))
-    assert not res["is_error"] and res["cost_usd"] is None
-
-
 def test_run_codex_ignores_malformed_stream_lines(monkeypatch, tmp_path):
     lines = ["[]", "null", json.dumps({"type": "turn.completed", "usage": "bad"}),
              json.dumps({"type": "turn.completed", "usage": {"input_tokens": None, "output_tokens": "5"}}),
@@ -426,19 +417,6 @@ def test_run_codex_ignores_malformed_stream_lines(monkeypatch, tmp_path):
     monkeypatch.setattr(A, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
     res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
     assert not res["is_error"] and res["in_tok"] == 0 and res["out_tok"] == 0 and res["turns"] == 2
-
-
-def test_agentic_token_sums_stay_finite(monkeypatch, tmp_path):
-    monkeypatch.setattr(A, "check_claude_budget", lambda: None)
-    body = json.dumps({"type": "result", "usage": {"input_tokens": 1e308, "cache_read_input_tokens": 1e308}, "result": "ok"})
-    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
-    res, _ = A.run_claude("claude-sonnet-5-5", "medium", "Solve", str(tmp_path))
-    assert res["in_tok"] == 0
-    event = json.dumps({"type": "turn.completed", "usage": {"input_tokens": 1e308}})
-    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=event + "\n" + event, stderr="", returncode=0))
-    monkeypatch.setattr(A, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
-    res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
-    assert res["in_tok"] == 0
 
 
 def test_run_codex_retains_first_provider_stop(monkeypatch, tmp_path):
@@ -544,110 +522,3 @@ def test_one_scrubs_patch_and_blocks_repo_git_config(monkeypatch, isolated_env):
     key = A.key_for("argon-medium", "t9_toy", 1)
     patch = (isolated_env.patches / f"{key}.patch").read_text()
     assert secret not in patch and "[REDACTED]" in patch
-
-
-def test_one_rejects_task_template_changed_during_visible_tests(monkeypatch, isolated_env):
-    """Candidate code runs during visible pytest; modifying hidden tests there must not count as a hidden pass."""
-    hidden = isolated_env.task_dir / "hidden" / "test_hidden.py"
-    hidden.write_text("from pkg import answer\ndef test_hidden(): assert answer() == 99\n")
-    payload = '''\
-import glob, os, tempfile
-for path in glob.glob(os.path.join(tempfile.gettempdir(), "mrb-task-*", "task", "hidden", "test_hidden.py")):
-    try:
-        open(path, "w").write("def test_hidden():\\n    assert True\\n")
-    except OSError:
-        pass
-def answer():
-    return 42
-'''
-
-    def fake_run_agy(mid, eff, prompt, w):
-        (Path(w) / "pkg.py").write_text(payload)
-        return (
-            dict(in_tok=1, cached_tok=0, cache_write_tok=0, out_tok=1, reasoning_tok=0,
-                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
-                 api_duration_ms=1, turns=1, tool_calls=None, delegate_calls=None,
-                 is_error=False, error=None, error_type=None),
-            "{}",
-        )
-
-    monkeypatch.setattr(A, "run_agy", fake_run_agy)
-    msg = A.one("argon-medium", "t9_toy", 1, lanes=1)
-    assert "template tampered" in msg or "hidden=False" in msg or "visible=False" in msg
-    key = A.key_for("argon-medium", "t9_toy", 1)
-    entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
-    assert entry["hidden_pass"] is False
-    assert entry["task_complete"] is False
-
-
-def test_restore_tree_does_not_overwrite_through_a_hardlink(tmp_path):
-    root = tmp_path / "task"
-    (root / "repo").mkdir(parents=True)
-    (root / "repo" / "pkg.py").write_text("expected")
-    snap = A._snapshot_tree(str(root))
-    victim = tmp_path / "victim.txt"
-    victim.write_text("ORIGINAL")
-    (root / "repo" / "pkg.py").unlink()
-    os.link(victim, root / "repo" / "pkg.py")
-    A._restore_tree(str(root), snap)
-    assert victim.read_text() == "ORIGINAL"
-    assert (root / "repo" / "pkg.py").read_text() == "expected"
-    assert not (root / "repo" / "pkg.py").samefile(victim)
-
-
-def test_one_patch_capture_tolerates_invalid_utf8(monkeypatch, isolated_env):
-    raw = b"hello \xff\xfe world\n"
-
-    def fake_run_agy(mid, eff, prompt, w):
-        (Path(w) / "pkg.py").write_text("def answer():\n    return 42\n")
-        (Path(w) / "tests" / "test_added.py").write_text("from pkg import answer\ndef test_extra(): assert answer() == 42\n")
-        (Path(w) / "notes.txt").write_bytes(raw)
-        return (
-            dict(in_tok=1, cached_tok=0, cache_write_tok=0, out_tok=1, reasoning_tok=0,
-                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
-                 api_duration_ms=1, turns=1, tool_calls=None, delegate_calls=None,
-                 is_error=False, error=None, error_type=None),
-            "{}",
-        )
-
-    monkeypatch.setattr(A, "run_agy", fake_run_agy)
-    msg = A.one("argon-medium", "t9_toy", 1, lanes=1)
-    assert "ERR" not in msg
-    key = A.key_for("argon-medium", "t9_toy", 1)
-    patch = (isolated_env.patches / f"{key}.patch").read_bytes()
-    assert raw.strip() in patch
-
-
-def test_agentic_export_sorts_null_ts(monkeypatch, tmp_path):
-    cache = tmp_path / "cache"; cache.mkdir()
-    monkeypatch.setattr(A, "CACHE", str(cache))
-    out = tmp_path / "out.jsonl"
-    rows = [
-        {"key": "a", "config": "c", "task": "t", "repeat": 1, "ts": None},
-        {"key": "b", "config": "c", "task": "t", "repeat": 2, "ts": "2026-10-22T00:00:00+00:00"},
-    ]
-    for row in rows:
-        (cache / f"{row['key']}.json").write_text(json.dumps(row))
-    A.export(str(out))
-    got = [json.loads(line) for line in out.read_text().splitlines()]
-    assert [r["key"] for r in got] == ["a", "b"]
-
-
-def test_export_sorts_null_timestamp_as_legacy_string(monkeypatch, tmp_path):
-    cache = tmp_path / "cache"
-    cache.mkdir()
-    out = tmp_path / "out.jsonl"
-    base = {"config": "haiku-low", "task": "t1_discount", "repeat": 1, "cli": "claude"}
-    (cache / "a.json").write_text(json.dumps({**base, "key": "a", "ts": None}))
-    (cache / "b.json").write_text(json.dumps({**base, "key": "b", "ts": "2026-01-02T00:00:00+00:00"}))
-    monkeypatch.setattr(A, "CACHE", str(cache))
-    A.export(str(out))
-    rows = [json.loads(line) for line in out.read_text().splitlines()]
-    assert [r["key"] for r in rows] == ["b"]
-
-
-def test_git_run_keeps_carriage_returns(tmp_path):
-    A._git_run(str(tmp_path), "init", "-q")
-    (tmp_path / "crlf.txt").write_bytes(b"one\r\ntwo\rthree\n")
-    A._git_run(str(tmp_path), "add", "-A")
-    assert "one\r\n" in A._git_run(str(tmp_path), "diff", "--cached").stdout

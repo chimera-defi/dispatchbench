@@ -70,15 +70,7 @@ two views that answer the same question, a table that repeats a chart, an append
 For each proposal: what goes, what absorbs it, what a reader loses (be honest), code lines saved. Report each proposal as a finding with section "consolidation"; severity "polish" unless the duplication already disagrees ("wrong").`,
     { label: 'review:consolidate', phase: 'Review', schema: FINDINGS, agentType: 'reviewer' }),
 ])
-const PARTS = SECTIONS.concat(['consolidation (whole page)'])
-const all = []
-const byPart = PARTS.map(() => [])
-reviews.forEach((r, i) => {
-  for (const f of r?.findings || []) {
-    all.push(f)
-    byPart[i].push(f)
-  }
-})
+const all = reviews.filter(Boolean).flatMap(r => r.findings)
 log(`${all.length} findings from ${reviews.filter(Boolean).length} reviewers`)
 if (!all.length) return { findings: 0 }
 
@@ -103,9 +95,9 @@ Return: turns used, commit hash, each brief item fixed/partial/not fixed with ev
   { label: 'fix:codex', phase: 'Fix', agentType: 'builder' })
 
 phase('Verify')
-const verdicts = await parallel(PARTS.map((sec, i) => () => agent(
+const verdicts = await parallel(SECTIONS.concat(['consolidation (whole page)']).map((sec, i) => () => agent(
   `Re-check a report page after fixes. Your part: ${sec}.\n${COMMON}\n
-Findings raised for it before the fix:\n${JSON.stringify(byPart[i])}\n
+Findings raised for it before the fix:\n${JSON.stringify(all.filter(f => i < SECTIONS.length ? f.section !== 'consolidation' : f.section === 'consolidation'))}\n
 Fix report:\n${fix}\nFor your part only: which findings are now fixed (cite the screenshot), which remain, and anything the fix broke. Severity "wrong" for regressions.`,
   { label: `verify:${i + 1}`, phase: 'Verify', schema: FINDINGS, agentType: 'reviewer' })))
 const left = verdicts.filter(Boolean).flatMap(v => v.findings)

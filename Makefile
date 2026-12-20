@@ -29,9 +29,9 @@ grade:               ## grade cached completions in the sandbox; refuses to rewr
 report:              ## render existing results; grading/export is explicit to preserve historical rows
 	$(PY) -m analysis.dataset
 	$(PY) -m analysis.charts
-	$(PY) -m analysis.luna_rescue results/report/luna_rescue.md
-	$(PY) -m analysis.terra_priority results/report/terra_priority.md
-	$(PY) -m analysis.agy_slice results/report/agy_slice.md
+	$(PY) -m analysis.luna_rescue > results/report/luna_rescue.md
+	$(PY) -m analysis.terra_priority > results/report/terra_priority.md
+	$(PY) -m analysis.agy_slice > results/report/agy_slice.md
 	$(PY) -m analysis.report
 	$(PY) -m analysis.raw_runs
 	$(PY) -m analysis.og
