@@ -8,7 +8,6 @@ import argparse
 from html.parser import HTMLParser
 from pathlib import Path
 import re
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKENS = ROOT / 'docs/page/tokens.css'
@@ -87,10 +86,7 @@ def check_file(path):
     path = Path(path).resolve()
     if path.parent == VENDORED_TOKENS.resolve() and path.suffix == '.css':
         return []
-    try:
-        text = path.read_text()
-    except (OSError, UnicodeDecodeError) as exc:
-        return [f'{path}: cannot read: {exc}']
+    text = path.read_text()
     block_errors = []
     if path == TOKENS.resolve():
         if text.count(BEGIN) != 1 or text.count(END) != 1 or not TOKEN_BLOCK.search(text):
@@ -141,10 +137,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('paths', nargs='*', type=Path)
     args = parser.parse_args()
-    for path in args.paths:
-        if not path.exists() and not path.is_symlink():
-            print(f'check_colours: path not found: {path}', file=sys.stderr)
-            return 2
     errors = check(args.paths or None)
     print('\n'.join(errors) if errors else 'ok: no colour literals outside token files')
     return bool(errors)

@@ -10,33 +10,6 @@ _HIER_CACHE = {}
 _PAIRED_CACHE = {}
 
 
-def _boot_bounds(out, n_boot):
-    """Empirical-CDF 2.5% and 97.5% order statistics."""
-    return out[(n_boot + 39) // 40 - 1], out[(39 * n_boot + 39) // 40 - 1]
-
-
-def _require_n_boot(n_boot):
-    if n_boot < 1:
-        raise ValueError("n_boot must be positive")
-
-
-def _require_cells(cells, n_boot):
-    _require_n_boot(n_boot)
-    if not cells:
-        raise ValueError("cells must contain at least one problem")
-    if any(len(v) == 0 for v in cells.values()):
-        raise ValueError("cells must not contain empty attempt lists")
-
-
-def _paired_keys(a, b):
-    keys = sorted(set(a) & set(b))
-    if not keys:
-        raise ValueError("paired bootstrap needs at least one shared problem")
-    if any(len(a[k]) == 0 or len(b[k]) == 0 for k in keys):
-        raise ValueError("paired bootstrap cells must not contain empty attempt lists")
-    return keys
-
-
 def _hier_key(cells, n_boot=N_BOOT, seed=0):
     return (n_boot, seed, tuple((k, tuple(v)) for k, v in sorted(cells.items())))
 
@@ -44,7 +17,6 @@ def _hier_key(cells, n_boot=N_BOOT, seed=0):
 def hier_boot(cells, n_boot=N_BOOT, seed=0):
     """cells: {problem: [0/1, ...]}. Resample problems, then attempts within each drawn problem.
     Returns (point, lo, hi) for the pooled pass rate, 95% percentile interval."""
-    _require_cells(cells, n_boot)
     ck = _hier_key(cells, n_boot, seed)
     hit = _HIER_CACHE.get(ck)
     if hit is not None:
@@ -67,7 +39,7 @@ def hier_boot(cells, n_boot=N_BOOT, seed=0):
                 s += v[x]
         append(s / n)
     out.sort()
-    res = (point, *_boot_bounds(out, n_boot))
+    res = (point, out[int(0.025 * n_boot)], out[int(0.975 * n_boot) - 1])
     _HIER_CACHE[ck] = res
     return res
 
@@ -80,42 +52,38 @@ def _paired_key(a, b, n_boot=N_BOOT, seed=0):
 def paired_boot(a, b, n_boot=N_BOOT, seed=0):
     """Difference in pass rate a - b on the problems both have. The same problems are drawn for both configs in each
     resample; attempts are resampled within each config. Returns (point, lo, hi, n_problems)."""
-    _require_n_boot(n_boot)
-    keys = _paired_keys(a, b)
     ck = _paired_key(a, b, n_boot, seed)
     hit = _PAIRED_CACHE.get(ck)
     if hit is not None:
         return hit
-    rng = random.Random(seed)
+    rng = random.Random(seed); keys = sorted(set(a) & set(b))
     mean = lambda c, ks: sum(sum(c[k]) for k in ks) / sum(len(c[k]) for k in ks)
     point = mean(a, keys) - mean(b, keys); out = []
     av = [a[k] for k in keys]; bv = [b[k] for k in keys]
     al = [len(v) for v in av]; bl = [len(v) for v in bv]; nk = len(keys)
     ka = [n.bit_length() for n in al]; kb = [n.bit_length() for n in bl]; kk = nk.bit_length(); gb = rng.getrandbits
-    generic = any(x not in (0, 1) for v in av + bv for x in v)
-
-    def draw(vals, lens, bits, idx):
-        total = n = 0; drawn = [] if generic else None
-        for j in idx:
-            v = vals[j]; lv = lens[j]; kj = bits[j]; n += lv
-            for _j in range(lv):
-                x = gb(kj)
-                while x >= lv: x = gb(kj)
-                if generic: drawn.append(v[x])
-                else: total += v[x]
-        return (sum(drawn) if generic else total), n
-
     for _ in range(n_boot):
         idx = []
         for _i in range(nk):
             r = gb(kk)
             while r >= nk: r = gb(kk)
             idx.append(r)
-        sa, na = draw(av, al, ka, idx)
-        sb, nb = draw(bv, bl, kb, idx)
+        sa = na = sb = nb = 0
+        for j in idx:
+            v = av[j]; lv = al[j]; kj = ka[j]; na += lv
+            for _j in range(lv):
+                x = gb(kj)
+                while x >= lv: x = gb(kj)
+                sa += v[x]
+        for j in idx:
+            v = bv[j]; lv = bl[j]; kj = kb[j]; nb += lv
+            for _j in range(lv):
+                x = gb(kj)
+                while x >= lv: x = gb(kj)
+                sb += v[x]
         out.append(sa / na - sb / nb)
     out.sort()
-    res = (point, *_boot_bounds(out, n_boot), len(keys))
+    res = (point, out[int(0.025 * n_boot)], out[int(0.975 * n_boot) - 1], len(keys))
     _PAIRED_CACHE[ck] = res
     return res
 
@@ -157,59 +125,23 @@ def _scores_for(al, bl, a_sigs, b_sigs):
         a_off.append(pos); pos += lv
     a_total = pos
     a_plan = _side_plan(a_sigs, al, a_off)
-    b_off = []
-    pos = 0
-    for lv in bl:
-        b_off.append(pos); pos += lv
-    b_total = pos
-    b_plan = _side_plan(b_sigs, bl, b_off)
+    if bl is not None:
+        b_off = []
+        pos = 0
+        for lv in bl:
+            b_off.append(pos); pos += lv
+        b_total = pos
+        b_plan = _side_plan(b_sigs, bl, b_off)
+    else:
+        b_plan = None
     a_scores = [[0] * N_BOOT for _ in a_sigs]
-    b_scores = [[0] * N_BOOT for _ in b_sigs]
+    b_scores = [[0] * N_BOOT for _ in b_sigs] if bl is not None else None
     na_list = [0] * N_BOOT
-    nb_list = [0] * N_BOOT
+    nb_list = [0] * N_BOOT if bl is not None else None
     ka = [n.bit_length() for n in al]
-    kb = [n.bit_length() for n in bl]
+    kb = [n.bit_length() for n in bl] if bl is not None else None
     kk = nk.bit_length()
     rng = random.Random(0); gb = rng.getrandbits
-
-    def draw_side(idx, lens, off, bits, sigs, plan, total):
-        if plan is not None:
-            plans, mpos = plan
-            counts = [0] * total
-            n = 0
-            for j in idx:
-                lv = lens[j]; kj = bits[j]; n += lv; base = off[j]
-                for _ in range(lv):
-                    x = gb(kj)
-                    while x >= lv: x = gb(kj)
-                    counts[base + x] += 1
-            cv = []
-            add_cv = cv.append
-            for ps in mpos:
-                z = 0
-                for p in ps: z += counts[p]
-                add_cv(z)
-            sums = []
-            add_sum = sums.append
-            for s_plan in plans:
-                z = 0
-                for ci in s_plan: z += cv[ci]
-                add_sum(z)
-            return sums, n
-        seq = []
-        n = 0
-        for j in idx:
-            lv = lens[j]; kj = bits[j]; n += lv
-            for _ in range(lv):
-                x = gb(kj)
-                while x >= lv: x = gb(kj)
-                seq.append((j, x))
-        sums = []
-        add_sum = sums.append
-        for sig in sigs:
-            add_sum(sum([sig[j][x] for j, x in seq]))
-        return sums, n
-
     for t in range(N_BOOT):
         idx = []
         add_idx = idx.append
@@ -217,10 +149,77 @@ def _scores_for(al, bl, a_sigs, b_sigs):
             r = gb(kk)
             while r >= nk: r = gb(kk)
             add_idx(r)
-        sums, na_list[t] = draw_side(idx, al, a_off, ka, a_sigs, a_plan, a_total)
-        for si, z in enumerate(sums): a_scores[si][t] = z
-        sums, nb_list[t] = draw_side(idx, bl, b_off, kb, b_sigs, b_plan, b_total)
-        for si, z in enumerate(sums): b_scores[si][t] = z
+        if a_plan is not None:
+            a_plans, a_mpos = a_plan
+            counts = [0] * a_total
+            na = 0
+            for j in idx:
+                lv = al[j]; kj = ka[j]; na += lv; base = a_off[j]
+                for _ in range(lv):
+                    x = gb(kj)
+                    while x >= lv: x = gb(kj)
+                    counts[base + x] += 1
+            na_list[t] = na
+            cv = []
+            add_cv = cv.append
+            for ps in a_mpos:
+                z = 0
+                for p in ps: z += counts[p]
+                add_cv(z)
+            for si, plan in enumerate(a_plans):
+                z = 0
+                for ci in plan: z += cv[ci]
+                a_scores[si][t] = z
+        else:
+            seq = []
+            na = 0
+            for j in idx:
+                lv = al[j]; kj = ka[j]; na += lv
+                for _ in range(lv):
+                    x = gb(kj)
+                    while x >= lv: x = gb(kj)
+                    seq.append((j, x))
+            na_list[t] = na
+            for si, sig in enumerate(a_sigs):
+                z = 0
+                for j, x in seq: z += sig[j][x]
+                a_scores[si][t] = z
+        if bl is not None:
+            if b_plan is not None:
+                b_plans, b_mpos = b_plan
+                counts = [0] * b_total
+                nb = 0
+                for j in idx:
+                    lv = bl[j]; kj = kb[j]; nb += lv; base = b_off[j]
+                    for _ in range(lv):
+                        x = gb(kj)
+                        while x >= lv: x = gb(kj)
+                        counts[base + x] += 1
+                nb_list[t] = nb
+                cv = []
+                add_cv = cv.append
+                for ps in b_mpos:
+                    z = 0
+                    for p in ps: z += counts[p]
+                    add_cv(z)
+                for si, plan in enumerate(b_plans):
+                    z = 0
+                    for ci in plan: z += cv[ci]
+                    b_scores[si][t] = z
+            else:
+                seq = []
+                nb = 0
+                for j in idx:
+                    lv = bl[j]; kj = kb[j]; nb += lv
+                    for _ in range(lv):
+                        x = gb(kj)
+                        while x >= lv: x = gb(kj)
+                        seq.append((j, x))
+                nb_list[t] = nb
+                for si, sig in enumerate(b_sigs):
+                    z = 0
+                    for j, x in seq: z += sig[j][x]
+                    b_scores[si][t] = z
     return a_scores, b_scores, na_list, nb_list
 
 
@@ -289,7 +288,7 @@ def _hier_shape_job(job):
         sc = scores[si]
         vals = [sc[t] / totals[t] for t in range(N_BOOT)]
         vals.sort()
-        out.append((ck, (point, *_boot_bounds(vals, N_BOOT))))
+        out.append((ck, (point, vals[int(0.025 * N_BOOT)], vals[int(0.975 * N_BOOT) - 1])))
     return out
 
 
@@ -304,7 +303,7 @@ def _paired_shape_job(job):
         vals.sort()
         point = (sum(sum(v) for v in av) / sum(len(v) for v in av)
                  - sum(sum(v) for v in bv) / sum(len(v) for v in bv))
-        out.append((ck, (point, *_boot_bounds(vals, N_BOOT), nk)))
+        out.append((ck, (point, vals[int(0.025 * N_BOOT)], vals[int(0.975 * N_BOOT) - 1], nk)))
     return out
 
 
@@ -315,7 +314,7 @@ def _run_jobs(job_fn, jobs):
         try:
             with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
                 return [out for out in pool.map(job_fn, jobs)]
-        except (OSError, AssertionError, PermissionError, RuntimeError, concurrent.futures.process.BrokenProcessPool):
+        except (OSError, PermissionError, concurrent.futures.process.BrokenProcessPool):
             pass
     return [job_fn(job) for job in jobs]
 
@@ -324,7 +323,8 @@ def hier_boot_many(cells_list):
     """Compute independent hier_boot calls grouped by cell shape, filling the cache; matches calling hier_boot in order."""
     pending = {}
     for cells in cells_list:
-        _require_cells(cells, N_BOOT)
+        if not cells:
+            continue
         ck = _hier_key(cells)
         if ck not in _HIER_CACHE and ck not in pending:
             pending[ck] = dict(cells)
@@ -354,7 +354,6 @@ def paired_boot_many(pairs):
     pending = {}
     keys = []
     for a, b in pairs:
-        _paired_keys(a, b)
         ck = _paired_key(a, b)
         keys.append(ck)
         if ck not in _PAIRED_CACHE and ck not in pending:
@@ -385,6 +384,4 @@ def paired_boot_many(pairs):
 
 def p90(xs):
     """90th percentile, linear interpolation between order statistics (statistics.quantiles 'inclusive')."""
-    if len(xs) == 0:
-        raise ValueError("p90 needs at least one value")
     return statistics.quantiles(xs, n=10, method="inclusive")[8] if len(xs) > 1 else xs[0]

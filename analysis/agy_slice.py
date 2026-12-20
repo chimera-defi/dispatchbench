@@ -6,8 +6,6 @@ import glob
 import json
 import os
 from analysis.configs import AGY_CONFIGS
-from analysis.summarize import load as load_rows
-from bench.fsutil import read_regular
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AGY = ["hydrogen-low", "hydrogen-medium", "hydrogen-high", "gemini38flash-low", "agy-sonnet46-default", "agy-opus46-default", "agy-gptoss120b-medium"]
 REF = ["haiku-low", "terra61-low"]
@@ -16,7 +14,7 @@ REF = ["haiku-low", "terra61-low"]
 def load():
     rows = []
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*-function.jsonl"))):
-        rows += load_rows(f)
+        rows += [json.loads(line) for line in open(f)]
     return [r for r in rows if r["config"] in AGY + REF and not r["is_error"]]
 
 
@@ -38,15 +36,7 @@ def table(rows, probs, title, cfgs):
 
 def stops_and_usage():
     """Each cell that stopped (exact error text, kept in cache/calls) and the tokens each config used before the quota ran out: agy reports tokens, not a quota fraction."""
-    calls = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "cache", "calls", "*.json"))):
-        try:
-            d = json.loads(read_regular(f))
-        except (OSError, ValueError) as exc:
-            raise SystemExit(f"agy_slice: cannot read cache row {os.path.relpath(f, ROOT)}: {exc}")
-        if not isinstance(d, dict):
-            raise SystemExit(f"agy_slice: bad cache row {os.path.relpath(f, ROOT)}: expected a JSON object")
-        calls.append(d)
+    calls = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(ROOT, "cache", "calls", "*.json")))]
     calls = [d for d in calls if d.get("cli") == "agy"]
     out = ["### Stopped cells (exact error text)", "", "| config | cell | time (UTC) | error |", "|---|---|---|---|"]
     def chain(d):  # a cell's current row and every earlier attempt kept under previous_attempt
@@ -78,15 +68,4 @@ def render():
     return "\n".join(out) + "\n"
 
 
-def main(output=None):
-    text = render()
-    if output:
-        from bench.run import write_file_atomic
-        write_file_atomic(output, text)
-    else:
-        print(text, end="")
-
-
-if __name__ == "__main__":
-    import sys
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+if __name__ == "__main__": print(render(), end="")

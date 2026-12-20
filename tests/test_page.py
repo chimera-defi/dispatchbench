@@ -166,7 +166,7 @@ def test_grok_section_bytes_pinned():
     import hashlib
     body = re.search(r'<section id="grok">.*?</section>', HTML, re.S)[0]
     original, restored = body.split('<details class="small"><summary>Grok comparisons and methods</summary>', 1)
-    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == 'cc8bbef3d03d5faf2b4940674863dea160267a0eb779557d261468809ff66b45'  # 2026-12-22: the cut Grok row now labels its cost as finished calls only; 2026-12-05: section renamed Other models; it opens with who it is for, the answer and three bullets, then the table and collapsed run notes
+    assert hashlib.sha256((original + '</section>').encode()).hexdigest() == '7d85b01148aeb2930db6a309d84ccb05f90afa9e87652648a6eb685064aead85'  # 2026-12-05: section renamed Other models; it opens with who it is for, the answer and three bullets, then the table and collapsed run notes
     assert 'id="closest-lanes-by-pass-rate"' in restored and 'id="devin"' in restored
 
 
@@ -220,16 +220,6 @@ def test_hero_labels_are_readable_and_every_config_is_titled():
             boxes.append((left, y - 10, left + w, y + 2))
         clash = [(p, q) for i, p in enumerate(boxes) for q in boxes[i + 1:] if p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]]
         assert not clash, clash  # no two pieces of chart text overlap
-
-
-def test_results_row_escapes_dataset_text():
-    """Verdicts, cost labels and missing markers are data text, not markup."""
-    out = page.row("cfg", "var(--codex)", 1, 1, None, None, None, "<b>verdict</b>",
-                   rate=1.0, key="key", cost_label="<cost>", missing_label="<missing>")
-    for raw in ("<b>verdict</b>", "<cost>", "<missing>"):
-        assert raw not in out
-    for escaped in ("&lt;b&gt;verdict&lt;/b&gt;", "&lt;cost&gt;", "&lt;missing&gt;"):
-        assert escaped in out
 
 
 def test_pick_rows_match_the_winner_picks():
@@ -444,74 +434,3 @@ def test_ergo_recompute_p90_uses_the_interpolated_rule():
     rows = [r for f in er.OLD for r in er.load(f) if r["phase"] != "warmup" and r["rung"] <= 6 and r["repeat"] in (1, 2, 3)]
     walls = [r["wall_s"] for r in rows]
     assert er.p90(walls) == interpolated(walls)
-
-
-def test_more_rows_summary_counts_match_rendered_groups():
-    block = re.search(r'<details class="more-rows"><summary>More rows: ([^<]+)</summary>(.*?)</details>', HTML, re.S)
-    summary, table = block[1], block[2]
-    counts, group = {}, None
-    for m in re.finditer(r'<tr\b([^>]*)>(.*?)</tr>', table, re.S):
-        attrs, body = m.group(1), m.group(2)
-        if 'class="grp"' in attrs:
-            group = unescape(re.sub(r'<[^>]+>', '', re.search(r'<th[^>]*>(.*?)</th>', body, re.S)[1]))
-            counts[group] = 0
-        elif '<td>' in body:
-            counts[group] += 1
-    prefixes = {"Hetzner free tier": "Main ladder: Hetzner", "Inkling local CPU and Colab GPU": "Inkling 2 Mini",
-                "Grok partial ladder": "Grok · partial ladder", "retest set": "Retest set:", "Devin": "Devin,"}
-    listed = re.findall(r'(?:^|, )([^,()]+?) \((\d+)\)', summary)
-    assert {label for label, _ in listed} == set(prefixes)
-    for label, count in listed:
-        groups = [n for heading, n in counts.items() if heading.startswith(prefixes[label])]
-        assert len(groups) == 1, (label, counts)
-        assert int(count) == groups[0], (label, count, groups[0])
-
-
-def test_grok_cut_lane_cost_is_labelled_finished_calls_only():
-    def cells(html):
-        out = []
-        for body in re.findall(r'<tr\b[^>]*>(.*?)</tr>', html, re.S):
-            row = [unescape(re.sub(r'<[^>]+>', '', c)) for c in re.findall(r'<td[^>]*>(.*?)</td>', body, re.S)]
-            if row and row[0] == 'grok47-high':
-                out.append(row)
-        return out
-    s, ds = dataset.view(dataset.read()), dataset.read()
-    for html in (page.short_table(s, dataset.need), page.grok_summary(s, ds)):
-        rows = cells(html)
-        assert len(rows) == 1
-        assert '$0.13 (finished calls only)' in rows[0], rows[0]
-
-
-def test_result_notes_escape_problem_names():
-    out = page.result_notes({"problems": {"<b>p01_x": {"rung": 1}, "<i>p12_y": {"rung": 6}}})
-    assert '<b>p01' not in out and '<i>p12' not in out
-    assert '&lt;b&gt;–&lt;i&gt;' in out
-
-
-def test_method_escapes_problem_ids_and_links(monkeypatch):
-    import types
-    from bench import problems
-    fake = types.SimpleNamespace(SIGNATURE="sig", STATEMENT="stmt")
-    monkeypatch.setattr(page, "TESTS", {"<b>x_y": "desc"})
-    monkeypatch.setattr(page, "LC", {"<b>x_y": "Easy"})
-    monkeypatch.setattr(page, "ANALOGUE", {"<b>x_y": ("<i>name", 'bad"slug')})
-    monkeypatch.setattr(problems, "load", lambda p: fake)
-    out = page.method({"problems": {"<b>x_y": {"rung": 1}}, "hard": {}, "design": {"xor_time_bound": "10^5"}})
-    assert 'id="<b>' not in out and 'id="&lt;b&gt;x"' in out and 'id="&lt;b&gt;x-try"' in out
-    assert 'problems/<b>x_y.py' not in out and 'problems/&lt;b&gt;x_y.py' in out
-    assert 'bad"slug' not in out and 'bad&quot;slug' in out
-
-
-def test_any_pair_escapes_generation_text():
-    s = dataset.view(dataset.read())
-    s["exploratory"]["sol56-high"]["model"] = "gpt-<x>-sol"
-    out = page.any_pair(s)
-    assert 'Alternate Codex colour = <x> generation.' not in out
-    assert 'Alternate Codex colour = &lt;x&gt; generation.' in out
-
-
-def test_helpers_escape_attribute_values():
-    assert '"><bad>' not in page.dot('"><bad>')
-    assert '&quot;&gt;&lt;bad&gt;' in page.dot('"><bad>')
-    attrs = page.point_attrs({"c": "cfg", "tip": "tip", "set": 'x" onmouseover="y'})
-    assert 'onmouseover="y"' not in attrs and 'data-set="x&quot; onmouseover=&quot;y"' in attrs

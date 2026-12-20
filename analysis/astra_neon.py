@@ -1,11 +1,7 @@
 """Astra vs Neon (exploratory, PLAN.md deviation 34): gpt-6-astra (Codex, priority tier) against Gemini 4 Neon (agy)
 at the same effort label, on L1-L6 (p01-p12) and L7 (p13-p15). Reads results/ only; no model calls.
 Prints markdown. Run: python3 -m analysis.astra_neon"""
-import argparse, glob, json, os, statistics, sys
-
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT_DIR not in sys.path:
-    sys.path.insert(0, ROOT_DIR)
+import glob, json, os, statistics
 from analysis.summarize import cost, pct, ROOT
 from analysis.terra_priority import wilson, newcombe
 
@@ -27,6 +23,8 @@ def all_rows():
 
 def cell(rows, cfg, hard, reps=None):
     return [r for r in rows if r["config"] == cfg and r["problem"].startswith(HARD) == hard and (reps is None or r["repeat"] in reps)]
+
+
 
 
 def kn(rr):
@@ -67,9 +65,7 @@ def proxy(rr):
     return f"${sum(c) / len(c):.3f} / ${sum(c) / k:.3f}" if k else f"${sum(c) / len(c):.3f} / –"
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args([] if argv is None else argv)
+def main():
     rows = all_rows()
     print("| effort | rungs | Astra k/n (95% CI) | Neon k/n (95% CI) | Astra − Neon (95% Newcombe) | reading | Astra median s | Neon median s | Astra proxy $ per call / per pass | Astra / Neon median output tokens (incl. reasoning) |")
     print("|---|---|---|---|---|---|---|---|---|---|")
@@ -95,4 +91,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()

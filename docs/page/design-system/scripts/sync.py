@@ -2,11 +2,9 @@
 import argparse
 import base64
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
-import tempfile
 
 REPO = 'chimera-defi/chimericlabs-llc'
 FILES = (
@@ -117,39 +115,6 @@ def build(sources, sha):
     return outputs
 
 
-def write_atomic(path, content):
-    """Replace a generated file without following a symlink at the target or a symlinked parent."""
-    path = Path(path)
-    for base in (DS, PAGE):
-        try:
-            rel = path.relative_to(base)
-        except ValueError:
-            continue
-        cur = base
-        if cur.is_symlink():
-            raise OSError(f'refusing to write through symlinked directory {cur}')
-        for part in rel.parts[:-1]:
-            cur = cur / part
-            if cur.is_symlink():
-                raise OSError(f'refusing to write through symlinked directory {cur}')
-        break
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix='.' + path.name + '.', dir=str(path.parent))
-    try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as f:
-            f.write(content)
-            f.flush()
-            os.fsync(f.fileno())
-        os.chmod(tmp, 0o644)
-        os.replace(tmp, path)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('sha', help='full, immutable site commit SHA')
@@ -167,9 +132,9 @@ def main():
         else:
             data = subprocess.check_output(['gh', 'api', f'repos/{REPO}/contents/design-system/{path}?ref={sha}'])
             sources[path] = base64.b64decode(json.loads(data)['content']).decode()
-    outputs = build(sources, sha)
-    for path, content in outputs.items():
-        write_atomic(path, content)
+    for path, content in build(sources, sha).items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
     print(f'synced {len(FILES)} site files from {REPO}@{sha}; rebuilt tokens.css and topbar.css')
 
 

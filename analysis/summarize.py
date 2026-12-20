@@ -4,7 +4,6 @@ Every number in the README and the report comes from dataset.json, and every sum
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
 import hashlib
-import io
 import json
 import os
 import statistics
@@ -12,7 +11,6 @@ from collections import Counter, defaultdict
 
 from analysis.stats import hier_boot, paired_boot_many, p90
 from analysis.labels import DISP, plabel, pshort, span
-from analysis.rawindex import read_bytes
 from analysis.configs import AGY_CONFIGS, TIMED_FAST, CODEX62_CONFIGS, CODEX62_PARTIAL, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -40,7 +38,8 @@ def _raw_rows(p, *, skip_blank=False):
     LOADED.add(ap)
     if not os.path.exists(p): return []
     try:
-        raw = read_bytes(ap)
+        with open(ap, "rb") as src:
+            raw = src.read()
     except OSError as exc:
         raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
     stamp = hashlib.sha256(raw).digest()
@@ -48,7 +47,7 @@ def _raw_rows(p, *, skip_blank=False):
     if hit is None or hit[0] != stamp:
         rows = []
         try:
-            lines = io.StringIO(raw.decode(), newline=None)
+            lines = raw.decode().splitlines()
         except UnicodeDecodeError as exc:
             raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
         for no, line in enumerate(lines, 1):
@@ -79,8 +78,8 @@ _DERIVED_CACHE = {}
 
 def _stat_key(p):
     try:
-        with open(os.path.join(RES, p), "rb") as src:
-            return hashlib.sha256(src.read()).digest()
+        st = os.stat(os.path.join(RES, p))
+        return (st.st_mtime_ns, st.st_size)
     except OSError:
         return None
 
@@ -152,7 +151,7 @@ INKLING_64K_CONFIG = "inkling2mini-colab-l4-64k"
 
 def inkling_64k_rows():
     """The 63,488-cap Colab rerun, one try per task. Read at report time only: the file sits outside results/ and no row is copied."""
-    rows = [json.loads(line) for line in read_bytes(INKLING_64K).decode("utf-8").split("\n") if line.strip()] if os.path.exists(INKLING_64K) else []
+    rows = [json.loads(line) for line in open(INKLING_64K)] if os.path.exists(INKLING_64K) else []
     return [r for r in rows if r["config"] == INKLING_64K_CONFIG and r["repeat"] == 1 and not r.get("is_error")]
 
 
@@ -229,10 +228,9 @@ def not_measured(r):
         return None
     if r.get("finish_reason") == "length":
         return "output cap"
-    error = r.get("error") if isinstance(r.get("error"), str) else ""
-    if r.get("is_error") and ("wall cap" in error
+    if r.get("is_error") and ("wall cap" in (r.get("error") or "")
                               or (r.get("cli") == "grok" and r.get("outcome") == "timeout"
-                                  and "timed out after 1200 seconds" in error)):
+                                  and "timed out after 1200 seconds" in (r.get("error") or ""))):
         return "wall limit"
     return None
 
@@ -429,7 +427,7 @@ def agentic_block(rows):
         out[c] = {
             "cli": rr[0]["cli"], "model": rr[0]["model"], "n": len(rr), "hidden_pass": sum(r["hidden_pass"] for r in rr),
             "hidden_pass_rate": round(pt, 4), "ci95": [round(lo, 4), round(hi, 4)],
-            "visible_pass": sum(r["visible_pass"] for r in rr), "task_complete": sum(bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"])) for r in rr), "own_tests_written": sum(r["own_tests"] for r in rr),
+            "visible_pass": sum(r["visible_pass"] for r in rr), "task_complete": sum(r.get("task_complete", r["visible_pass"] and r["hidden_pass"]) for r in rr), "own_tests_written": sum(r["own_tests"] for r in rr),
             "tests_tampered_runs": sum(bool(r["tests_tampered"]) for r in rr), "delegate_calls": sum(r.get("delegate_calls") or 0 for r in rr),
             "errors": sum(r["is_error"] for r in rr), "by_task": by_task,
             "latency_s": {"median": round(statistics.median(walls), 1), "p90": round(p90(walls), 1)},
@@ -664,10 +662,10 @@ def build():
 
 
 def main():
-    from bench.run import write_file_atomic
     s, tab, man = build()
-    write_file_atomic(os.path.join(RES, "report", "tables.md"), tab)
-    write_file_atomic(os.path.join(RES, "manifest.json"), json.dumps(man, indent=1))
+    os.makedirs(os.path.join(RES, "report"), exist_ok=True)
+    open(os.path.join(RES, "report", "tables.md"), "w").write(tab)
+    json.dump(man, open(os.path.join(RES, "manifest.json"), "w"), indent=1)
     print(f"summary: {s['phases'].get('main', 0)} main rows, {s['phases'].get('escalation', 0)} escalation rows, {len(load(AGENT))} agentic rows -> results/report/tables.md (dataset.json is the only number file)")
 
 

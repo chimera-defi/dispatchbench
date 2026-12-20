@@ -33,7 +33,6 @@ from decimal import Decimal
 from analysis import fast_gate, harness_bias, luna_rescue, rawindex, summarize
 from analysis.labels import pshort, plabel, DISP
 from analysis.summarize import FAST_CONFIGS, FUNC, calls_made, ci_text, cost_uncached, finished_text, pct
-from bench.fsutil import jsonl_lines, read_regular
 
 HOST_AGENTS_MD = "1.3k"  # host AGENTS.md, measured once by hand (bytes / 4)
 MIN_PASS = 0.90
@@ -48,21 +47,6 @@ DERIVED = ("rescue set",)  # slices of rows that are also in another set; never 
 # L7 set and calibration. Repo tasks, pilot, rescue arms, trim and harness-bias
 # retain their own set names; the overlapping derived rescue set is excluded.
 ALL_RUN_SETS = ("main ladder", "partial ladder", "extra repeats", "L7 set", "calibration")
-
-
-def _file_text(path):
-    try:
-        return read_regular(path)
-    except OSError as exc:
-        raise SystemExit(f"dataset: cannot read {os.path.relpath(path, ROOT)}: {exc}")
-
-
-def _file_json(path):
-    return json.loads(_file_text(path))
-
-
-def _jsonl_file(path):
-    return [json.loads(line) for line in jsonl_lines(_file_text(path)) if line.strip()]
 
 
 def _mult(r):
@@ -280,9 +264,6 @@ def usd(v, sig=2, tick=False):
         text = f"{v:,.2f}"
         return "$" + (text.rstrip("0").rstrip(".") if tick else text)
     d = Decimal(f"{v:.{sig}g}")
-    if d >= 1:
-        text = f"{d:,.2f}"
-        return "$" + (text.rstrip("0").rstrip(".") if tick else text)
     value = format(d, "f")
     if tick:
         return "$" + (value.rstrip("0").rstrip(".") if "." in value else value)
@@ -781,7 +762,7 @@ def _facts(s, arms):
     pl = s["pilot"]; prow = load(os.path.join(RES, "2026-10-22-pilot.jsonl"))
     need(all(v["passes"] == v["n"] for v in pl.values()), "every pilot run passed")
     F["pilot_configs"] = str(len(pl)); F["pilot_runs"] = str(sum(v["n"] for v in pl.values())); F["pilot_problems"] = str(len({r["problem"] for r in prow}))
-    pf = s["pilot_fast"]; F["fast_mult"] = f'{_file_json(os.path.join(RES, "prices.json"))["fast_mode_multiplier"]:g}×'
+    pf = s["pilot_fast"]; F["fast_mult"] = f'{json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]:g}×'
     F["fast_problems"] = str(len({r["problem"] for r in prow if r["config"] == "sol61-low-defa"})); F["fast_rounds"] = str(pf["sol61-low/default"]["n"] // int(F["fast_problems"]))
     assert all(v["passes"] == v["n"] for v in pf.values()), "fast-mode text says every call passed"
     for k, v in pf.items(): F[f"fast_{k.split('-')[0].rstrip('0123456789')}_{'def' if k.endswith('default') else 'fast'}"] = f"{median_seconds(v):.1f}"
@@ -798,7 +779,7 @@ def _facts(s, arms):
     F["pilot_luna_k"] = f"{pr['luna/noshell']['passes']}/{pr['luna/noshell']['n']}"
     SLOW_X = 10
     q = [r for r in quality_rows() if r["outcome"] == "pass" and r["phase"] in ("main", "exploratory", "escalation") and r.get("time_ratio") is not None]
-    F["q_date"] = _file_json(os.path.join(RES, "quality_meta.json"))["generated"][:10]
+    F["q_date"] = json.load(open(os.path.join(RES, "quality_meta.json")))["generated"][:10]
     F["q_rows"] = str(len([r for r in quality_rows() if r["outcome"] == "pass" and r["phase"] in ("main", "exploratory", "escalation")]))
     if q:
         w = max(q, key=lambda r: r["time_ratio"])
@@ -816,12 +797,12 @@ def _facts(s, arms):
         F["fm_ctrl_s"] = f"{c0['median_s']:.1f}"; F["fm_fast_s"] = f"{cf['median_s']:.1f}"; F["fm_x_s"] = f"{cx['median_s']:.1f}"
         F["fm_faster"] = f"{(1 - cf['median_s'] / c0['median_s']) * 100:.0f}%"
         need({r["problem"] for r in rows if r["phase"] == "fastmode"} == set(luna_rescue.PIDS), "the fast-mode runs use the retest problems")
-        F["fm_mult"] = f"{_file_json(os.path.join(RES, 'prices.json'))['fast_mode_multiplier']:g}×"
+        F["fm_mult"] = f"{json.load(open(os.path.join(RES, 'prices.json')))['fast_mode_multiplier']:g}×"
         qx = {c: [r for r in quality_rows() if r.get("phase") == "fastmode" and r.get("outcome") == "pass" and r["config"] == c] for c in ("sol61-high", "sol61-xhigh")}
         med = lambda c, k: statistics.median(r[k] for r in qx[c])
         need(all(med("sol61-xhigh", k) >= med("sol61-high", k) for k in ("loc", "cc_max", "lint_warnings")), "xhigh code is no better: LOC, complexity and lint no lower than high")
         F["fm_x_cost"] = x(cx["usd_per_pass"], c0["usd_per_pass"]); F["fm_x_out"] = f"{cx['out_median'] / c0['out_median']:.1f}×"
-        b = _file_json(BLIND) if os.path.lexists(BLIND) else None
+        b = json.load(open(BLIND)) if os.path.exists(BLIND) else None
         if b:
             F["bl_n"] = str(len(b["items"])); F["bl_probs"] = str(len({i["problem"] for i in b["items"]})); F["bl_cfgs"] = str(len({i["config"] for i in b["items"]}))
             blk = {i["config"] for i in b["items"] if i["block"]}
@@ -1061,7 +1042,7 @@ ANNOTATIONS = os.path.join(RES, "annotations.json")
 
 def annotations():
     """results/annotations.json: {run_id: {label, note, decided_by, date}}, run ids `<jsonl path>#<key[:12]>`. Reserved for a labelling pass that was never done; it is empty."""
-    return _file_json(ANNOTATIONS) if os.path.lexists(ANNOTATIONS) else {}
+    return json.load(open(ANNOTATIONS)) if os.path.exists(ANNOTATIONS) else {}
 
 
 def audit_mark(run_ids):
@@ -1144,7 +1125,7 @@ def _tables(s, arms):
     red = defaultdict(list)
     for r in summarize.agentic_rows():
         if not r.get("task_complete", r["visible_pass"] and r["hidden_pass"]): red[r["config"]].append(f"{r['_file']}#{r['key'][:12]}")
-    at = [r for r in _file_json(os.path.join(RES, "agentic_tests.json")) if r["key"] in selected_keys]
+    at = [r for r in json.load(open(os.path.join(RES, "agentic_tests.json"))) if r["key"] in selected_keys]
     T["agentic"] = md_table(["config", "task complete (hidden alone in brackets)", "runs that wrote the requested test file", "test functions added", "median s", "$ per run", "$ per complete task", "$ kind"],
                             [[c, f"{v['task_complete']}/{v['n']} complete ({v['hidden_pass']}/{v['n']} hidden){audit_mark(red[c])}", f"{v['own_tests_written']}/{v['n']}",
                               (lambda rr: "no transcripts" if not rr else str(sum(r["test_functions_added"] for r in rr)) if all(r["test_functions_added"] is not None for r in rr)
@@ -1186,14 +1167,20 @@ def method_appendix(ds):
         ds["facts"]["isolation_" + key] = str(isolation[key])
     # The paired run only (60 tries per cell), so both benches compare like for like.
     rows = _harness_rows()
-    cell = {}
+    bench = {'claude-one-shot': "Claude's bench", 'codex-tool-loop': "Codex's bench"}
+    cell, cells = {}, []
     for c in harness_bias.CFGS:
-        for h in ('claude-one-shot', 'codex-tool-loop'):
+        for h, name in bench.items():
             rs = [r for r in rows if (r['harness'], r['config']) == (h, c)]
+            cli = '' if h == 'claude-one-shot' else (' (Claude Code)' if c.startswith('haiku') else ' (Codex CLI)')
             passes = sum(r['passed'] for r in rs)
             need(passes > 0, f"{c} has passes on {h} for per-pass measures")
             cell[c, h] = dict(usd=sum(r['cost_usd'] for r in rs), seconds=sum(r['wall_s'] for r in rs), passes=passes)
             cell[c, h].update(upp=cell[c, h]['usd'] / passes, tpp=cell[c, h]['seconds'] / passes)
+            cells.append([c, name + cli, f"{passes}/{len(rs)}",
+                          ('~' if c.startswith('luna') else '') + usd(cell[c, h]['upp']),
+                          f"{cell[c, h]['tpp']:.1f}"])
+    ds['tables']['harness_strengths'] = md_table(['model', 'bench', 'passed', '$ per pass', 'time per pass (s)'], cells)
     one, loop = cell['luna-low', 'claude-one-shot'], cell['luna-low', 'codex-tool-loop']
     need(loop['upp'] > 2 * one['upp'] and loop['tpp'] > 2 * one['tpp'], "Codex's bench costs luna-low over 2x in $ and time per pass")
     # Codex's first step: replay a subset of our main-run cells before the paired run.
@@ -1211,6 +1198,13 @@ def method_appendix(ds):
     ds['facts']['hb_total_x'] = f"{tot('codex-tool-loop') / tot('claude-one-shot'):.1f}×"
     ds['facts']['hb_luna_cost'] = (f"luna-low cost {loop['upp'] / one['upp']:.1f}× as much per pass. "
                                     f"Time per pass was {loop['tpp'] / one['tpp']:.1f}× as long.")
+    s = ds['report']
+    counts = []
+    for key, label in (('configs', 'main ladder'), ('hard', 'L7 set')):
+        v = s[key]['haiku-low']
+        counts.append([configs.set_label(label), v['n'], v['outcomes'].get('timeout', 0),
+                       v['outcomes'].get('crash', 0), v['outcomes'].get('wrong', 0)])
+    ds['tables']['haiku_failures'] = md_table(['set', 'tries', 'too slow', 'crashes', 'wrong outputs'], counts)
 
 
 def quality_rows():
@@ -1252,7 +1246,7 @@ def fastmode_tables(s):
                     f"{sum(r['lint_warnings'] for r in rr) / len(rr):.2f}", f"{statistics.median(tr):.2f}" if tr else "–"])
     t1 = md_table(["config", "passed", "median s", "median output tokens", "$ per pass (proxy)", "median LOC", "median max complexity",
                    "lint per solution", "time vs ref"], out)
-    b = _file_json(BLIND) if os.path.lexists(BLIND) else None
+    b = json.load(open(BLIND)) if os.path.exists(BLIND) else None
     if not b: return t1, "_no blind read yet._"
     cs = sorted({i["config"] for i in b["items"]}, key=lambda c: -statistics.mean(i["score"] for i in b["items"] if i["config"] == c))
     t2 = md_table(["config", "solutions read", "mean score (1 to 10)", "would block"],
@@ -1329,7 +1323,7 @@ def _currency_ticks(values):
                 for e in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1):
                     for m in (1, 2, 5):
                         v = m * 10 ** e
-                        if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v, tick=True)
+                        if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v)
             pad = (high - low or abs(high) or 1) * .12
             lo, hi = max(0, low - pad), high + pad
             step = 10 ** math.floor(math.log10((hi - lo) / 5))
@@ -1337,7 +1331,7 @@ def _currency_ticks(values):
             v = math.ceil(lo / step) * step
             while v <= hi + 1e-12:
                 v = float(f"{v:.10g}")
-                labels[v] = usd(v, tick=True)
+                labels[v] = usd(v)
                 v += step
     return sorted(labels.items())
 
@@ -1386,9 +1380,11 @@ def _equivalents(ds):
     for q in sorted(codex, key=lambda q: (q["pass_rate"], q["usd_per_pass"])):
         m = min((r for r in claude if r["pass_rate"] >= q["pass_rate"]), key=lambda r: r["usd_per_pass"])
         back.append((q, m))
-    back_rows = [[f'{q["display"]} → {m["display"]}', f'{pct(q)} → {pct(m)}', f'~{usd(q["usd_per_pass"])} → {usd(m["usd_per_pass"])}',
-                  f'{q["median_s"]:.0f} → {m["median_s"]:.0f}', noise(q, m, claude)] for q, m in back]
-    ds["tables"]["equiv_all"] = md_table(["Config → cheapest match", "passed", "$ per pass", "median s", "rests on"], back_rows + out)
+    ds["tables"]["equiv_back"] = md_table(["Codex → Claude match", "passed", "$ per pass", "median s", "rests on"],
+        [[f'{q["display"]} → {m["display"]}', f'{pct(q)} → {pct(m)}', f'~{usd(q["usd_per_pass"])} → {usd(m["usd_per_pass"])}',
+          f'{q["median_s"]:.0f} → {m["median_s"]:.0f}', noise(q, m, claude)] for q, m in back])
+    ds["tables"]["equiv_all"] = md_table(["Config → cheapest match", "passed", "$ per pass", "median s", "rests on"],
+                                         ds["tables"]["equiv_back"]["rows"] + out)
     marked = {r["config"] for r, m in pairs if noise(r, m, codex) != "–"} | {q["config"] for q, m in back if noise(q, m, claude) != "–"}
     total = REPORT_PROBLEMS * REPEATS
     F = ds["facts"]
@@ -1438,12 +1434,13 @@ def _equivalents(ds):
 
 
 
-def _interesting(ds, checks):
+def _interesting(ds):
     """Findings the operator flagged as worth sharing. Each line is computed and pinned."""
     F, ml = ds["facts"], "main ladder"
     hl, hh = (get(ds, c, ml) for c in ("haiku-low", "haiku-high"))
     need(hl["passes"] < hl["n"] == hh["n"] == hh["passes"] and hl["usd_per_pass"] < hh["usd_per_pass"],
          "haiku-high avoids cheaper haiku-low's main-ladder misses")
+    checks = ds["derived_pipelines"]
     need(all(checks[c]["all"]["n"] > 0 and checks[c]["all"]["failures"] == 0
              and checks[c]["rescue"]["pipeline"] is not None
              for c in ("sol61-high-fast", "astra-medium-fast")),
@@ -1597,7 +1594,7 @@ def design_constants():
     c = lambda value, display, source, pin=None: {"value": value, "display": display, "source": source, **({"pin": pin} if pin else {})}
     return {
         "brute_inputs": c(selftest.N_AGREE, f"{selftest.N_AGREE:,}", "bench/selftest.py N_AGREE"),
-        "ci_level": c(ci, str(ci), "analysis/stats.py hier_boot percentiles 2.5 and 97.5", ["analysis/stats.py", r"out\[\(n_boot \+ 39\) // 40 - 1\].*out\[\(39 \* n_boot \+ 39\) // 40 - 1\]"]),
+        "ci_level": c(ci, str(ci), "analysis/stats.py hier_boot percentiles 2.5 and 97.5", ["analysis/stats.py", r"out\[int\(0\.025 \* n_boot\)\].*out\[int\(0\.975 \* n_boot\) - 1\]"]),
         "n_boot": c(stats.N_BOOT, n(stats.N_BOOT), "analysis/stats.py N_BOOT"),
         "mem_gb": c(grade.MEM_BYTES // 1024 ** 3, str(grade.MEM_BYTES // 1024 ** 3), "bench/grade.py MEM_BYTES"),
         "large_floor_s": c(2, "2", "bench/grade.py large-case limit max(2.0, 10 * rs)", ["bench/grade.py", r"max\(2\.0, 10 \* rs\)"]),
@@ -1821,18 +1818,6 @@ def explorer_data(ds):
             "winner_picks": WINNER_PICKS, "winner_pricing": "Winner picks assume list price. On quota, Claude picks apply when Codex is out."}
 
 
-INTERNAL_FACTS = (
-    "hb_luna_low_gain", "codex_tool_free", "terra61_low_upp",
-    "ag_hidden_rule", "ag_complete_rule", "ag_red_runs", "ag_red_runs_all", "ag_red_cases_iso", "ag_red_added_cases",
-    "audit_wrong_tests", "audit_wrong_code", "audit_red_total", "t1v2_graded", "t1v2_nopatch", "t1v2_flip_n", "t1v2_table_n",
-    "t1v2_other_n", "t1v2_flips", "t1v2_luna_hidden_k", "fast_luna_def", "fast_luna_fast", "sol_fast_repo", "devin_median_s",
-    "hetzner_qwen36_pass", "hetzner_qwen36_output_tokens", "hetzner_qwen36_input_tokens", "hetzner_qwen38_pass",
-    "hetzner_qwen38_output_tokens", "hetzner_qwen38_input_tokens", "ergo_rerun_pp", "ergo_rerun_pp_all", "ergo_still_cut",
-    "ergo_ps_task_usd", "gpt62_total_spend", "inkling_ladder", "inkling_cap", "inkling_primary_wall", "inkling_retry_wall",
-    "inkling_total_wall", "inkling_pp_primary_all", "inkling_speedup", "inkling_colab_hr", "inkling_box_hr", "terra_loop_cost",
-)  # scratch values read only inside this module while building facts; no renderer reads them
-
-
 def build(summary=None):
     from bench.problems.p13_xor_ring import STATEMENT as xor_statement
     ds = _base()
@@ -1841,10 +1826,11 @@ def build(summary=None):
     arms = luna_rescue.arms(); checked = fast_gate.summary()
     ds["rescue"] = _rescue(ds, arms, checked)
     for v in ds["rescue"].values(): v["rule"] = RULE_FUNCTION
+    ds["derived_pipelines"] = checked
     for cfg in checked.values():
         for group in cfg.values(): group["rule"] = RULE_FUNCTION
     ds["design"] = {"rescue_problems": PIDS, "per_rung": len(s["problems"]) // len(s["configs"]["haiku-low"]["by_rung"]),
-                    "fast_mode_multiplier": _file_json(os.path.join(RES, "prices.json"))["fast_mode_multiplier"],
+                    "fast_mode_multiplier": json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"],
                     "host_agents_md": HOST_AGENTS_MD, "min_pass": MIN_PASS,
                     "xor_time_bound": re.search(r"0 <= t <= ([^`]+)", xor_statement).group(1).replace("**", "^"),
                     "usd_ticks": _currency_ticks([v["usd_per_pass"] for v in {**s["configs"], **s["exploratory"]}.values() if v["usd_per_pass"] is not None])}
@@ -1870,6 +1856,7 @@ def build(summary=None):
     ds["facts"].update(n_configs_function=str(len(fn)), n_configs_priced=str(len(fn - unpriced)), n_configs_unpriced=str(len(unpriced)), n_configs_added=str(len(fn) - prereg))
     hm = [get(ds, "haiku-medium", st) for st in ("main ladder", "L7 set")]
     ds["facts"]["hm_all_k"] = f"{sum(r['passes'] for r in hm)}/{sum(r['n'] for r in hm)}"
+    ds["annotations"] = annotations()
     ds["facts"]["audit_footnote"] = audit_footnote([x for r in ds["rows"] for x in r.get("red_runs", [])] + [x for v in ds["grok_repository"].get("metrics", {}).values() for x in v["red_runs"]])
     assert configs.PASS_FLOORS[-1] == MIN_PASS
     ds["design"]["explorer"] = {"floors": list(configs.PASS_FLOORS), "default_floor": MIN_PASS, "tie": {"abs_s": configs.TIE_ABS_S, "rel": configs.TIE_REL}}
@@ -1880,6 +1867,7 @@ def build(summary=None):
     # The earlier 2-repeat run on p01-p06, kept whole under its own label (its tests pin the original sentences and rows).
     comparison = grok.build(ds, s, "grok_first", first=True)
     if comparison:
+        ds["grok_first"] = comparison
         lane = s["grok_first"]
         paragraphs, verdict = grok.prose(comparison, lane)
         ds["facts"].update(grok_summary="\n\n".join(paragraphs), grok_verdict=verdict,
@@ -1931,14 +1919,12 @@ def build(summary=None):
     _fairness(ds)
     _stale(ds, s)
     _equivalents(ds)
-    _interesting(ds, checked)
+    _interesting(ds)
     method_appendix(ds)
     name_rules(ds["tables"])
     read = {os.path.relpath(p, ROOT) for p in summarize.LOADED} | {f for r in ds["rows"] for f in r["files"]}
     for g in ds["generated_from"]: g["used"] = g["path"] in read  # a jsonl no loader opened is listed but unused
     ds["explorer"] = explorer_data(ds)
-    for k in INTERNAL_FACTS: ds["facts"].pop(k, None)
-    ds["report"].pop("grok_first", None)  # only read while building the Grok first-run facts and tables
     return ds
 
 
@@ -1949,20 +1935,26 @@ def _devin(ds, s):
     if not lane: return
     c = next(iter(lane)); v = lane[c]
     rows = [r for r in summarize.function_rows() if r["config"] == c]
-    plan = _file_text(os.path.join(ROOT, "PLAN.md"))
+    plan = open(os.path.join(ROOT, "PLAN.md")).read()
     need(configs.DEVIN_UPGRADE_ERROR in plan and f"{configs.DEVIN_STAGE2_MIN}/12" in plan and v["model"] in plan, "PLAN.md deviation 24 holds the Devin error text, the stage-2 bar and the model")
     need(v["n"] == len(s["problems"]) == len(rows) and v["usd_per_pass"] is None and v["cost_kind"] == "unmetered", "Devin ran each problem once and has no $")
     by = {}
     for r in rows: by.setdefault(r["outcome"], []).append(r["problem"])
     names = lambda oc: ", ".join(pshort(p) for p in sorted(by.get(oc, []))) or "none"
+    F["devin_median_s"] = f'{median_seconds(v):.1f}'
     F["devin_lead"] = (f"Devin ran each of the {v['n']} main-ladder problems once on {v['model']}. It passed {v['passes']}/{v['n']} (pass rate {pct(v['pass_at_1'])}), "
-                       f"with a median {median_seconds(v):.1f} s per call. Timeouts: {names('timeout')}. Wrong answers: {names('wrong')}. Crashes: {names('crash')}. "
+                       f"with a median {F['devin_median_s']} s per call. Timeouts: {names('timeout')}. Wrong answers: {names('wrong')}. Crashes: {names('crash')}. "
                        "It reports no tokens and no cost, so it has no $ per pass and appears on no $ chart, in no Winner pick and on no best-trade-offs line.")
     F["devin_why"] = (f"Only {v['model']} ran. The account is on the free tier, and every other Devin-native model (adaptive, swe-2-medium, swe-2-high, swe-2-max and the "
                       f"-lightning variants) returned exactly: {configs.DEVIN_UPGRADE_ERROR}")
     F["devin_bypass"] = ("The rows bypass devin-delegate, which has no model passthrough, wraps the prompt in an envelope, falls back to Codex on failure, "
                          "injects auto-context and caches results. The bench called the devin CLI directly in an empty directory, in auto permission mode, one repeat.")
     F["devin_stage2"] = (f"Stage 2 (repeats 2 to 5) needed at least {configs.DEVIN_STAGE2_MIN} of {v['n']} on stage 1. It got {v['passes']}, so it did not run.")
+    outcome = {r["problem"]: r["outcome"] for r in rows}
+    ds["tables"]["devin_reach"] = md_table(
+        ["rung", "passed", "what happened"],
+        [[g, f"{r['passed']}/{r['n']}", ", ".join(f"{pshort(p)} {outcome[p]}" for p in sorted(s["problems"]) if f"L{s['problems'][p]['rung']}" == g and outcome[p] != "pass") or "all passed"]
+         for g, r in v["by_rung"].items()])
 
 
 def _ergo_table(ds, F):
@@ -2067,14 +2059,14 @@ def _ergo(ds, s):
     price = summarize.PRICES[ladder[0]["model"]]
     F["cut_price_basis"] = (f"Ergo's stored rows use ${price['input']:g}/${price['output']:g} per 1M input/output tokens. "
                             f"AWS lists ${pi:.2f}/${po:.2f} for the US profile called.")
-    reruns = _file_json(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-corrected.json"))
+    reruns = json.load(open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-corrected.json")))
     fixed = {(r["problem"], r["repeat"]): r for r in reruns["cells_rerun"]}
     need(set(fixed) == {(r["problem"], r["repeat"]) for r in ladder + hard if summarize.not_measured(r)},
          "Ergo reruns match exactly the original cap stops")
     corrected = next(v for k, v in reruns["repeats 1-5 (all rows)"].items() if k.startswith("corrected"))
     cut_main, cut_l7 = (sum(r["new_finish"] == "length" and r["problem"] in {x["problem"] for x in group} for r in fixed.values())
                         for group in (ladder, hard))
-    again = {(r["problem"], r["repeat"]): r for r in _jsonl_file(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl"))}
+    again = {(r["problem"], r["repeat"]): r for r in map(json.loads, open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))}
     def rerun_price(group):  # list price per pass over finished calls, with the cut cells replaced by their reruns
         done = [r for r in (again.get((r["problem"], r["repeat"]), r) if summarize.not_measured(r) else r for r in group) if r["finish_reason"] != "length"]
         return usd(sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in done) / sum(r["passed"] for r in done))
@@ -2113,7 +2105,7 @@ def _ergo(ds, s):
         f"and {corrected['pass_l7']}/{len(hard) - cut_l7} on L7. Mean main-ladder cost rose from ${ps.stats(ladder)['usd']:.4f} to ${ps.stats(swapped)['usd']:.4f} per task. "
         f"The tables use only the first {len(ps.REPS)} tries. See reruns/2026-12-03/ergo-corrected.json for both sets.")
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
-    rr = sum(json.loads(ln)["in_tok"] * pi / 1e6 + json.loads(ln)["out_tok"] * po / 1e6 for ln in jsonl_lines(_file_text(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl"))))
+    rr = sum(json.loads(ln)["in_tok"] * pi / 1e6 + json.loads(ln)["out_tok"] * po / 1e6 for ln in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")))
     F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The {len(again)} reruns add {usd(rr)}. Not an invoice."
     F["ergo_verdict"] = (f"In the first {len(ps.REPS)} tries per problem, the original cap stopped {first_cut} of {len(first)} calls. "
                          f"After reruns, Ergo passed {main['k']}/{main['fin']} finished main calls and {l7['k']}/{l7['fin']} on L7.")
@@ -2195,6 +2187,7 @@ def _gpt62(ds, s):
     a62h_early = sum(r.get("lanes") == 4 for r in a62h_m + a62h_h)
     need(a62h_early == 16, "astra62-high had 16 early calls at 4 in flight before switching to 12")
 
+    F["gpt62_total_spend"] = usd(sum(cost(r) for r in raw))
     F["gpt62_lead"] = (
         f"sol62 passed every try at high, xhigh and ultra, on L1–L6 and on L7. astra62 passed every try it made before the Codex weekly window closed at {close_utc}, "
         f"so astra62-xhigh and astra62-ultra are partial."
@@ -2216,7 +2209,7 @@ def _gpt62(ds, s):
         f"sol62-high ⚡ ran {sol_high_l6_lanes[0]} at once on L1–L6 and {rows_by['sol62-high-fast'][3][0]['lanes']} on L7; astra62-high ⚡ made {a62_lanes[min(a62_lanes)]} of its {len(a62h_m)} main-ladder calls at {min(a62_lanes)} and the rest at {max(a62_lanes)}; "
         f"the other {words62[len(configs.CODEX62_CONFIGS) - 2]} ran at {max(a62_lanes)}."
     )
-    F["gpt62_spend"] = f"Total spend, list-price proxy: {usd(sum(cost(r) for r in raw))}."
+    F["gpt62_spend"] = f"Total spend, list-price proxy: {F['gpt62_total_spend']}."
     F["gpt62_for"] = "For anyone deciding whether to move Codex tasks from sol61 to GPT-6.2 (sol62 or astra62)."
     F["gpt62_verdict"] = (
         f"sol62 passed every try, and sol62-high ⚡ was a little quicker and cheaper per pass than sol61-high ⚡. "
@@ -2230,7 +2223,7 @@ def _hetzner(ds, s):
     """Exploratory streaming calibration; keep measured usage and sourced gateway observations apart."""
     from bench.run import HETZNER_BASE_URL
     F = ds["facts"]
-    note = _file_json(os.path.join(RES, "2026-11-01-hetzner-notes.json"))
+    note = json.load(open(os.path.join(RES, "2026-11-01-hetzner-notes.json")))
     need(note["endpoint"] == HETZNER_BASE_URL and not note["first_attempt_rows_cached"],
          "the operator gateway note names the runner endpoint and declares the missing first-attempt cache")
     need((note["gateway_timeout_s"], note["gateway_status"], note["gateway_failures"], note["first_attempt_calls"]) == (300, 504, 21, 23),
@@ -2310,13 +2303,13 @@ def coverage(rows, nprob):
 def _agy(ds, s):
     """Gemini through the Antigravity CLI, rounds 1-3: pass rate, seconds per call and quota points per 12 calls beside the Codex and Claude rows."""
     F = ds["facts"]
-    q = _file_json(os.path.join(RES, "2026-11-25-agy-quota.json"))
+    q = json.load(open(os.path.join(RES, "2026-11-25-agy-quota.json")))
     rd = q["readings"]; per = {}
     for b in q["batches"]:
         w = (rd[b["before"]]["weekly"] - rd[b["after"]]["weekly"]) * 12 / b["calls"]
         h = (rd[b["before"]]["five_hour"] - rd[b["after"]]["five_hour"]) * 12 / b["calls"]
         for c in b["configs"]: per[c] = (w, h, " (shared batch)" if len(b["configs"]) > 1 else "")
-    old = dict(per); q3 = _file_json(os.path.join(RES, "2026-11-26-agy-quota-r3.json")); rd3 = q3["readings"]
+    old = dict(per); q3 = json.load(open(os.path.join(RES, "2026-11-26-agy-quota-r3.json"))); rd3 = q3["readings"]
     l7_calls = 0
     for b in q3["batches"]:  # round 3: a config's own L1-L6 slice replaces a missing or shared-batch reading (L7 slices run other problems)
         if "L7" in b["slice"]: l7_calls += b["calls"]; continue
@@ -2359,16 +2352,16 @@ def _agy(ds, s):
     l7 = {c: hard[c] for c in ("argon-medium", "neon-low", "neon-medium", "neon-high")}; nl7 = l7["neon-low"]; al7 = l7["argon-medium"]
     need(set(c for c in hard if c in configs.AGY_CONFIGS) == set(l7) and all(v["n"] == 5 * len(v["by_problem"]) == 15 for v in l7.values())
          and all(l7[c]["passes"] == 15 for c in ("neon-low", "neon-medium", "neon-high")), "Argon and Neon low, medium and high completed L7; every Neon try passed")
-    r3_l7 = _jsonl_file(os.path.join(RES, "2026-11-26-agy-hard-function.jsonl"))
-    new_l7 = _jsonl_file(os.path.join(RES, "2026-12-02-neon-hard-function.jsonl"))
-    q12 = _file_json(os.path.join(RES, "2026-12-02-agy-quota-astra-neon.json")); r12 = q12["readings"]
+    r3_l7 = [json.loads(line) for line in open(os.path.join(RES, "2026-11-26-agy-hard-function.jsonl"))]
+    new_l7 = [json.loads(line) for line in open(os.path.join(RES, "2026-12-02-neon-hard-function.jsonl"))]
+    q12 = json.load(open(os.path.join(RES, "2026-12-02-agy-quota-astra-neon.json"))); r12 = q12["readings"]
     need(l7_calls == len(r3_l7) == al7["n"] + 4 and sum(r["config"] == "neon-low" for r in r3_l7) == 4 and len(new_l7) == 41 and len({r["cli_version"] for r in new_l7}) == 1, "round-3 L7 slices match its L7 rows; 2026-12-02 added Neon's other 41")
     w12 = r12["03:12Z"]["weekly"] - r12["03:46Z"]["weekly"]; h12 = r12["03:12Z"]["five_hour"] - r12["03:46Z"]["five_hour"]
     need((w12, h12) == (7, 27) and "41 new Neon L7 calls" in q12["summary"], "2026-12-02 Neon L7 quota readings")
     hh_old = old["hydrogen-high"]; hh_quota = per["hydrogen-high"]
     need(hh_old[2] and hh_quota[0] > 3 * hh_old[0], "Hydrogen high round-3 reading exceeds shared average")
     hh_calls = next(b["calls"] for b in q3["batches"] if "hydrogen-high" in b["configs"] and "L7" not in b["slice"])
-    k = sum(json.loads(line)["config"] == "hydrogen-high" for line in jsonl_lines(_file_text(os.path.join(RES, "2026-11-25-agy-function.jsonl"))))
+    k = sum(json.loads(line)["config"] == "hydrogen-high" for line in open(os.path.join(RES, "2026-11-25-agy-function.jsonl")))
     need(k < hh["n"], "round 3 finished Hydrogen high")
     F["agy_for"] = "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy)."
     F["agy_answer"] = f"Neon low is the Gemini pick: {nl['passes']}/{nl['n']} at {med(nl)} s a call, the quickest Gemini model with no misses. A Codex reference is quicker: terra61-low passed {tl['passes']}/{tl['n']} at {med(tl)} s."
@@ -2380,16 +2373,7 @@ def _agy(ds, s):
                         f"no real difference. 3.8 Flash missed more ({fl['passes']}/{fl['n']}).")
     F["agy_b_l7"] = f"L7, the three hardest problems: Argon medium passed {al7['passes']}/{al7['n']}, and Neon passed every try at low, medium and high ({nl7['passes']}/{nl7['n']} each). Neon low's first 4 tries ran on 2026-11-26 before the 15% five-hour quota floor stopped that run; the rest ran on 2026-12-02."
     F["agy_lead"] = f"Price: one {plan['name']} subscription, {plan['currency']}{plan['renewal']:.2f} a month in the Canada store ({plan['currency']}{plan['first_month']:.2f} the first month). agy reports tokens, not dollars, so the table shows quota instead: the points of the account's Gemini allowance each 12 calls used, read from /usage between batches."
-    cache_rows = []
-    for p in sorted(glob.glob(os.path.join(ROOT, "cache", "calls", "*.json"))):
-        try:
-            d = json.loads(read_regular(p))
-        except (OSError, ValueError) as exc:
-            raise SystemExit(f"dataset: cannot read cache row {os.path.relpath(p, ROOT)}: {exc}")
-        if not isinstance(d, dict):
-            raise SystemExit(f"dataset: bad cache row {os.path.relpath(p, ROOT)}: expected a JSON object")
-        cache_rows.append(d)
-    stops = agy_429s(cache_rows)
+    stops = agy_429s(json.load(open(p)) for p in glob.glob(os.path.join(ROOT, "cache", "calls", "*.json")))
     def reset(d):
         m = re.search(r"Resets in (?:(\d+)h)?(\d+)m(\d+)s", d["error"]); need(m is not None, "429 reset parses")
         return tuple(int(x or 0) for x in m.groups())
@@ -2512,7 +2496,7 @@ def _astra_neon(ds, s):
     need(all(len(v) == 1 for v in ver.values()) and ver["astra-low-fast"] == ver["astra-high-fast"], "one Codex version per Astra config")
     day = lambda c: sorted({r["ts"][:10] for r in rows if r["config"] == c})
     need(day("astra-low-fast") == day("astra-high-fast") == ["2026-12-02"] and len(day("astra-medium-fast")) == 1, "Astra run dates")
-    q = _file_json(os.path.join(RES, "2026-12-02-agy-quota-astra-neon.json"))["readings"]
+    q = json.load(open(os.path.join(RES, "2026-12-02-agy-quota-astra-neon.json")))["readings"]
     w, h5 = q["03:12Z"]["weekly"] - q["03:46Z"]["weekly"], q["03:12Z"]["five_hour"] - q["03:46Z"]["five_hour"]
     tot = sum(len(ar) for _, _, ar, _ in cells)
     st = sorted(r["ts"][11:16] for r in stalled)
@@ -2652,19 +2636,8 @@ LANES = (("Claude Code CLI", ("claude",)), ("Codex CLI", ("codex",)), ("Grok CLI
 
 
 def _cache_entry(r):
-    key = r.get("key")
-    if not isinstance(key, str) or not key or key in (".", "..") or any(ch in key for ch in ("/", "\\", "\0")):
-        raise SystemExit(f"dataset: invalid cache key {key!r}")
-    path = os.path.join(ROOT, "cache", "calls", f"{key}.json")
-    if not os.path.lexists(path):
-        return {}
-    try:
-        row = json.loads(read_regular(path))
-    except (OSError, ValueError) as exc:
-        raise SystemExit(f"dataset: cannot read cache/calls/{key}.json: {exc}")
-    if not isinstance(row, dict):
-        raise SystemExit(f"dataset: cache/calls/{key}.json is not a JSON object")
-    return row
+    path = os.path.join(ROOT, "cache", "calls", f"{r.get('key')}.json")
+    return json.load(open(path)) if os.path.exists(path) else {}
 
 
 def _fairness(ds):
@@ -2745,11 +2718,11 @@ def _fairness(ds):
     need("--disallowed-tools" in R.GROK_FLAGS and "--max-turns" in R.GROK_FLAGS, "Grok: tools denied by flag")
     need("--tools" not in src(R.call_agy) and "disallowed" not in src(R.call_agy) and turns(ag) == len(ag) and all(r.get("tool_items") is None for r in ag),
          "agy: no tool-disabling flag, no tool log, one turn on every call")
-    plan = _file_text(os.path.join(ROOT, "PLAN.md"))
+    plan = open(os.path.join(ROOT, "PLAN.md")).read()
     need("--permission-mode auto -p" in plan and all(r.get("tool_items") is None for r in lane_rows["Devin CLI"]), "Devin: auto permission mode (PLAN.md deviation 24), no tool log")
     need('"tools"' not in src(R.call_bedrock) and '"tools"' not in src(R.call_subq_stream) and "system" not in re.findall(r"body = json\.dumps\((.*)\)\.encode", src(R.call_bedrock))[0],
          "Bedrock and SubQ: one user message, no tool definitions, no system prompt")
-    runner = _file_text(os.path.join(RES, "inkling", "runner.py"))
+    runner = open(os.path.join(RES, "inkling", "runner.py")).read()
     ink_hours = re.search(r"timeout=(\d+)\*3600", runner)
     need("'tools'" not in runner and ink_hours, "Inkling runner: no tool definitions, one long call timeout")
     grok_kill = {m.group(1) for r in lane_rows["Grok CLI"] if (m := re.search(r"timed out after (\d+) seconds", r.get("error") or ""))}
@@ -2937,7 +2910,7 @@ def spend_ledger():
     for f in files:
         base, rel = os.path.basename(f), os.path.relpath(f, ROOT)
         if base == "quality.jsonl" or "regrade" in base or base.startswith("review-"): continue
-        for r in _jsonl_file(f):
+        for r in map(json.loads, filter(str.strip, open(f))):
             if "appendix" in rel and r.get("key"):  # the appendix files repeat some rows: isolation/main and /hard are in /function, harness_bias repeats codex_harness
                 if r["key"] in seen: continue
                 seen.add(r["key"])
@@ -3027,7 +3000,7 @@ def _stale(ds, s):
     # The Terra follow-up file is split: its 30 L7 rows are in the tables figure, its p04 repeats are not. The gap below is exactly those L7 rows.
     need(abs(rest["claude"] - named["claude"]) < 0.02 and 0 <= named["codex"] - rest["codex"] < 0.25, f"spend reconciles: tables figure plus the named later runs is the ledger total ({rest}, {named})")
     amt["codex"][-1] = (amt["codex"][-1][0], amt["codex"][-1][1] - (named["codex"] - rest["codex"]))
-    review_usd = re.search(r"review pass \$([\d.]+)", _file_text(os.path.join(ROOT, "PLAN.md")))
+    review_usd = re.search(r"review pass \$([\d.]+)", open(os.path.join(ROOT, "PLAN.md")).read())
     need(review_usd is not None, "PLAN.md deviation 38 records the Ergo review-pass spend")
     F["spend_all"] = ("Recorded spend, every call under results/ and reruns/ counted once: "
                       + ", ".join(f"{label} {f2(tot[k])} ({how})" for k, label, how in SPEND_KINDS) + ".")
@@ -3052,7 +3025,7 @@ def _stale(ds, s):
         fr = [r for r in summarize.function_rows() if r["config"] == flash["config"]]
         oc = Counter(r["outcome"] for r in fr); day = lambda rr: sorted({r["ts"][:10] for r in rr})[0]
         worst = Counter(r["problem"] for r in fr if not r["passed"]).most_common(1)[0]
-        plan = _file_text(os.path.join(ROOT, "PLAN.md"))
+        plan = open(os.path.join(ROOT, "PLAN.md")).read()
         later_refused = ("swe-2-1", "swe-2-flash-high", "swe-2-flash-max")
         need(len(fr) == flash["n"] == full and flash["usd_per_pass"] is None and all(x in plan for x in later_refused + (flash["model"],)) and sum(oc.values()) - oc["pass"] == flash["n"] - flash["passes"],
              "the second Devin lane ran the full ladder five times, unmetered; PLAN.md deviation 28 names the refused models")
@@ -3084,7 +3057,7 @@ def _stale(ds, s):
         else: parts += [f"{cli_name[cli]} {v}: {', '.join(sorted(later[cli, v]))}" for v in vs]
     need(len(parts) >= 6, "later lanes ran on CLI builds the first list did not name")
     F["versions_later"] = "Later lanes. " + ". ".join(parts) + ". Bedrock, SubQ and Hetzner were called over HTTP, with no CLI."
-    P = _file_json(os.path.join(RES, "prices.json"))["models"]
+    P = json.load(open(os.path.join(RES, "prices.json")))["models"]
     days = sorted(d for v in P.values() for d in re.findall(r"20\d\d-\d\d-\d\d", v.get("verified", "")))
     unchecked = [m for m, v in P.items() if "not checked" in v.get("verified", "")]
     need(days and unchecked == ["us.amazon.ergo-1.0"], "every list price carries a read date except Ergo's operator-supplied one")
@@ -3101,7 +3074,7 @@ def _stale(ds, s):
 
     # 5. The reviewer track that landed (PLAN.md deviation 38) and the reference bug it surfaced.
     from tools import price_speed as ps
-    rv = {w: _jsonl_file(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{w}.jsonl")) for w in ("ergo", "inkling")}
+    rv = {w: [json.loads(line) for line in open(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{w}.jsonl"))] for w in ("ergo", "inkling")}
     count = lambda w, res: sum(r["result"] == res for r in rv[w])
     alarms = [r for w in rv for r in rv[w] if r["result"] == "false alarm"]
     bad = sum(r["truth"] == "fails" for r in rv["ergo"]); total = len(rv["ergo"])
@@ -3188,17 +3161,8 @@ def fact_object(key, display, constants):
 
 def read():
     """The dataset as the renderers use it: facts reduced to their display strings (the file keeps value, unit and source)."""
-    try:
-        with open(PATH) as src:
-            ds = json.load(src)
-    except (OSError, ValueError) as exc:
-        raise SystemExit(f"dataset: cannot read {PATH}: {exc}")
-    if not isinstance(ds, dict) or not isinstance(ds.get("facts"), dict):
-        raise SystemExit(f"dataset: {PATH} is not a dataset object with facts")
-    try:
-        ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
-    except (KeyError, TypeError) as exc:
-        raise SystemExit(f"dataset: {PATH} has malformed facts: {exc}")
+    ds = json.load(open(PATH))
+    ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
     return ds
 
 
@@ -3209,12 +3173,11 @@ def text(ds):
 
 
 def main():
-    from bench.run import write_file_atomic
     summary, tables, manifest = summarize.build()
-    ds = build(summary); write_file_atomic(PATH, text(ds))
-    write_file_atomic(os.path.join(RES, "report", "tables.md"), tables)
-    write_file_atomic(os.path.join(RES, "manifest.json"), json.dumps(manifest, indent=1))
-    write_file_atomic(os.path.join(RES, "report", "luna_rescue.md"), luna_rescue.table(luna_rescue.arms()) + "\n")
+    ds = build(summary); open(PATH, "w").write(text(ds))
+    open(os.path.join(RES, "report", "tables.md"), "w").write(tables)
+    json.dump(manifest, open(os.path.join(RES, "manifest.json"), "w"), indent=1)
+    open(os.path.join(RES, "report", "luna_rescue.md"), "w").write(luna_rescue.table(luna_rescue.arms()) + "\n")
     print(f"dataset: {len(ds['rows'])} rows, {len(keys(ds))} configs -> results/dataset.json")
 
 

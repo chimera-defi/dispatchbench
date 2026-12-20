@@ -3,10 +3,8 @@ analysis.dataset folds file_index() into dataset.json's generated_from; analysis
 from datetime import date
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import stat
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORTING = (
@@ -14,31 +12,9 @@ SUPPORTING = (
     "results/quality.jsonl", "results/quality_meta.json",
     "results/2026-11-01-hetzner-notes.json",
 )
-
-
-def read_bytes(path):
-    """Read a regular, unlinked file without following a symlink."""
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-            raise OSError("refusing to read a linked or non-regular file")
-        with os.fdopen(fd, "rb") as source:
-            fd = None
-            return source.read()
-    finally:
-        if fd is not None:
-            try: os.close(fd)
-            except OSError: pass
-
-
 def sha256(path):
-    return hashlib.sha256(read_bytes(path)).hexdigest()
-
-
-def cell(value):
-    """Make a value safe for one Markdown table cell."""
-    return str(value).replace("|", "&#124;").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def run_date(path, rows):
@@ -48,8 +24,7 @@ def run_date(path, rows):
     dates = []
     for row in rows:
         for key, value in row.items():
-            key = key.lower()
-            if key == "ts" or key == "date" or key.startswith("date_") or key.endswith("_date"):
+            if key == "ts" or "date" in key.lower():
                 match = re.match(r"\d{4}-\d{2}-\d{2}", str(value))
                 if match:
                     try:
@@ -86,49 +61,40 @@ def repo_task_counts(root):
         path = root / "results" / f"{name}.jsonl"
         if not path.exists() or path.is_symlink():
             continue
-        try:
-            raw = read_bytes(path)
-        except OSError as exc:
-            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
-        _, parsed = _parse_jsonl(raw)
-        rows = [row for row in parsed if isinstance(row.get("config"), str) and row["config"]]
+        rows = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict) and isinstance(row.get("config"), str) and row["config"]:
+                rows.append(row)
         for config in sorted({r["config"] for r in rows}):
             rr = [r for r in rows if r["config"] == config]
             hidden = sum(bool(r.get("hidden_pass")) for r in rr)
             done = sum(bool(r.get("task_complete", r.get("visible_pass") and r.get("hidden_pass"))) for r in rr)
-            out.append(f"| {cell(name)} | {cell(config)} | {done}/{len(rr)} | {hidden}/{len(rr)} |")
+            out.append(f"| {name} | {config} | {done}/{len(rr)} | {hidden}/{len(rr)} |")
     return out
-
-
-def _parse_jsonl(raw):
-    """(non-empty line count, object rows) from JSONL bytes, keeping Unicode separators inside rows."""
-    text = raw.decode("utf-8", "replace")
-    lines = [line for line in re.split(r"\r\n|\r|\n", text) if line.strip()]
-    rows = []
-    for line in lines:
-        try:
-            row = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(row, dict):
-            rows.append(row)
-    return len(lines), rows
 
 
 def file_index(root=ROOT):
     """One entry per results/**/*.jsonl: run id, path, rows (non-empty lines), date, lanes, sha256."""
-    results = root / "results"
     out = []
-    for path in sorted(results.rglob("*.jsonl"), key=lambda p: p.relative_to(results).as_posix()):
+    for path in sorted((root / "results").rglob("*.jsonl")):
         if path.is_symlink():
             continue
-        try:
-            raw = read_bytes(path)
-        except OSError as exc:
-            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
-        count, rows = _parse_jsonl(raw)
-        run = path.relative_to(results).with_suffix("").as_posix()
-        digest = hashlib.sha256(raw).hexdigest()
-        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": count, "date": run_date(path, rows), "lanes": lanes(rows), "sha256": digest})
+        lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        rows = []
+        for line in lines:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict):
+                rows.append(row)
+        run = path.relative_to(root / "results").with_suffix("").as_posix()
+        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": len(lines), "date": run_date(path, rows), "lanes": lanes(rows), "sha256": sha256(path)})
     return out
 

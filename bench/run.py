@@ -6,11 +6,10 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request
+import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
-from bench.fsutil import read_regular
 from bench.codex_env import isolated_codex_env
 from bench.sandbox_env import model_env, redact_secret, scrub_secrets
 
@@ -153,31 +152,9 @@ Reply with only the code in a single ```python block. Do not run any commands or
 _versions = {}
 
 
-def _refuse_symlinked_dirs(path):
-    cur = os.path.abspath(path)
-    while True:
-        if os.path.islink(cur):
-            raise OSError(f"refusing to write through symlinked directory {cur}")
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return
-        cur = parent
-
-
-def ensure_dir(path):
-    _refuse_symlinked_dirs(path)
-    os.makedirs(path, exist_ok=True)
-
-
-def ensure_private_dir(path):
-    ensure_dir(path)
-    os.chmod(path, 0o700)
-
-
 def write_file_atomic(path, data, mode=0o644):
     """Write a fresh regular file and atomically replace path, never following a symlink there."""
     directory = os.path.dirname(os.path.abspath(path)) or "."
-    _refuse_symlinked_dirs(directory)
     os.makedirs(directory, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=directory)
     try:
@@ -208,7 +185,6 @@ def write_rows(path, lines):
         return fd
 
     try:
-        _refuse_symlinked_dirs(os.path.dirname(os.path.abspath(path)) or ".")
         with open(path, "a+", opener=no_follow) as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
@@ -283,7 +259,7 @@ def _spend_total(cache_root, default_root, amount):
             path = os.path.join(base, f)
             rel = os.path.relpath(path, ROOT)
             try:
-                row = json.loads(read_regular(path))
+                with open(path) as src: row = json.load(src)
             except (OSError, ValueError) as exc:
                 raise SystemExit(f"cannot read cache row {rel}: {exc}")
             try:
@@ -294,12 +270,7 @@ def _spend_total(cache_root, default_root, amount):
 
 
 def _valid_cost(value):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-        return False
-    try:
-        return math.isfinite(float(value))
-    except OverflowError:
-        return False
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 and (isinstance(value, int) or math.isfinite(value))
 
 
 def _cost_value(row):
@@ -307,6 +278,10 @@ def _cost_value(row):
     if value is not None and not _valid_cost(value):
         raise ValueError("cost_usd must be a finite non-negative number")
     return value
+
+
+def _clean_cost(value):
+    return value if _valid_cost(value) else None
 
 
 def _whole_number(value):
@@ -350,7 +325,7 @@ def _scrub(text, key):
 
 def scrub_data(value):
     """Recursively scrub secret-looking environment values from strings, mapping keys and containers."""
-    if isinstance(value, str): return _scrub_text(value, None)
+    if isinstance(value, str): return scrub_secrets(value)
     if isinstance(value, dict):
         return {scrub_data(k) if isinstance(k, str) else k: scrub_data(v) for k, v in value.items()}
     if isinstance(value, list): return [scrub_data(v) for v in value]
@@ -366,15 +341,6 @@ def _valid_token_count(value):
 def _token_count(container, key):
     value = container.get(key, 0)
     return value if _valid_token_count(value) else 0
-
-
-def _token_sum(*values):
-    """Sum of token counts, or 0 when the total is not finite (int and float overflow raises instead of giving inf)."""
-    try:
-        total = sum(values)
-    except OverflowError:
-        return 0
-    return total if _finite_count(total) else 0
 
 
 def _finite_count(value):
@@ -403,14 +369,6 @@ def _cost_or_none(value):
 def _amount(value, name):
     if not _finite_count(value):
         raise ValueError(f"{name} is not a finite non-negative number: {value!r}")
-    return value
-
-
-def _http_status(value):
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError(f"http_status is not a non-negative integer: {value!r}")
     return value
 
 
@@ -446,14 +404,12 @@ def subq_cost_of(d):
     own = 0.0
     if d.get("cli") == "subq":
         cost = _cost_value(d)
-        status = _http_status(d.get("http_status"))
         if cost is not None:
             own = cost
-        elif not (status and 400 <= status < 600):
-            model = d.get("model")
-            price = SUBQ_PRICE.get(model) if isinstance(model, str) else None
+        elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
+            price = SUBQ_PRICE.get(d.get("model"))
             if not price:
-                raise SystemExit(f"subq spend: unknown model {model!r} has no price")
+                raise SystemExit(f"subq spend: unknown model {d.get('model')!r} has no price")
             own = price[1] * 0.2 + 0.01
     return own + subq_cost_of(d.get("previous_attempt"))
 
@@ -470,19 +426,15 @@ def bedrock_spend(cache_root=None):
         own = 0.0
         if d.get("cli") == "bedrock":
             cost = _cost_value(d)
-            status = _http_status(d.get("http_status"))
             if cost is not None:
                 own = cost
-            elif not (status and 400 <= status < 600):
-                model = d.get("model")
-                price = BEDROCK_PRICE.get(model) if isinstance(model, str) else None
+            elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
+                price = BEDROCK_PRICE.get(d.get("model"))
                 if not price:
-                    raise SystemExit(f"bedrock spend: unknown model {model!r} has no price")
+                    raise SystemExit(f"bedrock spend: unknown model {d.get('model')!r} has no price")
                 cap = d.get("max_tokens")
                 cap = BEDROCK_MAX_TOKENS if cap is None or cap == 0 else _amount(cap, "max_tokens")
                 own = price[1] * cap / 1e6 + 0.01
-                if not math.isfinite(own):
-                    raise ValueError("max_tokens overflows spend")
         return own + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, CALLS, amount)
 
@@ -497,10 +449,10 @@ def cut_by_old_cap(prior):
     model = prior.get("model")
     if not isinstance(model, str):
         return False
-    cap = prior.get("max_tokens")
+    cap = 0 if prior.get("max_tokens") is None else prior.get("max_tokens")
     if not _finite_count(cap):
         return False
-    return 0 < cap < bedrock_cap(model)
+    return cap < bedrock_cap(model)
 
 
 def check_claude_budget():
@@ -511,7 +463,7 @@ def check_claude_budget():
 
 def retry_count(row):
     value = row.get("retry_count", 0) if isinstance(row, dict) else 0
-    return _whole_number(value) or 0
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
 
 
 def error_kind(row):
@@ -527,7 +479,7 @@ def cache_state(fp):
     if not os.path.exists(fp): return None, None
     rel = os.path.relpath(fp, ROOT)
     try:
-        prior = json.loads(read_regular(fp))
+        with open(fp) as src: prior = json.load(src)
     except (OSError, ValueError) as exc:
         raise SystemExit(f"cannot read cache row {rel}: {exc}")
     if not isinstance(prior, dict):
@@ -546,8 +498,8 @@ def failure(exc, wall):
     timeout = isinstance(exc, subprocess.TimeoutExpired)
     raw = getattr(exc, "stdout", "") or ""
     if isinstance(raw, bytes): raw = raw.decode(errors="replace")
-    raw = _scrub_text(raw, None)
-    return dict(wall_s=wall, text="", is_error=True, error=_scrub_text(str(exc), None)[-300:], error_type="infrastructure",
+    raw = scrub_secrets(raw)
+    return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets(str(exc))[-300:], error_type="infrastructure",
                 outcome="timeout" if timeout else "harness_error", cost_usd=None, in_tok=0, cached_tok=0,
                 cache_write_tok=0, out_tok=0, reasoning_tok=0), raw
 
@@ -574,7 +526,7 @@ def call_claude(mid, eff, prompt, cwd):
                 error=(stderr or result)[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
                 api_duration_ms=duration_ms(d.get("duration_api_ms")),
-                in_tok=_token_sum(_token_count(u, "input_tokens"), _token_count(u, "cache_creation_input_tokens"), _token_count(u, "cache_read_input_tokens")),
+                in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
                 cost_usd=_cost_or_none(d.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)", turns=_whole_number(d.get("num_turns")))), scrub_secrets(r.stdout)
@@ -612,7 +564,7 @@ def call_agy(mid, eff, prompt, cwd):
 
 def bedrock_key():
     try:
-        key = read_regular(BEDROCK_KEY_FILE).strip()
+        key = open(BEDROCK_KEY_FILE).read().strip()
     except OSError as exc:
         raise SystemExit(f"cannot read Bedrock key file: {exc}") from exc
     if not key: raise SystemExit(f"{BEDROCK_KEY_FILE}: empty key file")
@@ -621,7 +573,7 @@ def bedrock_key():
 
 def subq_key():
     try:
-        text = read_regular(SUBQ_KEY_FILE)
+        text = open(SUBQ_KEY_FILE).read()
     except OSError as exc:
         raise SystemExit(f"cannot read SubQ key file: {exc}") from exc
     if "SUBQ_API_KEY=" not in text:
@@ -630,19 +582,6 @@ def subq_key():
     key = parts[0].strip("'\"") if parts else ""
     if not key: raise SystemExit(f"{SUBQ_KEY_FILE}: empty SUBQ_API_KEY")
     return key
-
-
-def _json_request(url, body, key):
-    req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
-    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
-    return req
-
-
-def _http_error_body(exc, scrub):
-    try:
-        return scrub(exc.read().decode(errors="replace")), None
-    except (OSError, http.client.HTTPException, ValueError) as read_exc:
-        return "", scrub(f"{type(read_exc).__name__}: {read_exc}")
 
 
 def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
@@ -654,7 +593,8 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     scrub = lambda text: _scrub(text, key)
     cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
-    req = _json_request(SUBQ_URL if subq else BEDROCK_URL, body, key)
+    req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
                cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
     t = time.monotonic(); raw = ""
@@ -662,9 +602,8 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
         with urllib.request.urlopen(req, timeout=1200) as r:
             res["http_status"] = r.status; raw = r.read().decode(errors="replace")
     except urllib.error.HTTPError as exc:
-        res["http_status"] = exc.code; raw, read_error = _http_error_body(exc, scrub)
-        detail = raw if read_error is None else read_error
-        res.update(wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {detail}"[:300])
+        res["http_status"] = exc.code; raw = scrub(exc.read().decode(errors="replace"))
+        res.update(wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300])
         return res, raw
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:  # timeouts land here; charged worst case by bedrock_spend
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error")
@@ -709,7 +648,8 @@ def call_subq_stream(mid, prompt):
     key = subq_key()
     pin, pout = SUBQ_PRICE[mid]
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "stream": True, "stream_options": {"include_usage": True}}).encode()
-    req = _json_request(SUBQ_URL, body, key)
+    req = urllib.request.Request(SUBQ_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
     t = time.monotonic(); parts = []; usage = None; fin = None; stream_error = None
@@ -735,9 +675,8 @@ def call_subq_stream(mid, prompt):
                     if isinstance(content, str): parts.append(content)
                     fin = ch.get("finish_reason") or fin
     except urllib.error.HTTPError as exc:
-        body, read_error = _http_error_body(exc, scrub)
-        detail = body if read_error is None else read_error
-        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {detail}"[:300]); return res, ""
+        raw = scrub(exc.read().decode(errors="replace"))
+        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300]); return res, ""
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
@@ -762,25 +701,23 @@ def call_subq_stream(mid, prompt):
 
 
 def parse_codex(stdout):
-    i, c, o, rs = [], [], [], []; tools = 0; err = None; text = ""
+    i = c = o = rs = 0; tools = 0; err = None; text = ""
     for line in (stdout if isinstance(stdout, str) else "").splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
             u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}
-            for seen, name in ((i, "input_tokens"), (c, "cached_input_tokens"), (o, "output_tokens"), (rs, "reasoning_output_tokens")):
-                seen.append(_token_count(u, name))
+            i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
+            o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
-            clean = scrub_secrets(line)
-            err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
+            err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         if ev.get("type") == "item.completed":
             if it.get("type") == "agent_message":
-                if isinstance(it.get("text"), str): text = scrub_secrets(it["text"])
+                if isinstance(it.get("text"), str): text = it["text"]
             elif it.get("type") != "reasoning": tools += 1
-    return dict(in_tok=_token_sum(*i), cached_tok=_token_sum(*c), cache_write_tok=0,
-                out_tok=_token_sum(*o), reasoning_tok=_token_sum(*rs), tool_items=tools, error=err, text=text)
+    return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, tool_items=tools, error=err, text=text)
 
 
 def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
@@ -790,8 +727,8 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1200)
     wall = time.monotonic() - t
     p = parse_codex(scrub_secrets(r.stdout))
-    p["text"] = _scrub_text(p.get("text"), None)
-    p["error"] = _scrub_text(p.get("error"), None)
+    p["text"] = scrub_secrets(p.get("text"))
+    p["error"] = scrub_secrets(p.get("error"))
     p.update(wall_s=wall, is_error=bool(p["error"]) or r.returncode != 0, cost_usd=None, cost_kind="proxy (list price x tokens)")
     if r.returncode and not p["error"]: p["error"] = scrub_secrets(r.stderr.strip())[-300:]
     if p["is_error"]: p["error_type"] = "infrastructure"
@@ -844,7 +781,8 @@ def one(config, pid, rep, phase, lanes):
     stop = stop_message(entry)
     if stop: entry["quota_error"] = True
     entry = scrub_data(entry)
-    ensure_dir(CALLS); ensure_private_dir(RAW)
+    os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
+    os.chmod(RAW, 0o700)
     write_file_atomic(fp, json.dumps(entry, indent=1))
     write_file_atomic(os.path.join(RAW, key + ".out"), raw, mode=0o600)
     if stop: return stop
@@ -857,9 +795,7 @@ MAX_REPEATS = 1000
 
 
 def parse_reps(s):
-    if not isinstance(s, str):
-        raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
-    parts = s.split("-")
+    parts = (s or "").split("-")
     if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
         raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
     a = int(parts[0]); b = int(parts[-1])
@@ -884,10 +820,9 @@ def main():
     unknown = [c for c in cfgs if c not in CONFIGS]
     if unknown: ap.error(f"unknown config(s): {', '.join(unknown)}")
     if len(set(cfgs)) != len(cfgs): ap.error("duplicate configs would call the same cells twice")
-    problems_arg = a.problems.strip()
-    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(problems_arg)
+    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems)
     if pids is None:
-        pids = [p.strip() for p in problems_arg.split(",") if p.strip()]
+        pids = [p.strip() for p in a.problems.split(",") if p.strip()]
         if not pids: ap.error("--problems must name at least one problem")
         unknown_p = [p for p in pids if p not in problems.IDS]
         if unknown_p: ap.error(f"unknown problem(s): {', '.join(unknown_p)}")

@@ -1,7 +1,6 @@
 """Check the site's six accessibility pairs against shipped report theme tokens."""
 from pathlib import Path
 import re
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 PAIRS = (
@@ -74,12 +73,8 @@ def check(css, pairs=PAIRS):
 
 
 def main():
-    try:
-        css = (ROOT / 'docs/page/tokens.css').read_text()
-        results = list(check(css)) + list(check(css, HETZNER)) + list(check(css, FAMILIES))
-    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError) as exc:
-        print(f'check_contrast: cannot check tokens: {exc}', file=sys.stderr)
-        return 2
+    css = (ROOT / 'docs/page/tokens.css').read_text()
+    results = list(check(css)) + list(check(css, HETZNER)) + list(check(css, FAMILIES))
     for name, ratio, minimum in results:
         print(f'{"ok" if ratio >= minimum else "FAIL"} {ratio:.2f}:1 (min {minimum}) {name}')
     return any(ratio < minimum for _, ratio, minimum in results)

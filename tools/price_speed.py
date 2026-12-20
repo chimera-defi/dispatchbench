@@ -4,7 +4,6 @@ python3 tools/price_speed.py > docs/PRICE_SPEED.md
 Set: repeats 1-3 of the main ladder p01-p12 (n=36 per model) and, where run, the L7 problems p13-p15 (n=9).
 Dollars are shown on named bases, never as $0: API list-price equivalent (what the tokens would cost at public list price) and, where the repo
 has the data, a subscription basis. Rows with calls cut by an output cap (finish_reason=length) are "cap-limited: not measured" and stay out of the frontier."""
-import argparse
 import glob
 import json
 import os
@@ -16,9 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path: sys.path.insert(0, ROOT)
 from analysis.stats import p90
 from analysis.labels import span
-from bench.fsutil import jsonl_lines, read_regular
 REPS = {1, 2, 3}
-PRICES = json.loads(read_regular(os.path.join(ROOT, "results", "prices.json")))["models"]
+PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
 SRC = "AWS Bedrock list, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37)"
 PUBLIC = {
@@ -59,34 +57,19 @@ MODELS = [
 ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 repeat 1 only (PLAN.md deviation 37c)
 
 
-def _json_rows(path):
-    rel = os.path.relpath(path, ROOT)
-    try:
-        lines = jsonl_lines(read_regular(path))
-    except OSError as exc:
-        raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
-    rows = []
-    for no, line in enumerate(lines, 1):
-        if not line.strip():
-            continue
-        try:
-            row = json.loads(line)
-        except ValueError as exc:
-            raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: {exc}")
-        rows.append(row)
-    return rows
-
-
 def rows():
     out = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*.jsonl"))):
-        for r in _json_rows(f):
+        for line in open(f):
+            r = json.loads(line)
             if r.get("problem") and r.get("repeat") in ({1} if r.get("config") in ONE_PASS_CFG else REPS) and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
                 out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     # Ergo's cut-off cells were rerun once at the documented maximum (PLAN.md deviation 38); the rerun row replaces its cell.
-    for r in _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
+    for line in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
+        r = json.loads(line)
         if r["repeat"] in REPS and not r.get("is_error"): out["ergo10-default"][(r["problem"], r["repeat"])] = r
-    for r in _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
+    for line in open(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
+        r = json.loads(line)
         if r["config"] == "inkling2mini-colab-l4-64k" and r["repeat"] == 1 and not r.get("is_error"):
             out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     return out
@@ -128,11 +111,7 @@ def stats(rs, fam=None):
 
 
 def _json(name):
-    path = os.path.join(ROOT, "results", name)
-    try:
-        return json.loads(read_regular(path))
-    except (OSError, ValueError) as exc:
-        raise SystemExit(f"price_speed: cannot read results/{name}: {exc}")
+    return json.load(open(os.path.join(ROOT, "results", name)))
 
 
 def gemini_ca(cfg):
@@ -185,21 +164,12 @@ def bedrock_spend_note():
     total = Decimal(0)
     for folder in ("results", "reruns"):
         for path in glob.glob(os.path.join(ROOT, folder, "**", "*-function.jsonl"), recursive=True):
-            rel = os.path.relpath(path, ROOT)
-            try:
-                lines = jsonl_lines(read_regular(path))
-            except OSError as exc:
-                raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
-            for no, line in enumerate(lines, 1):
-                if not line.strip():
-                    continue
-                try:
+            with open(path) as f:
+                for line in f:
                     row = json.loads(line, parse_float=Decimal)
-                except ValueError as exc:
-                    raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: {exc}")
-                if row.get("cli") == "bedrock":
-                    calls += 1
-                    total += row["cost_usd"]
+                    if row.get("cli") == "bedrock":
+                        calls += 1
+                        total += row["cost_usd"]
     if ROOT not in sys.path: sys.path.insert(0, ROOT)  # run as a script, the repo root is not on the path
     from analysis import dataset  # lazy: dataset imports this module
     led = [(k, u) for _, kind, k, u in dataset.spend_ledger() if kind == "bedrock"]
@@ -306,7 +276,7 @@ def dollar_rows(res):
 
 def review_track(reviewer):
     """The reviewer track that landed (PLAN.md deviation 38): one pass over 12 graded answers, 6 failing and 6 passing, from reruns/2026-12-03/review-<reviewer>.jsonl."""
-    rr = _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{reviewer}.jsonl"))
+    rr = [json.loads(line) for line in open(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{reviewer}.jsonl"))]
     bad = [r for r in rr if r["truth"] == "fails"]; good = [r for r in rr if r["truth"] != "fails"]
     caught = sum(r["result"] == "catch" for r in bad); alarms = sum(r["result"] == "false alarm" for r in good)
     assert len(rr) == len(bad) + len(good) and caught + sum(r["result"] == "missed" for r in bad) == len(bad) and alarms + sum(r["result"] == "correct accept" for r in good) == len(good)
@@ -342,11 +312,7 @@ def md(head, rows):
     return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(r) + " |" for r in rows])
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", nargs="?", help="write the report to this file instead of stdout")
-    args = parser.parse_args([] if argv is None else argv)
-    output = args.output
+def main():
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
          "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those rows n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns and a separate Inkling 63,488-cap row from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
@@ -354,13 +320,8 @@ def main(argv=None):
          "## Dollars per task, by basis", "", md(["model", "API list-price equivalent per task, main ladder only (mean)", "basis", "subscription basis (assumed)"], dollar_rows(res)), "",
          "## Fit and failure mode", "", md(["model", "misses (n as in Results)", "cut at cap", "fit"], fit_rows(rows())), "",
          "Sources and dates:", "", *["- " + x for x in sources()], *["- " + x for x in gemini_note()], "", "Dollar means include capped calls for the capped rows.", "", NOTES]
-    text = "\n".join(L) + "\n"
-    if output:
-        from bench.run import write_file_atomic
-        write_file_atomic(output, text)
-    else:
-        print(text, end="")
+    print("\n".join(L))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()

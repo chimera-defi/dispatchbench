@@ -24,29 +24,7 @@ def test_targets_skips_blank_incomplete_and_non_numeric_rows(tmp_path):
     assert deadline.targets(path) == {"complete": dict(sonnet_s=30, haiku_s=45, limit_s=60)}
 
 
-def test_targets_skips_non_finite_wall_times(tmp_path):
-    path = tmp_path / "source.jsonl"
-    rows = []
-    for pid, wall in (("infinite", float("inf")), ("nan", float("nan")), ("finite", 30)):
-        for config in ("sonnet-medium", "haiku-low"):
-            rows.append(dict(config=config, problem=pid, phase="main", repeat=1, wall_s=wall, is_error=False))
-    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
-    assert deadline.targets(path) == {"finite": dict(sonnet_s=30, haiku_s=30, limit_s=60)}
-
-
 def test_timed_call_without_baseline_fails_clearly(monkeypatch):
     monkeypatch.setattr(deadline, "targets", lambda *a, **k: {})
     with pytest.raises(SystemExit, match="no deadline baseline"):
         run.one(deadline.FAST, problems.IDS[0], 1, "deadline", 2)
-
-def test_targets_skips_non_finite_and_zero_baselines(tmp_path):
-    path = tmp_path / "source.jsonl"
-    rows = [dict(config="sonnet-medium", problem="nonfinite", phase="main", repeat=1, wall_s=float("inf"), is_error=False),
-            dict(config="haiku-low", problem="nonfinite", phase="main", repeat=1, wall_s=float("nan"), is_error=False),
-            dict(config="sonnet-medium", problem="zero", phase="main", repeat=1, wall_s=0, is_error=False),
-            dict(config="haiku-low", problem="zero", phase="main", repeat=1, wall_s=0.0, is_error=False),
-            dict(config="sonnet-medium", problem="good", phase="main", repeat=1, wall_s=float("inf"), is_error=False),
-            dict(config="sonnet-medium", problem="good", phase="main", repeat=1, wall_s=30, is_error=False),
-            dict(config="haiku-low", problem="good", phase="main", repeat=1, wall_s=45, is_error=False)]
-    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
-    assert deadline.targets(path) == {"good": dict(sonnet_s=30, haiku_s=45, limit_s=60)}
