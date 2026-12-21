@@ -22,7 +22,14 @@ NUM = re.compile(r"(?<![\w.\-/^])(\d+(?:[.,]\d+)*)(?!\d|\.\d|[\-‑]\w)")
 
 
 def same(label, want, path, fails):
-    have = open(path).read() if os.path.exists(path) else None
+    if os.path.exists(path):
+        try:
+            have = open(path).read()
+        except (OSError, UnicodeDecodeError) as exc:
+            fails.append(f"{label}: cannot read {os.path.relpath(path, ROOT)}: {exc}")
+            return 1
+    else:
+        have = None
     if have != want:
         fails.append(f"{label}: {os.path.relpath(path, ROOT)} differs from what the data give (run make report)")
     return 1
@@ -92,7 +99,11 @@ def page_numbers_missing(page, allow):
     and not in an allowed category (versions, years, deviation and finding ids, pass@1)."""
     m = DATA_BLOCK.search(page)
     if not m: return ["page has no embedded data block"]
-    have = {x.group(1) for s in block_strings(json.loads(m.group(1))) for x in NUM.finditer(s)}
+    try:
+        data = json.loads(m.group(1))
+    except ValueError as exc:
+        return [f"page: embedded data block is not valid JSON: {exc}"]
+    have = {x.group(1) for s in block_strings(data) for x in NUM.finditer(s)}
     text = DATA_BLOCK.sub(" ", page)
     text = re.sub(r"<(script|style|svg|title)\b.*?</\1>", " ", text, flags=re.S)
     text = html.unescape(re.sub(r"<[^>]*>", " ", text))
@@ -111,10 +122,14 @@ def main():
     checked += same("tables", tab, os.path.join(RES, "report", "tables.md"), fails)
     have_manifest = os.path.join(RES, "manifest.json")
     if os.path.exists(have_manifest):
-        current = json.load(open(have_manifest))
         checked += 1
-        if json.dumps(current, indent=1) != json.dumps(man, indent=1):
-            fails.append("manifest: results/manifest.json differs from what the data give (run make report)")
+        try:
+            current = json.load(open(have_manifest))
+        except (OSError, ValueError) as exc:
+            fails.append(f"manifest: cannot read results/manifest.json: {exc}")
+        else:
+            if json.dumps(current, indent=1) != json.dumps(man, indent=1):
+                fails.append("manifest: results/manifest.json differs from what the data give (run make report)")
     else:
         checked += same("manifest", json.dumps(man, indent=1), have_manifest, fails)
     for name, body in charts.build(ds).items():
@@ -152,15 +167,23 @@ def main():
         fails.append("page: archived evidence needs its raw-results link")
     checked += 1
 
-    allow = json.load(open(ALLOW))
-    literals = template_literals()
-    stray, used = stray_literals(literals, allow)
-    fails += stray
-    fails += [f"docs/audit_allow.json: category {a['name']!r} no longer matches the templates" for i, a in enumerate(allow) if i not in used]
-
-    fails += page_numbers_missing(page, allow)
-    fails += [f"ergo {m}" if not m.startswith("page:") else "ergo" + m[4:] for m in page_numbers_missing(ergo, allow)]
-    print(f"audit: {checked} generated files compared, {len(literals)} template literals checked, {len(literals) - len(stray)} in {len(allow)} allowed categories")
+    try:
+        allow = json.load(open(ALLOW))
+        if not isinstance(allow, list) or any(not isinstance(a, dict) or not isinstance(a.get("name"), str) or not isinstance(a.get("regex"), str) for a in allow):
+            raise ValueError("expected a list of {name, regex} objects")
+    except (OSError, ValueError) as exc:
+        fails.append(f"docs/audit_allow.json: cannot read: {exc}")
+        allow = None
+    if allow is None:
+        literals, stray, used = [], [], set()
+    else:
+        literals = template_literals()
+        stray, used = stray_literals(literals, allow)
+        fails += stray
+        fails += [f"docs/audit_allow.json: category {a['name']!r} no longer matches the templates" for i, a in enumerate(allow) if i not in used]
+        fails += page_numbers_missing(page, allow)
+        fails += [f"ergo {m}" if not m.startswith("page:") else "ergo" + m[4:] for m in page_numbers_missing(ergo, allow)]
+    print(f"audit: {checked} generated files compared, {len(literals)} template literals checked, {len(literals) - len(stray)} in {len(allow or [])} allowed categories")
     if fails:
         print("\n".join("FAIL " + f for f in fails)); sys.exit(1)
     print("audit: OK, every committed number matches the data")
