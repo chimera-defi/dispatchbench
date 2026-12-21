@@ -27,6 +27,15 @@ STAGE_DIRS = {"medium": "sec_medium_16384", "low": "sec_low_16384", "def24": "se
 RETRY_OUT = "2026-11-22-inkling-retry-function.jsonl"
 
 
+def _finite_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
 def rows_for(kind, d):
     config, cap, effort, out = RUNS[kind]; rows = []
     colab = kind == "colab"  # as run by results/inkling/runner_colab_l4.py: runner.py plus -ngl 99, CUDA 12.8 build
@@ -47,7 +56,7 @@ def rows_for(kind, d):
             raise SystemExit(f"inkling_export: cannot read result row {result_path}: {exc}")
         if not isinstance(r, dict) or isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
             raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a number")
-        if isinstance(r["wall_s"], float) and not math.isfinite(r["wall_s"]):
+        if not _finite_number(r["wall_s"]):
             raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a finite number")
         if pid not in R.problems.IDS:
             raise SystemExit(f"inkling_export: unknown problem {pid!r} in {result_path}")
