@@ -129,8 +129,11 @@ _READ_CACHE = {}
 def read_rows(path):
     """(non-empty lines, the object rows among them) of a jsonl file: the Rows figure matches docs/RAW_RUNS.md."""
     full = os.path.join(ROOT, path)
-    with open(full, "rb") as src:
-        raw = src.read()
+    try:
+        with open(full, "rb") as src:
+            raw = src.read()
+    except OSError as exc:
+        raise SystemExit(f"docs_index: cannot read {path}: {exc}")
     stamp = hashlib.sha256(raw).digest()
     hit = _READ_CACHE.get(full)
     if hit is not None and hit[0] == stamp:

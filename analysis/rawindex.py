@@ -61,8 +61,12 @@ def repo_task_counts(root):
         path = root / "results" / f"{name}.jsonl"
         if not path.exists() or path.is_symlink():
             continue
+        try:
+            text = path.read_bytes().decode("utf-8", "replace")
+        except OSError as exc:
+            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
         rows = []
-        for line in path.read_bytes().decode("utf-8", "replace").splitlines():
+        for line in text.splitlines():
             if not line.strip():
                 continue
             try:
@@ -85,7 +89,11 @@ def file_index(root=ROOT):
     for path in sorted((root / "results").rglob("*.jsonl")):
         if path.is_symlink():
             continue
-        lines = [line for line in path.read_bytes().decode("utf-8", "replace").splitlines() if line.strip()]
+        try:
+            text = path.read_bytes().decode("utf-8", "replace")
+        except OSError as exc:
+            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
+        lines = [line for line in text.splitlines() if line.strip()]
         rows = []
         for line in lines:
             try:
@@ -95,6 +103,10 @@ def file_index(root=ROOT):
             if isinstance(row, dict):
                 rows.append(row)
         run = path.relative_to(root / "results").with_suffix("").as_posix()
-        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": len(lines), "date": run_date(path, rows), "lanes": lanes(rows), "sha256": sha256(path)})
+        try:
+            digest = sha256(path)
+        except OSError as exc:
+            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
+        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": len(lines), "date": run_date(path, rows), "lanes": lanes(rows), "sha256": digest})
     return out
 
