@@ -293,7 +293,7 @@ def main(argv=None):
         else:
             try:
                 from bench.run import write_file_atomic
-                write_file_atomic(path, want)
+                write_file_atomic(path, want, mode=0o644)
             except OSError as exc:
                 raise SystemExit(f"docs_index: cannot write {rel(path)}: {exc}")
     if bad:
