@@ -152,6 +152,10 @@ def _load_allow():
     groups = allow.get("groups", {})
     if not isinstance(groups, dict) or any(not isinstance(g, dict) for g in groups.values()):
         raise SystemExit(f"landcheck: {ALLOW}: groups must be an object of objects")
+    for group in groups.values():
+        for key in ("removals", "dropped_facts", "placeholder_cells"):
+            if key in group and not isinstance(group[key], list):
+                raise SystemExit(f"landcheck: {ALLOW}: group {key} must be a list")
     return allow
 
 
