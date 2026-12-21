@@ -498,8 +498,13 @@ def one(config, task, rep, lanes, regrade=False):
 
 
 def export(output=None, keys=None, cli_filter=None):
-    if output is not None and (not isinstance(output, str) or not output.strip()):
-        raise SystemExit("agentic export: output path must not be empty")
+    if output is not None:
+        try:
+            output = os.fspath(output)
+        except TypeError:
+            raise SystemExit("agentic export: output path must be a string or path")
+        if not isinstance(output, str) or not output.strip():
+            raise SystemExit("agentic export: output path must not be empty")
     output = output or OUT
     rows = []
     for f in sorted(os.listdir(CACHE)) if os.path.isdir(CACHE) else []:

@@ -95,8 +95,13 @@ def check_row(row, label, required=REQUIRED_FIELDS):
 
 
 def main(entries, output=None):
-    if output is not None and (not isinstance(output, str) or not output.strip()):
-        raise SystemExit("grade_all: output path must not be empty")
+    if output is not None:
+        try:
+            output = os.fspath(output)
+        except TypeError:
+            raise SystemExit("grade_all: output path must be a string or path")
+        if not isinstance(output, str) or not output.strip():
+            raise SystemExit("grade_all: output path must not be empty")
     check_grader()
     rows = []
     entries = list(entries)

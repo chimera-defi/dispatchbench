@@ -30,6 +30,10 @@ def _number(value):
 
 
 def new(folder, config, ctx, output):
+    try:
+        folder, output = os.fspath(folder), os.fspath(output)
+    except TypeError:
+        raise SystemExit("inkling_grade: REPLIES and OUTPUT must be paths")
     if not isinstance(folder, str) or not folder.strip() or not os.path.isdir(folder):
         raise SystemExit(f"inkling_grade: reply directory not found: {folder}")
     if not isinstance(config, str) or not config.strip():
