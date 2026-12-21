@@ -95,6 +95,8 @@ def check_row(row, label, required=REQUIRED_FIELDS):
 
 
 def main(entries, output=None):
+    if output is not None and (not isinstance(output, str) or not output.strip()):
+        raise SystemExit("grade_all: output path must not be empty")
     check_grader()
     rows = []
     entries = list(entries)
@@ -165,6 +167,8 @@ if __name__ == "__main__":
     ap.add_argument("--phases", help="comma-separated phases to grade; default all (a rerun's rows go to their own file)")
     ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all")
     a = ap.parse_args()
+    if a.output is not None and not a.output.strip():
+        ap.error("--output must not be empty")
     configs, phases = _csv(a.configs, "--configs", ap), _csv(a.phases, "--phases", ap)
     if a.repeats is not None:
         try: reps = {int(x) for x in a.repeats.split(",") if x.strip()}

@@ -30,8 +30,18 @@ def _number(value):
 
 
 def new(folder, config, ctx, output):
-    if not os.path.isdir(folder):
+    if not isinstance(folder, str) or not folder.strip() or not os.path.isdir(folder):
         raise SystemExit(f"inkling_grade: reply directory not found: {folder}")
+    if not isinstance(config, str) or not config.strip():
+        raise SystemExit("inkling_grade: CONFIG must not be empty")
+    if not isinstance(output, str) or not output.strip():
+        raise SystemExit("inkling_grade: OUTPUT must not be empty")
+    try:
+        ctx = int(ctx)
+    except (TypeError, ValueError):
+        raise SystemExit("inkling_grade: CONTEXT must be a positive integer")
+    if ctx <= 0:
+        raise SystemExit("inkling_grade: CONTEXT must be a positive integer")
     files = sorted(glob.glob(os.path.join(folder, "p*.json")))
     if not files:
         raise SystemExit(f"inkling_grade: no pNN.json reply files in {folder}")

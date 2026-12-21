@@ -120,6 +120,8 @@ def check(it, v):
 def grade_replies(name, folder):
     if not isinstance(name, str) or not name or name in (".", "..") or any(ch in name for ch in ("/", "\\", "\0")):
         raise SystemExit(f"review_track: invalid reviewer name {name!r}")
+    if not isinstance(folder, str) or not folder.strip():
+        raise SystemExit("review_track: REPLIES folder must not be empty")
     try:
         key = json.load(open(KEY))
         if not isinstance(key, dict):
@@ -173,6 +175,8 @@ def ask_bedrock(mid, folder, stop_at):
     from bench import run
     if mid not in run.BEDROCK_PRICE:
         raise SystemExit(f"review_track: unknown Bedrock model {mid!r}")
+    if not isinstance(folder, str) or not folder.strip():
+        raise SystemExit("review_track: REPLIES folder must not be empty")
     if not math.isfinite(stop_at) or stop_at < 0:
         raise SystemExit("review_track: STOP_AT_USD must be a finite non-negative number")
     try:

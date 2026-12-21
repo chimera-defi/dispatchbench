@@ -498,6 +498,8 @@ def one(config, task, rep, lanes, regrade=False):
 
 
 def export(output=None, keys=None, cli_filter=None):
+    if output is not None and (not isinstance(output, str) or not output.strip()):
+        raise SystemExit("agentic export: output path must not be empty")
     output = output or OUT
     rows = []
     for f in sorted(os.listdir(CACHE)) if os.path.isdir(CACHE) else []:
@@ -562,6 +564,8 @@ def main(argv=None):
     ap.add_argument("--regrade", action="store_true", help="allow new model calls for legacy verdicts under the current grader")
     ap.add_argument("--output", help="results file; agy runs default to results/2026-11-26-agy-agentic.jsonl")
     a = ap.parse_args(argv)
+    if a.output is not None and not a.output.strip():
+        ap.error("--output must not be empty")
     if a.export:
         return export(a.output)
     if not a.configs:
