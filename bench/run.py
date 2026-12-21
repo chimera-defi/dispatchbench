@@ -169,6 +169,22 @@ def write_file_atomic(path, data, mode=0o644):
         raise
 
 
+def read_regular(path, binary=False):
+    """Read a regular file only, refusing symlinks and hard links."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+            raise OSError("refusing to read a linked or non-regular file")
+        with os.fdopen(fd, "rb" if binary else "r") as f:
+            fd = None
+            return f.read()
+    finally:
+        if fd is not None:
+            try: os.close(fd)
+            except OSError: pass
+
+
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl

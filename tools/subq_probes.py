@@ -119,10 +119,13 @@ def grade(cell, text):
     except ValueError: return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
     try:
-        data = json.load(open(f"{PD}/key.json"))
+        with open(f"{PD}/key.json") as src:
+            data = json.load(src)
+        if not isinstance(data, dict):
+            raise TypeError("expected a JSON object")
         key = data[cell[0]]
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise SystemExit(f"subq_probes: cannot read answer key for {cell[0]}: {type(exc).__name__}: {exc}")
+        raise SystemExit(f"subq_probes: cannot read answer key {PD}/key.json for {cell[0]}: {exc}")
     if not isinstance(key, dict):
         raise SystemExit(f"subq_probes: malformed answer key for {cell[0]}: expected an object")
 
@@ -189,7 +192,7 @@ def cell(name):
     try:
         prompt = open(f"{PD}/{c}.txt").read()
     except OSError as exc:
-        raise SystemExit(f"subq_probes: cannot read prompt for {name} (probe input {PD}/{c}.txt): {exc}")
+        raise SystemExit(f"subq_probes: cannot read prompt for {name} (probe input {PD}/{c}.txt): cannot read probe input {PD}/{c}.txt for {name}: {exc}")
     if who == "subq":
         if spent() >= STOP_USD: raise SystemExit(f"stop: SubQ spend ${spent():.2f} >= ${STOP_USD}")
         res, _ = run.call_subq_stream("subq-savant-1.4", prompt); res["cli"] = "subq"; model = "subq-savant-1.4"
@@ -203,7 +206,8 @@ def cell(name):
     run.write_rows(OUT, [json.dumps(row) + "\n"]); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
 
 
-USAGE = "usage: python3 -m tools.subq_probes build | run CELL... (cells: " + " ".join(CELLS) + ")"
+USAGE = ("usage: python3 -m tools.subq_probes build | run CELL...\n"
+         "       cells: " + " ".join(CELLS))
 
 
 def usage_error(message):
@@ -214,11 +218,11 @@ def usage_error(message):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv:
-        usage_error("missing command")
-    if argv[0] in ("-h", "--help"):
+    if argv and argv[0] in ("-h", "--help"):
         print(USAGE)
         return 0
+    if not argv:
+        usage_error("missing command")
     if argv[0] == "build":
         if len(argv) != 1:
             usage_error("build takes no arguments")

@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from bench import run as _bench_run
 from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -415,20 +415,8 @@ def one(config, task, rep, lanes, regrade=False):
     vis = hid = dict(ok=False, passed=0, failed=0, tail="model call failed")
     g = lambda *a: _git_run(w, *a)
     def read_file(path):
-        fd = None
-        try:
-            fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: return None
-            with os.fdopen(fd, "rb") as f:
-                fd = None
-                return f.read()
-        except OSError:
-            return None
-        finally:
-            if fd is not None:
-                try: os.close(fd)
-                except OSError: pass
+        try: return read_regular(path)
+        except OSError: return None
     try:
         shutil.copytree(os.path.join(task_dir, "repo"), w, dirs_exist_ok=True)
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
