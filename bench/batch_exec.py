@@ -187,6 +187,15 @@ def main():
             os._exit(0)
         deadline = time.monotonic() + job["wall_s"]
         wst, timed_out = wait_child(pid, deadline)
+        # A candidate can leave background children behind after a normal exit too;
+        # reap its whole session group, as the single-case sandbox does.
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except OSError:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
         res, status = read_result(d, dirfd, errfd, wst, timed_out)
         os.close(errfd)
         os.close(dirfd)
