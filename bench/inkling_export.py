@@ -35,7 +35,11 @@ def rows_for(kind, d):
         raise SystemExit(f"inkling_export: run directory not found: {d}")
     rawdir = os.path.join(RES, "inkling", "raw-" + kind)
     if not colab: os.makedirs(rawdir, exist_ok=True)  # the Colab raw files already live in inkling/colab-l4
-    for pid in sorted(f[:-12] for f in os.listdir(d) if f.endswith(".result.json") and f.startswith("p")):
+    try:
+        names = os.listdir(d)
+    except OSError as exc:
+        raise SystemExit(f"inkling_export: cannot read run directory {d}: {exc}")
+    for pid in sorted(f[:-12] for f in names if f.endswith(".result.json") and f.startswith("p")):
         result_path = f"{d}/{pid}.result.json"
         try:
             r = json.loads(_read_regular(result_path))
