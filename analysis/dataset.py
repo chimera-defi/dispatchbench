@@ -3161,8 +3161,17 @@ def fact_object(key, display, constants):
 
 def read():
     """The dataset as the renderers use it: facts reduced to their display strings (the file keeps value, unit and source)."""
-    ds = json.load(open(PATH))
-    ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
+    try:
+        with open(PATH) as src:
+            ds = json.load(src)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"dataset: cannot read {PATH}: {exc}")
+    if not isinstance(ds, dict) or not isinstance(ds.get("facts"), dict):
+        raise SystemExit(f"dataset: {PATH} is not a dataset object with facts")
+    try:
+        ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
+    except (KeyError, TypeError) as exc:
+        raise SystemExit(f"dataset: {PATH} has malformed facts: {exc}")
     return ds
 
 
