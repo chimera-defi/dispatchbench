@@ -446,24 +446,30 @@ def one(config, task, rep, lanes, regrade=False):
             res, raw = failure(exc, time.monotonic() - t0)
         wall = time.monotonic() - t0
         res.pop("wall_s", None)
-        if _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot:
-            _restore_tree(task_dir, snapshot)
+        def template_changed():
+            return _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot
+
+        def tampered_result():
+            if _snapshot_tree(task_dir) != snapshot:
+                _restore_tree(task_dir, snapshot)
             if _snapshot_tree(t) != snapshot:
                 _restore_tree(t, snapshot)
-            vis = hid = dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+            return dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+
+        if template_changed():
+            vis = hid = tampered_result()
         else:
             tampered = [f for f, b in orig_tests.items() if read_file(os.path.join(w, "tests", f)) != b]
             want = re.findall(r"tests/(test_\w+\.py)", prompt)
             own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
             if not res.get("is_error"):
                 vis = visible_pytest(w)
-                if _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot:
-                    _restore_tree(task_dir, snapshot)
-                    if _snapshot_tree(t) != snapshot:
-                        _restore_tree(t, snapshot)
-                    vis = hid = dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+                if template_changed():
+                    vis = hid = tampered_result()
                 else:
                     hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
+                    if template_changed():
+                        vis = hid = tampered_result()
     except SpendLimit as exc:
         return str(exc)
     finally:
