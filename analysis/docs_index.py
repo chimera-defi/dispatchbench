@@ -284,7 +284,8 @@ def main(argv=None):
             if have != want: bad.append(f"{rel(path)} differs from what the rows give (run make report)")
         else:
             try:
-                open(path, "w", encoding="utf-8").write(want)
+                from bench.run import write_file_atomic
+                write_file_atomic(path, want)
             except OSError as exc:
                 raise SystemExit(f"docs_index: cannot write {rel(path)}: {exc}")
     if bad:

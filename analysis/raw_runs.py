@@ -177,7 +177,8 @@ def main(argv=None):
         print("raw_runs: docs/RAW_RUNS.md is current")
     else:
         try:
-            OUTPUT.write_text(fresh, encoding="utf-8")
+            from bench.run import write_file_atomic
+            write_file_atomic(OUTPUT, fresh)
         except OSError as exc:
             print(f"raw_runs: cannot write docs/RAW_RUNS.md: {exc}", file=sys.stderr)
             return 2
