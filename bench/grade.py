@@ -75,20 +75,11 @@ def cases_for(pid):
     return small, big
 
 
-def _valid_time(x):
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or x < 0:
-        return False
-    try:
-        return math.isfinite(float(x))
-    except OverflowError:
-        return False
-
-
 def _valid_expected(data, small, big):
     """A cache entry is usable only if it covers exactly this problem's generated cases."""
     return (isinstance(data, dict) and isinstance(data.get("small"), list) and isinstance(data.get("big"), list) and isinstance(data.get("ref_s"), list)
             and len(data["small"]) == len(small) and len(data["big"]) == len(big) and len(data["ref_s"]) == len(big)
-            and all(_valid_time(x) for x in data["ref_s"]))
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x >= 0 for x in data["ref_s"]))
 
 
 def _write_json_atomic(fp, data):
