@@ -535,7 +535,10 @@ def export(output=None, keys=None, cli_filter=None):
             rows = [r for r in rows if r.get("cli") == "agy"]
         else:
             rows = [r for r in rows if r.get("cli") not in ("grok", "agy")]
-    rows.sort(key=lambda r: (1 if r.get("grader_version") is None else r["grader_version"], r.get("ts") or "", r["key"]))
+    def version(row):
+        value = row.get("grader_version")
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else 1
+    rows.sort(key=lambda r: (version(r), r.get("ts", ""), r.get("key", "")))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
     rows = [latest[k] for k in sorted(latest)]
     write_rows(output, [json.dumps(r, sort_keys=True) + "\n" for r in rows])

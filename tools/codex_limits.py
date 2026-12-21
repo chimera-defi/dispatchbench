@@ -33,21 +33,23 @@ def read_limits():
                 result = reply.get("result") if isinstance(reply, dict) else None
                 rl = result.get("rateLimits") if isinstance(result, dict) else None
                 if not isinstance(rl, dict):
-                    raise SystemExit("codex_limits: codex app-server returned malformed rateLimits")
+                    rl = {}
             finally:
                 p.kill()
     except OSError as exc:
         raise SystemExit(f"codex_limits: cannot run codex app-server: {exc}")
     def win(w):
-        if not isinstance(w, dict) or not w:
+        if not isinstance(w, dict): return None
+        used, mins, reset = w.get("usedPercent"), w.get("windowDurationMins"), w.get("resetsAt")
+        if (not isinstance(used, (int, float)) or isinstance(used, bool) or not math.isfinite(used)
+                or not isinstance(mins, (int, float)) or isinstance(mins, bool) or not math.isfinite(mins)
+                or not isinstance(reset, (int, float)) or isinstance(reset, bool) or not math.isfinite(reset)):
             return None
-        num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
-        reset = num(w.get("resetsAt"))
-        resets_at = None
-        if reset is not None:
-            try: resets_at = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).isoformat(timespec="seconds")
-            except (OverflowError, OSError, ValueError): pass
-        return {"used_percent": num(w.get("usedPercent")), "window_mins": num(w.get("windowDurationMins")), "resets_at": resets_at}
+        try:
+            resets_at = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).isoformat(timespec="seconds")
+        except (OverflowError, OSError, ValueError):
+            return None
+        return {"used_percent": used, "window_mins": mins, "resets_at": resets_at}
     return {"plan": rl.get("planType"), "primary": win(rl.get("primary")), "secondary": win(rl.get("secondary")),
             "limit_reached": rl.get("rateLimitReachedType")}
 

@@ -575,3 +575,67 @@ def test_agy_callers_tolerate_overflowing_duration(monkeypatch, tmp_path):
     monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
     res, _ = A.run_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
     assert not res["is_error"] and res["api_duration_ms"] is None
+
+def test_cache_state_rejects_malformed_retry_count_and_non_string_error(tmp_path):
+    fp = tmp_path / "row.json"
+    for retry in ("0", None, [], True):
+        fp.write_text(json.dumps({"is_error": True, "error": "x", "error_type": "infrastructure", "retry_count": retry}))
+        with pytest.raises(SystemExit, match="cannot read cache row"):
+            run.cache_state(str(fp))
+    fp.write_text(json.dumps({"is_error": True, "error": 500, "error_type": "infrastructure", "retry_count": 0}))
+    with pytest.raises(SystemExit, match="cannot read cache row"):
+        run.cache_state(str(fp))
+
+
+def test_cut_by_old_cap_rejects_malformed_prior_values():
+    assert run.cut_by_old_cap([]) is False
+    assert run.cut_by_old_cap({"cli": "bedrock", "finish_reason": "length", "max_tokens": 32000}) is False
+    assert run.cut_by_old_cap({"cli": "bedrock", "model": "us.amazon.ergo-1.0", "finish_reason": "length", "max_tokens": "32000"}) is False
+
+
+def test_agentic_export_sorts_null_grader_version_as_legacy(monkeypatch, tmp_path):
+    from bench.agentic import run as A
+    cache = tmp_path / "cache"; cache.mkdir()
+    out = tmp_path / "out.jsonl"
+    base = {"config": "haiku-low", "task": "t1_discount", "repeat": 1, "cli": "claude"}
+    (cache / "a.json").write_text(json.dumps({**base, "key": "a", "ts": "2026-01-01", "grader_version": None}))
+    (cache / "b.json").write_text(json.dumps({**base, "key": "b", "ts": "2026-01-02", "grader_version": 3}))
+    monkeypatch.setattr(A, "CACHE", str(cache))
+    A.export(str(out))
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [r["key"] for r in rows] == ["b"]
+
+@pytest.mark.parametrize("usage", [
+    {"prompt_tokens": -1, "completion_tokens": 1},
+    {"prompt_tokens": float("nan"), "completion_tokens": 1},
+    {"prompt_tokens": 1, "completion_tokens": float("inf")},
+    {"prompt_tokens": 1e308, "completion_tokens": 1e308},
+])
+def test_call_bedrock_rejects_nonfinite_or_negative_usage(monkeypatch, tmp_path, usage):
+    res, _ = _bedrock_reply(monkeypatch, tmp_path, {"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}], "usage": usage})
+    assert not res["is_error"] and res["usage_missing"] and res["cost_usd"] is None
+
+
+def test_call_claude_rejects_negative_cost(monkeypatch, tmp_path):
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    body = json.dumps({"result": "ok", "usage": {}, "total_cost_usd": -1})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert not res["is_error"] and res["cost_usd"] is None
+
+
+def test_agy_huge_finite_duration_does_not_overflow(monkeypatch, tmp_path):
+    from bench.agentic import run as A
+    body = json.dumps({"status": "SUCCESS", "response": "ok", "usage": {}, "duration_seconds": 1e308})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    assert run.call_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))[0]["api_duration_ms"] is None
+    monkeypatch.setattr(A, "agy_bin", lambda: "/fake/agy")
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    assert A.run_agy("gemini-4-argon-medium", "medium", "hi", str(tmp_path))[0]["api_duration_ms"] is None
+
+def test_rawindex_repo_task_counts_keeps_unicode_line_separators(tmp_path):
+    from analysis import rawindex
+    results = tmp_path / "results"; results.mkdir()
+    row = {"config": "haiku-low", "visible_pass": True, "hidden_pass": True, "task_complete": True, "note": "a\u2028b\u2029c\x85d"}
+    (results / "2026-10-22b-agentic.jsonl").write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert rawindex.repo_task_counts(tmp_path) == ["| 2026-10-22b-agentic | haiku-low | 1/1 | 1/1 |"]

@@ -32,7 +32,7 @@ Every completion that was graded, as the code the grader saw. Browse `<problem>/
 
 Layout: `<problem>/<config>/<phase>-r<repeat>.py`. The phase is in the name because the same config, problem and repeat can occur in several phases (calibration, main, hard, escalation, exploratory). Warmup calls are not exported.
 
-Each file is byte-identical to the code that was graded: it is the output of `bench.grade_all.extract` on the cached completion, with no header added. The exporter that recomputed the grade key `sha256(problem_file_hash16 + NUL + code)` for every file and checked for `cache/grades/<key>.json` (harness errors and empty completions have no cached grade) was removed in commit 2e798f2; the files are kept as exported.
+Each file is byte-identical to the code that was graded: it is the output of `bench.grade_all.extract` on the cached completion, with no header added. The exporter that recomputed the grade key `sha256(problem_file_hash16 + NUL + code)` for every file and checked for `cache/grades/<key>.json` (harness errors and empty completions have no cached grade) was removed in commit `2e798f2`; the files are kept as exported.
 
 Files by phase: F build 70, G build 70, G repair 87, calibration 30, escalation 15, exploratory 345, hard 120, main 360, pilot-trim 69. Total 1166.
 
