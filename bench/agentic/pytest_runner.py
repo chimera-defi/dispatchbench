@@ -13,15 +13,10 @@ class Receipt:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        print("usage: pytest_runner.py SOURCE OUTPUT [pytest args...]", file=sys.stderr); raise SystemExit(2)
     source, output, *args = sys.argv[1:]
     output = os.path.abspath(output)
     out_dir, out_name = os.path.split(output)
-    try:
-        out_dir_fd = os.open(out_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    except OSError as exc:
-        print(f"pytest_runner: cannot open output directory {out_dir}: {exc}", file=sys.stderr); raise SystemExit(1)
+    out_dir_fd = os.open(out_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     sys.path.insert(0, source)  # import the submitted package, never candidate pytest configuration
     receipt = Receipt()
     code = pytest.main(args, plugins=[receipt])

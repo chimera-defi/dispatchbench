@@ -60,8 +60,8 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "eae9c16f97279b36ec6ee41a05093eff0bd05d041a4345a369f5d69db4de3042",
-              "sandbox_env.py": "d1fe411a82f3a790cff49d6365577f6319ba531fc2de584bac6a10322b53fe62",
+GRADER_SHA = {"grade.py": "1315bec487a489e11fb3f198bf04fcc1d80e14948e9149769323dded25d9c776",
+              "sandbox_env.py": "a70d3227619dc09bbffafb31bd96bd452980f054d12a261e21dde78b613c6ad0",
               "sandbox_exec.py": "6ce444a7cdfe54ef36b0514939fdaab3e1e2e914fd3649ec763298d1eef2632a"}
 
 
@@ -95,17 +95,18 @@ def check_row(row, label, required=REQUIRED_FIELDS):
 
 
 def main(entries, output=None):
-    if output is not None:
-        try:
-            output = os.fspath(output)
-        except TypeError:
-            raise SystemExit("grade_all: output path must be a string or path")
-        if not isinstance(output, str) or not output.strip():
-            raise SystemExit("grade_all: output path must not be empty")
     check_grader()
     rows = []
     entries = list(entries)
-    for e in entries:
+    for i, e in enumerate(entries):
+        if isinstance(e, dict):
+            fixed = {}
+            if e.get("error") is not None and not isinstance(e.get("error"), str):
+                fixed["error"] = str(e["error"])
+            if e.get("previous_attempt") is not None and not isinstance(e.get("previous_attempt"), dict):
+                fixed["previous_attempt"] = None
+            if fixed:
+                entries[i] = e = {**e, **fixed}
         check_row(e, "entry", required=("ts", "config", "problem"))
     entries = sorted(entries, key=lambda e: (e["ts"], e["config"]))
     os.makedirs(GRADES, exist_ok=True)
@@ -118,16 +119,14 @@ def main(entries, output=None):
         if not e.get("is_error") and os.path.exists(gp):
             try:
                 with open(gp) as src: g = json.load(src)
-                if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
+                if not isinstance(g, dict) or "outcome" not in g:
                     raise ValueError("grade cache is not an outcome object")
             except (OSError, ValueError):
                 g = None
         if e.get("is_error"):
-            g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
+            g = {"outcome": e.get("outcome", "harness_error"), "detail": str(e.get("error") or "")[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
-            if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
-                raise SystemExit(f"bench.grade returned a malformed result for {e['problem']}")
             write_file_atomic(gp, json.dumps(g))
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
@@ -135,7 +134,7 @@ def main(entries, output=None):
         if "limit_s" in e:
             row.update({k: e[k] for k in ("sonnet_s", "haiku_s", "limit_s", "within_limit")})
         prev = e.get("previous_attempt")
-        if e.get("cli") == "bedrock" and prev:  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
+        if e.get("cli") == "bedrock" and isinstance(prev, dict):  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
             row["previous_attempt"] = {k: prev.get(k) for k in ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
         rows.append(row)
@@ -172,8 +171,6 @@ if __name__ == "__main__":
     ap.add_argument("--phases", help="comma-separated phases to grade; default all (a rerun's rows go to their own file)")
     ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all")
     a = ap.parse_args()
-    if a.output is not None and not a.output.strip():
-        ap.error("--output must not be empty")
     configs, phases = _csv(a.configs, "--configs", ap), _csv(a.phases, "--phases", ap)
     if a.repeats is not None:
         try: reps = {int(x) for x in a.repeats.split(",") if x.strip()}

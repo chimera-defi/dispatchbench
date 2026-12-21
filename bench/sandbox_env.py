@@ -39,8 +39,6 @@ def _unicode_echo_pattern(key):
         code = ord(ch)
         if code <= 0xFFFF:
             escaped = rf"\\[uU](?:0000)?{code:04x}"
-            if ch == "/":
-                escaped = rf"(?:{escaped}|\\/)"
         else:
             wide = ch.encode("utf-16-be")
             escaped = "".join(rf"\\[uU]{int.from_bytes(wide[i:i + 2], 'big'):04x}" for i in range(0, len(wide), 2))
@@ -53,12 +51,9 @@ def redact_secret(text, key):
     """Remove a secret and its common encoded echoes (JSON, URL percent/plus, unicode escapes)."""
     if not isinstance(text, str) or not key: return text
     escaped_json = json.dumps(key)[1:-1]
-    literal_json = json.dumps(key, ensure_ascii=False)[1:-1]
-    variants = {key, escaped_json, escaped_json.replace("/", "\\/"), literal_json,
-                literal_json.replace("/", "\\/"), key.replace("/", "\\/")}
-    for variant in sorted((v for v in variants if v), key=len, reverse=True):
-        text = text.replace(variant, "[REDACTED]")
-    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote(key), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}:
+    for variant in (key, escaped_json, key.replace("/", "\\/"), escaped_json.replace("/", "\\/")):
+        if variant: text = text.replace(variant, "[REDACTED]")
+    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}:
         if form: text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
     if "\\u" in text or "\\U" in text:
         text = re.sub(_unicode_echo_pattern(key), "[REDACTED]", text, flags=re.IGNORECASE)

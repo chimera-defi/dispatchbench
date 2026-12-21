@@ -47078,6 +47078,224 @@
    "rule": "function tests (reference + brute force)"
   }
  },
+ "derived_pipelines": {
+  "sol61-high": {
+   "all": {
+    "n": 110,
+    "failures": 0,
+    "pipeline": {
+     "passes": 110,
+     "n": 110,
+     "usd_per_pass": 0.02013001090909091,
+     "median_s": 30.53582512150024,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "main": {
+    "n": 60,
+    "failures": 0,
+    "pipeline": {
+     "passes": 60,
+     "n": 60,
+     "usd_per_pass": 0.018614953333333333,
+     "median_s": 27.43373827549658,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "hard": {
+    "n": 15,
+    "failures": 0,
+    "pipeline": {
+     "passes": 15,
+     "n": 15,
+     "usd_per_pass": 0.023602533333333335,
+     "median_s": 52.67561563399795,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "rescue": {
+    "n": 35,
+    "failures": 0,
+    "pipeline": {
+     "passes": 35,
+     "n": 35,
+     "usd_per_pass": 0.022184914285714286,
+     "median_s": 33.36462752199441,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   }
+  },
+  "sol61-high-fast": {
+   "all": {
+    "n": 75,
+    "failures": 0,
+    "pipeline": {
+     "passes": 75,
+     "n": 75,
+     "usd_per_pass": 0.037496159999999994,
+     "median_s": 18.204446297007962,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "main": {
+    "n": 60,
+    "failures": 0,
+    "pipeline": {
+     "passes": 60,
+     "n": 60,
+     "usd_per_pass": 0.03586813333333334,
+     "median_s": 17.388930462504504,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "hard": {
+    "n": 15,
+    "failures": 0,
+    "pipeline": {
+     "passes": 15,
+     "n": 15,
+     "usd_per_pass": 0.044008266666666664,
+     "median_s": 29.446436358994106,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "rescue": {
+    "n": 35,
+    "failures": 0,
+    "pipeline": {
+     "passes": 35,
+     "n": 35,
+     "usd_per_pass": 0.04349245714285714,
+     "median_s": 18.94992032799928,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   }
+  },
+  "astra-medium": {
+   "all": {
+    "n": 75,
+    "failures": 0,
+    "pipeline": {
+     "passes": 75,
+     "n": 75,
+     "usd_per_pass": 0.07680248,
+     "median_s": 22.679847455998242,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "main": {
+    "n": 60,
+    "failures": 0,
+    "pipeline": {
+     "passes": 60,
+     "n": 60,
+     "usd_per_pass": 0.0752641,
+     "median_s": 20.920237477002956,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "hard": {
+    "n": 15,
+    "failures": 0,
+    "pipeline": {
+     "passes": 15,
+     "n": 15,
+     "usd_per_pass": 0.082956,
+     "median_s": 30.632720935005636,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "rescue": {
+    "n": 35,
+    "failures": 0,
+    "pipeline": {
+     "passes": 35,
+     "n": 35,
+     "usd_per_pass": 0.0864156,
+     "median_s": 25.992356647002453,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   }
+  },
+  "astra-medium-fast": {
+   "all": {
+    "n": 75,
+    "failures": 0,
+    "pipeline": {
+     "passes": 75,
+     "n": 75,
+     "usd_per_pass": 0.15449893333333334,
+     "median_s": 10.666409090990783,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "main": {
+    "n": 60,
+    "failures": 0,
+    "pipeline": {
+     "passes": 60,
+     "n": 60,
+     "usd_per_pass": 0.15202366666666667,
+     "median_s": 9.89861390049191,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "hard": {
+    "n": 15,
+    "failures": 0,
+    "pipeline": {
+     "passes": 15,
+     "n": 15,
+     "usd_per_pass": 0.16440000000000002,
+     "median_s": 15.440241567994235,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   },
+   "rescue": {
+    "n": 35,
+    "failures": 0,
+    "pipeline": {
+     "passes": 35,
+     "n": 35,
+     "usd_per_pass": 0.17494114285714285,
+     "median_s": 10.942120052990504,
+     "claude_usd_per_pass": 0.0
+    },
+    "status": "derived: check never failed",
+    "rule": "function tests (reference + brute force)"
+   }
+  }
+ },
  "design": {
   "rescue_problems": [
    "p03_ledger",
@@ -47104,7 +47322,7 @@
    ],
    [
     0.0008,
-    "$0.0008"
+    "$0.00080"
    ],
    [
     0.00082,
@@ -47148,15 +47366,15 @@
    ],
    [
     0.000896,
-    "$0.0009"
+    "$0.00090"
    ],
    [
     0.000898,
-    "$0.0009"
+    "$0.00090"
    ],
    [
     0.0009,
-    "$0.0009"
+    "$0.00090"
    ],
    [
     0.00095,
@@ -47164,11 +47382,11 @@
    ],
    [
     0.001,
-    "$0.001"
+    "$0.0010"
    ],
    [
     0.00105,
-    "$0.001"
+    "$0.0010"
    ],
    [
     0.00106,
@@ -47236,7 +47454,7 @@
    ],
    [
     0.002,
-    "$0.002"
+    "$0.0020"
    ],
    [
     0.00205,
@@ -47296,7 +47514,7 @@
    ],
    [
     0.003,
-    "$0.003"
+    "$0.0030"
    ],
    [
     0.0032,
@@ -47320,7 +47538,7 @@
    ],
    [
     0.004,
-    "$0.004"
+    "$0.0040"
    ],
    [
     0.0042,
@@ -47344,7 +47562,7 @@
    ],
    [
     0.005,
-    "$0.005"
+    "$0.0050"
    ],
    [
     0.0055,
@@ -47352,7 +47570,7 @@
    ],
    [
     0.006,
-    "$0.006"
+    "$0.0060"
    ],
    [
     0.0065,
@@ -47368,7 +47586,7 @@
    ],
    [
     0.007,
-    "$0.007"
+    "$0.0070"
    ],
    [
     0.0072,
@@ -47392,7 +47610,7 @@
    ],
    [
     0.008,
-    "$0.008"
+    "$0.0080"
    ],
    [
     0.0085,
@@ -47400,7 +47618,7 @@
    ],
    [
     0.009,
-    "$0.009"
+    "$0.0090"
    ],
    [
     0.0095,
@@ -47408,15 +47626,15 @@
    ],
    [
     0.01,
-    "$0.01"
+    "$0.010"
    ],
    [
     0.0104,
-    "$0.01"
+    "$0.010"
    ],
    [
     0.01045,
-    "$0.01"
+    "$0.010"
    ],
    [
     0.0105,
@@ -47540,7 +47758,7 @@
    ],
    [
     0.02,
-    "$0.02"
+    "$0.020"
    ],
    [
     0.021,
@@ -47596,7 +47814,7 @@
    ],
    [
     0.03,
-    "$0.03"
+    "$0.030"
    ],
    [
     0.032,
@@ -47640,7 +47858,7 @@
    ],
    [
     0.04,
-    "$0.04"
+    "$0.040"
    ],
    [
     0.042,
@@ -47660,15 +47878,15 @@
    ],
    [
     0.05,
-    "$0.05"
+    "$0.050"
    ],
    [
     0.06,
-    "$0.06"
+    "$0.060"
    ],
    [
     0.07,
-    "$0.07"
+    "$0.070"
    ],
    [
     0.075,
@@ -47676,11 +47894,11 @@
    ],
    [
     0.08,
-    "$0.08"
+    "$0.080"
    ],
    [
     0.1,
-    "$0.1"
+    "$0.10"
    ],
    [
     0.12,
@@ -47756,7 +47974,7 @@
    ],
    [
     0.2,
-    "$0.2"
+    "$0.20"
    ]
   ],
   "explorer": {
@@ -65093,7 +65311,7 @@
     ],
     [
      0.0008,
-     "$0.0008"
+     "$0.00080"
     ],
     [
      0.00082,
@@ -65137,15 +65355,15 @@
     ],
     [
      0.000896,
-     "$0.0009"
+     "$0.00090"
     ],
     [
      0.000898,
-     "$0.0009"
+     "$0.00090"
     ],
     [
      0.0009,
-     "$0.0009"
+     "$0.00090"
     ],
     [
      0.00095,
@@ -65153,11 +65371,11 @@
     ],
     [
      0.001,
-     "$0.001"
+     "$0.0010"
     ],
     [
      0.00105,
-     "$0.001"
+     "$0.0010"
     ],
     [
      0.00106,
@@ -65225,7 +65443,7 @@
     ],
     [
      0.002,
-     "$0.002"
+     "$0.0020"
     ],
     [
      0.00205,
@@ -65285,7 +65503,7 @@
     ],
     [
      0.003,
-     "$0.003"
+     "$0.0030"
     ],
     [
      0.0032,
@@ -65309,7 +65527,7 @@
     ],
     [
      0.004,
-     "$0.004"
+     "$0.0040"
     ],
     [
      0.0042,
@@ -65333,7 +65551,7 @@
     ],
     [
      0.005,
-     "$0.005"
+     "$0.0050"
     ],
     [
      0.0055,
@@ -65341,7 +65559,7 @@
     ],
     [
      0.006,
-     "$0.006"
+     "$0.0060"
     ],
     [
      0.0065,
@@ -65357,7 +65575,7 @@
     ],
     [
      0.007,
-     "$0.007"
+     "$0.0070"
     ],
     [
      0.0072,
@@ -65381,7 +65599,7 @@
     ],
     [
      0.008,
-     "$0.008"
+     "$0.0080"
     ],
     [
      0.0085,
@@ -65389,7 +65607,7 @@
     ],
     [
      0.009,
-     "$0.009"
+     "$0.0090"
     ],
     [
      0.0095,
@@ -65397,15 +65615,15 @@
     ],
     [
      0.01,
-     "$0.01"
+     "$0.010"
     ],
     [
      0.0104,
-     "$0.01"
+     "$0.010"
     ],
     [
      0.01045,
-     "$0.01"
+     "$0.010"
     ],
     [
      0.0105,
@@ -65529,7 +65747,7 @@
     ],
     [
      0.02,
-     "$0.02"
+     "$0.020"
     ],
     [
      0.021,
@@ -65585,7 +65803,7 @@
     ],
     [
      0.03,
-     "$0.03"
+     "$0.030"
     ],
     [
      0.032,
@@ -65629,7 +65847,7 @@
     ],
     [
      0.04,
-     "$0.04"
+     "$0.040"
     ],
     [
      0.042,
@@ -65649,15 +65867,15 @@
     ],
     [
      0.05,
-     "$0.05"
+     "$0.050"
     ],
     [
      0.06,
-     "$0.06"
+     "$0.060"
     ],
     [
      0.07,
-     "$0.07"
+     "$0.070"
     ],
     [
      0.075,
@@ -65665,11 +65883,11 @@
     ],
     [
      0.08,
-     "$0.08"
+     "$0.080"
     ],
     [
      0.1,
-     "$0.1"
+     "$0.10"
     ],
     [
      0.12,
@@ -65745,7 +65963,7 @@
     ],
     [
      0.2,
-     "$0.2"
+     "$0.20"
     ]
    ],
    "explorer": {
@@ -68604,6 +68822,12 @@
    "display": "Devin (free tier, 1 repeat)",
    "source": "results/2026-10-28-devin-function.jsonl + results/2026-11-25-devin-flash-function.jsonl"
   },
+  "devin_median_s": {
+   "value": 10.5,
+   "unit": "count",
+   "display": "10.5",
+   "source": "results/2026-10-28-devin-function.jsonl + results/2026-11-25-devin-flash-function.jsonl"
+  },
   "devin_lead": {
    "value": "Two free-tier Devin models ran the 12 main-ladder problems. swe-2-flash-medium (devinflash-medium, 2026-11-25) passed 48/60 on 5 tries each (pass rate 80%), median 16.4 s: 7 crashes, 4 wrong answers, 1 timeout; 4 of the misses are on p08 recur. swe-1-6-slow (devin16slow-default) ran each problem once and passed 6/12 (pass rate 50%), with a median 10.5 s per call. Timeouts: p04 taller_within, p11 best_average. Wrong answers: p06 calc, p07 weighted_distance_sums, p09 k_machine_schedule. Crashes: p12 sheet. Neither reports tokens or cost, so neither has a $ per pass, and neither is on a $ chart, in a Winner pick or on a best-trade-offs line.",
    "unit": "text",
@@ -68837,6 +69061,12 @@
    "unit": "text",
    "display": "The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so a small gap between two CLIs cannot be put down to the model alone.",
    "source": "results/appendix/harness_bias.jsonl"
+  },
+  "gpt62_total_spend": {
+   "value": 32.75,
+   "unit": "usd",
+   "display": "$32.75",
+   "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_lead": {
    "value": "sol62 passed every try at high, xhigh and ultra, on L1–L6 and on L7. astra62 passed every try it made before the Codex weekly window closed at 03:58Z, so astra62-xhigh and astra62-ultra are partial.",
@@ -73380,6 +73610,45 @@
     ]
    ]
   },
+  "devin_reach": {
+   "head": [
+    "rung",
+    "passed (function tests)",
+    "what happened"
+   ],
+   "rows": [
+    [
+     "L1",
+     "2/2",
+     "all passed"
+    ],
+    [
+     "L2",
+     "1/2",
+     "p04 taller_within timeout"
+    ],
+    [
+     "L3",
+     "1/2",
+     "p06 calc wrong"
+    ],
+    [
+     "L4",
+     "1/2",
+     "p07 weighted_distance_sums wrong"
+    ],
+    [
+     "L5",
+     "1/2",
+     "p09 k_machine_schedule wrong"
+    ],
+    [
+     "L6",
+     "0/2",
+     "p11 best_average timeout, p12 sheet crash"
+    ]
+   ]
+  },
   "hetzner_summary": {
    "head": [
     "config",
@@ -75213,6 +75482,171 @@
     ]
    ]
   },
+  "equiv_back": {
+   "head": [
+    "Codex → Claude match",
+    "passed (function tests)",
+    "$ per pass",
+    "median s",
+    "rests on"
+   ],
+   "rows": [
+    [
+     "luna-low-bare → haiku-low",
+     "73% → 95%",
+     "~$0.00080 → $0.0011",
+     "7 → 10",
+     "–"
+    ],
+    [
+     "luna-low → haiku-low",
+     "77% → 95%",
+     "~$0.00090 → $0.0011",
+     "7 → 10",
+     "–"
+    ],
+    [
+     "luna-medium → haiku-low",
+     "78% → 95%",
+     "~$0.00089 → $0.0011",
+     "8 → 10",
+     "–"
+    ],
+    [
+     "luna56-low → haiku-low",
+     "80% → 95%",
+     "~$0.0022 → $0.0011",
+     "9 → 10",
+     "–"
+    ],
+    [
+     "luna-high → haiku-low",
+     "92% → 95%",
+     "~$0.0010 → $0.0011",
+     "12 → 10",
+     "–"
+    ],
+    [
+     "luna56-high → haiku-low",
+     "93% → 95%",
+     "~$0.0030 → $0.0011",
+     "11 → 10",
+     "–"
+    ],
+    [
+     "terra61-high → haiku-medium",
+     "97% → 98%",
+     "~$0.0079 → $0.0015",
+     "12 → 13",
+     "within noise: haiku-low is 1 call short"
+    ],
+    [
+     "terra61-high ⚡ → haiku-medium",
+     "97% → 98%",
+     "~$0.012 → $0.0015",
+     "7 → 13",
+     "within noise: haiku-low is 1 call short"
+    ],
+    [
+     "sol61-medium → haiku-medium",
+     "97% → 98%",
+     "~$0.015 → $0.0015",
+     "23 → 13",
+     "within noise: haiku-low is 1 call short"
+    ],
+    [
+     "terra61-low → haiku-high",
+     "100% → 100%",
+     "~$0.010 → $0.0028",
+     "10 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "terra61-low ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.011 → $0.0028",
+     "6 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "sol61-high → haiku-high",
+     "100% → 100%",
+     "~$0.019 → $0.0028",
+     "27 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "sol62-ultra ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.032 → $0.0028",
+     "17 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "sol62-high ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.033 → $0.0028",
+     "14 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "sol61-high ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.036 → $0.0028",
+     "17 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "sol62-xhigh ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.036 → $0.0028",
+     "17 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "sol56-high → haiku-high",
+     "100% → 100%",
+     "~$0.042 → $0.0028",
+     "14 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "astra-medium → haiku-high",
+     "100% → 100%",
+     "~$0.075 → $0.0028",
+     "21 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "astra63-medium ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.089 → $0.0028",
+     "9 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "astra63-high ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.11 → $0.0028",
+     "10 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "astra62-high ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.13 → $0.0028",
+     "25 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ],
+    [
+     "astra-medium ⚡ → haiku-high",
+     "100% → 100%",
+     "~$0.15 → $0.0028",
+     "10 → 15",
+     "within noise: haiku-medium is 1 call short"
+    ]
+   ]
+  },
   "equiv_all": {
    "head": [
     "Config → cheapest match",
@@ -75403,6 +75837,70 @@
      "$0.012 → ~$0.010",
      "10 → 10",
      "within noise: terra61-high is 2 calls short"
+    ]
+   ]
+  },
+  "harness_strengths": {
+   "head": [
+    "model",
+    "bench",
+    "passed (function tests)",
+    "$ per pass",
+    "time per pass (s)"
+   ],
+   "rows": [
+    [
+     "luna-low",
+     "Claude's bench",
+     "36/60",
+     "~$0.0013",
+     "12.7"
+    ],
+    [
+     "luna-low",
+     "Codex's bench (Codex CLI)",
+     "47/60",
+     "~$0.0040",
+     "34.8"
+    ],
+    [
+     "haiku-low",
+     "Claude's bench",
+     "57/60",
+     "$0.0025",
+     "18.8"
+    ],
+    [
+     "haiku-low",
+     "Codex's bench (Claude Code)",
+     "60/60",
+     "$0.0027",
+     "17.6"
+    ]
+   ]
+  },
+  "haiku_failures": {
+   "head": [
+    "set",
+    "tries",
+    "too slow",
+    "crashes",
+    "wrong outputs"
+   ],
+   "rows": [
+    [
+     "main ladder",
+     60,
+     2,
+     1,
+     0
+    ],
+    [
+     "L7 set",
+     15,
+     3,
+     0,
+     0
     ]
    ]
   }

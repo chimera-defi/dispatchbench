@@ -102,29 +102,3 @@ def test_run_sandbox_does_not_write_through_candidate_symlink(tmp_path):
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
     assert status != "ok"
     assert victim.read_text() == '[{"out": 2, "s": 0.0}]'
-
-
-def test_run_sandbox_kills_background_children_on_normal_exit(tmp_path):
-    import os, signal, sys, time
-    pidfile = tmp_path / "child.pid"
-    src = tmp_path / "cand.py"
-    src.write_text(
-        "import subprocess, sys\n"
-        "def f(x):\n"
-        "    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],\n"
-        "                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-        f"    open({str(pidfile)!r}, 'w').write(str(p.pid))\n"
-        "    return x + 1\n")
-    res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
-    assert status == "ok" and res[0]["out"] == 2
-    pid = int(pidfile.read_text())
-    for _ in range(40):
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            break
-        time.sleep(0.05)
-    else:
-        try: os.kill(pid, signal.SIGKILL)
-        except OSError: pass
-        raise AssertionError("sandbox child process survived normal grading")

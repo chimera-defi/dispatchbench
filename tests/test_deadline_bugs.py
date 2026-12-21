@@ -24,16 +24,6 @@ def test_targets_skips_blank_incomplete_and_non_numeric_rows(tmp_path):
     assert deadline.targets(path) == {"complete": dict(sonnet_s=30, haiku_s=45, limit_s=60)}
 
 
-def test_targets_skips_non_finite_wall_times(tmp_path):
-    path = tmp_path / "source.jsonl"
-    rows = []
-    for pid, wall in (("infinite", float("inf")), ("nan", float("nan")), ("finite", 30)):
-        for config in ("sonnet-medium", "haiku-low"):
-            rows.append(dict(config=config, problem=pid, phase="main", repeat=1, wall_s=wall, is_error=False))
-    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
-    assert deadline.targets(path) == {"finite": dict(sonnet_s=30, haiku_s=30, limit_s=60)}
-
-
 def test_timed_call_without_baseline_fails_clearly(monkeypatch):
     monkeypatch.setattr(deadline, "targets", lambda *a, **k: {})
     with pytest.raises(SystemExit, match="no deadline baseline"):

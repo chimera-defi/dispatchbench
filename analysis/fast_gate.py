@@ -59,7 +59,7 @@ def visible(pid, code):
 
 @functools.lru_cache(maxsize=1)
 def summary():
-    rows = [json.loads(line) for line in (ROOT / "results/2026-10-22b-function.jsonl").read_text().splitlines()]
+    rows = [json.loads(line) for line in (ROOT / "results/2026-10-22b-function.jsonl").read_text().split("\n") if line.strip()]
     by_config = {config: [r for r in rows if r["config"] == config] for config in CONFIGS}
     samples = {}
     for rr in by_config.values():

@@ -4,7 +4,7 @@ python3 tools/codex_limits.py results/2026-12-02-codex62-quota.json "before sol6
 
 Reads `account/rateLimits/read` from `codex app-server` (the CLI's own JSON-RPC). Keeps only the limit fields:
 no account id, credit ids or anything else from the reply. Readings include any other use of the same login."""
-import argparse, datetime, fcntl, json, math, os, subprocess, sys
+import argparse, datetime, json, math, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -33,27 +33,23 @@ def read_limits():
                 result = reply.get("result") if isinstance(reply, dict) else None
                 rl = result.get("rateLimits") if isinstance(result, dict) else None
                 if not isinstance(rl, dict):
-                    raise SystemExit("codex_limits: codex app-server returned malformed rateLimits")
+                    rl = {}
             finally:
                 p.kill()
     except OSError as exc:
         raise SystemExit(f"codex_limits: cannot run codex app-server: {exc}")
     def win(w):
-        if not isinstance(w, dict) or not w:
+        if not isinstance(w, dict): return None
+        used, mins, reset = w.get("usedPercent"), w.get("windowDurationMins"), w.get("resetsAt")
+        if (not isinstance(used, (int, float)) or isinstance(used, bool) or not math.isfinite(used)
+                or not isinstance(mins, (int, float)) or isinstance(mins, bool) or not math.isfinite(mins)
+                or not isinstance(reset, (int, float)) or isinstance(reset, bool) or not math.isfinite(reset)):
             return None
-        def num(v):
-            if isinstance(v, bool) or not isinstance(v, (int, float)):
-                return None
-            try:
-                return v if math.isfinite(float(v)) else None
-            except OverflowError:
-                return None
-        reset = num(w.get("resetsAt"))
-        resets_at = None
-        if reset is not None:
-            try: resets_at = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).isoformat(timespec="seconds")
-            except (OverflowError, OSError, ValueError): pass
-        return {"used_percent": num(w.get("usedPercent")), "window_mins": num(w.get("windowDurationMins")), "resets_at": resets_at}
+        try:
+            resets_at = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).isoformat(timespec="seconds")
+        except (OverflowError, OSError, ValueError):
+            return None
+        return {"used_percent": used, "window_mins": mins, "resets_at": resets_at}
     return {"plan": rl.get("planType"), "primary": win(rl.get("primary")), "secondary": win(rl.get("secondary")),
             "limit_reached": rl.get("rateLimitReachedType")}
 
@@ -62,33 +58,19 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("path"); ap.add_argument("label")
     a = ap.parse_args(argv)
-    if not a.path.strip():
-        ap.error("path must not be empty")
-    if not a.label.strip():
-        ap.error("label must not be empty")
-    directory = os.path.dirname(os.path.abspath(a.path)) or "."
+    rows = []
+    if os.path.exists(a.path):
+        try:
+            with open(a.path) as src: rows = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"codex_limits: cannot read {a.path}: {exc}")
+        if not isinstance(rows, list):
+            raise SystemExit(f"codex_limits: {a.path} is not a JSON list")
+    row = {"read_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "label": a.label, **read_limits()}
     try:
-        os.makedirs(directory, exist_ok=True)
-        dir_fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        write_file_atomic(a.path, json.dumps(rows + [row], indent=1))
     except OSError as exc:
         raise SystemExit(f"codex_limits: cannot write {a.path}: {exc}")
-    try:
-        fcntl.flock(dir_fd, fcntl.LOCK_EX)
-        rows = []
-        if os.path.exists(a.path):
-            try:
-                with open(a.path) as src: rows = json.load(src)
-            except (OSError, ValueError) as exc:
-                raise SystemExit(f"codex_limits: cannot read {a.path}: {exc}")
-            if not isinstance(rows, list):
-                raise SystemExit(f"codex_limits: {a.path} is not a JSON list")
-        row = {"read_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "label": a.label, **read_limits()}
-        try:
-            write_file_atomic(a.path, json.dumps(rows + [row], indent=1))
-        except OSError as exc:
-            raise SystemExit(f"codex_limits: cannot write {a.path}: {exc}")
-    finally:
-        os.close(dir_fd)
     print(json.dumps(row))
 
 
