@@ -546,3 +546,22 @@ def test_agentic_pytest_kills_background_children_on_normal_exit(tmp_path):
         try: os.kill(pid, signal.SIGKILL)
         except OSError: pass
         raise AssertionError("pytest child process survived grading")
+
+
+def test_redact_secret_covers_literal_unicode_slash_and_default_url_forms():
+    import json, urllib.parse
+    from bench.sandbox_env import redact_secret
+
+    key = 'ABSK-weird/"key\\+\U0001f600'
+    literal_json = json.dumps(key, ensure_ascii=False)[1:-1]
+    for echo in (literal_json, literal_json.replace("/", "\\/")):
+        out = redact_secret("leak " + echo + " end", key)
+        assert echo not in out and "[REDACTED]" in out
+    slash_key = "ABC/DEF"
+    unicode_slash = r"\u0041\u0042\u0043\/\u0044\u0045\u0046"
+    out = redact_secret("leak " + unicode_slash + " end", slash_key)
+    assert unicode_slash not in out and "[REDACTED]" in out
+    url_key = "abc/def ghi+jkl"
+    encoded = urllib.parse.quote(url_key)
+    out = redact_secret("leak " + encoded + " end", url_key)
+    assert encoded not in out and "[REDACTED]" in out
