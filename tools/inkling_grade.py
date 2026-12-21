@@ -4,7 +4,7 @@
   python3 -m tools.inkling_grade old                                 # re-grade the saved raw text of the earlier rows; writes nothing
 
 The earlier runner took only a fenced block and called anything else no_code; the harness grades the whole text when there is no fence."""
-import glob, hashlib, json, os, sys
+import glob, hashlib, json, math, os, sys
 
 from bench import grade, grade_all, problems, run
 
@@ -20,11 +20,42 @@ def grade_content(pid, content):
     return (grade.grade_text(pid, code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}), code
 
 
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def new(folder, config, ctx, output):
+    if not os.path.isdir(folder):
+        raise SystemExit(f"inkling_grade: reply directory not found: {folder}")
+    files = sorted(glob.glob(os.path.join(folder, "p*.json")))
+    if not files:
+        raise SystemExit(f"inkling_grade: no pNN.json reply files in {folder}")
     rows = []
-    for fp in sorted(glob.glob(os.path.join(folder, "p*.json"))):
-        d = json.load(open(fp)); pid = d["id"]; prompt = run.prompt_for(pid)
-        g, code = grade_content(pid, d["content"]) if not d.get("error") else ({"outcome": "harness_error", "detail": d["error"]}, "")
+    for fp in files:
+        try:
+            with open(fp) as src:
+                d = json.load(src)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"inkling_grade: cannot read reply {fp}: {exc}")
+        if not isinstance(d, dict):
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: expected a JSON object")
+        pid = d.get("id")
+        if not isinstance(pid, str) or pid not in problems.IDS:
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: unknown or missing problem id {pid!r}")
+        if not isinstance(d.get("ts"), str) or not d["ts"]:
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: ts must be a non-empty string")
+        if not _number(d.get("wall_s")):
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: wall_s must be a finite number")
+        if not _number(d.get("max_tokens")):
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: max_tokens must be a finite number")
+        if d.get("error") is not None and not isinstance(d.get("error"), str):
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: error must be a string or null")
+        if d.get("reasoning") is not None and not isinstance(d.get("reasoning"), str):
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: reasoning must be a string or null")
+        if not d.get("error") and not isinstance(d.get("content"), str):
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: content must be a string")
+        prompt = run.prompt_for(pid)
+        g, code = grade_content(pid, d.get("content") or "") if not d.get("error") else ({"outcome": "harness_error", "detail": d["error"]}, "")
         cut = d.get("finish_reason") == "length"
         rows.append(run.scrub_data({"ts": d["ts"], "phase": "caprerun", "config": config, "cli": "llama.cpp-cuda", "cli_version": "b12600", "model": "Inkling-2-Mini-IQ4_NL.gguf",
                      "effort": "default", "problem": pid, "repeat": 1, "lanes": 1, "wall_s": d["wall_s"], "in_tok": d.get("in_tok"), "out_tok": d.get("out_tok"),
@@ -40,14 +71,57 @@ def new(folder, config, ctx, output):
 def old():
     n = same = 0
     for results, raw in OLD:
-        for line in open(os.path.join(ROOT, results)):
-            r = json.loads(line); fp = os.path.join(ROOT, raw or RETRY_RAW[r["config"]], r["problem"] + ".raw.txt")
-            content = open(fp).read().split("=== CONTENT ===\n", 1)[1]
+        try:
+            with open(os.path.join(ROOT, results)) as src:
+                lines = src.read().splitlines()
+        except OSError as exc:
+            raise SystemExit(f"inkling_grade: cannot read {results}: {exc}")
+        for no, line in enumerate(lines, 1):
+            try:
+                r = json.loads(line)
+                fp = os.path.join(ROOT, raw or RETRY_RAW[r["config"]], r["problem"] + ".raw.txt")
+                content = open(fp).read().split("=== CONTENT ===\n", 1)[1]
+            except (ValueError, KeyError, IndexError, OSError) as exc:
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: {type(exc).__name__}: {exc}")
             g, _ = grade_content(r["problem"], content); n += 1; same += g["outcome"] == r["outcome"]
             if g["outcome"] != r["outcome"] or (r["outcome"] == "no_code" and r.get("finish_reason") != "length"):
                 print("DIFFERS", r["config"], r["problem"], "stored", r["outcome"], "harness extractor", g["outcome"], r.get("finish_reason"))
     print(f"re-graded {n} earlier Inkling rows with the harness extractor: {same} same outcome, {n - same} different")
 
 
+USAGE = ("usage: python3 -m tools.inkling_grade new REPLIES CONFIG CONTEXT OUTPUT\n"
+         "       python3 -m tools.inkling_grade old")
+
+
+def usage_error(message):
+    print(USAGE, file=sys.stderr)
+    print(f"inkling_grade: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        usage_error("missing command")
+    if argv[0] == "old":
+        if len(argv) != 1:
+            usage_error("old takes no arguments")
+        old()
+    elif argv[0] == "new":
+        if len(argv) != 5:
+            usage_error("new needs REPLIES, CONFIG, CONTEXT and OUTPUT")
+        try:
+            ctx = int(argv[3])
+        except ValueError:
+            usage_error(f"invalid CONTEXT {argv[3]!r}: expected a positive integer")
+        if ctx <= 0:
+            usage_error("CONTEXT must be a positive integer")
+        if not argv[2].strip():
+            usage_error("CONFIG must not be empty")
+        new(argv[1], argv[2], ctx, argv[4])
+    else:
+        usage_error(f"unknown command {argv[0]!r}")
+
+
 if __name__ == "__main__":
-    old() if sys.argv[1] == "old" else new(*sys.argv[2:6])
+    main()
