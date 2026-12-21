@@ -556,3 +556,18 @@ def answer():
     entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
     assert entry["hidden_pass"] is False
     assert entry["task_complete"] is False
+
+
+def test_restore_tree_does_not_overwrite_through_a_hardlink(tmp_path):
+    root = tmp_path / "task"
+    (root / "repo").mkdir(parents=True)
+    (root / "repo" / "pkg.py").write_text("expected")
+    snap = A._snapshot_tree(str(root))
+    victim = tmp_path / "victim.txt"
+    victim.write_text("ORIGINAL")
+    (root / "repo" / "pkg.py").unlink()
+    os.link(victim, root / "repo" / "pkg.py")
+    A._restore_tree(str(root), snap)
+    assert victim.read_text() == "ORIGINAL"
+    assert (root / "repo" / "pkg.py").read_text() == "expected"
+    assert not (root / "repo" / "pkg.py").samefile(victim)

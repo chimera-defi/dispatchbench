@@ -344,12 +344,11 @@ def _restore_tree(root, snap):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.lexists(path):
             st = os.lstat(path)
-            if not stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
-                if stat.S_ISDIR(st.st_mode):
-                    shutil.rmtree(path)
-                else:
-                    os.unlink(path)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+            if stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode):
+                shutil.rmtree(path)
+            else:
+                os.unlink(path)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(path, flags, 0o644)
         with os.fdopen(fd, "wb") as f:
             f.write(data)
