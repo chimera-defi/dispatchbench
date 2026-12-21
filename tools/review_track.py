@@ -174,7 +174,6 @@ def grade_replies(name, folder):
 def ask_bedrock(mid, folder, stop_at):
     """Send each review prompt once to a Bedrock model (same call as the function bench: no effort, no sampling, the model's output maximum).
     Replies are saved beside the set, not in cache/calls, so this spend is NOT in run.bedrock_spend(): no new call starts once it reaches stop_at."""
-    from bench import run
     if mid not in run.BEDROCK_PRICE:
         raise SystemExit(f"review_track: unknown Bedrock model {mid!r}")
     if not isinstance(folder, str) or not folder.strip():
