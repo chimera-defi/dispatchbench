@@ -1,6 +1,6 @@
 """Turn local Inkling 2 Mini runner output (pNN.result.json, results/inkling/runner.py) into DispatchBench rows and a report.
 Offline, no model calls. Usage: python3 -m bench.inkling_export <primary_run_dir> [<retry_root_dir with sec_medium_16384, sec_low_16384, sec_default_24576>]"""
-import datetime, hashlib, json, os, stat, sys
+import datetime, hashlib, json, math, os, stat, sys
 from bench import run as R
 from analysis import configs
 
@@ -43,6 +43,10 @@ def rows_for(kind, d):
             raise SystemExit(f"inkling_export: cannot read result row {result_path}: {exc}")
         if not isinstance(r, dict) or isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
             raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a number")
+        if isinstance(r["wall_s"], float) and not math.isfinite(r["wall_s"]):
+            raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a finite number")
+        if pid not in R.problems.IDS:
+            raise SystemExit(f"inkling_export: unknown problem {pid!r} in {result_path}")
         v = r.get("verdict") if isinstance(r.get("verdict"), dict) else {}; prompt = R.prompt_for(pid)
         key = hashlib.sha256(json.dumps({"config": config, "flags": flags, "prompt": prompt, "problem": pid, "repeat": 1}, sort_keys=True).encode()).hexdigest()
         rows.append(R.scrub_data({"ts": datetime.datetime.fromtimestamp(os.path.getmtime(result_path), datetime.timezone.utc).isoformat(timespec="seconds"),
@@ -67,7 +71,8 @@ def rows_for(kind, d):
 def cost_line(wall_s, passes):
     """Cost x Pass: wall hours at the Hetzner eth2-3 rate (analysis/configs.py), the same estimate the page uses."""
     usd = wall_s / 3600 * configs.BOX_USD_PER_HOUR
-    return f"Estimated cost ${usd:.2f}, ${usd / passes:.3f} per pass ({wall_s / 3600:.2f} h x ${configs.BOX_USD_PER_HOUR:.4f} an hour)."
+    per = f"${usd / passes:.3f} per pass" if passes else "per-pass cost not defined (0 passes)"
+    return f"Estimated cost ${usd:.2f}, {per} ({wall_s / 3600:.2f} h x ${configs.BOX_USD_PER_HOUR:.4f} an hour)."
 
 
 def hms(s): return f"{int(s//3600)}h{int(s%3600//60):02d}m"
@@ -76,7 +81,10 @@ def hms(s): return f"{int(s//3600)}h{int(s%3600//60):02d}m"
 def table(rows):
     t = ["| problem | rung | outcome | wall | out tok | gen tok/s | server peak RSS so far GiB (VmHWM, cumulative, includes mapped weights) | load avg |", "|---|---|---|---|---|---|---|---|"]
     for x in rows:
-        t.append(f"| {x['problem']} | L{x['rung']} | {'pass' if x['passed'] else x['outcome'] + ' (' + str(x['finish_reason']) + ')'} | {x['wall_s']/60:.1f} min | {x['out_tok']} | {x['gen_tok_per_s']:.1f} | {(x['peak_rss_kib'] or 0)/1048576:.1f} | {x['loadavg_start'][0]} |")
+        outcome = "pass" if x["passed"] else f"{x['outcome']} ({x['finish_reason']})"
+        tps = f"{x['gen_tok_per_s']:.1f}" if isinstance(x.get("gen_tok_per_s"), (int, float)) and not isinstance(x.get("gen_tok_per_s"), bool) else "—"
+        load = x["loadavg_start"][0] if isinstance(x.get("loadavg_start"), list) and x["loadavg_start"] else "—"
+        t.append(f"| {x['problem']} | L{x['rung']} | {outcome} | {x['wall_s']/60:.1f} min | {x['out_tok']} | {tps} | {(x['peak_rss_kib'] or 0)/1048576:.1f} | {load} |")
     return "\n".join(t)
 
 
@@ -90,14 +98,21 @@ def main(prim, retry_root=None):
           "Settings (frozen after p01 tuning, sources in `inkling/SETTINGS_NOTES.md`; tuning in `inkling/TUNING_LOG.md`): `llama-server --jinja -c 32768 -t 6 -tb 6 -np 1`, temp 1.0, top_k 50, top_p 1.0, min_p 0, default thinking effort (high, 0.9). One repeat, tasks run sequentially, frozen grader. Each task is capped at 12288 generated tokens, which the API lanes are not; every `no_code (length)` row below means the model was still thinking at the cap and wrote no final code, so those are token-budget failures, not wrong answers. One server process served all tasks, so the memory column is a running high-water mark. The load column is the 1-minute load average at task start; other host processes pushed it to 12-25 during p15 (2.2 tok/s vs 4-5 elsewhere), so p15's time is inflated.", "",
           f"## Primary result (max_tokens 12288): **{pa}/{len(a)}**", f"Total generation wall time {hms(ta)} ({ta/3600:.2f} h); median {sorted(x['wall_s'] for x in a)[len(a)//2]/60:.1f} min per task. {cost_line(ta, pa)}", "", table(a), ""]
     if retry_root:
+        if not os.path.isdir(retry_root):
+            raise SystemExit(f"inkling_export: retry directory not found: {retry_root}")
         stages = [(k, rows_for(k, os.path.join(retry_root, STAGE_DIRS[k]))) for k in ("medium", "low", "def24") if os.path.isdir(os.path.join(retry_root, STAGE_DIRS[k]))]
+        if not stages:
+            raise SystemExit(f"inkling_export: no retry stage directories in {retry_root}")
         allr = [x for _, rr in stages for x in rr]
         R.write_file_atomic(os.path.join(RES, RETRY_OUT), "".join(json.dumps(x) + "\n" for x in allr), mode=0o644)
         best = {x["problem"]: x for x in a}
         for k, rr in stages:  # a later stage only ran because the earlier one was capped, so the last row per task is the end of the ladder
             for x in rr:
+                if x["problem"] not in best:
+                    raise SystemExit(f"inkling_export: retry row for {x['problem']} is not in the primary run")
                 prev = best[x["problem"]]
-                assert prev["outcome"] == "no_code" and prev["finish_reason"] == "length", f"{x['problem']} reached stage {k} without being capped before"
+                if not (prev["outcome"] == "no_code" and prev["finish_reason"] == "length"):
+                    raise SystemExit(f"inkling_export: {x['problem']} reached stage {k} without being capped before")
                 best[x["problem"]] = x
         pb = sum(x["passed"] for x in best.values()); tr = sum(x["wall_s"] for x in allr)
         md += ["## Secondary: retry ladder on the tasks that were capped at 12288 (labelled; the primary above stays the headline)",
