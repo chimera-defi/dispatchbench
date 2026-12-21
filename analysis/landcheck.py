@@ -64,7 +64,7 @@ def read(html):
 
 
 def page_removals(base):
-    old, new = read(git("show", f"{base}:{PAGE}")), read(open(PAGE).read())
+    old, new = read(git("show", f"{base}:{PAGE}")), read(_read_page(PAGE))
     gone = sorted(old.lines - new.lines)
     heads = sorted(set(old.heads) - set(new.heads))
     return [f"page text: {t}" for t in gone] + [f"table header: {h}" for h in heads]
@@ -73,7 +73,9 @@ def page_removals(base):
 def merge_drops(base):
     out = []
     for line in git("log", "--merges", "--format=%H %h", f"{base}..HEAD").splitlines():
-        H, h = line.split()
+        parts = line.split()
+        if len(parts) != 2: continue
+        H, h = parts
         parents = git("rev-list", "--parents", "-n1", H).split()[1:]
         if len(parents) < 2: continue
         mb = (git("merge-base", parents[0], parents[1]) if len(parents) == 2
@@ -105,7 +107,11 @@ class Tables(HTMLParser):
         if self.table is None: return
         if tag == "tr": self.row = []
         if tag in ("td", "th") and self.row is not None:
-            self.cell = dict(tag=tag, text=[], span=int(attrs.get("colspan", 1)))
+            try:
+                span = int(attrs.get("colspan", 1))
+            except (TypeError, ValueError):
+                span = 1
+            self.cell = dict(tag=tag, text=[], span=span)
 
     def handle_data(self, data):
         if self.cell is not None: self.cell["text"].append(data)
@@ -139,6 +145,33 @@ def placeholder_cells(html):
     return sorted(set(out))
 
 
+def _load_allow():
+    try:
+        allow = json.loads(Path(ALLOW).read_text())
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"landcheck: cannot read {ALLOW}: {exc}")
+    if not isinstance(allow, dict):
+        raise SystemExit(f"landcheck: {ALLOW} must be a JSON object")
+    for key in ("removals", "dropped_facts", "placeholder_cells"):
+        if key in allow and not isinstance(allow[key], dict):
+            raise SystemExit(f"landcheck: {ALLOW}: {key} must be an object")
+    groups = allow.get("groups", {})
+    if not isinstance(groups, dict) or any(not isinstance(g, dict) for g in groups.values()):
+        raise SystemExit(f"landcheck: {ALLOW}: groups must be an object of objects")
+    for group in groups.values():
+        for key in ("removals", "dropped_facts", "placeholder_cells"):
+            if key in group and not isinstance(group[key], list):
+                raise SystemExit(f"landcheck: {ALLOW}: group {key} must be a list")
+    return allow
+
+
+def _read_page(path):
+    try:
+        return Path(path).read_text()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SystemExit(f"landcheck: cannot read {path}: {exc}")
+
+
 def page_integrity(base="origin/main"):
     """Dropped facts: rendered on base, no longer rendered here (a fact lost in a rewrite)."""
     from analysis import report
@@ -146,11 +179,20 @@ def page_integrity(base="origin/main"):
     rendered = report.render(used_facts=used)[2]
     ergo_used = set()
     ergo_rendered = report.render_ergo(used_facts=ergo_used)
-    built = Path(PAGE).read_text()
-    ergo_built = Path(ERGO_PAGE).read_text() if Path(ERGO_PAGE).exists() else ""
+    built = _read_page(PAGE)
+    ergo_built = _read_page(ERGO_PAGE) if Path(ERGO_PAGE).exists() else ""
     shown = git("show", f"{base}:{USED}")
     # No list on base (first landing with this guard): say so rather than report a silent zero.
-    dropped = sorted(set(json.loads(shown)) - (used | ergo_used)) if shown else None
+    if shown:
+        try:
+            base_used = json.loads(shown)
+        except ValueError as exc:
+            raise SystemExit(f"landcheck: cannot read {base}:{USED}: {exc}")
+        if not isinstance(base_used, list):
+            raise SystemExit(f"landcheck: {base}:{USED} must be a JSON list")
+        dropped = sorted(set(base_used) - (used | ergo_used))
+    else:
+        dropped = None
     cells = sorted(set(placeholder_cells(built) + placeholder_cells(ergo_built)))
     return dropped, cells, built == rendered and ergo_built == ergo_rendered
 
@@ -168,7 +210,7 @@ def allowed_reasons(allow, kind):
 
 def page_findings(base="origin/main"):
     dropped, cells, current = page_integrity(base)
-    allow = json.loads(Path(ALLOW).read_text())
+    allow = _load_allow()
     items = [] if current else ["page differs from current render; rebuild before landcheck"]
     if dropped is None:  # first landing with this guard: say so rather than report a silent zero
         print(f"landcheck: dropped-facts check SKIPPED: {base} has no {USED}"); dropped = []
@@ -179,13 +221,22 @@ def page_findings(base="origin/main"):
 
 
 def removal_findings(items):
-    reasons = allowed_reasons(json.loads(Path(ALLOW).read_text()), "removals")
+    reasons = allowed_reasons(_load_allow(), "removals")
     return [item for item in items if not isinstance(reasons.get(item), str) or not reasons[item].strip()]
 
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--base", default="origin/main"); a.add_argument("--ack", action="store_true")
     o = a.parse_args()
+    if not git("rev-parse", "--verify", "--quiet", f"{o.base}^{{commit}}").strip():
+        print(f"landcheck: unknown base commit {o.base!r}", file=sys.stderr)
+        sys.exit(2)
+    if not Path(PAGE).exists():
+        print(f"landcheck: missing rendered page {PAGE}; run make report", file=sys.stderr)
+        sys.exit(2)
+    if not Path(ALLOW).exists():
+        print(f"landcheck: missing allow list {ALLOW}", file=sys.stderr)
+        sys.exit(2)
     integrity = page_findings(o.base)
     items = page_removals(o.base) + merge_drops(o.base)
     pending = removal_findings(items)

@@ -3,6 +3,7 @@ import argparse
 from fnmatch import fnmatchcase
 import hashlib
 import os
+import sys
 from pathlib import Path
 
 from analysis import rawindex
@@ -70,7 +71,12 @@ def published_files(directory, root=ROOT):
     """Walk actual files, including untracked files; prune ignored directories."""
     directory = Path(directory)
     root = Path(root)
-    patterns = [line.strip() for line in (root / ".gitignore").read_text().splitlines()
+    ignore = root / ".gitignore"
+    try:
+        ignore_text = ignore.read_text() if ignore.exists() else ""
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SystemExit(f"raw_runs: cannot read {ignore}: {exc}")
+    patterns = [line.strip() for line in ignore_text.splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
     specs = _parse_patterns(patterns)
     files = []
@@ -160,12 +166,22 @@ def main(argv=None):
     args = parser.parse_args(argv)
     fresh = render()
     if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != fresh:
+        try:
+            current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else None
+        except (OSError, UnicodeDecodeError) as exc:
+            print(f"raw_runs: cannot read docs/RAW_RUNS.md: {exc}", file=sys.stderr)
+            return 1
+        if current != fresh:
             print("raw_runs: docs/RAW_RUNS.md differs; run python3 -m analysis.raw_runs")
             return 1
         print("raw_runs: docs/RAW_RUNS.md is current")
     else:
-        OUTPUT.write_text(fresh, encoding="utf-8")
+        try:
+            from bench.run import write_file_atomic
+            write_file_atomic(OUTPUT, fresh)
+        except OSError as exc:
+            print(f"raw_runs: cannot write docs/RAW_RUNS.md: {exc}", file=sys.stderr)
+            return 2
         print("raw_runs: wrote docs/RAW_RUNS.md")
     return 0
 

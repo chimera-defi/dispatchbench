@@ -662,10 +662,10 @@ def build():
 
 
 def main():
+    from bench.run import write_file_atomic
     s, tab, man = build()
-    os.makedirs(os.path.join(RES, "report"), exist_ok=True)
-    open(os.path.join(RES, "report", "tables.md"), "w").write(tab)
-    json.dump(man, open(os.path.join(RES, "manifest.json"), "w"), indent=1)
+    write_file_atomic(os.path.join(RES, "report", "tables.md"), tab)
+    write_file_atomic(os.path.join(RES, "manifest.json"), json.dumps(man, indent=1))
     print(f"summary: {s['phases'].get('main', 0)} main rows, {s['phases'].get('escalation', 0)} escalation rows, {len(load(AGENT))} agentic rows -> results/report/tables.md (dataset.json is the only number file)")
 
 

@@ -3161,8 +3161,17 @@ def fact_object(key, display, constants):
 
 def read():
     """The dataset as the renderers use it: facts reduced to their display strings (the file keeps value, unit and source)."""
-    ds = json.load(open(PATH))
-    ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
+    try:
+        with open(PATH) as src:
+            ds = json.load(src)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"dataset: cannot read {PATH}: {exc}")
+    if not isinstance(ds, dict) or not isinstance(ds.get("facts"), dict):
+        raise SystemExit(f"dataset: {PATH} is not a dataset object with facts")
+    try:
+        ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
+    except (KeyError, TypeError) as exc:
+        raise SystemExit(f"dataset: {PATH} has malformed facts: {exc}")
     return ds
 
 
@@ -3173,11 +3182,12 @@ def text(ds):
 
 
 def main():
+    from bench.run import write_file_atomic
     summary, tables, manifest = summarize.build()
-    ds = build(summary); open(PATH, "w").write(text(ds))
-    open(os.path.join(RES, "report", "tables.md"), "w").write(tables)
-    json.dump(manifest, open(os.path.join(RES, "manifest.json"), "w"), indent=1)
-    open(os.path.join(RES, "report", "luna_rescue.md"), "w").write(luna_rescue.table(luna_rescue.arms()) + "\n")
+    ds = build(summary); write_file_atomic(PATH, text(ds))
+    write_file_atomic(os.path.join(RES, "report", "tables.md"), tables)
+    write_file_atomic(os.path.join(RES, "manifest.json"), json.dumps(manifest, indent=1))
+    write_file_atomic(os.path.join(RES, "report", "luna_rescue.md"), luna_rescue.table(luna_rescue.arms()) + "\n")
     print(f"dataset: {len(ds['rows'])} rows, {len(keys(ds))} configs -> results/dataset.json")
 
 

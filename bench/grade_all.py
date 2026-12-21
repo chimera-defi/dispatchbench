@@ -95,6 +95,13 @@ def check_row(row, label, required=REQUIRED_FIELDS):
 
 
 def main(entries, output=None):
+    if output is not None:
+        try:
+            output = os.fspath(output)
+        except TypeError:
+            raise SystemExit("grade_all: output path must be a string or path")
+        if not isinstance(output, str) or not output.strip():
+            raise SystemExit("grade_all: output path must not be empty")
     check_grader()
     rows = []
     entries = list(entries)
@@ -111,7 +118,7 @@ def main(entries, output=None):
         if not e.get("is_error") and os.path.exists(gp):
             try:
                 with open(gp) as src: g = json.load(src)
-                if not isinstance(g, dict) or "outcome" not in g:
+                if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                     raise ValueError("grade cache is not an outcome object")
             except (OSError, ValueError):
                 g = None
@@ -119,6 +126,8 @@ def main(entries, output=None):
             g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
+            if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
+                raise SystemExit(f"bench.grade returned a malformed result for {e['problem']}")
             write_file_atomic(gp, json.dumps(g))
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
@@ -163,6 +172,8 @@ if __name__ == "__main__":
     ap.add_argument("--phases", help="comma-separated phases to grade; default all (a rerun's rows go to their own file)")
     ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all")
     a = ap.parse_args()
+    if a.output is not None and not a.output.strip():
+        ap.error("--output must not be empty")
     configs, phases = _csv(a.configs, "--configs", ap), _csv(a.phases, "--phases", ap)
     if a.repeats is not None:
         try: reps = {int(x) for x in a.repeats.split(",") if x.strip()}

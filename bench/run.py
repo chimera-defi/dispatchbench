@@ -270,7 +270,12 @@ def _spend_total(cache_root, default_root, amount):
 
 
 def _valid_cost(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 and (isinstance(value, int) or math.isfinite(value))
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
 
 
 def _cost_value(row):
@@ -795,7 +800,9 @@ MAX_REPEATS = 1000
 
 
 def parse_reps(s):
-    parts = (s or "").split("-")
+    if not isinstance(s, str):
+        raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
+    parts = s.split("-")
     if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
         raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
     a = int(parts[0]); b = int(parts[-1])
@@ -820,9 +827,10 @@ def main():
     unknown = [c for c in cfgs if c not in CONFIGS]
     if unknown: ap.error(f"unknown config(s): {', '.join(unknown)}")
     if len(set(cfgs)) != len(cfgs): ap.error("duplicate configs would call the same cells twice")
-    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems)
+    problems_arg = a.problems.strip()
+    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(problems_arg)
     if pids is None:
-        pids = [p.strip() for p in a.problems.split(",") if p.strip()]
+        pids = [p.strip() for p in problems_arg.split(",") if p.strip()]
         if not pids: ap.error("--problems must name at least one problem")
         unknown_p = [p for p in pids if p not in problems.IDS]
         if unknown_p: ap.error(f"unknown problem(s): {', '.join(unknown_p)}")

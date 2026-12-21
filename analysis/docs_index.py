@@ -6,7 +6,7 @@
 `make report` rewrites the blocks (python3 -m analysis.docs_index); `make audit` compares them and fails on a results entry
 that has no note in NOTES, or a note whose path is gone. The prose outside the markers stays hand-written.
 """
-import glob, hashlib, json, os, re, sys
+import argparse, glob, hashlib, json, os, re, sys
 
 from analysis import configs
 from analysis.summarize import ROOT, RES
@@ -129,13 +129,17 @@ _READ_CACHE = {}
 def read_rows(path):
     """(non-empty lines, the object rows among them) of a jsonl file: the Rows figure matches docs/RAW_RUNS.md."""
     full = os.path.join(ROOT, path)
-    with open(full, "rb") as src:
-        raw = src.read()
+    try:
+        with open(full, "rb") as src:
+            raw = src.read()
+    except OSError as exc:
+        raise SystemExit(f"docs_index: cannot read {path}: {exc}")
     stamp = hashlib.sha256(raw).digest()
     hit = _READ_CACHE.get(full)
     if hit is not None and hit[0] == stamp:
         return hit[1]
-    lines = [line for line in raw.decode("utf-8").split("\n") if line.strip()]
+    text = raw.decode("utf-8", "replace")
+    lines = [line for line in text.split("\n") if line.strip()]
     rows = []
     for line in lines:
         try: r = json.loads(line)
@@ -248,7 +252,10 @@ BLOCKS = {README: {"index": results_index}, SETUP: {"lanes": lanes_table, "cli":
 
 def render(path):
     """The file's text with each generated block rebuilt; the markers must already be there."""
-    text = open(path, encoding="utf-8").read()
+    try:
+        text = open(path, encoding="utf-8").read()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SystemExit(f"docs_index: cannot read {rel(path)}: {exc}")
     for name, fn in BLOCKS[path].items():
         b, e = BEGIN.format(name), END.format(name)
         if b not in text or e not in text: raise SystemExit(f"docs_index: {rel(path)} has no '{name}' markers")
@@ -264,17 +271,29 @@ def problems():
             + [f"setup lanes: cli {c!r} has rows but no label in analysis/docs_index.py CLI_LABEL" for c in sorted({c for c, _ in lanes} - set(CLI_LABEL))])
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--check", action="store_true", help="fail if a generated block differs")
+    args = ap.parse_args(argv)
     bad = problems()
     for path in BLOCKS:
         want = render(path)
-        if "--check" in sys.argv:
-            if open(path, encoding="utf-8").read() != want: bad.append(f"{rel(path)} differs from what the rows give (run make report)")
+        if args.check:
+            try:
+                have = open(path, encoding="utf-8").read()
+            except (OSError, UnicodeDecodeError) as exc:
+                bad.append(f"{rel(path)} cannot be read: {exc}")
+                continue
+            if have != want: bad.append(f"{rel(path)} differs from what the rows give (run make report)")
         else:
-            open(path, "w", encoding="utf-8").write(want)
+            try:
+                from bench.run import write_file_atomic
+                write_file_atomic(path, want)
+            except OSError as exc:
+                raise SystemExit(f"docs_index: cannot write {rel(path)}: {exc}")
     if bad:
         print("\n".join("FAIL " + b for b in bad)); sys.exit(1)
-    print("docs_index: " + ", ".join(rel(p) for p in BLOCKS) + (" checked" if "--check" in sys.argv else " written"))
+    print("docs_index: " + ", ".join(rel(p) for p in BLOCKS) + (" checked" if args.check else " written"))
 
 
 if __name__ == "__main__":

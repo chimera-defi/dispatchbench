@@ -498,6 +498,13 @@ def one(config, task, rep, lanes, regrade=False):
 
 
 def export(output=None, keys=None, cli_filter=None):
+    if output is not None:
+        try:
+            output = os.fspath(output)
+        except TypeError:
+            raise SystemExit("agentic export: output path must be a string or path")
+        if not isinstance(output, str) or not output.strip():
+            raise SystemExit("agentic export: output path must not be empty")
     output = output or OUT
     rows = []
     for f in sorted(os.listdir(CACHE)) if os.path.isdir(CACHE) else []:
@@ -562,6 +569,8 @@ def main(argv=None):
     ap.add_argument("--regrade", action="store_true", help="allow new model calls for legacy verdicts under the current grader")
     ap.add_argument("--output", help="results file; agy runs default to results/2026-11-26-agy-agentic.jsonl")
     a = ap.parse_args(argv)
+    if a.output is not None and not a.output.strip():
+        ap.error("--output must not be empty")
     if a.export:
         return export(a.output)
     if not a.configs:
@@ -572,7 +581,8 @@ def main(argv=None):
         ap.error(str(exc))
     unsupported = [c for c in cfgs if CONFIGS[c][0] not in ("claude", "codex", "agy")]
     if unsupported: ap.error(f"unsupported agentic config(s): {', '.join(unsupported)}")
-    tasks = TASK_IDS if a.tasks == "all" else [t.strip() for t in a.tasks.split(",") if t.strip()]
+    tasks_arg = a.tasks.strip()
+    tasks = TASK_IDS if tasks_arg == "all" else [t.strip() for t in tasks_arg.split(",") if t.strip()]
     if not tasks: ap.error("--tasks must name at least one task")
     unknown_t = [t for t in tasks if t not in TASK_IDS]
     if unknown_t: ap.error(f"unknown task(s): {', '.join(unknown_t)}")
