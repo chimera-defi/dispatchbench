@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request
+import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
@@ -285,6 +285,10 @@ def _cost_value(row):
     return value
 
 
+def _clean_cost(value):
+    return value if _valid_cost(value) else None
+
+
 def _whole_number(value):
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
 
@@ -464,7 +468,7 @@ def check_claude_budget():
 
 def retry_count(row):
     value = row.get("retry_count", 0) if isinstance(row, dict) else 0
-    return _whole_number(value) or 0
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
 
 
 def error_kind(row):
@@ -585,12 +589,6 @@ def subq_key():
     return key
 
 
-def _json_request(url, body, key):
-    req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
-    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
-    return req
-
-
 def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     """One non-streaming chat completion; no tools, no system prompt, no effort parameter. Every error string is scrubbed of the key."""
     subq = cli == "subq"
@@ -600,7 +598,8 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     scrub = lambda text: _scrub(text, key)
     cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
-    req = _json_request(SUBQ_URL if subq else BEDROCK_URL, body, key)
+    req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
                cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
     t = time.monotonic(); raw = ""
@@ -654,7 +653,8 @@ def call_subq_stream(mid, prompt):
     key = subq_key()
     pin, pout = SUBQ_PRICE[mid]
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "stream": True, "stream_options": {"include_usage": True}}).encode()
-    req = _json_request(SUBQ_URL, body, key)
+    req = urllib.request.Request(SUBQ_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
     t = time.monotonic(); parts = []; usage = None; fin = None; stream_error = None

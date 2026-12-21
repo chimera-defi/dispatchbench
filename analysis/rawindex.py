@@ -3,10 +3,8 @@ analysis.dataset folds file_index() into dataset.json's generated_from; analysis
 from datetime import date
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import stat
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORTING = (
@@ -14,26 +12,9 @@ SUPPORTING = (
     "results/quality.jsonl", "results/quality_meta.json",
     "results/2026-11-01-hetzner-notes.json",
 )
-
-
-def read_bytes(path):
-    """Read a regular, unlinked file without following a symlink."""
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-            raise OSError("refusing to read a linked or non-regular file")
-        with os.fdopen(fd, "rb") as source:
-            fd = None
-            return source.read()
-    finally:
-        if fd is not None:
-            try: os.close(fd)
-            except OSError: pass
-
-
 def sha256(path):
-    return hashlib.sha256(read_bytes(path)).hexdigest()
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def run_date(path, rows):

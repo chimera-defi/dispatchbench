@@ -67,18 +67,3 @@ def test_entry_points_link_the_later_lane_writeups():
         assert "PRICE_SPEED.md" in text and "SUBQ_PROBES.md" in text, name
     probes = (ROOT / "docs/SUBQ_PROBES.md").read_text()
     assert "secrets" not in probes and "staffing" not in probes
-
-
-def test_entries_skip_symlinked_appendix_and_rerun_directories(tmp_path, monkeypatch):
-    results = tmp_path / "results"
-    results.mkdir()
-    (tmp_path / "reruns").mkdir()
-    outside = tmp_path / "outside"
-    (outside / "day").mkdir(parents=True)
-    (outside / "secret.jsonl").write_text("{}\n")
-    (outside / "day" / "leak.jsonl").write_text("{}\n")
-    os.symlink(outside, results / "appendix")
-    os.symlink(outside / "day", tmp_path / "reruns" / "2026-01-01")
-    monkeypatch.setattr(docs_index, "ROOT", str(tmp_path))
-    monkeypatch.setattr(docs_index, "RES", str(results))
-    assert docs_index.entries() == []

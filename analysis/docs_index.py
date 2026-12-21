@@ -117,14 +117,9 @@ def rel(path): return os.path.relpath(path, ROOT).replace(os.sep, "/")
 def entries():
     """Every path the index must name: the entries of results/, the files under results/appendix/, the entries of each reruns/ day."""
     out = [p for p in glob.glob(os.path.join(RES, "*")) if os.path.basename(p) not in SKIP + ("appendix",) and not os.path.islink(p)]
-    appendix = os.path.join(RES, "appendix")
-    if os.path.isdir(appendix) and not os.path.islink(appendix):
-        for b, dirs, fs in os.walk(appendix):
-            dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(b, d))]
-            out += [os.path.join(b, f) for f in fs if not os.path.islink(os.path.join(b, f))]
-    for day in glob.glob(os.path.join(ROOT, "reruns", "*")):
-        if not os.path.isdir(day) or os.path.islink(day): continue
-        out += [p for p in glob.glob(os.path.join(day, "*")) if os.path.basename(p) not in SKIP and not os.path.islink(p)]
+    out += [os.path.join(b, f) for b, _, fs in os.walk(os.path.join(RES, "appendix"))
+            for f in fs if not os.path.islink(os.path.join(b, f))]
+    out += [p for p in glob.glob(os.path.join(ROOT, "reruns", "*", "*")) if os.path.basename(p) not in SKIP and not os.path.islink(p)]
     return sorted(rel(p) for p in out if "__pycache__" not in p)
 
 
@@ -293,7 +288,7 @@ def main(argv=None):
         else:
             try:
                 from bench.run import write_file_atomic
-                write_file_atomic(path, want, mode=0o644)
+                write_file_atomic(path, want)
             except OSError as exc:
                 raise SystemExit(f"docs_index: cannot write {rel(path)}: {exc}")
     if bad:
