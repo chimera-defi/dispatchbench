@@ -591,10 +591,10 @@ def build(ds=None, names=None):
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
+    from bench.run import write_file_atomic
     charts = build()
     for name, body in charts.items():
-        if body: open(os.path.join(OUT, name), "w").write(body)
+        if body: write_file_atomic(os.path.join(OUT, name), body)
     print("charts ->", os.path.relpath(OUT, ROOT), ", ".join(n for n, b in charts.items() if b))
 
 

@@ -207,7 +207,8 @@ USAGE = "usage: python3 -m tools.review_track pick | grade NAME REPLIES | ask-be
 
 def usage_error(message):
     print(USAGE, file=sys.stderr)
-    raise SystemExit(f"review_track: {message}")
+    print(f"review_track: {message}", file=sys.stderr)
+    raise SystemExit(2)
 
 
 def main(argv=None):

@@ -265,13 +265,14 @@ def problems():
 
 
 def main():
+    from bench.run import write_file_atomic
     bad = problems()
     for path in BLOCKS:
         want = render(path)
         if "--check" in sys.argv:
             if open(path, encoding="utf-8").read() != want: bad.append(f"{rel(path)} differs from what the rows give (run make report)")
         else:
-            open(path, "w", encoding="utf-8").write(want)
+            write_file_atomic(path, want, mode=0o644)
     if bad:
         print("\n".join("FAIL " + b for b in bad)); sys.exit(1)
     print("docs_index: " + ", ".join(rel(p) for p in BLOCKS) + (" checked" if "--check" in sys.argv else " written"))

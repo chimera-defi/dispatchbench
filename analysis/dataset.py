@@ -3173,11 +3173,12 @@ def text(ds):
 
 
 def main():
+    from bench.run import write_file_atomic
     summary, tables, manifest = summarize.build()
-    ds = build(summary); open(PATH, "w").write(text(ds))
-    open(os.path.join(RES, "report", "tables.md"), "w").write(tables)
-    json.dump(manifest, open(os.path.join(RES, "manifest.json"), "w"), indent=1)
-    open(os.path.join(RES, "report", "luna_rescue.md"), "w").write(luna_rescue.table(luna_rescue.arms()) + "\n")
+    ds = build(summary); write_file_atomic(PATH, text(ds))
+    write_file_atomic(os.path.join(RES, "report", "tables.md"), tables)
+    write_file_atomic(os.path.join(RES, "manifest.json"), json.dumps(manifest, indent=1))
+    write_file_atomic(os.path.join(RES, "report", "luna_rescue.md"), luna_rescue.table(luna_rescue.arms()) + "\n")
     print(f"dataset: {len(ds['rows'])} rows, {len(keys(ds))} configs -> results/dataset.json")
 
 
