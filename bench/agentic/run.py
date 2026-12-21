@@ -357,12 +357,11 @@ def _restore_tree(root, snap):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.lexists(path):
             st = os.lstat(path)
-            if not stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
-                if stat.S_ISDIR(st.st_mode):
-                    shutil.rmtree(path)
-                else:
-                    os.unlink(path)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+            if stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode):
+                shutil.rmtree(path)
+            else:
+                os.unlink(path)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(path, flags, 0o644)
         with os.fdopen(fd, "wb") as f:
             f.write(data)
@@ -458,7 +457,13 @@ def one(config, task, rep, lanes, regrade=False):
             own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
             if not res.get("is_error"):
                 vis = visible_pytest(w)
-                hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
+                if _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot:
+                    _restore_tree(task_dir, snapshot)
+                    if _snapshot_tree(t) != snapshot:
+                        _restore_tree(t, snapshot)
+                    vis = hid = dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+                else:
+                    hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
     except SpendLimit as exc:
         return str(exc)
     finally:
