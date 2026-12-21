@@ -92,15 +92,32 @@ def old():
     for results, raw in OLD:
         try:
             with open(os.path.join(ROOT, results)) as src:
-                lines = src.read().splitlines()
+                lines = list(src)
         except OSError as exc:
             raise SystemExit(f"inkling_grade: cannot read {results}: {exc}")
         for no, line in enumerate(lines, 1):
+            if not line.strip(): continue
             try:
                 r = json.loads(line)
-                fp = os.path.join(ROOT, raw or RETRY_RAW[r["config"]], r["problem"] + ".raw.txt")
+            except ValueError as exc:
+                raise SystemExit(f"inkling_grade: malformed row in {results}:{no}: {exc}")
+            if not isinstance(r, dict):
+                raise SystemExit(f"inkling_grade: malformed row in {results}:{no}: expected a JSON object")
+            missing = [k for k in ("problem", "outcome", "config") if k not in r]
+            if missing:
+                raise SystemExit(f"inkling_grade: malformed row in {results}:{no} misses {', '.join(missing)}")
+            if not isinstance(r["problem"], str) or not isinstance(r["outcome"], str):
+                raise SystemExit(f"inkling_grade: malformed row in {results}:{no}: problem and outcome must be strings")
+            try:
+                base = raw or RETRY_RAW.get(r["config"])
+            except TypeError:
+                base = None
+            if not base:
+                raise SystemExit(f"inkling_grade: malformed row in {results}:{no}: no raw directory for config {r['config']!r}")
+            try:
+                fp = os.path.join(ROOT, base, r["problem"] + ".raw.txt")
                 content = open(fp).read().split("=== CONTENT ===\n", 1)[1]
-            except (ValueError, KeyError, IndexError, OSError, TypeError) as exc:
+            except (OSError, IndexError) as exc:
                 raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: {type(exc).__name__}: {exc}")
             g, _ = grade_content(r["problem"], content); n += 1; same += g["outcome"] == r["outcome"]
             if g["outcome"] != r["outcome"] or (r["outcome"] == "no_code" and r.get("finish_reason") != "length"):
@@ -122,11 +139,15 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         usage_error("missing command")
+    if argv[0] in ("-h", "--help"):
+        print(USAGE)
+        return 0
     if argv[0] == "old":
         if len(argv) != 1:
             usage_error("old takes no arguments")
         old()
-    elif argv[0] == "new":
+        return 0
+    if argv[0] == "new":
         if len(argv) != 5:
             usage_error("new needs REPLIES, CONFIG, CONTEXT and OUTPUT")
         try:
@@ -138,9 +159,9 @@ def main(argv=None):
         if not argv[2].strip():
             usage_error("CONFIG must not be empty")
         new(argv[1], argv[2], ctx, argv[4])
-    else:
-        usage_error(f"unknown command {argv[0]!r}")
+        return 0
+    usage_error(f"unknown command {argv[0]!r}")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
