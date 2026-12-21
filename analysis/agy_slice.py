@@ -68,4 +68,15 @@ def render():
     return "\n".join(out) + "\n"
 
 
-if __name__ == "__main__": print(render(), end="")
+def main(output=None):
+    text = render()
+    if output:
+        from bench.run import write_file_atomic
+        write_file_atomic(output, text)
+    else:
+        print(text, end="")
+
+
+if __name__ == "__main__":
+    import sys
+    main(sys.argv[1] if len(sys.argv) > 1 else None)

@@ -96,13 +96,7 @@ def grade(cell, text):
     try: got = json.loads(m[-1])
     except ValueError: return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
-    try:
-        data = json.load(open(f"{PD}/key.json"))
-        key = data[cell[0]]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise SystemExit(f"subq_probes: cannot read answer key for {cell[0]}: {type(exc).__name__}: {exc}")
-    if not isinstance(key, dict):
-        raise SystemExit(f"subq_probes: malformed answer key for {cell[0]}: expected an object")
+    key = json.load(open(f"{PD}/key.json"))[cell[0]]
 
     def num(z):
         if isinstance(z, bool): return None
@@ -121,11 +115,8 @@ def grade(cell, text):
 def spent():
     total = run.subq_spend()
     if os.path.exists(OUT):
-        try:
-            with open(OUT) as src:
-                total += sum(run.subq_cost_of(json.loads(line)) for line in src if line.strip())
-        except (OSError, ValueError) as exc:
-            raise SystemExit(f"subq_probes: cannot read {OUT}: {exc}")
+        with open(OUT) as src:
+            total += sum(run.subq_cost_of(json.loads(line)) for line in src if line.strip())
     return total
 
 
@@ -148,17 +139,8 @@ def haiku(prompt):
     return run.scrub_data(res)
 
 
-CELLS = ("A-subq", "A-haiku", "B-subq", "C-subq", "C-haiku", "M-subq", "M-ergo", "M-haiku")
-
-
 def cell(name):
-    if name not in CELLS:
-        raise SystemExit(f"subq_probes: unknown cell {name!r}")
-    c, who = name.split("-")
-    try:
-        prompt = open(f"{PD}/{c}.txt").read()
-    except OSError as exc:
-        raise SystemExit(f"subq_probes: cannot read prompt for {name}: {exc}")
+    c, who = name.split("-"); prompt = open(f"{PD}/{c}.txt").read()
     if who == "subq":
         if spent() >= STOP_USD: raise SystemExit(f"stop: SubQ spend ${spent():.2f} >= ${STOP_USD}")
         res, _ = run.call_subq_stream("subq-savant-1.4", prompt); res["cli"] = "subq"; model = "subq-savant-1.4"
@@ -172,34 +154,5 @@ def cell(name):
     run.write_rows(OUT, [json.dumps(row) + "\n"]); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
 
 
-USAGE = "usage: python3 -m tools.subq_probes build | run CELL... (cells: " + " ".join(CELLS) + ")"
-
-
-def usage_error(message):
-    print(USAGE, file=sys.stderr)
-    print(f"subq_probes: {message}", file=sys.stderr)
-    raise SystemExit(2)
-
-
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv:
-        usage_error("missing command")
-    if argv[0] == "build":
-        if len(argv) != 1:
-            usage_error("build takes no arguments")
-        build()
-    elif argv[0] == "run":
-        if len(argv) < 2:
-            usage_error("run needs at least one cell")
-        unknown = [c for c in argv[1:] if c not in CELLS]
-        if unknown:
-            usage_error(f"unknown cell(s): {', '.join(unknown)}")
-        for name in argv[1:]:
-            cell(name)
-    else:
-        usage_error(f"unknown command {argv[0]!r}")
-
-
 if __name__ == "__main__":
-    main()
+    build() if sys.argv[1] == "build" else [cell(n) for n in sys.argv[2:]]

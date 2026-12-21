@@ -22,13 +22,6 @@ def _limits(cpu_s):
     return f
 
 
-def _kill_group(p):
-    try: os.killpg(p.pid, signal.SIGKILL)
-    except OSError:
-        try: p.kill()
-        except OSError: pass
-
-
 def run_sandbox(src_path, func, cases, wall_s):
     """Returns (results | None, status) where status is ok | timeout | crash:<detail>."""
     src_path = os.path.abspath(src_path)
@@ -39,19 +32,19 @@ def run_sandbox(src_path, func, cases, wall_s):
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              preexec_fn=_limits(wall_s), start_new_session=True)
         try:
-            try:
-                stdout, stderr = p.communicate(timeout=wall_s)
+            stdout, stderr = p.communicate(timeout=wall_s)
+        except subprocess.TimeoutExpired:
+            try: os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                try: p.kill()
+                except OSError: pass
+            try: p.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                _kill_group(p)
-                try: p.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    p.kill(); p.wait()
-                for stream in (p.stdout, p.stderr):
-                    if stream: stream.close()
-                return None, "timeout"
-            r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
-        finally:
-            _kill_group(p)
+                p.kill(); p.wait()
+            for stream in (p.stdout, p.stderr):
+                if stream: stream.close()
+            return None, "timeout"
+        r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
         if r.returncode in (-9, -24) or "CPU time limit" in r.stderr:  # SIGKILL / SIGXCPU from RLIMIT_CPU
             return None, "timeout"
         if not os.path.exists(op):
