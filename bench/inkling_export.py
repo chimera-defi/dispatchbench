@@ -95,9 +95,11 @@ def table(rows):
     t = ["| problem | rung | outcome | wall | out tok | gen tok/s | server peak RSS so far GiB (VmHWM, cumulative, includes mapped weights) | load avg |", "|---|---|---|---|---|---|---|---|"]
     for x in rows:
         outcome = "pass" if x["passed"] else f"{x['outcome']} ({x['finish_reason']})"
-        tps = f"{x['gen_tok_per_s']:.1f}" if isinstance(x.get("gen_tok_per_s"), (int, float)) and not isinstance(x.get("gen_tok_per_s"), bool) else "—"
+        tps = f"{x['gen_tok_per_s']:.1f}" if _finite_number(x.get("gen_tok_per_s")) else "—"
+        rss = x.get("peak_rss_kib")
+        rss_gib = f"{(rss or 0)/1048576:.1f}" if rss is None or _finite_number(rss) else "—"
         load = x["loadavg_start"][0] if isinstance(x.get("loadavg_start"), list) and x["loadavg_start"] else "—"
-        t.append(f"| {x['problem']} | L{x['rung']} | {outcome} | {x['wall_s']/60:.1f} min | {x['out_tok']} | {tps} | {(x['peak_rss_kib'] or 0)/1048576:.1f} | {load} |")
+        t.append(f"| {x['problem']} | L{x['rung']} | {outcome} | {x['wall_s']/60:.1f} min | {x['out_tok']} | {tps} | {rss_gib} | {load} |")
     return "\n".join(t)
 
 
