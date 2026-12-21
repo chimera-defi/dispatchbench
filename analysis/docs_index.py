@@ -135,10 +135,7 @@ def read_rows(path):
     hit = _READ_CACHE.get(full)
     if hit is not None and hit[0] == stamp:
         return hit[1]
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise SystemExit(f"docs_index: cannot read {path}: {exc}")
+    text = raw.decode("utf-8", "replace")
     lines = [line for line in text.split("\n") if line.strip()]
     rows = []
     for line in lines:

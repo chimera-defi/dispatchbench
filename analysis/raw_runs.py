@@ -3,6 +3,7 @@ import argparse
 from fnmatch import fnmatchcase
 import hashlib
 import os
+import sys
 from pathlib import Path
 
 from analysis import rawindex
@@ -160,12 +161,21 @@ def main(argv=None):
     args = parser.parse_args(argv)
     fresh = render()
     if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != fresh:
+        try:
+            current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else None
+        except (OSError, UnicodeDecodeError) as exc:
+            print(f"raw_runs: cannot read docs/RAW_RUNS.md: {exc}", file=sys.stderr)
+            return 1
+        if current != fresh:
             print("raw_runs: docs/RAW_RUNS.md differs; run python3 -m analysis.raw_runs")
             return 1
         print("raw_runs: docs/RAW_RUNS.md is current")
     else:
-        OUTPUT.write_text(fresh, encoding="utf-8")
+        try:
+            OUTPUT.write_text(fresh, encoding="utf-8")
+        except OSError as exc:
+            print(f"raw_runs: cannot write docs/RAW_RUNS.md: {exc}", file=sys.stderr)
+            return 2
         print("raw_runs: wrote docs/RAW_RUNS.md")
     return 0
 

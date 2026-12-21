@@ -62,7 +62,7 @@ def repo_task_counts(root):
         if not path.exists() or path.is_symlink():
             continue
         rows = []
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in path.read_bytes().decode("utf-8", "replace").splitlines():
             if not line.strip():
                 continue
             try:
@@ -85,7 +85,7 @@ def file_index(root=ROOT):
     for path in sorted((root / "results").rglob("*.jsonl")):
         if path.is_symlink():
             continue
-        lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        lines = [line for line in path.read_bytes().decode("utf-8", "replace").splitlines() if line.strip()]
         rows = []
         for line in lines:
             try:
