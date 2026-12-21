@@ -122,6 +122,8 @@ def grade_replies(name, folder):
         raise SystemExit(f"review_track: invalid reviewer name {name!r}")
     if not isinstance(folder, str) or not folder.strip():
         raise SystemExit("review_track: REPLIES folder must not be empty")
+    if os.path.exists(folder) and not os.path.isdir(folder):
+        raise SystemExit(f"review_track: REPLIES is not a directory: {folder}")
     try:
         key = json.load(open(KEY))
         if not isinstance(key, dict):
@@ -186,7 +188,10 @@ def ask_bedrock(mid, folder, stop_at):
             raise ValueError("review set is not a list of {id, prompt} objects with simple ids")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {SET}: {exc}")
-    os.makedirs(folder, exist_ok=True)
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError as exc:
+        raise SystemExit(f"review_track: cannot create replies folder {folder}: {exc}")
 
     def finite(value):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:

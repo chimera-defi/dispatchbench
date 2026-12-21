@@ -64,7 +64,7 @@ def read(html):
 
 
 def page_removals(base):
-    old, new = read(git("show", f"{base}:{PAGE}")), read(open(PAGE).read())
+    old, new = read(git("show", f"{base}:{PAGE}")), read(_read_page(PAGE))
     gone = sorted(old.lines - new.lines)
     heads = sorted(set(old.heads) - set(new.heads))
     return [f"page text: {t}" for t in gone] + [f"table header: {h}" for h in heads]
@@ -73,7 +73,9 @@ def page_removals(base):
 def merge_drops(base):
     out = []
     for line in git("log", "--merges", "--format=%H %h", f"{base}..HEAD").splitlines():
-        H, h = line.split()
+        parts = line.split()
+        if len(parts) != 2: continue
+        H, h = parts
         parents = git("rev-list", "--parents", "-n1", H).split()[1:]
         if len(parents) < 2: continue
         mb = (git("merge-base", parents[0], parents[1]) if len(parents) == 2

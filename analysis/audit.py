@@ -64,7 +64,10 @@ def template_literals(paths=None):
     """(template, line number, literal, scanned line, match) for every number the templates write themselves."""
     out = []
     for path in paths or (report.README_TEMPLATE, report.TEMPLATE, report.PAGE_TEMPLATE, report.ERGO_TEMPLATE, *PAGE_HTML):
-        text = open(path).read()
+        try:
+            text = open(path).read()
+        except (OSError, UnicodeDecodeError) as exc:
+            raise SystemExit(f"audit: cannot read {os.path.relpath(path, ROOT)}: {exc}")
         if path.endswith(".html"): text = visible(text)
         for no, line in enumerate(text.split("\n"), 1):
             t = scan(line)

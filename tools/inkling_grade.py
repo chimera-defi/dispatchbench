@@ -96,7 +96,7 @@ def old():
                 r = json.loads(line)
                 fp = os.path.join(ROOT, raw or RETRY_RAW[r["config"]], r["problem"] + ".raw.txt")
                 content = open(fp).read().split("=== CONTENT ===\n", 1)[1]
-            except (ValueError, KeyError, IndexError, OSError) as exc:
+            except (ValueError, KeyError, IndexError, OSError, TypeError) as exc:
                 raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: {type(exc).__name__}: {exc}")
             g, _ = grade_content(r["problem"], content); n += 1; same += g["outcome"] == r["outcome"]
             if g["outcome"] != r["outcome"] or (r["outcome"] == "no_code" and r.get("finish_reason") != "length"):
