@@ -270,7 +270,12 @@ def _spend_total(cache_root, default_root, amount):
 
 
 def _valid_cost(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 and (isinstance(value, int) or math.isfinite(value))
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
 
 
 def _cost_value(row):

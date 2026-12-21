@@ -41,7 +41,13 @@ def read_limits():
     def win(w):
         if not isinstance(w, dict) or not w:
             return None
-        num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+        def num(v):
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                return None
+            try:
+                return v if math.isfinite(float(v)) else None
+            except OverflowError:
+                return None
         reset = num(w.get("resetsAt"))
         resets_at = None
         if reset is not None:
