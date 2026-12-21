@@ -3,6 +3,7 @@ import argparse
 from fnmatch import fnmatchcase
 import hashlib
 import os
+import sys
 from pathlib import Path
 
 from analysis import rawindex
@@ -70,7 +71,12 @@ def published_files(directory, root=ROOT):
     """Walk actual files, including untracked files; prune ignored directories."""
     directory = Path(directory)
     root = Path(root)
-    patterns = [line.strip() for line in (root / ".gitignore").read_text().splitlines()
+    ignore = root / ".gitignore"
+    try:
+        ignore_text = ignore.read_text() if ignore.exists() else ""
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SystemExit(f"raw_runs: cannot read {ignore}: {exc}")
+    patterns = [line.strip() for line in ignore_text.splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
     specs = _parse_patterns(patterns)
     files = []
@@ -155,17 +161,27 @@ def render(root=ROOT):
 
 
 def main(argv=None):
+    from bench.run import write_file_atomic
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if docs/RAW_RUNS.md differs")
     args = parser.parse_args(argv)
     fresh = render()
     if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != fresh:
+        try:
+            have = rawindex.read_bytes(OUTPUT).decode("utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            print(f"raw_runs: cannot read docs/RAW_RUNS.md: {exc}", file=sys.stderr)
+            return 1
+        if have != fresh:
             print("raw_runs: docs/RAW_RUNS.md differs; run python3 -m analysis.raw_runs")
             return 1
         print("raw_runs: docs/RAW_RUNS.md is current")
     else:
-        OUTPUT.write_text(fresh, encoding="utf-8")
+        try:
+            write_file_atomic(OUTPUT, fresh)
+        except OSError as exc:
+            print(f"raw_runs: cannot write docs/RAW_RUNS.md: {exc}", file=sys.stderr)
+            return 2
         print("raw_runs: wrote docs/RAW_RUNS.md")
     return 0
 

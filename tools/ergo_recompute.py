@@ -58,7 +58,8 @@ def main():
     print(f"\nrerun: {len(new)} cells, ${out['rerun_usd']:.4f} at $1.10/$3.30")
     for c in out["cells_rerun"]:
         print(f"- {c['problem']} r{c['repeat']}: {c['new_outcome']} ({c['new_finish']}, {c['new_out_tok']} tok, {c['new_wall_s']} s, ${c['new_usd']:.4f})")
-    json.dump(out, open(os.path.join(ROOT, "reruns/2026-12-03/ergo-corrected.json"), "w"), indent=1)
+    from bench.run import write_file_atomic
+    write_file_atomic(os.path.join(ROOT, "reruns/2026-12-03/ergo-corrected.json"), json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
