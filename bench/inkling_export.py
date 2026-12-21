@@ -1,23 +1,9 @@
 """Turn local Inkling 2 Mini runner output (pNN.result.json, results/inkling/runner.py) into DispatchBench rows and a report.
 Offline, no model calls. Usage: python3 -m bench.inkling_export <primary_run_dir> [<retry_root_dir with sec_medium_16384, sec_low_16384, sec_default_24576>]"""
-import datetime, hashlib, json, math, os, stat, sys
+import datetime, hashlib, json, math, os, sys
 from bench import run as R
 from analysis import configs
 
-
-def _read_regular(path, binary=False):
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-            raise OSError("refusing to read a linked or non-regular file")
-        with os.fdopen(fd, "rb" if binary else "r") as f:
-            fd = None
-            return f.read()
-    finally:
-        if fd is not None:
-            try: os.close(fd)
-            except OSError: pass
 
 RES = os.path.join(R.ROOT, "results")
 RUNS = {"primary": ("inkling2mini-default", 12288, "default", "2026-11-22-inkling-function.jsonl"),
@@ -51,7 +37,7 @@ def rows_for(kind, d):
     for pid in sorted(f[:-12] for f in names if f.endswith(".result.json") and f.startswith("p")):
         result_path = f"{d}/{pid}.result.json"
         try:
-            r = json.loads(_read_regular(result_path))
+            r = json.loads(R.read_regular(result_path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"inkling_export: cannot read result row {result_path}: {exc}")
         if not isinstance(r, dict) or isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
@@ -72,7 +58,7 @@ def rows_for(kind, d):
             "prompt_tok_per_s": r.get("prompt_tps"), "peak_rss_kib": (r.get("rss_end") or {}).get("VmHWM") or r.get("peak_rss_kib"), "loadavg_start": r.get("loadavg_start")}))
         if not colab:
             try:
-                data = _read_regular(f"{d}/{pid}.raw.txt", binary=True)
+                data = R.read_regular(f"{d}/{pid}.raw.txt", binary=True)
                 R.write_file_atomic(f"{rawdir}/{pid}.raw.txt", data, mode=0o644)
             except OSError as exc:
                 raise SystemExit(f"inkling_export: cannot copy raw output for {pid}: {exc}")
@@ -153,9 +139,14 @@ USAGE = ("usage: python3 -m bench.inkling_export <primary_run_dir> [<retry_root_
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--colab"]:
-        if len(sys.argv) != 3: print(USAGE, file=sys.stderr); sys.exit(2)
-        colab_main(sys.argv[2])
+    args = sys.argv[1:]
+    if "-h" in args or "--help" in args:
+        print(USAGE); sys.exit(0)
+    if args[:1] == ["--colab"]:
+        if len(args) != 2:
+            print(USAGE, file=sys.stderr); sys.exit(2)
+        colab_main(args[1])
     else:
-        if len(sys.argv) not in (2, 3): print(USAGE, file=sys.stderr); sys.exit(2)
-        main(*sys.argv[1:])
+        if any(a.startswith("-") for a in args) or len(args) not in (1, 2):
+            print(USAGE, file=sys.stderr); sys.exit(2)
+        main(*args)

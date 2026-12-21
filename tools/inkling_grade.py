@@ -35,7 +35,7 @@ def new(folder, config, ctx, output):
     except TypeError:
         raise SystemExit("inkling_grade: REPLIES and OUTPUT must be paths")
     if not isinstance(folder, str) or not folder.strip() or not os.path.isdir(folder):
-        raise SystemExit(f"inkling_grade: reply directory not found: {folder}")
+        raise SystemExit(f"inkling_grade: replies directory not found: {folder}")
     if not isinstance(config, str) or not config.strip():
         raise SystemExit("inkling_grade: CONFIG must not be empty")
     if not isinstance(output, str) or not output.strip():
@@ -43,7 +43,7 @@ def new(folder, config, ctx, output):
     try:
         ctx = int(ctx)
     except (TypeError, ValueError):
-        raise SystemExit("inkling_grade: CONTEXT must be a positive integer")
+        raise SystemExit(f"inkling_grade: CONTEXT must be an integer, got {ctx!r}")
     if ctx <= 0:
         raise SystemExit("inkling_grade: CONTEXT must be a positive integer")
     files = sorted(glob.glob(os.path.join(folder, "p*.json")))
@@ -57,14 +57,17 @@ def new(folder, config, ctx, output):
         except (OSError, ValueError) as exc:
             raise SystemExit(f"inkling_grade: cannot read reply {fp}: {exc}")
         if not isinstance(d, dict):
-            raise SystemExit(f"inkling_grade: malformed reply {fp}: expected a JSON object")
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: reply is not a JSON object (expected a JSON object)")
+        missing = [k for k in ("id", "ts", "wall_s", "max_tokens") if k not in d]
+        if missing:
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: reply misses {', '.join(missing)}")
         pid = d.get("id")
         if not isinstance(pid, str) or pid not in problems.IDS:
             raise SystemExit(f"inkling_grade: malformed reply {fp}: unknown or missing problem id {pid!r}")
         if not isinstance(d.get("ts"), str) or not d["ts"]:
             raise SystemExit(f"inkling_grade: malformed reply {fp}: ts must be a non-empty string")
         if not _number(d.get("wall_s")):
-            raise SystemExit(f"inkling_grade: malformed reply {fp}: wall_s must be a finite number")
+            raise SystemExit(f"inkling_grade: malformed reply {fp}: wall_s must be a finite number; has a non-numeric wall_s")
         if not _number(d.get("max_tokens")):
             raise SystemExit(f"inkling_grade: malformed reply {fp}: max_tokens must be a finite number")
         if d.get("error") is not None and not isinstance(d.get("error"), str):
@@ -92,16 +95,34 @@ def old():
     for results, raw in OLD:
         try:
             with open(os.path.join(ROOT, results)) as src:
-                lines = src.read().splitlines()
+                lines = list(src)
         except OSError as exc:
             raise SystemExit(f"inkling_grade: cannot read {results}: {exc}")
         for no, line in enumerate(lines, 1):
+            if not line.strip(): continue
             try:
                 r = json.loads(line)
-                fp = os.path.join(ROOT, raw or RETRY_RAW[r["config"]], r["problem"] + ".raw.txt")
-                content = open(fp).read().split("=== CONTENT ===\n", 1)[1]
-            except (ValueError, KeyError, IndexError, OSError, TypeError) as exc:
-                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: {type(exc).__name__}: {exc}")
+            except ValueError as exc:
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: {exc}")
+            if not isinstance(r, dict):
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: expected a JSON object")
+            missing = [k for k in ("problem", "outcome", "config") if k not in r]
+            if missing:
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: row in {results} misses {', '.join(missing)}")
+            if not isinstance(r["problem"], str) or not isinstance(r["outcome"], str):
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: problem and outcome must be strings (row in {results} has non-string problem or outcome)")
+            try:
+                base = raw or RETRY_RAW.get(r.get("config"))
+            except TypeError:
+                base = None
+            if not base:
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: no raw directory for config {r.get('config')!r}")
+            fp = os.path.join(ROOT, base, str(r.get("problem")) + ".raw.txt")
+            try:
+                with open(fp) as src:
+                    content = src.read().split("=== CONTENT ===\n", 1)[1]
+            except (OSError, IndexError) as exc:
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: cannot read raw output {fp}: {type(exc).__name__}: {exc}")
             g, _ = grade_content(r["problem"], content); n += 1; same += g["outcome"] == r["outcome"]
             if g["outcome"] != r["outcome"] or (r["outcome"] == "no_code" and r.get("finish_reason") != "length"):
                 print("DIFFERS", r["config"], r["problem"], "stored", r["outcome"], "harness extractor", g["outcome"], r.get("finish_reason"))
@@ -120,13 +141,17 @@ def usage_error(message):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("-h", "--help"):
+        print(USAGE)
+        return 0
     if not argv:
         usage_error("missing command")
     if argv[0] == "old":
         if len(argv) != 1:
             usage_error("old takes no arguments")
         old()
-    elif argv[0] == "new":
+        return 0
+    if argv[0] == "new":
         if len(argv) != 5:
             usage_error("new needs REPLIES, CONFIG, CONTEXT and OUTPUT")
         try:
@@ -138,9 +163,9 @@ def main(argv=None):
         if not argv[2].strip():
             usage_error("CONFIG must not be empty")
         new(argv[1], argv[2], ctx, argv[4])
-    else:
-        usage_error(f"unknown command {argv[0]!r}")
+        return 0
+    usage_error(f"unknown command {argv[0]!r}")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

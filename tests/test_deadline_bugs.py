@@ -38,3 +38,15 @@ def test_timed_call_without_baseline_fails_clearly(monkeypatch):
     monkeypatch.setattr(deadline, "targets", lambda *a, **k: {})
     with pytest.raises(SystemExit, match="no deadline baseline"):
         run.one(deadline.FAST, problems.IDS[0], 1, "deadline", 2)
+
+def test_targets_skips_non_finite_and_zero_baselines(tmp_path):
+    path = tmp_path / "source.jsonl"
+    rows = [dict(config="sonnet-medium", problem="nonfinite", phase="main", repeat=1, wall_s=float("inf"), is_error=False),
+            dict(config="haiku-low", problem="nonfinite", phase="main", repeat=1, wall_s=float("nan"), is_error=False),
+            dict(config="sonnet-medium", problem="zero", phase="main", repeat=1, wall_s=0, is_error=False),
+            dict(config="haiku-low", problem="zero", phase="main", repeat=1, wall_s=0.0, is_error=False),
+            dict(config="sonnet-medium", problem="good", phase="main", repeat=1, wall_s=float("inf"), is_error=False),
+            dict(config="sonnet-medium", problem="good", phase="main", repeat=1, wall_s=30, is_error=False),
+            dict(config="haiku-low", problem="good", phase="main", repeat=1, wall_s=45, is_error=False)]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert deadline.targets(path) == {"good": dict(sonnet_s=30, haiku_s=45, limit_s=60)}

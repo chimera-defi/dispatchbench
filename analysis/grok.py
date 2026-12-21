@@ -227,10 +227,6 @@ def grouped(lines):
     return runs
 
 
-def names(items):
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
-
-
 def mark(m):
     """The one repo-task marker: task complete first (the headline rule), our hidden suite alone in brackets."""
     return f"{m['passes']}/{m['n']} complete ({m['hidden']}/{m['n']} hidden)"
@@ -246,10 +242,10 @@ def at_a_glance(comparison, lane, repository):
     slower = True
     for (cleared, miss), group in by_reach.items():
         shown = [configs.display(c) for c in group]
-        bullets.append(f"{names(shown)} cleared L1–L{cleared}. " +
+        bullets.append(f"{joined(shown)} cleared L1–L{cleared}. " +
                        ("It was not run further." if miss is None else f"{'Each' if len(group) > 1 else 'It'} first missed at L{miss}."))
         choices = tuple(closest_lanes(m, group[0], comparison["matches"][group[0]]))
-        ranges.append(f"**{names(shown)} (cleared through L{cleared})**")
+        ranges.append(f"**{joined(shown)} (cleared through L{cleared})**")
         for other in choices:
             core = [c for c in group if c not in configs.GROK_PARTIAL] or group  # grok47-medium (p01-p06 only) is not a like-for-like member of a range
             times = [m[c]["median_s"] / m[other]["median_s"] for c in core]
@@ -259,7 +255,7 @@ def at_a_glance(comparison, lane, repository):
             left_out = [configs.display(c) for c in group if c not in core]
             ranges.append(f"- Against {configs.family(other)} {configs.display(other)}, Grok takes {multiple(times)} as long "
                           f"and costs {multiple(prices) if prices else 'unavailable'} as much per pass."
-                          + (f" {names(left_out)} (p01–p06 only) is left out of this range." if left_out else ""))
+                          + (f" {joined(left_out)} (p01–p06 only) is left out of this range." if left_out else ""))
         ranges += ["- " + sentence for sentence in perfect_ranges(m, group, [c for c in m if c not in lane])]
     if slower:
         bullets.append("Against the closest lanes, Grok is slower and costs more per pass. The tables below give the multiples.")
@@ -358,7 +354,7 @@ def full_lead(comparison, lane, money):
     rows = [(c, o) for c in full for o in closest_lanes(m, c, cands)]
     times = [m[c]["median_s"] / m[o]["median_s"] for c, o in rows]
     prices = [m[c]["usd_per_pass"] / m[o]["usd_per_pass"] for c, o in rows if m[c]["usd_per_pass"] is not None and m[o]["usd_per_pass"]]
-    second.append(f"Against the closest lane of each full-run Grok config ({names(full)}), Grok takes {multiple(times)} as long and costs {multiple(prices) if prices else 'unavailable'} as much per pass.")
+    second.append(f"Against the closest lane of each full-run Grok config ({joined(full)}), Grok takes {multiple(times)} as long and costs {multiple(prices) if prices else 'unavailable'} as much per pass.")
     full = [c for c in full if not m[c].get("not_measured")]
     cost = lambda e: m[e]["usd_per_pass"]
     rate = lambda e: m[e]["pass_rate"]

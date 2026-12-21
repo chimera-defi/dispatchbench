@@ -68,5 +68,5 @@ def export():
 
 if __name__ == "__main__":
     if sys.argv[1:] != ["export-trim"]:
-        raise SystemExit(__doc__)
+        print(__doc__, file=sys.stderr); raise SystemExit(2)
     export()

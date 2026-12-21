@@ -1805,6 +1805,18 @@ def explorer_data(ds):
             "winner_picks": WINNER_PICKS, "winner_pricing": "Winner picks assume list price. On quota, Claude picks apply when Codex is out."}
 
 
+INTERNAL_FACTS = (
+    "hb_luna_low_gain", "codex_tool_free", "terra61_low_upp",
+    "ag_hidden_rule", "ag_complete_rule", "ag_red_runs", "ag_red_runs_all", "ag_red_cases_iso", "ag_red_added_cases",
+    "audit_wrong_tests", "audit_wrong_code", "audit_red_total", "t1v2_graded", "t1v2_nopatch", "t1v2_flip_n", "t1v2_table_n",
+    "t1v2_other_n", "t1v2_flips", "t1v2_luna_hidden_k", "fast_luna_def", "fast_luna_fast", "sol_fast_repo", "devin_median_s",
+    "hetzner_qwen36_pass", "hetzner_qwen36_output_tokens", "hetzner_qwen36_input_tokens", "hetzner_qwen38_pass",
+    "hetzner_qwen38_output_tokens", "hetzner_qwen38_input_tokens", "ergo_rerun_pp", "ergo_rerun_pp_all", "ergo_still_cut",
+    "ergo_ps_task_usd", "gpt62_total_spend", "inkling_ladder", "inkling_cap", "inkling_primary_wall", "inkling_retry_wall",
+    "inkling_total_wall", "inkling_pp_primary_all", "inkling_speedup", "inkling_colab_hr", "inkling_box_hr", "terra_loop_cost",
+)  # scratch values read only inside this module while building facts; no renderer reads them
+
+
 def build(summary=None):
     from bench.problems.p13_xor_ring import STATEMENT as xor_statement
     ds = _base()
@@ -1842,7 +1854,6 @@ def build(summary=None):
     ds["facts"].update(n_configs_function=str(len(fn)), n_configs_priced=str(len(fn - unpriced)), n_configs_unpriced=str(len(unpriced)), n_configs_added=str(len(fn) - prereg))
     hm = [get(ds, "haiku-medium", st) for st in ("main ladder", "L7 set")]
     ds["facts"]["hm_all_k"] = f"{sum(r['passes'] for r in hm)}/{sum(r['n'] for r in hm)}"
-    ds["annotations"] = annotations()
     ds["facts"]["audit_footnote"] = audit_footnote([x for r in ds["rows"] for x in r.get("red_runs", [])] + [x for v in ds["grok_repository"].get("metrics", {}).values() for x in v["red_runs"]])
     assert configs.PASS_FLOORS[-1] == MIN_PASS
     ds["design"]["explorer"] = {"floors": list(configs.PASS_FLOORS), "default_floor": MIN_PASS, "tie": {"abs_s": configs.TIE_ABS_S, "rel": configs.TIE_REL}}
@@ -1853,7 +1864,6 @@ def build(summary=None):
     # The earlier 2-repeat run on p01-p06, kept whole under its own label (its tests pin the original sentences and rows).
     comparison = grok.build(ds, s, "grok_first", first=True)
     if comparison:
-        ds["grok_first"] = comparison
         lane = s["grok_first"]
         paragraphs, verdict = grok.prose(comparison, lane)
         ds["facts"].update(grok_summary="\n\n".join(paragraphs), grok_verdict=verdict,
@@ -1911,6 +1921,8 @@ def build(summary=None):
     read = {os.path.relpath(p, ROOT) for p in summarize.LOADED} | {f for r in ds["rows"] for f in r["files"]}
     for g in ds["generated_from"]: g["used"] = g["path"] in read  # a jsonl no loader opened is listed but unused
     ds["explorer"] = explorer_data(ds)
+    for k in INTERNAL_FACTS: ds["facts"].pop(k, None)
+    ds["report"].pop("grok_first", None)  # only read while building the Grok first-run facts and tables
     return ds
 
 

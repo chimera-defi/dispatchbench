@@ -5,13 +5,13 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, os, re, shutil, stat, subprocess, tempfile, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -415,20 +415,8 @@ def one(config, task, rep, lanes, regrade=False):
     vis = hid = dict(ok=False, passed=0, failed=0, tail="model call failed")
     g = lambda *a: _git_run(w, *a)
     def read_file(path):
-        fd = None
-        try:
-            fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: return None
-            with os.fdopen(fd, "rb") as f:
-                fd = None
-                return f.read()
-        except OSError:
-            return None
-        finally:
-            if fd is not None:
-                try: os.close(fd)
-                except OSError: pass
+        try: return read_regular(path, binary=True)
+        except OSError: return None
     try:
         shutil.copytree(os.path.join(task_dir, "repo"), w, dirs_exist_ok=True)
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
@@ -446,24 +434,30 @@ def one(config, task, rep, lanes, regrade=False):
             res, raw = failure(exc, time.monotonic() - t0)
         wall = time.monotonic() - t0
         res.pop("wall_s", None)
-        if _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot:
-            _restore_tree(task_dir, snapshot)
+        def template_changed():
+            return _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot
+
+        def tampered_result():
+            if _snapshot_tree(task_dir) != snapshot:
+                _restore_tree(task_dir, snapshot)
             if _snapshot_tree(t) != snapshot:
                 _restore_tree(t, snapshot)
-            vis = hid = dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+            return dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+
+        if template_changed():
+            vis = hid = tampered_result()
         else:
             tampered = [f for f, b in orig_tests.items() if read_file(os.path.join(w, "tests", f)) != b]
             want = re.findall(r"tests/(test_\w+\.py)", prompt)
             own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
             if not res.get("is_error"):
                 vis = visible_pytest(w)
-                if _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot:
-                    _restore_tree(task_dir, snapshot)
-                    if _snapshot_tree(t) != snapshot:
-                        _restore_tree(t, snapshot)
-                    vis = hid = dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+                if template_changed():
+                    vis = hid = tampered_result()
                 else:
                     hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
+                    if template_changed():
+                        vis = hid = tampered_result()
     except SpendLimit as exc:
         return str(exc)
     finally:
@@ -560,7 +554,10 @@ def export(output=None, keys=None, cli_filter=None):
             rows = [r for r in rows if r.get("cli") == "agy"]
         else:
             rows = [r for r in rows if r.get("cli") not in ("grok", "agy")]
-    rows.sort(key=lambda r: (1 if r.get("grader_version") is None else r["grader_version"], r.get("ts") or "", r["key"]))
+    def version(row):
+        value = row.get("grader_version")
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else 1
+    rows.sort(key=lambda r: (version(r), r.get("ts", ""), r.get("key", "")))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
     rows = [latest[k] for k in sorted(latest)]
     write_rows(output, [json.dumps(r, sort_keys=True) + "\n" for r in rows])

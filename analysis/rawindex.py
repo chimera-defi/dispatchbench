@@ -85,7 +85,7 @@ def repo_task_counts(root):
         except OSError as exc:
             raise SystemExit(f"rawindex: cannot read {path}: {exc}")
         rows = []
-        for line in text.splitlines():
+        for line in text.split("\n"):
             if not line.strip():
                 continue
             try:
@@ -112,7 +112,7 @@ def file_index(root=ROOT):
             text = path.read_bytes().decode("utf-8", "replace")
         except OSError as exc:
             raise SystemExit(f"rawindex: cannot read {path}: {exc}")
-        lines = [line for line in text.splitlines() if line.strip()]
+        lines = [line for line in text.split("\n") if line.strip()]
         rows = []
         for line in lines:
             try:

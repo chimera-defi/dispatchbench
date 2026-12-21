@@ -46,7 +46,7 @@ def targets(path=BASE):
             wall = r.get("wall_s")
             if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or isinstance(r.get("repeat"), bool) or r.get("is_error")
                     or r.get("phase") not in ("main", "exploratory", "hard")
-                    or not _finite_seconds(wall) or wall < 0):
+                    or not _finite_seconds(wall) or wall <= 0):
                 continue
             pair = best.setdefault(pid, {})
             pair[family] = min(pair.get(family, math.inf), wall)
