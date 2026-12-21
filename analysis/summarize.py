@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 
 from analysis.stats import hier_boot, paired_boot_many, p90
 from analysis.labels import DISP, plabel, pshort, span
+from analysis.rawindex import read_bytes
 from analysis.configs import AGY_CONFIGS, TIMED_FAST, CODEX62_CONFIGS, CODEX62_PARTIAL, RAW_API_CONFIGS, ONE_PASS_CONFIGS, COLAB_CONFIG, INKLING_LADDER, DEVIN_CONFIGS, DEVIN_FLASH, HETZNER_CONFIGS, INKLING_CONFIGS, GROK_CONFIGS, ONE_REPEAT, FIRST_GROK_FILE, SOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,8 +40,7 @@ def _raw_rows(p, *, skip_blank=False):
     LOADED.add(ap)
     if not os.path.exists(p): return []
     try:
-        with open(ap, "rb") as src:
-            raw = src.read()
+        raw = read_bytes(ap)
     except OSError as exc:
         raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
     stamp = hashlib.sha256(raw).digest()
@@ -664,10 +664,10 @@ def build():
 
 
 def main():
+    from bench.run import write_file_atomic
     s, tab, man = build()
-    os.makedirs(os.path.join(RES, "report"), exist_ok=True)
-    open(os.path.join(RES, "report", "tables.md"), "w").write(tab)
-    json.dump(man, open(os.path.join(RES, "manifest.json"), "w"), indent=1)
+    write_file_atomic(os.path.join(RES, "report", "tables.md"), tab)
+    write_file_atomic(os.path.join(RES, "manifest.json"), json.dumps(man, indent=1))
     print(f"summary: {s['phases'].get('main', 0)} main rows, {s['phases'].get('escalation', 0)} escalation rows, {len(load(AGENT))} agentic rows -> results/report/tables.md (dataset.json is the only number file)")
 
 

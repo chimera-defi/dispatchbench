@@ -267,6 +267,18 @@ def test_read_limits_ignores_non_object_json_lines(monkeypatch):
     assert codex_limits.read_limits()["plan"] == "pro"
 
 
+@pytest.mark.parametrize("expected,actual", [(1, True), ([1], [True]), ({"a": 1}, {"a": True})])
+def test_grade_source_distinguishes_booleans_from_numbers(monkeypatch, tmp_path, expected, actual):
+    from types import SimpleNamespace
+    src = tmp_path / "cand.py"
+    src.write_text(f"def solve(x):\n    return {actual!r}\n")
+    monkeypatch.setattr(grade.problems, "load", lambda pid: SimpleNamespace(FUNC="solve"))
+    monkeypatch.setattr(grade, "cases_for", lambda pid: ([[1]], []))
+    monkeypatch.setattr(grade, "expected_for", lambda pid: {"small": [expected], "big": [], "ref_s": []})
+    got = grade.grade_source("p99", str(src))
+    assert got["outcome"] == "wrong", got
+
+
 @pytest.mark.parametrize("payload", [
     {},
     {"rateLimits": True},

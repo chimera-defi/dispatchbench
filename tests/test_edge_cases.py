@@ -313,7 +313,15 @@ def test_agentic_run_agy_tolerates_malformed_durations(monkeypatch, tmp_path):
 
 def test_agentic_pytest_rejects_malformed_receipt(monkeypatch, tmp_path):
     from bench.agentic import run as A
-    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout="", stderr=""))
+    class FakePopen:
+        def __init__(self, cmd, **kw):
+            self.args = cmd
+            self.returncode = 0
+            self.pid = 0
+            self.stdout = self.stderr = None
+        def communicate(self, timeout=None): return "", ""
+    monkeypatch.setattr(A.subprocess, "Popen", lambda *a, **k: FakePopen(*a, **k))
+    monkeypatch.setattr(A, "_kill_group", lambda p: None)
     receipt = tmp_path / "receipt.json"
     receipt.write_text("{oops")
     res = A.pytest(str(tmp_path), "test_x.py")

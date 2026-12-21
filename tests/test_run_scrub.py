@@ -242,3 +242,16 @@ def test_call_agy_keeps_quota_error_ahead_of_long_response(monkeypatch, tmp_path
     assert res["is_error"] and "429" in res["error"] and len(res["error"]) <= 300
     assert run.error_kind(res) == "limit"
     assert run.stop_message(res) == "stopped: quota/rate limit"
+
+
+def test_cli_text_normalizes_lone_surrogates(monkeypatch, tmp_path):
+    import json
+    from types import SimpleNamespace
+    from bench import run
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    body = json.dumps({"result": "cut \ud83d and pair \U0001f600", "usage": {}})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert "\ud83d" not in res["text"]
+    assert "\U0001f600" in res["text"]
+    res["text"].encode("utf-8")

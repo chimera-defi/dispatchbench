@@ -229,5 +229,15 @@ def render():
     return "\n".join(function_tables() + repo_tables() + followup_tables()) + "\n"
 
 
+def main(output=None):
+    text = render()
+    if output:
+        from bench.run import write_file_atomic
+        write_file_atomic(output, text)
+    else:
+        print(text, end="")
+
+
 if __name__ == "__main__":
-    print(render(), end="")
+    import sys
+    main(sys.argv[1] if len(sys.argv) > 1 else None)

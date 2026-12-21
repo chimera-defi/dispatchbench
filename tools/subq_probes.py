@@ -19,15 +19,37 @@ STOP_USD = 2.00
 
 
 def files(globs):
-    return [p for p in subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n") if p and any(p.startswith(g) for g in globs)]
+    try:
+        listed = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"subq_probes: cannot list repo files: {exc}")
+    return [p for p in listed.split("\n") if p and any(p.startswith(g) for g in globs)]
 
 
 def blob(paths):
-    return "\n".join(f"=== FILE {p} ===\n{open(os.path.join(ROOT, p), errors='replace').read()}" for p in paths)
+    parts = []
+    for p in paths:
+        try:
+            parts.append(f"=== FILE {p} ===\n{open(os.path.join(ROOT, p), errors='replace').read()}")
+        except OSError as exc:
+            raise SystemExit(f"subq_probes: cannot read {p}: {exc}")
+    return "\n".join(parts)
 
 
 def rows(path):
-    return [json.loads(line) for line in open(os.path.join(ROOT, path)) if line.strip()]
+    out = []
+    try:
+        src = open(os.path.join(ROOT, path))
+    except OSError as exc:
+        raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
+    with src:
+        for line in src:
+            if not line.strip(): continue
+            try:
+                out.append(json.loads(line))
+            except ValueError as exc:
+                raise SystemExit(f"subq_probes: malformed row in {path}: {exc}")
+    return out
 
 
 def sandwich():
@@ -65,7 +87,7 @@ def build():
     qA = ["What is the value of CLAUDE_BUDGET_USD in bench/run.py (a number)?", "Which PLAN.md deviation number covers the SubQ Savant 1.4 test (an integer)?",
           "In bench/run.py what is the maximum output cap for model us.amazon.ergo-1.0 in BEDROCK_MAX_OUT (an integer)?"]
     ansA = {"q1": 8.0, "q2": 40, "q3": 131072}
-    open(f"{PD}/A.txt", "w").write(f"{A}\n\nQuestions about the files above. Answer each from the text. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\n" + "\n".join(f"q{i+1}. {q}" for i, q in enumerate(qA)))
+    run.write_file_atomic(f"{PD}/A.txt", f"{A}\n\nQuestions about the files above. Answer each from the text. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\n" + "\n".join(f"q{i+1}. {q}" for i, q in enumerate(qA)))
     # C: a long log of graded rows, aggregate questions
     logs = ["results/2026-12-02-ergo-function.jsonl", "results/2026-12-02-bedrock-open-function.jsonl", "results/2026-12-03-subq-function.jsonl", "results/2026-10-22b-function.jsonl"]
     R = [r for p in logs for r in rows(p)]
@@ -78,13 +100,13 @@ def build():
     C = "\n".join(json.dumps(r) for r in Rc)
     ansC = {"q1": sum(1 for r in Rc if r["outcome"] == "pass"), "q2": sum(1 for r in Rc if r["finish_reason"] == "length"),
             "q3": max(Rc, key=lambda r: r["wall_s"] or 0)["problem"] + "/" + max(Rc, key=lambda r: r["wall_s"] or 0)["config"]}
-    open(f"{PD}/C.txt", "w").write(f"{C}\n\nThe JSON lines above are graded benchmark calls. Questions:\nq1. How many lines have outcome \"pass\"? (integer)\nq2. How many have finish_reason \"length\"? (integer)\nq3. Which line has the largest wall_s? Answer as problem/config.\nFinish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":\"problem/config\"}}\n")
+    run.write_file_atomic(f"{PD}/C.txt", f"{C}\n\nThe JSON lines above are graded benchmark calls. Questions:\nq1. How many lines have outcome \"pass\"? (integer)\nq2. How many have finish_reason \"length\"? (integer)\nq3. Which line has the largest wall_s? Answer as problem/config.\nFinish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":\"problem/config\"}}\n")
     # B: whole-repo, too big for Haiku: code + docs + full result rows
     big = blob(code + ["PLAN.md"] + docs[:20]) + "\n" + "\n".join(json.dumps(r) for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p))
-    open(f"{PD}/B.txt", "w").write(f"{big}\n\nQuestions about everything above. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\nq1. What is the value of CLAUDE_BUDGET_USD in bench/run.py?\nq2. How many rows with config \"subq-savant14-default\" have passed true? (integer)\nq3. Which PLAN.md deviation number covers the SubQ test? (integer)\n")
+    run.write_file_atomic(f"{PD}/B.txt", f"{big}\n\nQuestions about everything above. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\nq1. What is the value of CLAUDE_BUDGET_USD in bench/run.py?\nq2. How many rows with config \"subq-savant14-default\" have passed true? (integer)\nq3. Which PLAN.md deviation number covers the SubQ test? (integer)\n")
     ansB = {"q1": 8.0, "q2": sum(1 for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p) if r.get("config") == "subq-savant14-default" and r.get("passed")), "q3": 40}
-    a, g = sandwich(); open(f"{PD}/M.txt", "w").write(MEV)
-    json.dump({"A": ansA, "B": ansB, "C": ansC, "M": {"a_eth": a, "gross_profit_eth": g}}, open(f"{PD}/key.json", "w"), indent=1)
+    a, g = sandwich(); run.write_file_atomic(f"{PD}/M.txt", MEV)
+    run.write_file_atomic(f"{PD}/key.json", json.dumps({"A": ansA, "B": ansB, "C": ansC, "M": {"a_eth": a, "gross_profit_eth": g}}, indent=1))
     for n in "ABCM": print(n, os.path.getsize(f"{PD}/{n}.txt"), "bytes, about", os.path.getsize(f"{PD}/{n}.txt") // 4, "tokens")
     print(open(f"{PD}/key.json").read())
 
@@ -96,7 +118,13 @@ def grade(cell, text):
     try: got = json.loads(m[-1])
     except ValueError: return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
-    key = json.load(open(f"{PD}/key.json"))[cell[0]]
+    try:
+        data = json.load(open(f"{PD}/key.json"))
+        key = data[cell[0]]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"subq_probes: cannot read answer key for {cell[0]}: {type(exc).__name__}: {exc}")
+    if not isinstance(key, dict):
+        raise SystemExit(f"subq_probes: malformed answer key for {cell[0]}: expected an object")
 
     def num(z):
         if isinstance(z, bool): return None
@@ -115,14 +143,26 @@ def grade(cell, text):
 def spent():
     total = run.subq_spend()
     if os.path.exists(OUT):
-        with open(OUT) as src:
-            total += sum(run.subq_cost_of(json.loads(line)) for line in src if line.strip())
+        try:
+            with open(OUT) as src:
+                for line in src:
+                    if not line.strip(): continue
+                    try:
+                        row = json.loads(line)
+                    except ValueError as exc:
+                        raise SystemExit(f"subq_probes: malformed row in {OUT}: {exc}")
+                    total += run.subq_cost_of(row)
+        except OSError as exc:
+            raise SystemExit(f"subq_probes: cannot read {OUT}: {exc}")
     return total
 
 
 def haiku(prompt):
     t = time.monotonic()
-    r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), input=prompt, capture_output=True, text=True, cwd=PD, timeout=1200)
+    try:
+        r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), input=prompt, capture_output=True, text=True, cwd=PD, timeout=1200)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SystemExit(f"subq_probes: cannot run {run.CLAUDE}: {exc}")
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
@@ -139,8 +179,17 @@ def haiku(prompt):
     return run.scrub_data(res)
 
 
+CELLS = ("A-subq", "A-haiku", "B-subq", "C-subq", "C-haiku", "M-subq", "M-ergo", "M-haiku")
+
+
 def cell(name):
-    c, who = name.split("-"); prompt = open(f"{PD}/{c}.txt").read()
+    if name not in CELLS:
+        raise SystemExit(f"subq_probes: unknown cell {name!r}")
+    c, who = name.split("-")
+    try:
+        prompt = open(f"{PD}/{c}.txt").read()
+    except OSError as exc:
+        raise SystemExit(f"subq_probes: cannot read prompt for {name} (probe input {PD}/{c}.txt): {exc}")
     if who == "subq":
         if spent() >= STOP_USD: raise SystemExit(f"stop: SubQ spend ${spent():.2f} >= ${STOP_USD}")
         res, _ = run.call_subq_stream("subq-savant-1.4", prompt); res["cli"] = "subq"; model = "subq-savant-1.4"
@@ -151,8 +200,41 @@ def cell(name):
     outcome, got = grade(name, res.get("text")) if not res.get("is_error") else (res.get("outcome") or "infrastructure_error", None)
     row = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "probe": name, "model": model, "cli": res["cli"], "outcome": outcome, "answer": got,
            **{k: res.get(k) for k in ("wall_s", "in_tok", "out_tok", "reasoning_tok", "cost_usd", "finish_reason", "http_status", "error")}, "text_tail": (res.get("text") or "")[-600:]}
-    open(OUT, "a").write(json.dumps(row) + "\n"); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
+    run.write_rows(OUT, [json.dumps(row) + "\n"]); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
+
+
+USAGE = "usage: python3 -m tools.subq_probes build | run CELL... (cells: " + " ".join(CELLS) + ")"
+
+
+def usage_error(message):
+    print(USAGE, file=sys.stderr)
+    print(f"subq_probes: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        usage_error("missing command")
+    if argv[0] in ("-h", "--help"):
+        print(USAGE)
+        return 0
+    if argv[0] == "build":
+        if len(argv) != 1:
+            usage_error("build takes no arguments")
+        build()
+        return 0
+    if argv[0] == "run":
+        if len(argv) < 2:
+            usage_error("run needs at least one cell")
+        unknown = [c for c in argv[1:] if c not in CELLS]
+        if unknown:
+            usage_error(f"unknown cell(s): {', '.join(unknown)}")
+        for name in argv[1:]:
+            cell(name)
+        return 0
+    usage_error(f"unknown command {argv[0]!r}")
 
 
 if __name__ == "__main__":
-    build() if sys.argv[1] == "build" else [cell(n) for n in sys.argv[2:]]
+    raise SystemExit(main())

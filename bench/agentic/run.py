@@ -5,10 +5,11 @@ python3 -m bench.agentic.run --export        # rebuild results/2026-10-22b-agent
 
 Cache entry: cache/agentic/<sha256>.json. The key covers config, CLI version, harness flags, the task prompt, a hash of the
 task's starting repo and hidden tests, and the repeat number."""
-import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time
+import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
+from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
@@ -215,10 +216,22 @@ def pytest(w, *args, source=None, collect=False):
     runner = os.path.join(ROOT, "bench", "agentic", "pytest_runner.py")
     env = sandbox_env(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
     cmd = ["python3", "-B", "-I", runner, source or w, output, "-q", "-p", "no:cacheprovider", "--rootdir", w, "-c", "/dev/null", "--noconftest"]
+    p = subprocess.Popen(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
-        r = subprocess.run(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env, capture_output=True, text=True, timeout=300)
-    except subprocess.TimeoutExpired:
-        return dict(ok=False, passed=0, failed=0, tail="pytest timeout", collected_ids=[], reports=[], deselected=[])
+        try:
+            stdout, stderr = p.communicate(timeout=300)
+        except subprocess.TimeoutExpired:
+            _kill_group(p)
+            try: p.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                p.kill(); p.wait()
+            for stream in (p.stdout, p.stderr):
+                if stream: stream.close()
+            return dict(ok=False, passed=0, failed=0, tail="pytest timeout", collected_ids=[], reports=[], deselected=[])
+        r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
+    finally:
+        _kill_group(p)
     bad_receipt = dict(collected_ids=[], reports=[], deselected=[])
     try:
         if os.path.exists(output):
@@ -344,12 +357,11 @@ def _restore_tree(root, snap):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.lexists(path):
             st = os.lstat(path)
-            if not stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
-                if stat.S_ISDIR(st.st_mode):
-                    shutil.rmtree(path)
-                else:
-                    os.unlink(path)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+            if stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode):
+                shutil.rmtree(path)
+            else:
+                os.unlink(path)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(path, flags, 0o644)
         with os.fdopen(fd, "wb") as f:
             f.write(data)
@@ -434,18 +446,30 @@ def one(config, task, rep, lanes, regrade=False):
             res, raw = failure(exc, time.monotonic() - t0)
         wall = time.monotonic() - t0
         res.pop("wall_s", None)
-        if _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot:
-            _restore_tree(task_dir, snapshot)
+        def template_changed():
+            return _snapshot_tree(task_dir) != snapshot or _snapshot_tree(t) != snapshot
+
+        def tampered_result():
+            if _snapshot_tree(task_dir) != snapshot:
+                _restore_tree(task_dir, snapshot)
             if _snapshot_tree(t) != snapshot:
                 _restore_tree(t, snapshot)
-            vis = hid = dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+            return dict(ok=False, passed=0, failed=0, tail="task template tampered", collected_ids=[], reports=[], deselected=[])
+
+        if template_changed():
+            vis = hid = tampered_result()
         else:
             tampered = [f for f, b in orig_tests.items() if read_file(os.path.join(w, "tests", f)) != b]
             want = re.findall(r"tests/(test_\w+\.py)", prompt)
             own = all(os.path.exists(os.path.join(w, "tests", f)) for f in want)
             if not res.get("is_error"):
                 vis = visible_pytest(w)
-                hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
+                if template_changed():
+                    vis = hid = tampered_result()
+                else:
+                    hid = hidden_pytest(w, os.path.join(task_dir, "solution"), os.path.join(task_dir, "hidden", "test_hidden.py"))
+                    if template_changed():
+                        vis = hid = tampered_result()
     except SpendLimit as exc:
         return str(exc)
     finally:
@@ -498,6 +522,13 @@ def one(config, task, rep, lanes, regrade=False):
 
 
 def export(output=None, keys=None, cli_filter=None):
+    if output is not None:
+        try:
+            output = os.fspath(output)
+        except TypeError:
+            raise SystemExit("agentic export: output path must be a string or path")
+        if not isinstance(output, str) or not output.strip():
+            raise SystemExit("agentic export: output path must not be empty")
     output = output or OUT
     rows = []
     for f in sorted(os.listdir(CACHE)) if os.path.isdir(CACHE) else []:
@@ -565,6 +596,8 @@ def main(argv=None):
     ap.add_argument("--regrade", action="store_true", help="allow new model calls for legacy verdicts under the current grader")
     ap.add_argument("--output", help="results file; agy runs default to results/2026-11-26-agy-agentic.jsonl")
     a = ap.parse_args(argv)
+    if a.output is not None and not a.output.strip():
+        ap.error("--output must not be empty")
     if a.export:
         return export(a.output)
     if not a.configs:
@@ -575,7 +608,8 @@ def main(argv=None):
         ap.error(str(exc))
     unsupported = [c for c in cfgs if CONFIGS[c][0] not in ("claude", "codex", "agy")]
     if unsupported: ap.error(f"unsupported agentic config(s): {', '.join(unsupported)}")
-    tasks = TASK_IDS if a.tasks == "all" else [t.strip() for t in a.tasks.split(",") if t.strip()]
+    tasks_arg = a.tasks.strip()
+    tasks = TASK_IDS if tasks_arg == "all" else [t.strip() for t in tasks_arg.split(",") if t.strip()]
     if not tasks: ap.error("--tasks must name at least one task")
     unknown_t = [t for t in tasks if t not in TASK_IDS]
     if unknown_t: ap.error(f"unknown task(s): {', '.join(unknown_t)}")

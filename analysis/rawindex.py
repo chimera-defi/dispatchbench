@@ -3,8 +3,10 @@ analysis.dataset folds file_index() into dataset.json's generated_from; analysis
 from datetime import date
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import stat
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORTING = (
@@ -12,9 +14,26 @@ SUPPORTING = (
     "results/quality.jsonl", "results/quality_meta.json",
     "results/2026-11-01-hetzner-notes.json",
 )
+
+
+def read_bytes(path):
+    """Read a regular, unlinked file without following a symlink."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+            raise OSError("refusing to read a linked or non-regular file")
+        with os.fdopen(fd, "rb") as source:
+            fd = None
+            return source.read()
+    finally:
+        if fd is not None:
+            try: os.close(fd)
+            except OSError: pass
+
+
 def sha256(path):
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
+    return hashlib.sha256(read_bytes(path)).hexdigest()
 
 
 def run_date(path, rows):
@@ -61,8 +80,12 @@ def repo_task_counts(root):
         path = root / "results" / f"{name}.jsonl"
         if not path.exists() or path.is_symlink():
             continue
+        try:
+            text = path.read_bytes().decode("utf-8", "replace")
+        except OSError as exc:
+            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
         rows = []
-        for line in path.read_text(encoding="utf-8").split("\n"):
+        for line in text.split("\n"):
             if not line.strip():
                 continue
             try:
@@ -85,7 +108,11 @@ def file_index(root=ROOT):
     for path in sorted((root / "results").rglob("*.jsonl")):
         if path.is_symlink():
             continue
-        lines = [line for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
+        try:
+            text = path.read_bytes().decode("utf-8", "replace")
+        except OSError as exc:
+            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
+        lines = [line for line in text.split("\n") if line.strip()]
         rows = []
         for line in lines:
             try:
@@ -95,6 +122,10 @@ def file_index(root=ROOT):
             if isinstance(row, dict):
                 rows.append(row)
         run = path.relative_to(root / "results").with_suffix("").as_posix()
-        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": len(lines), "date": run_date(path, rows), "lanes": lanes(rows), "sha256": sha256(path)})
+        try:
+            digest = sha256(path)
+        except OSError as exc:
+            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
+        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": len(lines), "date": run_date(path, rows), "lanes": lanes(rows), "sha256": digest})
     return out
 
