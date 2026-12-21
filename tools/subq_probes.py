@@ -19,15 +19,37 @@ STOP_USD = 2.00
 
 
 def files(globs):
-    return [p for p in subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split("\n") if p and any(p.startswith(g) for g in globs)]
+    try:
+        listed = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"subq_probes: cannot list repo files: {exc}")
+    return [p for p in listed.split("\n") if p and any(p.startswith(g) for g in globs)]
 
 
 def blob(paths):
-    return "\n".join(f"=== FILE {p} ===\n{open(os.path.join(ROOT, p), errors='replace').read()}" for p in paths)
+    parts = []
+    for p in paths:
+        try:
+            parts.append(f"=== FILE {p} ===\n{open(os.path.join(ROOT, p), errors='replace').read()}")
+        except OSError as exc:
+            raise SystemExit(f"subq_probes: cannot read {p}: {exc}")
+    return "\n".join(parts)
 
 
 def rows(path):
-    return [json.loads(line) for line in open(os.path.join(ROOT, path)) if line.strip()]
+    out = []
+    try:
+        src = open(os.path.join(ROOT, path))
+    except OSError as exc:
+        raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
+    with src:
+        for line in src:
+            if not line.strip(): continue
+            try:
+                out.append(json.loads(line))
+            except ValueError as exc:
+                raise SystemExit(f"subq_probes: malformed row in {path}: {exc}")
+    return out
 
 
 def sandwich():
@@ -96,7 +118,10 @@ def grade(cell, text):
     try: got = json.loads(m[-1])
     except ValueError: return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
-    key = json.load(open(f"{PD}/key.json"))[cell[0]]
+    try:
+        key = json.load(open(f"{PD}/key.json"))[cell[0]]
+    except (OSError, ValueError, KeyError) as exc:
+        raise SystemExit(f"subq_probes: cannot read answer key {PD}/key.json: {exc}")
 
     def num(z):
         if isinstance(z, bool): return None
@@ -116,13 +141,22 @@ def spent():
     total = run.subq_spend()
     if os.path.exists(OUT):
         with open(OUT) as src:
-            total += sum(run.subq_cost_of(json.loads(line)) for line in src if line.strip())
+            for line in src:
+                if not line.strip(): continue
+                try:
+                    row = json.loads(line)
+                except ValueError as exc:
+                    raise SystemExit(f"subq_probes: malformed row in {OUT}: {exc}")
+                total += run.subq_cost_of(row)
     return total
 
 
 def haiku(prompt):
     t = time.monotonic()
-    r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), input=prompt, capture_output=True, text=True, cwd=PD, timeout=1200)
+    try:
+        r = subprocess.run([run.CLAUDE, "-p", "--model", "claude-haiku-5-5", "--effort", "low"] + run.CLAUDE_FLAGS, env=model_env("claude"), input=prompt, capture_output=True, text=True, cwd=PD, timeout=1200)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SystemExit(f"subq_probes: cannot run {run.CLAUDE}: {exc}")
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
@@ -140,7 +174,11 @@ def haiku(prompt):
 
 
 def cell(name):
-    c, who = name.split("-"); prompt = open(f"{PD}/{c}.txt").read()
+    c, who = name.split("-")
+    try:
+        prompt = open(f"{PD}/{c}.txt").read()
+    except OSError as exc:
+        raise SystemExit(f"subq_probes: cannot read probe input {PD}/{c}.txt: {exc}")
     if who == "subq":
         if spent() >= STOP_USD: raise SystemExit(f"stop: SubQ spend ${spent():.2f} >= ${STOP_USD}")
         res, _ = run.call_subq_stream("subq-savant-1.4", prompt); res["cli"] = "subq"; model = "subq-savant-1.4"
@@ -154,5 +192,31 @@ def cell(name):
     open(OUT, "a").write(json.dumps(row) + "\n"); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
 
 
+USAGE = ("usage: python3 -m tools.subq_probes build | run CELL...\n"
+         "       cells: A-subq A-haiku B-subq C-subq C-haiku M-subq M-ergo M-haiku")
+CELLS = {"A": ("subq", "haiku"), "B": ("subq",), "C": ("subq", "haiku"), "M": ("subq", "ergo", "haiku")}
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        print(USAGE, file=sys.stderr); return 2
+    if argv[0] in ("-h", "--help"):
+        print(USAGE); return 0
+    if argv[0] == "build":
+        if len(argv) != 1:
+            print(USAGE, file=sys.stderr); return 2
+        build(); return 0
+    if argv[0] != "run" or not argv[1:]:
+        print(USAGE, file=sys.stderr); return 2
+    for n in argv[1:]:
+        parts = n.split("-")
+        if len(parts) != 2 or parts[0] not in CELLS or parts[1] not in CELLS[parts[0]]:
+            print(f"{USAGE}\nsubq_probes: unknown cell {n!r}", file=sys.stderr); return 2
+    for n in argv[1:]:
+        cell(n)
+    return 0
+
+
 if __name__ == "__main__":
-    build() if sys.argv[1] == "build" else [cell(n) for n in sys.argv[2:]]
+    raise SystemExit(main())
