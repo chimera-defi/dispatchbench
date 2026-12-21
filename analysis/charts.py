@@ -3,9 +3,10 @@ import math
 import os
 import re
 import textwrap
+from xml.sax.saxutils import escape
+
 from analysis import configs, dataset
 from analysis.labels import DISP, TESTS, plabel
-from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "report", "charts")
@@ -46,9 +47,6 @@ def FAMILY(c):
 # Per-label vertical offsets so neighbouring points' labels do not collide.
 LABEL_DY = {"luna-low": 18, "luna-low-bare": 18, "sol61-medium": 18, "sol56-high": 18}  # the 100% row holds three configs
 LABEL_LEFT = {"haiku-low", "sonnet-medium"}  # left of the point, clear of luna-high and the 100% row
-HERO_LEFT = {"sonnet-medium": 18, "haiku-medium": 4}  # README hero: left of the point, label dy; clear of the 100% row picks
-
-
 def hexagon(x, y, r):
     """Flat-top hexagon points: Grok's own mark, distinct from every other series' shape."""
     return " ".join(f"{x + r * math.cos(math.radians(a)):.1f},{y + r * math.sin(math.radians(a)):.1f}" for a in range(0, 360, 60))
@@ -155,22 +153,32 @@ def free_spot(candidates, x, y, tw, boxes, taken, bottom, xmin=96, right=754, to
         return lx, ly, anchor, rect
 
 
-def pareto_chart(s, hero=False):
-    """hero: README version, no intervals, labels only on the frontier and the Winner picks."""
-    from analysis.dataset import WINNER_PICKS
+def nearest_free_spot(x, y, tw, boxes, taken, bottom):
+    """The closest in-bounds label slot on a 3 px grid, clear of other labels and every mark but its own."""
+    grid = [(lx, ly) for ly in range(42, math.floor(bottom - 3) + 1, 3)
+            for lx in range(96, math.floor(754 - tw) + 1, 3)]
+    grid.sort(key=lambda p: math.hypot(p[0] - x, p[1] - y))
+    candidates = [(lx - x, ly - y, "start") for lx, ly in grid]
+    for pad in (8, 4):
+        spot = free_spot(candidates, x, y, tw, boxes, taken, bottom, pad=pad)
+        if spot is not None: return spot
+    return free_spot(candidates, x, y, tw, [], [], bottom)  # in bounds at least: no free clear slot exists
+
+
+def pareto_chart(s):
     cfg = {c: v for c, v in s["configs"].items() if v["usd_per_pass"]}
     extra = plotted(s.get("exploratory"))  # exploratory, not on the pre-registered frontier
     allc = {**cfg, **extra}
-    # Grok is drawn on the same scale, never used to set it, and never joins the frontier. The README hero stays the full ladder.
+    # Grok is drawn on the same scale, never used to set it, and never joins the frontier.
     # grok47-medium ran p01-p06 only, so it stays off the plot.
-    grok = {} if hero else plotted(s.get("grok"))
+    grok = plotted(s.get("grok"))
     W, H, L, R, T, B = 760, 480, 96, 30, 50, 80
     xs = [v["usd_per_pass"] for v in allc.values()]
-    x0, x1 = min(xs) / 1.6, max(xs) * 1.6; y0 = 0.6
+    x0, x1 = min(xs) / 1.6, max(xs) * 1.6; y0 = 0.5
     X = log_scale(x0, x1, L, W, R)
     Y = lambda p: H - B - (p - y0) / (1 - y0) * (H - T - B)
-    b = [text(L, 24, "Pass rate vs $ per pass, main ladder (up and left is better)" if hero else "Pass rate vs cost per passing solution (main ladder p01-p12, x log)", 14, weight="600")]
-    for p in (0.6, 0.7, 0.8, 0.9, 1.0):
+    b = [text(L, 24, "Pass rate vs cost per passing solution (main ladder p01-p12, x log)", 14, weight="600")]
+    for p in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0):
         b += hgrid(Y(p), W - R, f"{100 * p:.0f}%", L)
     b += log_x_axis(X, x0, x1, T, H - B, (L + W - R) / 2, "$ per passing call")
     b.append(text(26, (T + H - B) / 2, "pass rate (12 problems × 5 attempts)", 12, "middle", MUTED, rotate=-90))
@@ -184,8 +192,7 @@ def pareto_chart(s, hero=False):
         taken.append((x, y))
         lo, hi = v["ci95_plot"]
         col = FAMILY(c)
-        if not hero:
-            b.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{Y(max(lo, y0)):.1f}' y2='{Y(hi):.1f}' stroke='{col}' stroke-width='2' opacity='0.35'/>")
+        b.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{Y(max(lo, y0)):.1f}' y2='{Y(hi):.1f}' stroke='{col}' stroke-width='2' opacity='0.35'/>")
         if hollow:
             b.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='5.5' fill='{PLATE}' stroke='{col}' stroke-width='2'/>")
         else:
@@ -193,14 +200,6 @@ def pareto_chart(s, hero=False):
         right = x > W - R - 170 or c in LABEL_LEFT
         rate = f"{v['passes']}/{v['n']} finished; $ of finished calls only" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
         label = f"{DISP(c)} ({rate}){' *' if v['cost_kind'] == 'proxy' else ''}{', exploratory' if c in extra else ''}"
-        if hero:
-            if not (on or c in WINNER_PICKS): continue
-            pick = WINNER_PICKS.get(c)
-            label = f"{DISP(c)}{' ✓ ' + pick if pick else ''}"
-            left = c in HERO_LEFT or (c in LABEL_LEFT and v["pass_at_1"] < 1)
-            dy = HERO_LEFT.get(c, -10 if v["pass_at_1"] == 1 else 4)
-            b.append(text(x - 10 if left else x + 10, y + dy, label, 12, "end" if left else "start", INK, "600" if pick else "normal"))
-            continue
         pending.append((c, x, y, right, label, hollow, col, on))
     # Labels go down after every mark is known. Each takes its preferred spot, else the nearest free one (a leader joins a
     # moved label to its mark); no label box may touch another label box or a mark.
@@ -238,9 +237,8 @@ def pareto_chart(s, hero=False):
         label_boxes.append(rect)
         if abs(ly - y) >= 20 or abs(lx - x) > 10: b.append(leader(x, y, lx, ly, col))  # the 100% row is already full, so a moved Grok label keeps a leader
         b.append(text(lx, ly, label, 11, anchor, INK))
-    b.append(text(L, H - 10, "Dashed: best trade-offs. Hollow: fast mode. Codex $ is a token-price estimate." if hero else
-                  "Dashed: best trade-offs. Bars: 95% CI. Solid: normal speed; hollow: fast mode. * Codex cost is proxy.", 10, fill=MUTED))
-    note = "" if hero else (s.get("facts") or {}).get("grok_chart_note", "")
+    b.append(text(L, H - 10, "Dashed: best trade-offs. Bars: 95% CI. Solid: normal speed; hollow: fast mode. * Codex cost is proxy.", 10, fill=MUTED))
+    note = (s.get("facts") or {}).get("grok_chart_note", "")
     if note:
         lines = textwrap.wrap(note, (W - L) // 6)
         b.extend(text(L, H + 8 + i * 12, line, 10, fill=MUTED) for i, line in enumerate(lines))
@@ -344,7 +342,7 @@ def rung_chart(s, ds=None):
     rungs = sorted({g for r in cfg.values() for g in r}, key=lambda g: int(g[1:]))
     names = sorted(cfg, key=lambda c: ORDER.index(c) if c in ORDER else len(ORDER))  # Devin last: it is not in ORDER
     L, T, cw, rh = 190, 270, 90, 30
-    W = L + len(rungs) * cw + 12
+    W = L + len(rungs) * cw + 52
     H = T + rh * len(names) + 40
     probs = {g: [plabel(q) for q in sorted(s["problems"]) if f"L{s['problems'][q]['rung']}" == g] for g in rungs}
     caption = ds["facts"]["rung_caption"]
@@ -398,9 +396,10 @@ def heatmap(s):
     dv = {**dv, **{c: {"by_group": {p: {"not_measured": 1} for p in ink_cut.get(c, ())}} for c in (configs.INKLING_PRIMARY, configs.INKLING_LADDER, configs.COLAB_CONFIG)}}
     probs = sorted(s["problems"], key=lambda q: (s["problems"][q]["rung"], q)); cw, ch, L, T, gap = 50, 24, 250, 130, 14
     X = lambda j: L + j * cw + (gap if cols[j][2] else 0)
-    W, H = X(len(cols) - 1) + cw + 20, T + ch * len(probs) + 40
-    b = [text(12, 24, "Passes out of 5 per problem and config", 14, weight="600"),
-         text(12, 42, "Main ladder, p01–p12, rungs L1–L6 (2 per rung). Left: main run. Right, family colours: exploratory configs; ⚡ = fast mode. Last columns: Devin, Hetzner and Inkling, exploratory, 1 try per problem (0 or 1), except the agy columns (passes/attempts, partial) and devinflash-medium (5).", 11, fill=MUTED)]
+    W, H = X(len(cols) - 1) + cw + 100, T + ch * len(probs) + 40
+    cap = "Main ladder, p01–p12, rungs L1–L6 (2 per rung). Left: main run. Right, family colours: exploratory configs; ⚡ = fast mode. Last columns: Devin, Hetzner and Inkling, exploratory, 1 try per problem (0 or 1), except the agy columns (passes/attempts, partial) and devinflash-medium (5)."
+    b = [text(12, 24, "Passes out of 5 per problem and config", 14, weight="600")]
+    b += [text(330, 24 + 16 * i, line, 11, fill=MUTED) for i, line in enumerate(textwrap.wrap(cap, 150))]
     for j, (c, _, _x) in enumerate(cols):  # rotated headers so every config fits
         b.append(text(X(j) + cw / 2 + 4, T - 8, DISP(c), 11, "start", FAMILY(c), rotate=-55))
     for i, p in enumerate(probs):
@@ -423,7 +422,7 @@ def heatmap(s):
             fill, op = ("var(--bad)", 0.35) if k == 0 else ("var(--good)", 0.1 + 0.09 * k * 5 / top)
             b.append(f"<rect x='{X(j) + 1}' y='{y + 1}' width='{cw - 2}' height='{ch - 2}' fill='{fill}' opacity='{op:.2f}'/>")
             b.append(text(X(j) + cw / 2, y + ch / 2 + 4, k, 11, "middle", INK))
-    return svg(W, H, b)
+    return svg(W, H + 12, b, y=-12)
 
 
 def floor_chart(s):
