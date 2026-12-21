@@ -591,6 +591,13 @@ def _json_request(url, body, key):
     return req
 
 
+def _http_error_body(exc, scrub):
+    try:
+        return scrub(exc.read().decode(errors="replace")), None
+    except (OSError, http.client.HTTPException, ValueError) as read_exc:
+        return "", scrub(f"{type(read_exc).__name__}: {read_exc}")
+
+
 def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     """One non-streaming chat completion; no tools, no system prompt, no effort parameter. Every error string is scrubbed of the key."""
     subq = cli == "subq"
@@ -608,8 +615,9 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
         with urllib.request.urlopen(req, timeout=1200) as r:
             res["http_status"] = r.status; raw = r.read().decode(errors="replace")
     except urllib.error.HTTPError as exc:
-        res["http_status"] = exc.code; raw = scrub(exc.read().decode(errors="replace"))
-        res.update(wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300])
+        res["http_status"] = exc.code; raw, read_error = _http_error_body(exc, scrub)
+        detail = raw if read_error is None else read_error
+        res.update(wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {detail}"[:300])
         return res, raw
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:  # timeouts land here; charged worst case by bedrock_spend
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error")
@@ -680,8 +688,9 @@ def call_subq_stream(mid, prompt):
                     if isinstance(content, str): parts.append(content)
                     fin = ch.get("finish_reason") or fin
     except urllib.error.HTTPError as exc:
-        raw = scrub(exc.read().decode(errors="replace"))
-        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {raw}"[:300]); return res, ""
+        body, read_error = _http_error_body(exc, scrub)
+        detail = body if read_error is None else read_error
+        res.update(http_status=exc.code, wall_s=time.monotonic() - t, error=f"HTTP {exc.code}: {detail}"[:300]); return res, ""
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         res.update(wall_s=time.monotonic() - t, error=scrub(f"{type(exc).__name__}: {exc}")[:300], outcome="timeout" if "timed out" in str(exc) else "harness_error"); return res, ""
     res["wall_s"] = time.monotonic() - t
