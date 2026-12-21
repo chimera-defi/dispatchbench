@@ -111,6 +111,20 @@ def test_offline_analysis_reports_paired_changes_failures_and_unmeasured_cost():
     assert "small pilot" in result["interpretation"]
 
 
+def test_existing_dispatchbench_cache_reuses_hits_and_retries_infrastructure_once(tmp_path):
+    manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
+    job = manifest["jobs"][0]
+    path = plan.cache_path(tmp_path, job)
+    path.parent.mkdir(parents=True)
+    assert plan.cache_state_for(tmp_path, job) == (None, None)
+    path.write_text(json.dumps({"error": "connection reset", "error_type": "infrastructure", "is_error": True, "retry_count": 0}))
+    assert plan.cache_state_for(tmp_path, job)[0] is None
+    path.write_text(json.dumps({"error": "connection reset", "error_type": "infrastructure", "is_error": True, "retry_count": 1}))
+    assert plan.cache_state_for(tmp_path, job)[0] == "cached"
+    path.write_text(json.dumps({"error": None, "is_error": False, "wall_s": 10.0}))
+    assert plan.cache_state_for(tmp_path, job)[0] == "cached"
+
+
 def test_ignored_thinking_flag_is_rejected():
     manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
     job = next(job for job in manifest["jobs"] if job["arm"] == "low")

@@ -5,6 +5,8 @@ import json
 import random
 from pathlib import Path
 
+from bench.run import cache_state
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "bench" / "effort_pair_fixtures.json"
 OUTPUT = ROOT / "docs" / "effort_pairs_28020"
@@ -34,6 +36,14 @@ PROVIDERS = {
         ]
     }
 }
+
+
+def cache_path(root, job):
+    return Path(root) / "cache" / "effort_pairs" / f"{job['cache_key']}.json"
+
+
+def cache_state_for(root, job):
+    return cache_state(str(cache_path(root, job)))
 
 
 def canonical(value):
