@@ -305,7 +305,8 @@ def test_avoid_is_one_rule_for_every_full_main_ladder_row():
 def test_currency_ticks_handle_zero():
     ticks = dataset._currency_ticks([0.0, 1.0])
     assert ticks[0] == (0.0, "$0")
-    assert (1.0, "$1.00") in ticks
+    assert (1.0, "$1") in ticks
+    assert (2.0, "$2") in dataset._currency_ticks([0.0, 2.0])
     assert all(v >= 0 for v, _ in ticks)
     assert dataset._currency_ticks([0.0])[0] == (0.0, "$0")
 
