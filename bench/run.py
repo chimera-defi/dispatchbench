@@ -820,9 +820,10 @@ def main():
     unknown = [c for c in cfgs if c not in CONFIGS]
     if unknown: ap.error(f"unknown config(s): {', '.join(unknown)}")
     if len(set(cfgs)) != len(cfgs): ap.error("duplicate configs would call the same cells twice")
-    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems)
+    problems_arg = a.problems.strip()
+    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(problems_arg)
     if pids is None:
-        pids = [p.strip() for p in a.problems.split(",") if p.strip()]
+        pids = [p.strip() for p in problems_arg.split(",") if p.strip()]
         if not pids: ap.error("--problems must name at least one problem")
         unknown_p = [p for p in pids if p not in problems.IDS]
         if unknown_p: ap.error(f"unknown problem(s): {', '.join(unknown_p)}")

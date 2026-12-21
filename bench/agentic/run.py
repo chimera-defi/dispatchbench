@@ -572,7 +572,8 @@ def main(argv=None):
         ap.error(str(exc))
     unsupported = [c for c in cfgs if CONFIGS[c][0] not in ("claude", "codex", "agy")]
     if unsupported: ap.error(f"unsupported agentic config(s): {', '.join(unsupported)}")
-    tasks = TASK_IDS if a.tasks == "all" else [t.strip() for t in a.tasks.split(",") if t.strip()]
+    tasks_arg = a.tasks.strip()
+    tasks = TASK_IDS if tasks_arg == "all" else [t.strip() for t in tasks_arg.split(",") if t.strip()]
     if not tasks: ap.error("--tasks must name at least one task")
     unknown_t = [t for t in tasks if t not in TASK_IDS]
     if unknown_t: ap.error(f"unknown task(s): {', '.join(unknown_t)}")
