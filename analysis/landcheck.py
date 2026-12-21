@@ -105,7 +105,11 @@ class Tables(HTMLParser):
         if self.table is None: return
         if tag == "tr": self.row = []
         if tag in ("td", "th") and self.row is not None:
-            self.cell = dict(tag=tag, text=[], span=int(attrs.get("colspan", 1)))
+            try:
+                span = int(attrs.get("colspan", 1))
+            except (TypeError, ValueError):
+                span = 1
+            self.cell = dict(tag=tag, text=[], span=span)
 
     def handle_data(self, data):
         if self.cell is not None: self.cell["text"].append(data)
