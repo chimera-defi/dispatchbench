@@ -97,9 +97,12 @@ def grade(cell, text):
     except ValueError: return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
     try:
-        key = json.load(open(f"{PD}/key.json"))[cell[0]]
+        data = json.load(open(f"{PD}/key.json"))
+        key = data[cell[0]]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise SystemExit(f"subq_probes: cannot read answer key for {cell[0]}: {type(exc).__name__}: {exc}")
+    if not isinstance(key, dict):
+        raise SystemExit(f"subq_probes: malformed answer key for {cell[0]}: expected an object")
 
     def num(z):
         if isinstance(z, bool): return None
