@@ -317,6 +317,11 @@ def test_usd_axis_ticks_drop_trailing_zeros_from_one():
     assert dataset.usd(1000, tick=True) == "$1,000"
 
 
+def test_usd_rounding_up_to_one_dollar_keeps_two_decimals():
+    assert dataset.usd(0.999) == "$1.00"
+    assert dataset.usd(0.999, tick=True) == "$1"
+
+
 def test_explorer_panel_staircase_is_its_own_frontier(ds):
     exp = ds["explorer"]
     rows = {r["key"]: r for r in exp["rows"]}

@@ -264,6 +264,9 @@ def usd(v, sig=2, tick=False):
         text = f"{v:,.2f}"
         return "$" + (text.rstrip("0").rstrip(".") if tick else text)
     d = Decimal(f"{v:.{sig}g}")
+    if d >= 1:
+        text = f"{d:,.2f}"
+        return "$" + (text.rstrip("0").rstrip(".") if tick else text)
     value = format(d, "f")
     if tick:
         return "$" + (value.rstrip("0").rstrip(".") if "." in value else value)
