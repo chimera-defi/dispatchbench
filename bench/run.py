@@ -461,7 +461,7 @@ def cut_by_old_cap(prior):
     model = prior.get("model")
     if not isinstance(model, str):
         return False
-    cap = 0 if prior.get("max_tokens") is None else prior.get("max_tokens")
+    cap = prior.get("max_tokens")
     if not _finite_count(cap):
         return False
     return cap < bedrock_cap(model)

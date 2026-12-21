@@ -265,3 +265,26 @@ def test_read_limits_ignores_non_object_json_lines(monkeypatch):
     proc = _FakeProc(lines)
     monkeypatch.setattr(codex_limits.subprocess, "Popen", lambda *a, **k: proc)
     assert codex_limits.read_limits()["plan"] == "pro"
+
+
+@pytest.mark.parametrize("payload", [
+    {},
+    {"rateLimits": True},
+    {"rateLimits": {"planType": "pro", "primary": ["bad"], "secondary": {"usedPercent": 1}}},
+    {"rateLimits": {"planType": "pro", "primary": {"usedPercent": 1, "windowDurationMins": 10080, "resetsAt": 1e308}}},
+])
+def test_read_limits_tolerates_malformed_quota_fields(monkeypatch, payload):
+    proc = _FakeProc([_reply(1, {}), _reply(2, payload)])
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", lambda *a, **k: proc)
+    out = codex_limits.read_limits()
+    assert out["primary"] is None and out["secondary"] is None
+
+def test_main_tolerates_non_string_errors_and_malformed_previous_attempt(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    e1 = entry(is_error=True, error=500, text=None)
+    e2 = entry(config="sonnet-medium", cli="bedrock", previous_attempt=["bad"], ts="2026-12-15T00:00:01+00:00")
+    out = tmp_path / "rows.jsonl"
+    grade_all.main([e1, e2], out)
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert rows[0]["grade_detail"] == "500" and rows[1]["outcome"] == "pass" and "previous_attempt" not in rows[1]

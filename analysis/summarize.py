@@ -4,6 +4,7 @@ Every number in the README and the report comes from dataset.json, and every sum
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
 import hashlib
+import io
 import json
 import os
 import statistics
@@ -47,7 +48,7 @@ def _raw_rows(p, *, skip_blank=False):
     if hit is None or hit[0] != stamp:
         rows = []
         try:
-            lines = raw.decode().splitlines()
+            lines = io.StringIO(raw.decode(), newline=None)
         except UnicodeDecodeError as exc:
             raise SystemExit(f"cannot read {os.path.relpath(p, ROOT)}: {exc}")
         for no, line in enumerate(lines, 1):
@@ -78,8 +79,8 @@ _DERIVED_CACHE = {}
 
 def _stat_key(p):
     try:
-        st = os.stat(os.path.join(RES, p))
-        return (st.st_mtime_ns, st.st_size)
+        with open(os.path.join(RES, p), "rb") as src:
+            return hashlib.sha256(src.read()).digest()
     except OSError:
         return None
 
@@ -228,9 +229,10 @@ def not_measured(r):
         return None
     if r.get("finish_reason") == "length":
         return "output cap"
-    if r.get("is_error") and ("wall cap" in (r.get("error") or "")
+    error = r.get("error") if isinstance(r.get("error"), str) else ""
+    if r.get("is_error") and ("wall cap" in error
                               or (r.get("cli") == "grok" and r.get("outcome") == "timeout"
-                                  and "timed out after 1200 seconds" in (r.get("error") or ""))):
+                                  and "timed out after 1200 seconds" in error)):
         return "wall limit"
     return None
 

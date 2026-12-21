@@ -1,4 +1,5 @@
 """Candidate code and candidate tests must not inherit credentials or host service configuration."""
+import json
 from types import SimpleNamespace
 
 from bench import grade_all, sandbox_env
@@ -192,6 +193,24 @@ def test_env_secret_scrub_handles_encoded_forms(monkeypatch):
     for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc, upper, wide):
         out = sandbox_env.scrub_secrets(f"leak {text} end")
         assert key not in out and enc not in out and enc.lower() not in out and text not in out and "[REDACTED]" in out, out
+
+
+def test_env_secret_scrub_handles_astral_unicode_escapes():
+    key = "\U0001f600secret!"
+    variants = (key, json.dumps(key)[1:-1], "\\U%08x" % ord(key[0]) + key[1:],
+                "\\u%04x\\u%04x" % (0xD83D, 0xDE00) + key[1:])
+    for text in variants:
+        out = sandbox_env.scrub_secrets(f"leak {text} end", {"FAKE_API_KEY": key})
+        assert key not in out and text not in out and "[REDACTED]" in out, out
+
+
+def test_plain_text_scrub_keeps_astral_surrogate_redaction():
+    from bench import run
+    key = "\U0001f600secret!"
+    variants = ("leak \\U0001f600" + key[1:] + " end", "leak \\ud83d\\ude00" + key[1:] + " end")
+    for text in variants:
+        out = run._scrub(text, key)
+        assert key not in out and key[1:] not in out.replace("[REDACTED]", "") and "[REDACTED]" in out, repr(out)
 
 
 def test_cli_error_slices_after_scrubbing(monkeypatch, tmp_path):
