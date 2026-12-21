@@ -9,6 +9,7 @@ import argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
+from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
@@ -215,10 +216,22 @@ def pytest(w, *args, source=None, collect=False):
     runner = os.path.join(ROOT, "bench", "agentic", "pytest_runner.py")
     env = sandbox_env(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
     cmd = ["python3", "-B", "-I", runner, source or w, output, "-q", "-p", "no:cacheprovider", "--rootdir", w, "-c", "/dev/null", "--noconftest"]
+    p = subprocess.Popen(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
-        r = subprocess.run(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env, capture_output=True, text=True, timeout=300)
-    except subprocess.TimeoutExpired:
-        return dict(ok=False, passed=0, failed=0, tail="pytest timeout", collected_ids=[], reports=[], deselected=[])
+        try:
+            stdout, stderr = p.communicate(timeout=300)
+        except subprocess.TimeoutExpired:
+            _kill_group(p)
+            try: p.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                p.kill(); p.wait()
+            for stream in (p.stdout, p.stderr):
+                if stream: stream.close()
+            return dict(ok=False, passed=0, failed=0, tail="pytest timeout", collected_ids=[], reports=[], deselected=[])
+        r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
+    finally:
+        _kill_group(p)
     bad_receipt = dict(collected_ids=[], reports=[], deselected=[])
     try:
         if os.path.exists(output):

@@ -520,3 +520,29 @@ def test_run_one_writes_raw_output_owner_only(monkeypatch, tmp_path):
     raw = raw_dir / (key + ".out")
     assert raw.read_text() == "RAW OUTPUT"
     assert stat.S_IMODE(os.stat(raw).st_mode) == 0o600
+
+
+def test_agentic_pytest_kills_background_children_on_normal_exit(tmp_path):
+    import os, signal, sys, time
+    from bench.agentic import run as agentic_run
+
+    pidfile = tmp_path / "child.pid"
+    (tmp_path / "test_spawn.py").write_text(
+        "import subprocess, sys\n"
+        "def test_spawn():\n"
+        "    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],\n"
+        "                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        f"    open({str(pidfile)!r}, 'w').write(str(p.pid))\n")
+    result = agentic_run.pytest(str(tmp_path), "test_spawn.py", source=str(tmp_path))
+    assert result["ok"] is True, result
+    pid = int(pidfile.read_text())
+    for _ in range(40):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        try: os.kill(pid, signal.SIGKILL)
+        except OSError: pass
+        raise AssertionError("pytest child process survived grading")
