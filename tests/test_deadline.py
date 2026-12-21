@@ -114,3 +114,11 @@ def test_deadline_continues_after_a_non_limit_error(monkeypatch):
     monkeypatch.setattr(run, "one", lambda *a: calls.append(a) or "ERR HTTP 500 overloaded")
     deadline.main()
     assert len(calls) == 1
+
+@pytest.mark.parametrize("bad_wall", [float("inf"), float("-inf"), float("nan")])
+def test_deadline_targets_skips_nonfinite_walls(tmp_path, bad_wall):
+    path = tmp_path / "source.jsonl"
+    rows = [dict(config="sonnet-medium", problem="p", phase="main", repeat=1, wall_s=bad_wall, is_error=False),
+            dict(config="haiku-low", problem="p", phase="main", repeat=1, wall_s=45, is_error=False)]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert deadline.targets(path) == {}

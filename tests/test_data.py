@@ -44,6 +44,27 @@ def test_load_cache_invalidates_when_same_size_rewrite_keeps_mtime(tmp_path):
     assert summarize.load(str(p)) == [{"v": 1}]
 
 
+def test_load_keeps_unicode_line_separators_inside_jsonl_rows(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    row = {"v": "a\u2028b\u2029c\x85d"}
+    p.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert summarize.load(str(p)) == [row]
+
+
+def test_memoized_derived_cache_invalidates_when_same_size_rewrite_keeps_mtime(tmp_path, monkeypatch):
+    p = tmp_path / "rows.jsonl"
+    p.write_text('{"v": 0}\n')
+    st = p.stat()
+    monkeypatch.setattr(summarize, "RES", str(tmp_path))
+    monkeypatch.setattr(summarize, "_DERIVED_CACHE", {})
+    first = summarize._memoized("rows", ("rows.jsonl",), lambda: summarize._sourced(str(p)))
+    p.write_text('{"v": 1}\n')
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    second = summarize._memoized("rows", ("rows.jsonl",), lambda: summarize._sourced(str(p)))
+    assert [r["v"] for r in first] == [0]
+    assert [r["v"] for r in second] == [1]
+
+
 def test_cached_dataset_current_and_keys_unique():
     built = dataset.build()
     assert Path(dataset.PATH).read_text() == dataset.text(built)

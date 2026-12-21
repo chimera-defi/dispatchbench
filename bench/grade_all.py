@@ -105,7 +105,15 @@ def main(entries, output=None):
     check_grader()
     rows = []
     entries = list(entries)
-    for e in entries:
+    for i, e in enumerate(entries):
+        if isinstance(e, dict):
+            fixed = {}
+            if e.get("error") is not None and not isinstance(e.get("error"), str):
+                fixed["error"] = str(e["error"])
+            if e.get("previous_attempt") is not None and not isinstance(e.get("previous_attempt"), dict):
+                fixed["previous_attempt"] = None
+            if fixed:
+                entries[i] = e = {**e, **fixed}
         check_row(e, "entry", required=("ts", "config", "problem"))
     entries = sorted(entries, key=lambda e: (e["ts"], e["config"]))
     os.makedirs(GRADES, exist_ok=True)
@@ -123,7 +131,7 @@ def main(entries, output=None):
             except (OSError, ValueError):
                 g = None
         if e.get("is_error"):
-            g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
+            g = {"outcome": e.get("outcome", "harness_error"), "detail": str(e.get("error") or "")[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
             if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
@@ -135,7 +143,7 @@ def main(entries, output=None):
         if "limit_s" in e:
             row.update({k: e[k] for k in ("sonnet_s", "haiku_s", "limit_s", "within_limit")})
         prev = e.get("previous_attempt")
-        if e.get("cli") == "bedrock" and prev:  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
+        if e.get("cli") == "bedrock" and isinstance(prev, dict):  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
             row["previous_attempt"] = {k: prev.get(k) for k in ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
         rows.append(row)

@@ -109,3 +109,13 @@ def test_subq_probe_grade_rejects_malformed_answer_values(monkeypatch, tmp_path)
     assert subq_probes.grade("M-subq", 'ANSWER {"a_eth": 10.0, "gross_profit_eth": "bad"}')[0] == "wrong"
     assert subq_probes.grade("M-subq", 'ANSWER {"a_eth": 10.1, "gross_profit_eth": 0.2}')[0] == "pass"
     assert subq_probes.grade("M-subq", ["not", "text"]) == ("no_answer", None)
+
+def test_subq_probe_haiku_tolerates_malformed_usage_and_cost(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from tools import subq_probes
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    body = json.dumps({"result": "ok", "usage": {"input_tokens": "bad", "cache_read_input_tokens": None, "output_tokens": []},
+                       "total_cost_usd": -1})
+    monkeypatch.setattr(subq_probes.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res = subq_probes.haiku("hi")
+    assert not res["is_error"] and (res["in_tok"], res["out_tok"], res["cost_usd"]) == (0, 0, None)
