@@ -161,23 +161,23 @@ def render(root=ROOT):
 
 
 def main(argv=None):
+    from bench.run import write_file_atomic
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if docs/RAW_RUNS.md differs")
     args = parser.parse_args(argv)
     fresh = render()
     if args.check:
         try:
-            current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else None
+            have = rawindex.read_bytes(OUTPUT).decode("utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             print(f"raw_runs: cannot read docs/RAW_RUNS.md: {exc}", file=sys.stderr)
             return 1
-        if current != fresh:
+        if have != fresh:
             print("raw_runs: docs/RAW_RUNS.md differs; run python3 -m analysis.raw_runs")
             return 1
         print("raw_runs: docs/RAW_RUNS.md is current")
     else:
         try:
-            from bench.run import write_file_atomic
             write_file_atomic(OUTPUT, fresh)
         except OSError as exc:
             print(f"raw_runs: cannot write docs/RAW_RUNS.md: {exc}", file=sys.stderr)
