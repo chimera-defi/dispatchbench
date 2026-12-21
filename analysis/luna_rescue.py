@@ -64,9 +64,15 @@ def table(a):
     return "\n".join(L)
 
 
-def main():
-    print(table(arms()))
+def main(output=None):
+    text = table(arms())
+    if output:
+        from bench.run import write_file_atomic
+        write_file_atomic(output, text + "\n")
+    else:
+        print(text)
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1] if len(sys.argv) > 1 else None)

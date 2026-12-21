@@ -15,12 +15,22 @@ FAST = "astra63-high-timed-fast"
 ARMS[FAST] = "high"
 
 
+def _finite_seconds(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
 @lru_cache
 def targets(path=BASE):
+    path = Path(path)
     best = {}
     try:
         src = path.open()
-    except OSError as exc:
+    except (OSError, TypeError) as exc:
         raise SystemExit(f"cannot read deadline baseline {path}: {exc}")
     with src:
         for line in src:
@@ -36,7 +46,7 @@ def targets(path=BASE):
             wall = r.get("wall_s")
             if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or isinstance(r.get("repeat"), bool) or r.get("is_error")
                     or r.get("phase") not in ("main", "exploratory", "hard")
-                    or not isinstance(wall, (int, float)) or isinstance(wall, bool) or wall < 0):
+                    or not _finite_seconds(wall) or wall < 0):
                 continue
             pair = best.setdefault(pid, {})
             pair[family] = min(pair.get(family, math.inf), wall)

@@ -520,3 +520,116 @@ def test_run_one_writes_raw_output_owner_only(monkeypatch, tmp_path):
     raw = raw_dir / (key + ".out")
     assert raw.read_text() == "RAW OUTPUT"
     assert stat.S_IMODE(os.stat(raw).st_mode) == 0o600
+
+
+def test_agentic_pytest_kills_background_children_on_normal_exit(tmp_path):
+    import os, signal, sys, time
+    from bench.agentic import run as agentic_run
+
+    pidfile = tmp_path / "child.pid"
+    (tmp_path / "test_spawn.py").write_text(
+        "import subprocess, sys\n"
+        "def test_spawn():\n"
+        "    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],\n"
+        "                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        f"    open({str(pidfile)!r}, 'w').write(str(p.pid))\n")
+    result = agentic_run.pytest(str(tmp_path), "test_spawn.py", source=str(tmp_path))
+    assert result["ok"] is True, result
+    pid = int(pidfile.read_text())
+    for _ in range(40):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        try: os.kill(pid, signal.SIGKILL)
+        except OSError: pass
+        raise AssertionError("pytest child process survived grading")
+
+
+def test_redact_secret_covers_literal_unicode_slash_and_default_url_forms():
+    import json, urllib.parse
+    from bench.sandbox_env import redact_secret
+
+    key = 'ABSK-weird/"key\\+\U0001f600'
+    literal_json = json.dumps(key, ensure_ascii=False)[1:-1]
+    for echo in (literal_json, literal_json.replace("/", "\\/")):
+        out = redact_secret("leak " + echo + " end", key)
+        assert echo not in out and "[REDACTED]" in out
+    slash_key = "ABC/DEF"
+    unicode_slash = r"\u0041\u0042\u0043\/\u0044\u0045\u0046"
+    out = redact_secret("leak " + unicode_slash + " end", slash_key)
+    assert unicode_slash not in out and "[REDACTED]" in out
+    url_key = "abc/def ghi+jkl"
+    encoded = urllib.parse.quote(url_key)
+    out = redact_secret("leak " + encoded + " end", url_key)
+    assert encoded not in out and "[REDACTED]" in out
+
+
+def test_restore_tree_unlinks_hardlink_instead_of_overwriting_target(tmp_path):
+    import os
+    from bench.agentic.run import _restore_tree, _snapshot_tree
+
+    tree = tmp_path / "tree"
+    (tree / "solution").mkdir(parents=True)
+    original = tree / "solution" / "x.py"
+    original.write_text("ORIGINAL")
+    snap = _snapshot_tree(str(tree))
+    victim = tmp_path / "victim.txt"
+    victim.write_text("VICTIM")
+    original.unlink()
+    os.link(victim, original)
+    _restore_tree(str(tree), snap)
+    assert victim.read_text() == "VICTIM"
+    assert original.read_text() == "ORIGINAL" and not original.is_symlink()
+
+
+def test_restore_tree_replaces_read_only_file(tmp_path):
+    from bench.agentic.run import _restore_tree, _snapshot_tree
+
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    f = tree / "file.txt"
+    f.write_text("ORIGINAL")
+    snap = _snapshot_tree(str(tree))
+    f.write_text("CHANGED")
+    f.chmod(0o400)
+    _restore_tree(str(tree), snap)
+    assert f.read_text() == "ORIGINAL"
+
+
+def test_agentic_rejects_task_template_tampering_during_visible_tests(monkeypatch, tmp_path):
+    import json, os
+    from bench.agentic import run as A
+
+    monkeypatch.setattr(A, "CACHE", str(tmp_path / "agentic"))
+    monkeypatch.setattr(A, "RAW", str(tmp_path / "raw"))
+    monkeypatch.setattr(A, "PATCHES", str(tmp_path / "patches"))
+    monkeypatch.setattr(A, "cli_version", lambda cli: "test")
+    task_roots = []
+    real_mkdtemp = A.tempfile.mkdtemp
+    def fake_mkdtemp(*args, **kw):
+        path = real_mkdtemp(*args, **kw)
+        if kw.get("prefix") == "mrb-task-": task_roots.append(path)
+        return path
+    monkeypatch.setattr(A.tempfile, "mkdtemp", fake_mkdtemp)
+    def fake_claude(mid, eff, prompt, w):
+        return dict(text="ok", is_error=False, in_tok=1, cached_tok=0, cache_write_tok=0, out_tok=1,
+                    reasoning_tok=0, cost_usd=None, cost_kind="x", turns=1, tool_calls={}, error=None,
+                    error_type=None, delegate_calls=0), "raw"
+    monkeypatch.setattr(A, "run_claude", fake_claude)
+    def fake_visible(w):
+        hidden = os.path.join(task_roots[0], "task", "hidden", "test_hidden.py")
+        with open(hidden, "w") as f:
+            f.write("def test_hidden():\n    assert True\n")
+        return dict(ok=True, passed=1, failed=0, tail="ok", collected_ids=["test_hidden.py::test_hidden"],
+                    reports=[{"id": "test_hidden.py::test_hidden", "when": when, "outcome": "passed", "xfail": False}
+                             for when in ("setup", "call", "teardown")], deselected=[])
+    monkeypatch.setattr(A, "visible_pytest", fake_visible)
+    msg = A.one("haiku-low", "t1_discount", 1, 1)
+    key = A.key_for("haiku-low", "t1_discount", 1)
+    entry = json.load(open(os.path.join(A.CACHE, key + ".json")))
+    assert "hidden=0/0" in msg
+    assert entry["hidden_pass"] is False and entry["task_complete"] is False
+    assert entry["hidden"]["tail"] == "task template tampered"

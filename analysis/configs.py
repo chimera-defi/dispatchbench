@@ -87,7 +87,6 @@ add("main", "exploratory",
 ONE_REPEAT = ("terra56-low", "terra56-high")  # gpt-5.6-terra, one repeat on p01-p12: extra data, listed in tables only, never charted
 FIRST_GROK_FILE = "results/2026-10-26-grok-function.jsonl"  # the earlier 2-repeat run on p01-p06; history, never edited
 GROK_PARTIAL = ("grok47-medium",)  # p01-p06 only (PLAN.md deviation 23): in tables, not on charts
-CHART_HIDDEN = ONE_REPEAT + GROK_PARTIAL
 GROK_CONFIGS = ("grok47-low", "grok47-medium", "grok47-high", "grok47fast-low")
 add("main", "exploratory", *((c,
     f"Grok {'grok-4.7-build-fast' if c.startswith('grok47fast') else 'grok-4.7'}, {c.rsplit('-', 1)[1]} effort; "
@@ -175,7 +174,6 @@ def est_usd(r):
 RETIRED_CALLERS = {"commit": "216aba0", "grok_timeout_s": 1200, "devin_timeout_s": 1200, "hetzner_wall_s": 1800,
                    "hetzner_body_keys": ("model", "messages", "stream", "stream_options"), "devin_argv": ("--model", "--permission-mode", "auto", "-p")}
 FREE_TIER_CONFIGS = DEVIN_CONFIGS + DEVIN_FLASH + AGY_CONFIGS + HETZNER_CONFIGS + INKLING_CONFIGS + (INKLING_LADDER, COLAB_CONFIG)  # Inkling's box-hour estimate is not a list price: it is priced only in the explorer. Others: no published $ comparison: off all $ charts, Winner and frontier
-CHART_HIDDEN = CHART_HIDDEN + FREE_TIER_CONFIGS
 HETZNER_NOTE = "exploratory calibration, 1 repeat, free tier, measured tokens"
 DEVIN_NOTE = "1 repeat, free tier, no token data"
 DEVIN_FLASH_NOTE = "5 repeats, free tier, no token data"
@@ -189,8 +187,6 @@ add("main", "fast mode and xhigh",
     ("terra61-high-fast", "terra61-high on the Codex priority tier (fast mode); exploratory, main ladder only"), ("sol61-xhigh", "gpt-6.1-sol at xhigh effort"))
 CODEX62_CONFIGS = ("sol62-high-fast", "astra62-high-fast", "sol62-xhigh-fast", "astra62-xhigh-fast", "sol62-ultra-fast", "astra62-ultra-fast")
 CODEX62_PARTIAL = ("astra62-xhigh-fast", "astra62-ultra-fast")  # cut by the 03:58Z weekly limit: in tables and explorer, not 60-call charts
-CHART_HIDDEN = CHART_HIDDEN + CODEX62_PARTIAL
-CHART_HIDDEN = CHART_HIDDEN + ONE_PASS_CONFIGS  # n=12 + 3 one-pass rows: kept out of the main report charts; the Ergo page plots them outside the frontier (PLAN.md deviation 37c)
 add("main", "fast mode and xhigh", *((c,
     f"gpt-6.2-{c.split('-', 1)[0].removesuffix('62')} on Codex priority tier (fast mode), {c.split('-')[1]} effort. "
     f"{'Partial ladder (cut at 03:58Z weekly limit); ' if c in CODEX62_PARTIAL else 'Main ladder and L7; '}exploratory, added 2026-12-02 (PLAN.md deviation 35).")
@@ -200,7 +196,7 @@ add("main", "fast mode and xhigh", *((c,
     f"gpt-6.3-astra, {c.split('-')[1]} effort, {'Codex priority tier (fast mode)' if c.endswith('-fast') else 'standard tier'}. "
     f"{'Main ladder and L7, 5 repeats' if c.endswith('-fast') else 'Main ladder and L7, 1 repeat'}; exploratory, added 2026-12-12 (PLAN.md deviation 53).")
     for c in ASTRA63_CONFIGS))
-CHART_HIDDEN = CHART_HIDDEN + ASTRA63_CONFIGS  # own table in the PR; kept out of the main report charts
+CHART_HIDDEN = ONE_REPEAT + GROK_PARTIAL + FREE_TIER_CONFIGS + CODEX62_PARTIAL + ONE_PASS_CONFIGS + ASTRA63_CONFIGS  # n=12 + 3 one-pass rows: kept out of the main report charts; the Ergo page plots them outside the frontier (PLAN.md deviation 37c); Astra 6.3 has its own table in the PR
 add("rescue", "rescue pipeline",
     ("luna-low-noshell-B1", "Arm B1: luna-low without shell, nudged to list edge cases and trace the sample tests first"),
     ("luna-low-noshell-B2", "Arm B2: B1 plus a detailed reasoning summary"), ("luna-low-selftest", "Arm C: luna-low with shell on, told to test its code first"),
