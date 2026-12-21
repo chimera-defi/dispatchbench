@@ -81,7 +81,7 @@ def repo_task_counts(root):
         if not path.exists() or path.is_symlink():
             continue
         try:
-            text = path.read_bytes().decode("utf-8", "replace")
+            text = read_bytes(path).decode("utf-8", "replace")
         except OSError as exc:
             raise SystemExit(f"rawindex: cannot read {path}: {exc}")
         rows = []
@@ -109,7 +109,7 @@ def file_index(root=ROOT):
         if path.is_symlink():
             continue
         try:
-            text = path.read_bytes().decode("utf-8", "replace")
+            text = read_bytes(path).decode("utf-8", "replace")
         except OSError as exc:
             raise SystemExit(f"rawindex: cannot read {path}: {exc}")
         lines = [line for line in text.split("\n") if line.strip()]
