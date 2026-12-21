@@ -372,6 +372,14 @@ def _amount(value, name):
     return value
 
 
+def _http_status(value):
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"http_status is not a non-negative integer: {value!r}")
+    return value
+
+
 def _usage_tokens(u):
     """Validated OpenAI-shaped usage numbers, or None when they cannot support a price."""
     if not isinstance(u, dict) or "prompt_tokens" not in u or "completion_tokens" not in u:
@@ -404,12 +412,14 @@ def subq_cost_of(d):
     own = 0.0
     if d.get("cli") == "subq":
         cost = _cost_value(d)
+        status = _http_status(d.get("http_status"))
         if cost is not None:
             own = cost
-        elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
-            price = SUBQ_PRICE.get(d.get("model"))
+        elif not (status and 400 <= status < 600):
+            model = d.get("model")
+            price = SUBQ_PRICE.get(model) if isinstance(model, str) else None
             if not price:
-                raise SystemExit(f"subq spend: unknown model {d.get('model')!r} has no price")
+                raise SystemExit(f"subq spend: unknown model {model!r} has no price")
             own = price[1] * 0.2 + 0.01
     return own + subq_cost_of(d.get("previous_attempt"))
 
@@ -426,12 +436,14 @@ def bedrock_spend(cache_root=None):
         own = 0.0
         if d.get("cli") == "bedrock":
             cost = _cost_value(d)
+            status = _http_status(d.get("http_status"))
             if cost is not None:
                 own = cost
-            elif not (d.get("http_status") and 400 <= d["http_status"] < 600):
-                price = BEDROCK_PRICE.get(d.get("model"))
+            elif not (status and 400 <= status < 600):
+                model = d.get("model")
+                price = BEDROCK_PRICE.get(model) if isinstance(model, str) else None
                 if not price:
-                    raise SystemExit(f"bedrock spend: unknown model {d.get('model')!r} has no price")
+                    raise SystemExit(f"bedrock spend: unknown model {model!r} has no price")
                 cap = d.get("max_tokens")
                 cap = BEDROCK_MAX_TOKENS if cap is None or cap == 0 else _amount(cap, "max_tokens")
                 own = price[1] * cap / 1e6 + 0.01
