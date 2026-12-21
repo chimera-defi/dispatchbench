@@ -33,14 +33,13 @@ def read_limits():
                 result = reply.get("result") if isinstance(reply, dict) else None
                 rl = result.get("rateLimits") if isinstance(result, dict) else None
                 if not isinstance(rl, dict):
-                    raise SystemExit("codex_limits: codex app-server returned malformed rateLimits")
+                    rl = {}
             finally:
                 p.kill()
     except OSError as exc:
         raise SystemExit(f"codex_limits: cannot run codex app-server: {exc}")
     def win(w):
-        if not isinstance(w, dict) or not w:
-            return None
+        if not isinstance(w, dict): return None
         def num(v):
             if isinstance(v, bool) or not isinstance(v, (int, float)):
                 return None
@@ -48,12 +47,14 @@ def read_limits():
                 return v if math.isfinite(float(v)) else None
             except OverflowError:
                 return None
-        reset = num(w.get("resetsAt"))
-        resets_at = None
-        if reset is not None:
-            try: resets_at = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).isoformat(timespec="seconds")
-            except (OverflowError, OSError, ValueError): pass
-        return {"used_percent": num(w.get("usedPercent")), "window_mins": num(w.get("windowDurationMins")), "resets_at": resets_at}
+        used, mins, reset = num(w.get("usedPercent")), num(w.get("windowDurationMins")), num(w.get("resetsAt"))
+        if used is None or mins is None or reset is None:
+            return None
+        try:
+            resets_at = datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).isoformat(timespec="seconds")
+        except (OverflowError, OSError, ValueError):
+            return None
+        return {"used_percent": used, "window_mins": mins, "resets_at": resets_at}
     return {"plan": rl.get("planType"), "primary": win(rl.get("primary")), "secondary": win(rl.get("secondary")),
             "limit_reached": rl.get("rateLimitReachedType")}
 

@@ -169,6 +169,22 @@ def write_file_atomic(path, data, mode=0o644):
         raise
 
 
+def read_regular(path, binary=False):
+    """Read a regular file only, refusing symlinks and hard links."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+            raise OSError("refusing to read a linked or non-regular file")
+        with os.fdopen(fd, "rb" if binary else "r") as f:
+            fd = None
+            return f.read()
+    finally:
+        if fd is not None:
+            try: os.close(fd)
+            except OSError: pass
+
+
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl
@@ -326,7 +342,7 @@ def _scrub(text, key):
 
 def scrub_data(value):
     """Recursively scrub secret-looking environment values from strings, mapping keys and containers."""
-    if isinstance(value, str): return scrub_secrets(value)
+    if isinstance(value, str): return _scrub_text(value, None)
     if isinstance(value, dict):
         return {scrub_data(k) if isinstance(k, str) else k: scrub_data(v) for k, v in value.items()}
     if isinstance(value, list): return [scrub_data(v) for v in value]
@@ -450,7 +466,7 @@ def cut_by_old_cap(prior):
     model = prior.get("model")
     if not isinstance(model, str):
         return False
-    cap = 0 if prior.get("max_tokens") is None else prior.get("max_tokens")
+    cap = prior.get("max_tokens")
     if not _finite_count(cap):
         return False
     return cap < bedrock_cap(model)
@@ -499,8 +515,8 @@ def failure(exc, wall):
     timeout = isinstance(exc, subprocess.TimeoutExpired)
     raw = getattr(exc, "stdout", "") or ""
     if isinstance(raw, bytes): raw = raw.decode(errors="replace")
-    raw = scrub_secrets(raw)
-    return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets(str(exc))[-300:], error_type="infrastructure",
+    raw = _scrub_text(raw, None)
+    return dict(wall_s=wall, text="", is_error=True, error=_scrub_text(str(exc), None)[-300:], error_type="infrastructure",
                 outcome="timeout" if timeout else "harness_error", cost_usd=None, in_tok=0, cached_tok=0,
                 cache_write_tok=0, out_tok=0, reasoning_tok=0), raw
 
@@ -732,8 +748,8 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1200)
     wall = time.monotonic() - t
     p = parse_codex(scrub_secrets(r.stdout))
-    p["text"] = scrub_secrets(p.get("text"))
-    p["error"] = scrub_secrets(p.get("error"))
+    p["text"] = _scrub_text(p.get("text"), None)
+    p["error"] = _scrub_text(p.get("error"), None)
     p.update(wall_s=wall, is_error=bool(p["error"]) or r.returncode != 0, cost_usd=None, cost_kind="proxy (list price x tokens)")
     if r.returncode and not p["error"]: p["error"] = scrub_secrets(r.stderr.strip())[-300:]
     if p["is_error"]: p["error_type"] = "infrastructure"

@@ -75,6 +75,17 @@ def _norm(x):
     return json.loads(json.dumps(x, default=list))
 
 
+def _same(a, b):
+    """Exact JSON value equality: booleans are not numbers and ints are not floats."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
 def cases_for(pid):
     m = problems.load(pid); rng = random.Random(f"{pid}-v1")
     small = [list(a) for a in m.fixed()] + [list(m.small(rng)) for _ in range(N_SMALL)]
@@ -136,7 +147,7 @@ def grade_source(pid, src_path):
     for i, (r, e) in enumerate(zip(res, exp["small"])):
         if "err" in r:
             return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
-        if r["out"] != e:
+        if not _same(r["out"], e):
             return {"outcome": "wrong", "detail": f"small case {i}", "case": i}
     worst = 0.0
     for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"])):
@@ -149,7 +160,7 @@ def grade_source(pid, src_path):
             return {"outcome": "crash", "detail": f"large case {i}: {r['err']}", "case": f"L{i}"}
         if r["s"] > limit:
             return {"outcome": "timeout", "detail": f"large case {i}: {r['s']:.2f}s > limit {limit:.2f}s", "case": f"L{i}"}
-        if r["out"] != e:
+        if not _same(r["out"], e):
             return {"outcome": "wrong", "detail": f"large case {i}", "case": f"L{i}"}
         worst = max(worst, r["s"] / limit)
     return {"outcome": "pass", "cases": len(small) + len(big), "worst_time_frac": round(worst, 3)}
