@@ -79,7 +79,7 @@ _DERIVED_CACHE = {}
 def _stat_key(p):
     try:
         st = os.stat(os.path.join(RES, p))
-        return (st.st_mtime_ns, st.st_size)
+        return (st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino)
     except OSError:
         return None
 
