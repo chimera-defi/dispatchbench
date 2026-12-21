@@ -153,9 +153,14 @@ USAGE = ("usage: python3 -m bench.inkling_export <primary_run_dir> [<retry_root_
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--colab"]:
-        if len(sys.argv) != 3: print(USAGE, file=sys.stderr); sys.exit(2)
-        colab_main(sys.argv[2])
+    args = sys.argv[1:]
+    if "-h" in args or "--help" in args:
+        print(USAGE); sys.exit(0)
+    if args[:1] == ["--colab"]:
+        if len(args) != 2:
+            print(USAGE, file=sys.stderr); sys.exit(2)
+        colab_main(args[1])
     else:
-        if len(sys.argv) not in (2, 3): print(USAGE, file=sys.stderr); sys.exit(2)
-        main(*sys.argv[1:])
+        if any(a.startswith("-") for a in args) or len(args) not in (1, 2):
+            print(USAGE, file=sys.stderr); sys.exit(2)
+        main(*args)
