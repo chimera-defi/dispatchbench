@@ -795,7 +795,9 @@ MAX_REPEATS = 1000
 
 
 def parse_reps(s):
-    parts = (s or "").split("-")
+    if not isinstance(s, str):
+        raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
+    parts = s.split("-")
     if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
         raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
     a = int(parts[0]); b = int(parts[-1])

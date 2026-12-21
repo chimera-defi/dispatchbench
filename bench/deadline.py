@@ -17,10 +17,11 @@ ARMS[FAST] = "high"
 
 @lru_cache
 def targets(path=BASE):
+    path = Path(path)
     best = {}
     try:
         src = path.open()
-    except OSError as exc:
+    except (OSError, TypeError) as exc:
         raise SystemExit(f"cannot read deadline baseline {path}: {exc}")
     with src:
         for line in src:
