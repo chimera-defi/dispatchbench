@@ -264,6 +264,9 @@ def usd(v, sig=2, tick=False):
         text = f"{v:,.2f}"
         return "$" + (text.rstrip("0").rstrip(".") if tick else text)
     d = Decimal(f"{v:.{sig}g}")
+    if d >= 1:
+        text = f"{d:,.2f}"
+        return "$" + (text.rstrip("0").rstrip(".") if tick else text)
     value = format(d, "f")
     if tick:
         return "$" + (value.rstrip("0").rstrip(".") if "." in value else value)
@@ -1167,20 +1170,14 @@ def method_appendix(ds):
         ds["facts"]["isolation_" + key] = str(isolation[key])
     # The paired run only (60 tries per cell), so both benches compare like for like.
     rows = _harness_rows()
-    bench = {'claude-one-shot': "Claude's bench", 'codex-tool-loop': "Codex's bench"}
-    cell, cells = {}, []
+    cell = {}
     for c in harness_bias.CFGS:
-        for h, name in bench.items():
+        for h in ('claude-one-shot', 'codex-tool-loop'):
             rs = [r for r in rows if (r['harness'], r['config']) == (h, c)]
-            cli = '' if h == 'claude-one-shot' else (' (Claude Code)' if c.startswith('haiku') else ' (Codex CLI)')
             passes = sum(r['passed'] for r in rs)
             need(passes > 0, f"{c} has passes on {h} for per-pass measures")
             cell[c, h] = dict(usd=sum(r['cost_usd'] for r in rs), seconds=sum(r['wall_s'] for r in rs), passes=passes)
             cell[c, h].update(upp=cell[c, h]['usd'] / passes, tpp=cell[c, h]['seconds'] / passes)
-            cells.append([c, name + cli, f"{passes}/{len(rs)}",
-                          ('~' if c.startswith('luna') else '') + usd(cell[c, h]['upp']),
-                          f"{cell[c, h]['tpp']:.1f}"])
-    ds['tables']['harness_strengths'] = md_table(['model', 'bench', 'passed', '$ per pass', 'time per pass (s)'], cells)
     one, loop = cell['luna-low', 'claude-one-shot'], cell['luna-low', 'codex-tool-loop']
     need(loop['upp'] > 2 * one['upp'] and loop['tpp'] > 2 * one['tpp'], "Codex's bench costs luna-low over 2x in $ and time per pass")
     # Codex's first step: replay a subset of our main-run cells before the paired run.
@@ -1198,13 +1195,6 @@ def method_appendix(ds):
     ds['facts']['hb_total_x'] = f"{tot('codex-tool-loop') / tot('claude-one-shot'):.1f}×"
     ds['facts']['hb_luna_cost'] = (f"luna-low cost {loop['upp'] / one['upp']:.1f}× as much per pass. "
                                     f"Time per pass was {loop['tpp'] / one['tpp']:.1f}× as long.")
-    s = ds['report']
-    counts = []
-    for key, label in (('configs', 'main ladder'), ('hard', 'L7 set')):
-        v = s[key]['haiku-low']
-        counts.append([configs.set_label(label), v['n'], v['outcomes'].get('timeout', 0),
-                       v['outcomes'].get('crash', 0), v['outcomes'].get('wrong', 0)])
-    ds['tables']['haiku_failures'] = md_table(['set', 'tries', 'too slow', 'crashes', 'wrong outputs'], counts)
 
 
 def quality_rows():
@@ -1323,7 +1313,7 @@ def _currency_ticks(values):
                 for e in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1):
                     for m in (1, 2, 5):
                         v = m * 10 ** e
-                        if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v)
+                        if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v, tick=True)
             pad = (high - low or abs(high) or 1) * .12
             lo, hi = max(0, low - pad), high + pad
             step = 10 ** math.floor(math.log10((hi - lo) / 5))
@@ -1331,7 +1321,7 @@ def _currency_ticks(values):
             v = math.ceil(lo / step) * step
             while v <= hi + 1e-12:
                 v = float(f"{v:.10g}")
-                labels[v] = usd(v)
+                labels[v] = usd(v, tick=True)
                 v += step
     return sorted(labels.items())
 
@@ -1380,11 +1370,9 @@ def _equivalents(ds):
     for q in sorted(codex, key=lambda q: (q["pass_rate"], q["usd_per_pass"])):
         m = min((r for r in claude if r["pass_rate"] >= q["pass_rate"]), key=lambda r: r["usd_per_pass"])
         back.append((q, m))
-    ds["tables"]["equiv_back"] = md_table(["Codex → Claude match", "passed", "$ per pass", "median s", "rests on"],
-        [[f'{q["display"]} → {m["display"]}', f'{pct(q)} → {pct(m)}', f'~{usd(q["usd_per_pass"])} → {usd(m["usd_per_pass"])}',
-          f'{q["median_s"]:.0f} → {m["median_s"]:.0f}', noise(q, m, claude)] for q, m in back])
-    ds["tables"]["equiv_all"] = md_table(["Config → cheapest match", "passed", "$ per pass", "median s", "rests on"],
-                                         ds["tables"]["equiv_back"]["rows"] + out)
+    back_rows = [[f'{q["display"]} → {m["display"]}', f'{pct(q)} → {pct(m)}', f'~{usd(q["usd_per_pass"])} → {usd(m["usd_per_pass"])}',
+                  f'{q["median_s"]:.0f} → {m["median_s"]:.0f}', noise(q, m, claude)] for q, m in back]
+    ds["tables"]["equiv_all"] = md_table(["Config → cheapest match", "passed", "$ per pass", "median s", "rests on"], back_rows + out)
     marked = {r["config"] for r, m in pairs if noise(r, m, codex) != "–"} | {q["config"] for q, m in back if noise(q, m, claude) != "–"}
     total = REPORT_PROBLEMS * REPEATS
     F = ds["facts"]
@@ -1434,13 +1422,12 @@ def _equivalents(ds):
 
 
 
-def _interesting(ds):
+def _interesting(ds, checks):
     """Findings the operator flagged as worth sharing. Each line is computed and pinned."""
     F, ml = ds["facts"], "main ladder"
     hl, hh = (get(ds, c, ml) for c in ("haiku-low", "haiku-high"))
     need(hl["passes"] < hl["n"] == hh["n"] == hh["passes"] and hl["usd_per_pass"] < hh["usd_per_pass"],
          "haiku-high avoids cheaper haiku-low's main-ladder misses")
-    checks = ds["derived_pipelines"]
     need(all(checks[c]["all"]["n"] > 0 and checks[c]["all"]["failures"] == 0
              and checks[c]["rescue"]["pipeline"] is not None
              for c in ("sol61-high-fast", "astra-medium-fast")),
@@ -1826,7 +1813,6 @@ def build(summary=None):
     arms = luna_rescue.arms(); checked = fast_gate.summary()
     ds["rescue"] = _rescue(ds, arms, checked)
     for v in ds["rescue"].values(): v["rule"] = RULE_FUNCTION
-    ds["derived_pipelines"] = checked
     for cfg in checked.values():
         for group in cfg.values(): group["rule"] = RULE_FUNCTION
     ds["design"] = {"rescue_problems": PIDS, "per_rung": len(s["problems"]) // len(s["configs"]["haiku-low"]["by_rung"]),
@@ -1919,7 +1905,7 @@ def build(summary=None):
     _fairness(ds)
     _stale(ds, s)
     _equivalents(ds)
-    _interesting(ds)
+    _interesting(ds, checked)
     method_appendix(ds)
     name_rules(ds["tables"])
     read = {os.path.relpath(p, ROOT) for p in summarize.LOADED} | {f for r in ds["rows"] for f in r["files"]}
@@ -1941,20 +1927,14 @@ def _devin(ds, s):
     by = {}
     for r in rows: by.setdefault(r["outcome"], []).append(r["problem"])
     names = lambda oc: ", ".join(pshort(p) for p in sorted(by.get(oc, []))) or "none"
-    F["devin_median_s"] = f'{median_seconds(v):.1f}'
     F["devin_lead"] = (f"Devin ran each of the {v['n']} main-ladder problems once on {v['model']}. It passed {v['passes']}/{v['n']} (pass rate {pct(v['pass_at_1'])}), "
-                       f"with a median {F['devin_median_s']} s per call. Timeouts: {names('timeout')}. Wrong answers: {names('wrong')}. Crashes: {names('crash')}. "
+                       f"with a median {median_seconds(v):.1f} s per call. Timeouts: {names('timeout')}. Wrong answers: {names('wrong')}. Crashes: {names('crash')}. "
                        "It reports no tokens and no cost, so it has no $ per pass and appears on no $ chart, in no Winner pick and on no best-trade-offs line.")
     F["devin_why"] = (f"Only {v['model']} ran. The account is on the free tier, and every other Devin-native model (adaptive, swe-2-medium, swe-2-high, swe-2-max and the "
                       f"-lightning variants) returned exactly: {configs.DEVIN_UPGRADE_ERROR}")
     F["devin_bypass"] = ("The rows bypass devin-delegate, which has no model passthrough, wraps the prompt in an envelope, falls back to Codex on failure, "
                          "injects auto-context and caches results. The bench called the devin CLI directly in an empty directory, in auto permission mode, one repeat.")
     F["devin_stage2"] = (f"Stage 2 (repeats 2 to 5) needed at least {configs.DEVIN_STAGE2_MIN} of {v['n']} on stage 1. It got {v['passes']}, so it did not run.")
-    outcome = {r["problem"]: r["outcome"] for r in rows}
-    ds["tables"]["devin_reach"] = md_table(
-        ["rung", "passed", "what happened"],
-        [[g, f"{r['passed']}/{r['n']}", ", ".join(f"{pshort(p)} {outcome[p]}" for p in sorted(s["problems"]) if f"L{s['problems'][p]['rung']}" == g and outcome[p] != "pass") or "all passed"]
-         for g, r in v["by_rung"].items()])
 
 
 def _ergo_table(ds, F):
@@ -2187,7 +2167,6 @@ def _gpt62(ds, s):
     a62h_early = sum(r.get("lanes") == 4 for r in a62h_m + a62h_h)
     need(a62h_early == 16, "astra62-high had 16 early calls at 4 in flight before switching to 12")
 
-    F["gpt62_total_spend"] = usd(sum(cost(r) for r in raw))
     F["gpt62_lead"] = (
         f"sol62 passed every try at high, xhigh and ultra, on L1–L6 and on L7. astra62 passed every try it made before the Codex weekly window closed at {close_utc}, "
         f"so astra62-xhigh and astra62-ultra are partial."
@@ -2209,7 +2188,7 @@ def _gpt62(ds, s):
         f"sol62-high ⚡ ran {sol_high_l6_lanes[0]} at once on L1–L6 and {rows_by['sol62-high-fast'][3][0]['lanes']} on L7; astra62-high ⚡ made {a62_lanes[min(a62_lanes)]} of its {len(a62h_m)} main-ladder calls at {min(a62_lanes)} and the rest at {max(a62_lanes)}; "
         f"the other {words62[len(configs.CODEX62_CONFIGS) - 2]} ran at {max(a62_lanes)}."
     )
-    F["gpt62_spend"] = f"Total spend, list-price proxy: {F['gpt62_total_spend']}."
+    F["gpt62_spend"] = f"Total spend, list-price proxy: {usd(sum(cost(r) for r in raw))}."
     F["gpt62_for"] = "For anyone deciding whether to move Codex tasks from sol61 to GPT-6.2 (sol62 or astra62)."
     F["gpt62_verdict"] = (
         f"sol62 passed every try, and sol62-high ⚡ was a little quicker and cheaper per pass than sol61-high ⚡. "
@@ -3161,8 +3140,17 @@ def fact_object(key, display, constants):
 
 def read():
     """The dataset as the renderers use it: facts reduced to their display strings (the file keeps value, unit and source)."""
-    ds = json.load(open(PATH))
-    ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
+    try:
+        with open(PATH) as src:
+            ds = json.load(src)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"dataset: cannot read {PATH}: {exc}")
+    if not isinstance(ds, dict) or not isinstance(ds.get("facts"), dict):
+        raise SystemExit(f"dataset: {PATH} is not a dataset object with facts")
+    try:
+        ds["facts"] = {k: v["display"] for k, v in ds["facts"].items()}
+    except (KeyError, TypeError) as exc:
+        raise SystemExit(f"dataset: {PATH} has malformed facts: {exc}")
     return ds
 
 
