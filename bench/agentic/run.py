@@ -415,7 +415,7 @@ def one(config, task, rep, lanes, regrade=False):
     vis = hid = dict(ok=False, passed=0, failed=0, tail="model call failed")
     g = lambda *a: _git_run(w, *a)
     def read_file(path):
-        try: return read_regular(path)
+        try: return read_regular(path, binary=True)
         except OSError: return None
     try:
         shutil.copytree(os.path.join(task_dir, "repo"), w, dirs_exist_ok=True)
