@@ -59,6 +59,8 @@ def pick():
         bad = [r for r in rows if r[0] in ("wrong", "crash") and r[1].startswith("small case")]  # a small failing input exists
         good = [r for r in rows if r[0] == "pass"]
         if bad and good: pool[pid] = (bad, good)
+    if len(pool) < N_PROBLEMS:
+        raise SystemExit(f"review_track: need {N_PROBLEMS} problems with both passing and failing answers, found {len(pool)}")
     items = []
     for pid in sorted(rng.sample(sorted(pool), N_PROBLEMS)):
         for r in (rng.choice(pool[pid][0]), rng.choice(pool[pid][1])):
@@ -67,7 +69,10 @@ def pick():
     os.makedirs(OUT, exist_ok=True); prompts, key = [], {}
     for i, it in enumerate(items, 1):
         m = problems.load(it["problem"]); rid = f"rv{i:02d}"
-        code = open(os.path.join(ROOT, it["file"])).read().strip()
+        try:
+            code = open(os.path.join(ROOT, it["file"])).read().strip()
+        except OSError as exc:
+            raise SystemExit(f"review_track: cannot read answer {it['file']}: {exc}")
         prompts.append({"id": rid, "prompt": PROMPT.format(statement=m.STATEMENT.strip(), signature=m.SIGNATURE, code=code)})
         key[rid] = it
     run.write_file_atomic(SET, json.dumps(prompts, indent=1)); run.write_file_atomic(KEY, json.dumps(key, indent=1))
@@ -88,10 +93,13 @@ def verdict(text):
 
 def check(it, v):
     """Does the reviewed code really fail on the reviewer's input? Returns (failed, detail, the reviewer's expected value was right)."""
-    m = problems.load(it["problem"])
     rel = it.get("file")
     if not isinstance(rel, str) or not rel:
         return False, "review item has no answer file", None
+    try:
+        m = problems.load(it["problem"])
+    except (KeyError, ModuleNotFoundError, TypeError) as exc:
+        return False, f"unknown problem: {it.get('problem')!r}", None
     try:
         call = ast.parse(str(v.get("call", "")).strip(), mode="eval").body
         args = [ast.literal_eval(a) for a in call.args]
