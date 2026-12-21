@@ -186,6 +186,9 @@ def removal_findings(items):
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--base", default="origin/main"); a.add_argument("--ack", action="store_true")
     o = a.parse_args()
+    probe = subprocess.run(["git", "rev-parse", "--verify", f"{o.base}^{{commit}}"], capture_output=True, text=True, env=_git_env())
+    if probe.returncode != 0:
+        raise SystemExit(f"landcheck: unknown base ref {o.base!r}")
     integrity = page_findings(o.base)
     items = page_removals(o.base) + merge_drops(o.base)
     pending = removal_findings(items)
