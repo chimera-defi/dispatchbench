@@ -118,6 +118,8 @@ def check(it, v):
 
 
 def grade_replies(name, folder):
+    if not isinstance(name, str) or not name or name in (".", "..") or any(ch in name for ch in ("/", "\\", "\0")):
+        raise SystemExit(f"review_track: invalid reviewer name {name!r}")
     try:
         key = json.load(open(KEY))
         if not isinstance(key, dict):
@@ -175,8 +177,9 @@ def ask_bedrock(mid, folder, stop_at):
         raise SystemExit("review_track: STOP_AT_USD must be a finite non-negative number")
     try:
         prompts = json.load(open(SET))
-        if not isinstance(prompts, list) or not all(isinstance(p, dict) and isinstance(p.get("id"), str) and isinstance(p.get("prompt"), str) for p in prompts):
-            raise ValueError("review set is not a list of {id, prompt} objects")
+        if not isinstance(prompts, list) or not all(isinstance(p, dict) and isinstance(p.get("id"), str) and p["id"] and p["id"] not in (".", "..")
+                                                      and not any(ch in p["id"] for ch in ("/", "\\", "\0")) and isinstance(p.get("prompt"), str) for p in prompts):
+            raise ValueError("review set is not a list of {id, prompt} objects with simple ids")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {SET}: {exc}")
     os.makedirs(folder, exist_ok=True)

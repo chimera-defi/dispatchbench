@@ -111,7 +111,7 @@ def main(entries, output=None):
         if not e.get("is_error") and os.path.exists(gp):
             try:
                 with open(gp) as src: g = json.load(src)
-                if not isinstance(g, dict) or "outcome" not in g:
+                if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                     raise ValueError("grade cache is not an outcome object")
             except (OSError, ValueError):
                 g = None
@@ -119,6 +119,8 @@ def main(entries, output=None):
             g = {"outcome": e.get("outcome", "harness_error"), "detail": (e.get("error") or "")[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
+            if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
+                raise SystemExit(f"bench.grade returned a malformed result for {e['problem']}")
             write_file_atomic(gp, json.dumps(g))
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}

@@ -71,7 +71,12 @@ def published_files(directory, root=ROOT):
     """Walk actual files, including untracked files; prune ignored directories."""
     directory = Path(directory)
     root = Path(root)
-    patterns = [line.strip() for line in (root / ".gitignore").read_text().splitlines()
+    ignore = root / ".gitignore"
+    try:
+        ignore_text = ignore.read_text() if ignore.exists() else ""
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SystemExit(f"raw_runs: cannot read {ignore}: {exc}")
+    patterns = [line.strip() for line in ignore_text.splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
     specs = _parse_patterns(patterns)
     files = []
