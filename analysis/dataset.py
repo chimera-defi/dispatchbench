@@ -1326,7 +1326,7 @@ def _currency_ticks(values):
                 for e in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1):
                     for m in (1, 2, 5):
                         v = m * 10 ** e
-                        if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v)
+                        if lo * .999 <= v <= hi * 1.001: labels[v] = usd(v, tick=True)
             pad = (high - low or abs(high) or 1) * .12
             lo, hi = max(0, low - pad), high + pad
             step = 10 ** math.floor(math.log10((hi - lo) / 5))
@@ -1334,7 +1334,7 @@ def _currency_ticks(values):
             v = math.ceil(lo / step) * step
             while v <= hi + 1e-12:
                 v = float(f"{v:.10g}")
-                labels[v] = usd(v)
+                labels[v] = usd(v, tick=True)
                 v += step
     return sorted(labels.items())
 
