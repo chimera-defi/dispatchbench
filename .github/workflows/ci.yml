@@ -26,3 +26,4 @@ jobs:
       - run: python -m pytest -q tests --deselect tests/test_runtime.py::test_deep_links_in_chrome
       - run: python tools/check_colours.py
       - run: python tools/check_contrast.py
+      - run: make audit

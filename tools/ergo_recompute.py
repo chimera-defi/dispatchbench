@@ -5,11 +5,8 @@
 Old = the first run (max_tokens 32,000). Corrected = the same rows with each cut-off cell replaced by its rerun at 131,072.
 Seconds, tokens and dollars are over p01-p12 (the convention of docs/PRICE_SPEED.md), with L7 beside them. Dollars are shown twice: as stored
 in the rows (old rows at $1 / $3 per 1M, rerun rows at $1.10 / $3.30) and all at the price of the profile that was called ($1.10 / $3.30)."""
-import argparse, json, os, statistics as st, sys
+import json, os, statistics as st
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT_DIR not in sys.path:
-    sys.path.insert(0, ROOT_DIR)
 from analysis.stats import p90
 from analysis.summarize import ROOT, load as _load
 
@@ -40,9 +37,7 @@ def stats(rows):
             "usd_total_us_price": round(sum(usd(r) for r in rows), 4)}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args([] if argv is None else argv)
+def main():
     old = [r for p in OLD for r in load(p) if r["phase"] != "warmup" and r["repeat"] >= 1]
     new = {(r["problem"], r["repeat"]): r for r in load(NEW)}
     assert all(r["previous_attempt"]["finish_reason"] == "length" and r["previous_attempt"]["max_tokens"] == 32000 for r in new.values())
@@ -68,4 +63,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()
