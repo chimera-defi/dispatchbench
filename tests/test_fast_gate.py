@@ -38,3 +38,12 @@ def test_visible_batch_kills_background_children_on_normal_exit(tmp_path):
         except OSError:
             pass
         raise AssertionError("batched visible check left a candidate child running")
+
+
+def test_visible_verdict_compares_exact_json_types():
+    pid = "p01_overlap_minutes"
+    ok = [{"out": 5, "s": 0.0}, {"out": 0, "s": 0.0}, {"out": 5, "s": 0.0}]
+    assert fast_gate._verdict(pid, ok, "ok")[0] is True
+    for wrong in ([{"out": 5.0, "s": 0.0}, {"out": 0, "s": 0.0}, {"out": 5, "s": 0.0}],
+                  [{"out": 5, "s": 0.0}, {"out": False, "s": 0.0}, {"out": 5, "s": 0.0}]):
+        assert fast_gate._verdict(pid, wrong, "ok")[0] is False
