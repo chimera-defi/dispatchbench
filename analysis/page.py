@@ -884,7 +884,7 @@ def row(name, col, k, n, usd, cusd, sec, verdict, proxy=False, derived="", *, ra
     pick = ' class="pickrow"' if verdict.startswith("✓ pick") else ""
     bar = f'<span class="pbar" aria-hidden="true"><span class="pfill" style="width:{100 * r:.0f}%"></span></span>'
     return (f'<tr{pick}{attr}><td>{dot(col)}{esc(name)}{suffix}</td><td class="passcell">{bar}<span class="pill {cls}">{100 * r:.0f}% ({esc(pass_label) if pass_label else f"{k}/{n}"})</span></td>'
-            f'<td>{configs.cell_markup(("~" if proxy else "") + (cost_label or price(usd)))}</td><td>{price(cusd)}</td><td>{seconds}</td><td class="verdict-cell" title="{esc(key)}">{verdict}</td></tr>')
+            f'<td>{configs.cell_markup(("~" if proxy else "") + esc(cost_label or price(usd)))}</td><td>{esc(price(cusd))}</td><td>{esc(seconds)}</td><td class="verdict-cell" title="{esc(key)}">{esc(verdict)}</td></tr>')
 
 
 def grok_results(s, full=None):
@@ -1045,10 +1045,6 @@ ANALOGUE = {"p01_overlap_minutes": ("My Calendar III", "my-calendar-iii"),
             "p13_xor_ring": ("Prison Cells After N Days", "prison-cells-after-n-days"),
             "p14_bounce_board": ("Snakes and Ladders", "snakes-and-ladders"),
             "p15_paint_erase": ("Range Module", "range-module")}
-# The pilot's well-known LeetCode problems, in the order the pilot ran them (round 1, then the harder round 2).
-PILOT = [("Fizz Buzz", "fizz-buzz", "Easy"), ("Course Schedule II", "course-schedule-ii", "Medium"), ("Candy", "candy", "Hard"),
-         ("Reconstruct Itinerary", "reconstruct-itinerary", "Hard"), ("Minimum Window Substring", "minimum-window-substring", "Hard"),
-         ("Wildcard Matching", "wildcard-matching", "Hard")]
 
 
 def method(s):

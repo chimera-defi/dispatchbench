@@ -280,6 +280,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true", help="fail if a generated block differs")
     args = ap.parse_args(argv)
+    from bench.run import write_file_atomic
     bad = problems()
     for path in BLOCKS:
         want = render(path)
@@ -292,7 +293,6 @@ def main(argv=None):
             if have != want: bad.append(f"{rel(path)} differs from what the rows give (run make report)")
         else:
             try:
-                from bench.run import write_file_atomic
                 write_file_atomic(path, want, mode=0o644)
             except OSError as exc:
                 raise SystemExit(f"docs_index: cannot write {rel(path)}: {exc}")

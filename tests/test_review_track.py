@@ -55,3 +55,10 @@ def test_verdict_ignores_an_inline_fence_before_a_bare_json_block():
     payload = {"verdict": "correct"}
     text = f"The helper prints ``` like this, then returns.\n\n```\n{json.dumps(payload)}\n```"
     assert review_track.verdict(text) == payload
+
+
+def test_verdict_handles_inline_backticks_and_non_string_content():
+    payload = {"verdict": "correct", "note": "```"}
+    body = json.dumps(payload, indent=1)
+    assert review_track.verdict(f"```json\n{body}\n```") == payload
+    assert review_track.verdict(5) is None

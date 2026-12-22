@@ -228,8 +228,9 @@ def removal_findings(items):
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--base", default="origin/main"); a.add_argument("--ack", action="store_true")
     o = a.parse_args()
-    if not git("rev-parse", "--verify", "--quiet", f"{o.base}^{{commit}}").strip():
-        print(f"landcheck: unknown base commit {o.base!r}", file=sys.stderr)
+    probe = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{o.base}^{{commit}}"], capture_output=True, text=True, env=_git_env())
+    if probe.returncode != 0:
+        print(f"landcheck: unknown base ref {o.base!r}", file=sys.stderr)
         sys.exit(2)
     if not Path(PAGE).exists():
         print(f"landcheck: missing rendered page {PAGE}; run make report", file=sys.stderr)

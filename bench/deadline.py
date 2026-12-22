@@ -1,4 +1,5 @@
 """One paced pass of the Astra verbal deadline comparison (PLAN deviation 54)."""
+import argparse
 import json
 import math
 import time
@@ -60,7 +61,14 @@ def prefix(seconds):
     return f"Quick, I need this in {n} minute{'s' if n != 1 else ''}. This is a hard deadline.\n\n"
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--run", action="store_true",
+                    help="start the live timed cells; this spends provider quota")
+    a = ap.parse_args(argv)
+    if not a.run:
+        ap.error("refusing to start live timed cells without --run (pass --run to spend provider quota)")
+
     from bench import run
 
     jobs = deque((cfg, pid) for pid in problems.IDS for cfg in ARMS)

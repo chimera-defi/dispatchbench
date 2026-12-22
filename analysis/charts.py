@@ -2,6 +2,7 @@
 import math
 import os
 import re
+import textwrap
 from analysis import configs, dataset
 from analysis.labels import DISP, TESTS, plabel
 from xml.sax.saxutils import escape
@@ -74,6 +75,10 @@ def text(x, y, s, size=12, anchor="start", fill=INK, weight="normal", rotate=Non
     return f"<text x='{x:.1f}' y='{y:.1f}' font-size='{size}' text-anchor='{anchor}' style='fill:{fill};' font-weight='{weight}'{t}>{escape(str(s))}</text>"
 
 
+def attr(s):
+    return escape(str(s), {'"': "&quot;"})
+
+
 def log_ticks(lo, hi):
     out = []
     for e in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1):
@@ -112,6 +117,17 @@ def dodge(x, y, taken):
     while any(math.dist((x + step, y), p) < 14 for p in taken):
         step += 18
     return x + step
+
+
+def nearest_free_spot(x, y, tw, boxes, taken, bottom):
+    candidates = [(lx - x, ly - y, "start")
+                  for ly in range(42, math.floor(bottom - 3) + 1, 3)
+                  for lx in range(96, math.floor(754 - tw) + 1, 3)]
+    candidates.sort(key=lambda p: math.hypot(p[0], p[1]))
+    for pad in (8, 4):
+        spot = free_spot(candidates, x, y, tw, boxes, taken, bottom, pad=pad)
+        if spot is not None: return spot
+    return None
 
 
 def visible(d):
@@ -195,10 +211,11 @@ def pareto_chart(s, hero=False):
                       for dy in [pref] + [d for k in range(1, 26) for d in (pref - 14 * k, pref + 14 * k)] for side in (right, not right)]
         spot = free_spot(candidates, x, y, tw, label_boxes, taken, H - B + 4)
         if spot is None:
-            spot = (x + 10, y + pref, "start", (x + 10, y + pref - 12, x + 10 + tw, y + pref + 3))
+            spot = nearest_free_spot(x, y, tw, label_boxes, taken, H - B + 4)
+        if spot is None: continue
         lx, ly, anchor, rect = spot
         label_boxes.append(rect)
-        if abs(ly - y) >= 20: b.append(leader(x, y, lx, ly, col))
+        if abs(ly - y) >= 20 or abs(lx - x) > 10: b.append(leader(x, y, lx, ly, col))
         b.append(text(lx, ly, label, 11, anchor, MUTED if hollow else INK))
     for c, v in grok.items():
         y = Y(v["pass_at_1"])
@@ -215,18 +232,19 @@ def pareto_chart(s, hero=False):
                           (10, -22, "start"), (-10, 28, "end"), (-10, 32, "end"), (10, 28, "start"),
                           (-10, 42, "end"), (-10, 56, "end"), (-10, 68, "end")), x, y, tw, label_boxes, taken, H - B)
         if spot is None:
-            spot = (x + 10, y + 14, "start", None)
+            spot = nearest_free_spot(x, y, tw, label_boxes, taken, H - B)
+        if spot is None: continue
         lx, ly, anchor, rect = spot
-        if rect:
-            label_boxes.append(rect)
-        if abs(ly - y) >= 20: b.append(leader(x, y, lx, ly, col))  # the 100% row is already full, so a moved Grok label keeps a leader
+        label_boxes.append(rect)
+        if abs(ly - y) >= 20 or abs(lx - x) > 10: b.append(leader(x, y, lx, ly, col))  # the 100% row is already full, so a moved Grok label keeps a leader
         b.append(text(lx, ly, label, 11, anchor, INK))
     b.append(text(L, H - 10, "Dashed: best trade-offs. Hollow: fast mode. Codex $ is a token-price estimate." if hero else
                   "Dashed: best trade-offs. Bars: 95% CI. Solid: normal speed; hollow: fast mode. * Codex cost is proxy.", 10, fill=MUTED))
     note = "" if hero else (s.get("facts") or {}).get("grok_chart_note", "")
     if note:
-        b.append(text(L, H + 8, note, 10, fill=MUTED))
-        return svg(W, H + 22, b)
+        lines = textwrap.wrap(note, (W - L) // 6)
+        b.extend(text(L, H + 8 + i * 12, line, 10, fill=MUTED) for i, line in enumerate(lines))
+        return svg(W, H + 10 + 12 * len(lines), b)
     return svg(W, H, b)
 
 
@@ -291,12 +309,14 @@ def cost_time_chart(s):
         b.append(grok_mark(px, py))
         tops.append(py - 10)
         tops.append(put_label(px, py, FAMILY(c), f"{DISP(c)} ({100 * v['pass_at_1']:.0f}%)", INK) - 11)
-    b.append(text(L, H - 10, f"Purple ring: best trade-offs, pass rate ≥ {100 * MIN_PASS:.0f}%, then cost and time. Solid: normal speed; hollow: fast mode. * Codex cost is proxy.", 10, fill=MUTED))
+    footer = textwrap.wrap(f"Purple ring: best trade-offs, pass rate ≥ {100 * MIN_PASS:.0f}%, then cost and time. Solid: normal speed; hollow: fast mode. * Codex cost is proxy.", (W - L) // 6)
+    b.extend(text(L, H - 10 - 12 * (len(footer) - 1) + i * 12, line, 10, fill=MUTED) for i, line in enumerate(footer))
     note = (s.get("facts") or {}).get("grok_chart_note", "")
     pad = 0
     if note:
-        b.append(text(L, H + 8, note, 10, fill=MUTED))
-        pad = 22
+        lines = textwrap.wrap(note, (W - L) // 6)
+        b.extend(text(L, H + 8 + i * 12, line, 10, fill=MUTED) for i, line in enumerate(lines))
+        pad = 10 + 12 * len(lines)
     high = [y for y in tops if y < 24]
     if high:
         title_y = min(high) - 16
@@ -458,7 +478,6 @@ def agentic_chart(s):
 
 def bars(title, rows, fmt, note, W=360, R=8, low_start=None, values=None, cached=None, responsive=False):
     """Compact horizontal desktop rows; phones stack values below their bars."""
-    import textwrap
     if responsive:
         phone = bars(title, rows, fmt, note, low_start=low_start, values=values, cached=cached)
         phone = phone.replace("<svg ", "<svg class='bar-phone' ", 1)
@@ -494,7 +513,7 @@ def bars(title, rows, fmt, note, W=360, R=8, low_start=None, values=None, cached
         y = T + i * step + (24 if low_start is not None and i >= low_start else 0)
         for j, line in enumerate(label_lines[i]):
             b.append(text(8, y + 15 + j * 14, line, 11, fill=INK))
-        width = max(1, v / mx * (W - L - R))
+        width = 0 if v == 0 else max(1, v / mx * (W - L - R))
         opacity = " fill-opacity='.35'" if cached is not None else ""
         b.append(f"<rect x='{L}' y='{y}' width='{width:.1f}' height='{bh}' fill='{PLATE if hollow else col}' stroke='{col}' stroke-width='{2 if hollow else 0}'{opacity}/>")
         if cached is not None:
@@ -658,7 +677,7 @@ def explorer_annotations(rows, frontier, positions, bounds, width):
         bx,by = spot
         obstacles.append((bx-half,by-11,bx+half,by+11))
         out.append(f'<circle class="ex-number-ring" cx="{bx:.2f}" cy="{by:.2f}" r="10"/>'
-                   f'<text x="{bx:.2f}" y="{by+4:.2f}" text-anchor="middle" class="ex-number" data-key="{escape(r["key"])}" data-width="{len(number)*7.2}">{number}</text>')
+                   f'<text x="{bx:.2f}" y="{by+4:.2f}" text-anchor="middle" class="ex-number" data-key="{attr(r["key"])}" data-width="{len(number)*7.2}">{number}</text>')
     if width > 480:
         for r in rows:
             if not r['winner_pick']: continue
@@ -668,7 +687,7 @@ def explorer_annotations(rows, frontier, positions, bounds, width):
                 lx0 = lx-(w if anchor == 'end' else w/2 if anchor == 'middle' else 0)
                 box = (lx0,ly-13,lx0+w,ly+4)
                 if lx0 < left or lx0+w > right or ly-13 < top or ly+4 > bottom or not clear(box): continue
-                out.append(f'<text x="{lx:.2f}" y="{ly:.2f}" text-anchor="{anchor}" class="ex-label" data-key="{escape(r["key"])}" data-width="{w}">{escape(label)}</text>')
+                out.append(f'<text x="{lx:.2f}" y="{ly:.2f}" text-anchor="{anchor}" class="ex-label" data-key="{attr(r["key"])}" data-width="{w}">{escape(label)}</text>')
                 obstacles.append(box)
                 break
     return ''.join(out)
@@ -706,7 +725,7 @@ def explorer_svg(exp, width=760):
         b.append(f'<path class="ex-ci" stroke="{col}" d="M{x:.2f} {Y(ci[0]):.2f}V{Y(ci[1]):.2f}"/>')
         passed = dataset.finished_text(r, f'{r["passes"]}/{r["n"]}')
         title=f'{r["display"]}: {passed}, {dataset.usd(r["usd_per_pass"])} per pass ({explorer_cost_label(r)}), {r["median_s"]:g} s; {r["coverage_note"]}'
-        b.append(f'<g class="ex-point" data-key="{escape(r["key"])}" data-x="{x:.2f}" data-y="{y:.2f}" tabindex="0" role="button" aria-label="{escape(title)}"><title>{escape(title)}</title>')
+        b.append(f'<g class="ex-point" data-key="{attr(r["key"])}" data-x="{x:.2f}" data-y="{y:.2f}" tabindex="0" role="button" aria-label="{attr(title)}"><title>{escape(title)}</title>')
         if membership[r['key']]['on_frontier']: b.append(f'<circle class="ex-ring" cx="{x:.2f}" cy="{y:.2f}" r="11"/>')
         b += [explorer_marker(r,x,y),'</g>']
     b.append(f'<defs><clipPath id="ex-static-annotations"><rect x="{L}" y="{T}" width="{W-L-R}" height="{B-T}"/></clipPath></defs>'
