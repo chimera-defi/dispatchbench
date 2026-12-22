@@ -36,16 +36,20 @@ def _metrics(rows):
 def _verdict(pid, results, status):
     if status != "ok":
         return False, status
+    if not isinstance(results, list):
+        return False, "sandbox returned a non-list result"
     m = problems.load(pid)
     failures = []
-    for (args, expected), result in zip(m.EXAMPLES, results, strict=True):
+    if len(results) != len(m.EXAMPLES):
+        failures.append(f"sandbox returned {len(results)} results, expected {len(m.EXAMPLES)}")
+    for i, ((args, expected), result) in enumerate(zip(m.EXAMPLES, results)):
         call = f"{m.FUNC}({', '.join(repr(x) for x in args)})"
-        if "err" in result:
+        if not isinstance(result, dict):
+            failures.append(f"{call} returned malformed result {result!r}")
+        elif "err" in result:
             failures.append(f"{call} returned crash: {result['err']}, expected {_norm(expected)}")
         elif not _same(_norm(result.get("out")), _norm(expected)):
             failures.append(f"{call} returned {result.get('out')!r}, expected {expected!r}")
-    if len(results) != len(m.EXAMPLES):
-        failures.append(f"sandbox returned {len(results)} results, expected {len(m.EXAMPLES)}")
     return not failures, "\n".join(failures)
 
 
