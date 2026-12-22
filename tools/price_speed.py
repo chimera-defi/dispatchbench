@@ -4,6 +4,7 @@ python3 tools/price_speed.py > docs/PRICE_SPEED.md
 Set: repeats 1-3 of the main ladder p01-p12 (n=36 per model) and, where run, the L7 problems p13-p15 (n=9).
 Dollars are shown on named bases, never as $0: API list-price equivalent (what the tokens would cost at public list price) and, where the repo
 has the data, a subscription basis. Rows with calls cut by an output cap (finish_reason=length) are "cap-limited: not measured" and stay out of the frontier."""
+import argparse
 import glob
 import json
 import os
@@ -312,7 +313,11 @@ def md(head, rows):
     return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(r) + " |" for r in rows])
 
 
-def main(output=None):
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", help="write the report to this file instead of stdout")
+    args = parser.parse_args([] if argv is None else argv)
+    output = args.output
     res = tables()
     L = ["# Price and speed: Claude 5.5 against the new lanes (2026-12-03)", "",
          "Function track, repeats 1-3. Main = p01-p12 (n=36 per model; Inkling, SubQ and the five Bedrock open-weights models n=12, one pass), L7 = p13-p15 (n=9; those rows n=3), hidden-test grading. Rows from `results/*.jsonl`, with Ergo's 10 cut cells replaced by their reruns and a separate Inkling 63,488-cap row from `reruns/2026-12-03/`; regenerate with `python3 tools/price_speed.py > docs/PRICE_SPEED.md`.", "",
@@ -329,5 +334,4 @@ def main(output=None):
 
 
 if __name__ == "__main__":
-    import sys
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+    main(sys.argv[1:])
