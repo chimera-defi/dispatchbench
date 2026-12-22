@@ -391,7 +391,7 @@ def _git_env():
 def _git_run(worktree, *args, gitdir=None):
     cmd = ["git"] + (["--git-dir", gitdir, "--work-tree", worktree] if gitdir else ["-C", worktree])
     cmd += ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", *args]
-    return subprocess.run(cmd, capture_output=True, text=True, env=_git_env())
+    return subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="surrogateescape", text=True, env=_git_env())
 
 
 def one(config, task, rep, lanes, regrade=False):
@@ -483,7 +483,7 @@ def one(config, task, rep, lanes, regrade=False):
                     diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
                     patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
                 os.makedirs(PATCHES, mode=0o700, exist_ok=True); os.chmod(PATCHES, 0o700)
-                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch, mode=0o600)
+                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch.encode("utf-8", "surrogateescape"), mode=0o600)
         shutil.rmtree(w, ignore_errors=True)
         if _snapshot_tree(t) != snapshot:
             try: _restore_tree(t, snapshot)
@@ -557,7 +557,7 @@ def export(output=None, keys=None, cli_filter=None):
     def version(row):
         value = row.get("grader_version")
         return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else 1
-    rows.sort(key=lambda r: (version(r), r.get("ts", ""), r.get("key", "")))
+    rows.sort(key=lambda r: (version(r), r.get("ts") or "", r.get("key", "")))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
     rows = [latest[k] for k in sorted(latest)]
     write_rows(output, [json.dumps(r, sort_keys=True) + "\n" for r in rows])

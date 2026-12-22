@@ -571,3 +571,41 @@ def test_restore_tree_does_not_overwrite_through_a_hardlink(tmp_path):
     assert victim.read_text() == "ORIGINAL"
     assert (root / "repo" / "pkg.py").read_text() == "expected"
     assert not (root / "repo" / "pkg.py").samefile(victim)
+
+
+def test_one_patch_capture_tolerates_invalid_utf8(monkeypatch, isolated_env):
+    raw = b"hello \xff\xfe world\n"
+
+    def fake_run_agy(mid, eff, prompt, w):
+        (Path(w) / "pkg.py").write_text("def answer():\n    return 42\n")
+        (Path(w) / "tests" / "test_added.py").write_text("from pkg import answer\ndef test_extra(): assert answer() == 42\n")
+        (Path(w) / "notes.txt").write_bytes(raw)
+        return (
+            dict(in_tok=1, cached_tok=0, cache_write_tok=0, out_tok=1, reasoning_tok=0,
+                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
+                 api_duration_ms=1, turns=1, tool_calls=None, delegate_calls=None,
+                 is_error=False, error=None, error_type=None),
+            "{}",
+        )
+
+    monkeypatch.setattr(A, "run_agy", fake_run_agy)
+    msg = A.one("argon-medium", "t9_toy", 1, lanes=1)
+    assert "ERR" not in msg
+    key = A.key_for("argon-medium", "t9_toy", 1)
+    patch = (isolated_env.patches / f"{key}.patch").read_bytes()
+    assert raw.strip() in patch
+
+
+def test_agentic_export_sorts_null_ts(monkeypatch, tmp_path):
+    cache = tmp_path / "cache"; cache.mkdir()
+    monkeypatch.setattr(A, "CACHE", str(cache))
+    out = tmp_path / "out.jsonl"
+    rows = [
+        {"key": "a", "config": "c", "task": "t", "repeat": 1, "ts": None},
+        {"key": "b", "config": "c", "task": "t", "repeat": 2, "ts": "2026-10-22T00:00:00+00:00"},
+    ]
+    for row in rows:
+        (cache / f"{row['key']}.json").write_text(json.dumps(row))
+    A.export(str(out))
+    got = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [r["key"] for r in got] == ["a", "b"]
