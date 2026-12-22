@@ -171,6 +171,42 @@ def grade_replies(name, folder):
     print(name, tally, "->", os.path.relpath(out, ROOT))
 
 
+def _finite_nonneg(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _reply_cost(d, mid):
+    """Dollar cost of a saved reply, charging malformed or unpriced entries at the worst case."""
+    from bench import run
+    if isinstance(d, dict):
+        cost = d.get("cost_usd")
+        if _finite_nonneg(cost):
+            return cost
+        cap = d.get("max_tokens")
+        if not (_finite_nonneg(cap) and cap > 0):
+            cap = run.BEDROCK_MAX_TOKENS
+    else:
+        cap = run.BEDROCK_MAX_TOKENS
+    total = run.BEDROCK_PRICE[mid][1] * cap / 1e6
+    return total if math.isfinite(total) else math.inf
+
+
+def _saved_spend(folder, mid):
+    total = 0.0
+    for f in glob.glob(os.path.join(folder, "rv*.json")):
+        try:
+            with open(f) as src: d = json.load(src)
+        except (OSError, ValueError):
+            d = None
+        total += _reply_cost(d, mid)
+    return total
+
+
 def ask_bedrock(mid, folder, stop_at):
     """Send each review prompt once to a Bedrock model (same call as the function bench: no effort, no sampling, the model's output maximum).
     Replies are saved beside the set, not in cache/calls, so this spend is NOT in run.bedrock_spend(): no new call starts once it reaches stop_at."""
@@ -178,7 +214,7 @@ def ask_bedrock(mid, folder, stop_at):
         raise SystemExit(f"review_track: unknown Bedrock model {mid!r}")
     if not isinstance(folder, str) or not folder.strip():
         raise SystemExit("review_track: REPLIES folder must not be empty")
-    if not math.isfinite(stop_at) or stop_at < 0:
+    if not _finite_nonneg(stop_at):
         raise SystemExit("review_track: STOP_AT_USD must be a finite non-negative number")
     try:
         prompts = json.load(open(SET))
@@ -192,41 +228,16 @@ def ask_bedrock(mid, folder, stop_at):
     except OSError as exc:
         raise SystemExit(f"review_track: cannot create replies folder {folder}: {exc}")
 
-    def finite(value):
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-            return False
-        try:
-            return math.isfinite(float(value))
-        except OverflowError:
-            return False
-
-    def cost_file(path):
-        try:
-            with open(path) as src: d = json.load(src)
-        except (OSError, ValueError) as exc:
-            raise SystemExit(f"review_track: cannot read reply {path}: {exc}")
-        if not isinstance(d, dict):
-            raise SystemExit(f"review_track: cannot read reply {path}: expected a JSON object")
-        if d.get("cost_usd") is not None:
-            value = d["cost_usd"]
-            if not finite(value):
-                raise SystemExit(f"review_track: invalid cost_usd in reply {path}")
-            return value
-        mt = d.get("max_tokens")  # no usage = worst case
-        if not finite(mt):
-            raise SystemExit(f"review_track: reply {path} has neither cost_usd nor max_tokens")
-        return run.BEDROCK_PRICE[mid][1] * mt / 1e6
-
     for p in prompts:
         fp = os.path.join(folder, p["id"] + ".json")
-        spent = sum(cost_file(f) for f in glob.glob(os.path.join(folder, "rv*.json")))
+        spent = _saved_spend(folder, mid)
         if os.path.exists(fp): continue
         if spent >= stop_at: print(f"stopped before {p['id']}: ${spent:.4f} >= ${stop_at}"); break
         res, _ = run.call_bedrock(mid, "default", p["prompt"], ROOT)
         d = {"id": p["id"], "model": mid, "content": res["text"], **{k: res.get(k) for k in ("finish_reason", "in_tok", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "max_tokens", "error", "http_status")}}
         run.write_file_atomic(fp, json.dumps(d, indent=1))
         print(p["id"], d["finish_reason"], d["out_tok"], round(d["wall_s"], 1), d["cost_usd"], d["error"] or "", flush=True)
-    print(f"spent ${sum(cost_file(f) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
+    print(f"spent ${_saved_spend(folder, mid):.4f}")
 
 
 USAGE = "usage: python3 -m tools.review_track pick | grade NAME REPLIES | ask-bedrock MODEL_ID REPLIES STOP_AT_USD"

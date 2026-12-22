@@ -408,6 +408,15 @@ def test_run_claude_ignores_non_object_stream_lines(monkeypatch, tmp_path):
     assert not res["is_error"] and res["in_tok"] == 3 and res["out_tok"] == 2
 
 
+@pytest.mark.parametrize("cost", [-1, True, "0.25", float("nan"), float("inf")])
+def test_run_claude_rejects_malformed_cost(monkeypatch, tmp_path, cost):
+    monkeypatch.setattr(A, "check_claude_budget", lambda: None)
+    body = json.dumps({"type": "result", "usage": {"input_tokens": 1}, "total_cost_usd": cost, "result": "ok"})
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = A.run_claude("claude-sonnet-5-5", "medium", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["cost_usd"] is None
+
+
 def test_run_codex_ignores_malformed_stream_lines(monkeypatch, tmp_path):
     lines = ["[]", "null", json.dumps({"type": "turn.completed", "usage": "bad"}),
              json.dumps({"type": "turn.completed", "usage": {"input_tokens": None, "output_tokens": "5"}}),
@@ -417,6 +426,19 @@ def test_run_codex_ignores_malformed_stream_lines(monkeypatch, tmp_path):
     monkeypatch.setattr(A, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
     res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
     assert not res["is_error"] and res["in_tok"] == 0 and res["out_tok"] == 0 and res["turns"] == 2
+
+
+def test_agentic_token_sums_stay_finite(monkeypatch, tmp_path):
+    monkeypatch.setattr(A, "check_claude_budget", lambda: None)
+    body = json.dumps({"type": "result", "usage": {"input_tokens": 1e308, "cache_read_input_tokens": 1e308}, "result": "ok"})
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = A.run_claude("claude-sonnet-5-5", "medium", "Solve", str(tmp_path))
+    assert res["in_tok"] == 0
+    event = json.dumps({"type": "turn.completed", "usage": {"input_tokens": 1e308}})
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=event + "\n" + event, stderr="", returncode=0))
+    monkeypatch.setattr(A, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
+    res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
+    assert res["in_tok"] == 0
 
 
 def test_run_codex_retains_first_provider_stop(monkeypatch, tmp_path):

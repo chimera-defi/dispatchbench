@@ -360,6 +360,11 @@ def _token_count(container, key):
     return value if _valid_token_count(value) else 0
 
 
+def _token_sum(*values):
+    total = sum(values)
+    return total if _finite_count(total) else 0
+
+
 def _finite_count(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
@@ -452,6 +457,8 @@ def bedrock_spend(cache_root=None):
                 cap = d.get("max_tokens")
                 cap = BEDROCK_MAX_TOKENS if cap is None or cap == 0 else _amount(cap, "max_tokens")
                 own = price[1] * cap / 1e6 + 0.01
+                if not math.isfinite(own):
+                    raise ValueError("max_tokens overflows spend")
         return own + amount(d.get("previous_attempt"))
     return _spend_total(cache_root, CALLS, amount)
 
@@ -469,7 +476,7 @@ def cut_by_old_cap(prior):
     cap = prior.get("max_tokens")
     if not _finite_count(cap):
         return False
-    return cap < bedrock_cap(model)
+    return 0 < cap < bedrock_cap(model)
 
 
 def check_claude_budget():
@@ -543,7 +550,7 @@ def call_claude(mid, eff, prompt, cwd):
                 error=(stderr or result)[-300:] if r.returncode or d.get("is_error") else None,
                 error_type="infrastructure" if r.returncode else "model",
                 api_duration_ms=duration_ms(d.get("duration_api_ms")),
-                in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
+                in_tok=_token_sum(_token_count(u, "input_tokens"), _token_count(u, "cache_creation_input_tokens"), _token_count(u, "cache_read_input_tokens")),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(details, "thinking_tokens"),
                 cost_usd=_cost_or_none(d.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)", turns=_whole_number(d.get("num_turns")))), scrub_secrets(r.stdout)
@@ -738,7 +745,8 @@ def parse_codex(stdout):
             if it.get("type") == "agent_message":
                 if isinstance(it.get("text"), str): text = it["text"]
             elif it.get("type") != "reasoning": tools += 1
-    return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, tool_items=tools, error=err, text=text)
+    return dict(in_tok=i if _finite_count(i) else 0, cached_tok=c if _finite_count(c) else 0, cache_write_tok=0,
+                out_tok=o if _finite_count(o) else 0, reasoning_tok=rs if _finite_count(rs) else 0, tool_items=tools, error=err, text=text)
 
 
 def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):

@@ -114,8 +114,9 @@ def main(entries, output=None):
                 fixed["previous_attempt"] = None
             if fixed:
                 entries[i] = e = {**e, **fixed}
-        check_row(e, "entry", required=("ts", "config", "problem"))
-    entries = sorted(entries, key=lambda e: (e["ts"], e["config"]))
+        checked = {**e, "ts": ""} if isinstance(e, dict) and e.get("ts") is None else e
+        check_row(checked, "entry", required=("ts", "config", "problem"))
+    entries = sorted(entries, key=lambda e: (e.get("ts") if isinstance(e.get("ts"), str) else "", e["config"]))
     os.makedirs(GRADES, exist_ok=True)
     for e in entries:
         code = extract(e.get("text"))

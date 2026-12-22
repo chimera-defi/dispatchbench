@@ -177,7 +177,7 @@ def haiku(prompt):
     res = dict(is_error=bad, text=result, error=scrub_secrets(r.stderr or result)[-300:] if bad else None, wall_s=time.monotonic() - t,
                cost_usd=run._cost_or_none(d.get("total_cost_usd")),
                finish_reason=d.get("stop_reason") if isinstance(d.get("stop_reason"), str) else None,
-               in_tok=run._token_count(u, "input_tokens") + run._token_count(u, "cache_creation_input_tokens") + run._token_count(u, "cache_read_input_tokens"),
+               in_tok=run._token_sum(run._token_count(u, "input_tokens"), run._token_count(u, "cache_creation_input_tokens"), run._token_count(u, "cache_read_input_tokens")),
                out_tok=run._token_count(u, "output_tokens"))
     return run.scrub_data(res)
 

@@ -55,3 +55,18 @@ def test_verdict_ignores_an_inline_fence_before_a_bare_json_block():
     payload = {"verdict": "correct"}
     text = f"The helper prints ``` like this, then returns.\n\n```\n{json.dumps(payload)}\n```"
     assert review_track.verdict(text) == payload
+def test_ask_bedrock_budget_handles_malformed_saved_replies(tmp_path, monkeypatch, capsys):
+    from bench import run
+    prompts = tmp_path / "set.json"
+    prompts.write_text(json.dumps([{"id": "rv01", "prompt": "one"}, {"id": "rv02", "prompt": "two"}, {"id": "rv03", "prompt": "three"}]))
+    replies = tmp_path / "replies"
+    replies.mkdir()
+    (replies / "rv01.json").write_text("{broken")
+    (replies / "rv02.json").write_text(json.dumps({"cost_usd": -1, "max_tokens": -1}))
+    calls = []
+    monkeypatch.setattr(review_track, "SET", str(prompts))
+    monkeypatch.setattr(run, "call_bedrock", lambda *a, **k: calls.append(a))
+    review_track.ask_bedrock("us.amazon.ergo-1.0", str(replies), 0.01)
+    assert calls == [] and "stopped before rv03" in capsys.readouterr().out
+    assert review_track._saved_spend(str(replies), "us.amazon.ergo-1.0") > 0
+    assert review_track._reply_cost({"cost_usd": 10**400}, "us.amazon.ergo-1.0") > 0
