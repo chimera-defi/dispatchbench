@@ -80,3 +80,12 @@ def test_batch_exec_does_not_signal_reaped_child_when_group_is_gone(tmp_path):
     r = subprocess.run([sys.executable, "-I", str(wrapper), str(jobs), str(work)], capture_output=True, text=True, check=True)
     assert json.loads(r.stdout)[0]["status"] == "ok"
     assert marker.read_text() == "[]"
+
+
+def test_visible_verdict_compares_exact_json_types():
+    pid = "p01_overlap_minutes"
+    ok = [{"out": 5, "s": 0.0}, {"out": 0, "s": 0.0}, {"out": 5, "s": 0.0}]
+    assert fast_gate._verdict(pid, ok, "ok")[0] is True
+    for wrong in ([{"out": 5.0, "s": 0.0}, {"out": 0, "s": 0.0}, {"out": 5, "s": 0.0}],
+                  [{"out": 5, "s": 0.0}, {"out": False, "s": 0.0}, {"out": 5, "s": 0.0}]):
+        assert fast_gate._verdict(pid, wrong, "ok")[0] is False

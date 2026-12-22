@@ -17,7 +17,7 @@ import tempfile
 from analysis.luna_rescue import PIDS
 from analysis.summarize import cost
 from bench import problems
-from bench.grade import _norm, run_sandbox
+from bench.grade import _norm, _same, run_sandbox
 from bench.grade_all import extract
 from bench.sandbox_env import sandbox_env
 
@@ -48,7 +48,7 @@ def _verdict(pid, results, status):
             failures.append(f"{call} returned malformed result {result!r}")
         elif "err" in result:
             failures.append(f"{call} returned crash: {result['err']}, expected {_norm(expected)}")
-        elif _norm(result.get("out")) != _norm(expected):
+        elif not _same(_norm(result.get("out")), _norm(expected)):
             failures.append(f"{call} returned {result.get('out')!r}, expected {expected!r}")
     return not failures, "\n".join(failures)
 
