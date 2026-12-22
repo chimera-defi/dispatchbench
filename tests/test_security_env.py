@@ -190,7 +190,8 @@ def test_env_secret_scrub_handles_encoded_forms(monkeypatch):
     esc = "\\u%04x" % ord(key[0]) + key[1:]
     upper = "\\U%04X" % ord(key[0]) + key[1:]
     wide = "\\U%08x" % ord(key[0]) + key[1:]
-    for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc, upper, wide):
+    slash = key.replace("/", "\\/")
+    for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc, upper, wide, slash):
         out = sandbox_env.scrub_secrets(f"leak {text} end")
         assert key not in out and enc not in out and enc.lower() not in out and text not in out and "[REDACTED]" in out, out
 

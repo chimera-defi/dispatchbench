@@ -167,7 +167,7 @@ def load_calls():
         if not f.endswith(".json"): continue
         path = os.path.join(CALLS, f)
         try:
-            with open(path) as src: row = json.load(src)
+            row = json.loads(read_regular(path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: {exc}")
         check_row(row, os.path.relpath(path, ROOT))
