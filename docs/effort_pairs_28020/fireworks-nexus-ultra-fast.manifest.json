@@ -1,0 +1,522 @@
+{
+  "schema_version": 1,
+  "experiment": "db-effort-pairs-1222",
+  "issue": 28020,
+  "provider_name": "fireworks-nexus-ultra-fast",
+  "status": "blocked",
+  "mode": "plan-only",
+  "requested": {
+    "provider": "fireworks",
+    "provider_model": "fireworks/accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+    "model": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+    "revision": "1214",
+    "speed": "ultrafast"
+  },
+  "harness": {
+    "cli": "opencode",
+    "cli_version": "1.19.6",
+    "low_args": [
+      "--variant",
+      "low"
+    ],
+    "default_args": [],
+    "display_only_flag_forbidden": "--thinking",
+    "effective_fields_required": [
+      "model",
+      "revision",
+      "speed",
+      "thinking"
+    ],
+    "id_fields_required": [
+      "request",
+      "session",
+      "checkout",
+      "grade"
+    ]
+  },
+  "fixture_archive": {
+    "path": "bench/effort_pair_fixtures.json",
+    "archive_id": "ordinary-swarm-briefs-28020-v1",
+    "sha256": "1252ba11f7e0bb7ca6e1968485f014bf6d35c44419fa0a0cb6e5f9300baaa315",
+    "fixtures_per_arm": 10
+  },
+  "order": {
+    "design": "randomized complete blocks with five low-first and five default-first pairs",
+    "seed": "28020:fireworks-nexus-ultra-fast",
+    "low_first_blocks": 5,
+    "default_first_blocks": 5
+  },
+  "cache": {
+    "root": "cache/effort_pairs",
+    "identity": "sha256 of fixed request, fixture, tests, timeouts, grader, CLI, and checkout identity",
+    "successful_hit": "reuse without a model call",
+    "infrastructure_retry_limit": 1,
+    "retain_previous_attempts": true
+  },
+  "execution": {
+    "executable": "swarm-tuner",
+    "commands": [],
+    "command_status": "not emitted: executable unavailable and command syntax unverified",
+    "existing_plan_capacity_only": true,
+    "paid_api": false,
+    "external_publishing": false,
+    "source_checkout_mutations": false,
+    "quota_bypass": false
+  },
+  "blockers": [
+    "swarm-tuner executable not found on PATH",
+    "provider acceptance and effective low/default thinking receipts are unverified"
+  ],
+  "jobs": [
+    {
+      "job_id": "fireworks-nexus-ultra-fast-01-low",
+      "position": 1,
+      "block": 1,
+      "fixture_id": "b04-csv-export",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "90bbb76d579499d9d8d67ae551c6485a9560319e6891ff59479cf672bb07c90b",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "badf4b815e13b6c78b03e4974a9da091e5012cc9c0ea921bc12ee8b3979cd567",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "641c2f233c366845e5e0b60b8b8689f0a79271c0c514ab51566a7f4a4dd7e0f6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-01-default",
+      "position": 2,
+      "block": 1,
+      "fixture_id": "b04-csv-export",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "53a3648bce1262943e3293e052a028b69401da250031b27d5012d12800e78c1c",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "badf4b815e13b6c78b03e4974a9da091e5012cc9c0ea921bc12ee8b3979cd567",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "641c2f233c366845e5e0b60b8b8689f0a79271c0c514ab51566a7f4a4dd7e0f6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-02-low",
+      "position": 3,
+      "block": 2,
+      "fixture_id": "b01-retry-after",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "62c0af42e700084a609738b9325b8f40a62d27295fe3348080020dd971874b1b",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "67ce1af84db0a33ea1a0b5a549ef226bd6c963991753465b264c91f67f3210b0",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "a07610c0b04c14c29b6b0beaab640cc13765de1ab4a991234810a2435b8d1b12",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-02-default",
+      "position": 4,
+      "block": 2,
+      "fixture_id": "b01-retry-after",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "271d6d5ecdf05e5fbfae69de8366dcc7a18f61740f68fa102cac8e96e2344ffb",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "67ce1af84db0a33ea1a0b5a549ef226bd6c963991753465b264c91f67f3210b0",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "a07610c0b04c14c29b6b0beaab640cc13765de1ab4a991234810a2435b8d1b12",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-03-default",
+      "position": 5,
+      "block": 3,
+      "fixture_id": "b06-slug-normalization",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "859c334d7df5801c8286ad7e5a61a4c39da02215a8ca23880cc01dbf3a9b6463",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "88f4e33d37f47d588680747b7b5d7b77a45f5be403b70289b75ed71cfcc6a134",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "b75668756e3f4131b0e8877a0017e3e017b70bf00d2bc7141ef7dd0054822a6d",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-03-low",
+      "position": 6,
+      "block": 3,
+      "fixture_id": "b06-slug-normalization",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "d350e1a3bf8caa13c3558e7fa70a540f600926b10517c1a233e271d2adc21616",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "88f4e33d37f47d588680747b7b5d7b77a45f5be403b70289b75ed71cfcc6a134",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "b75668756e3f4131b0e8877a0017e3e017b70bf00d2bc7141ef7dd0054822a6d",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-04-default",
+      "position": 7,
+      "block": 4,
+      "fixture_id": "b07-merge-intervals",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "568ce5cd41cb8dbfb4ca2b5b29bfcbbf3df835fa4b3cee9c49538a7b6ed086bb",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8bf79213c6f6529bc2abfb72d690ba99d054a3092f68f477ceb2be35220d5eef",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "37ba6f2804a1c2c80b7c6ffb79c3637363fba06dff412ee33faaa86cdae94c64",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-04-low",
+      "position": 8,
+      "block": 4,
+      "fixture_id": "b07-merge-intervals",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "f097388f33541cfa2f9e3c3c2b0a4b9abb960a75d60f2a3f8a01ece2b460f366",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8bf79213c6f6529bc2abfb72d690ba99d054a3092f68f477ceb2be35220d5eef",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "37ba6f2804a1c2c80b7c6ffb79c3637363fba06dff412ee33faaa86cdae94c64",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-05-low",
+      "position": 9,
+      "block": 5,
+      "fixture_id": "b05-page-dedupe",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "a7b68ecd6824be3525ced81ba9ebe6bbb293b02f45ad967f6c0e1b3cf0cb8b05",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "5244d31a4f915e052abf916104ed031d21efedb2c88d106c65937fe9f9f159a5",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "7a1fee504caccf205a68abe5a1d28947a0952b777f94da53c9f200a9d7652e4c",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-05-default",
+      "position": 10,
+      "block": 5,
+      "fixture_id": "b05-page-dedupe",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "d03cd3a9fa59537adf7abc52eadb5204df3bd8d3e1eb24cd72d512b683e22b66",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "5244d31a4f915e052abf916104ed031d21efedb2c88d106c65937fe9f9f159a5",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "7a1fee504caccf205a68abe5a1d28947a0952b777f94da53c9f200a9d7652e4c",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-06-default",
+      "position": 11,
+      "block": 6,
+      "fixture_id": "b03-stable-cache-key",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "88b78534d4f186d6c0c11027dfd7aa05e211ffc06b9747186ed6bec8d94fa746",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "33a2fba1684cc24739f48d02071ddaafc84b63684156c89f1cab02cf7a5d7e18",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8ffcd4db00dc2511d5da3f707bbc92a9d99671516e4232a3bac0d56a51128529",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-06-low",
+      "position": 12,
+      "block": 6,
+      "fixture_id": "b03-stable-cache-key",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "6d0b4e407a9066169fdc839a5ff901d54f368a5566acc6060f58c8c40d8b345a",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "33a2fba1684cc24739f48d02071ddaafc84b63684156c89f1cab02cf7a5d7e18",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8ffcd4db00dc2511d5da3f707bbc92a9d99671516e4232a3bac0d56a51128529",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-07-default",
+      "position": 13,
+      "block": 7,
+      "fixture_id": "b09-canonical-query",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "06ec769d78a6104fdb6dc35db8975be15a7413974875eae1b174e97208c1bb9b",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "83ca253ee8da236ce2336cdd684978fc3fb817f75cbc36548c4a8ca99a3b555f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "e54197b4b6870575959c1aea9415c3dc54324ba9f60cd1f40b388f78055111c6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-07-low",
+      "position": 14,
+      "block": 7,
+      "fixture_id": "b09-canonical-query",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "22dd830a3fedd8764ed78bf0e4b0a08c592492c38b736e6c64f4227b630be497",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "83ca253ee8da236ce2336cdd684978fc3fb817f75cbc36548c4a8ca99a3b555f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "e54197b4b6870575959c1aea9415c3dc54324ba9f60cd1f40b388f78055111c6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-08-low",
+      "position": 15,
+      "block": 8,
+      "fixture_id": "b10-port-validation",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "4e9c0a142e45a5c4cc8f14b9429d86b2783839663e9b7787110c846e97c98151",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "c05aaf4e0f8dbe7663ef7ef04c1bfd56519b67c4ad09de393bdd43d1d80f036f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8788684fd9dfd5fa18d242011c3c6e19e47b674e9f46a58104e25e29cdb59561",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-08-default",
+      "position": 16,
+      "block": 8,
+      "fixture_id": "b10-port-validation",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "a100f41834c7f58f6d4ccb2b324dedc8ef28c5b9a2ce5fd84a309490a197f8e3",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "c05aaf4e0f8dbe7663ef7ef04c1bfd56519b67c4ad09de393bdd43d1d80f036f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8788684fd9dfd5fa18d242011c3c6e19e47b674e9f46a58104e25e29cdb59561",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-09-low",
+      "position": 17,
+      "block": 9,
+      "fixture_id": "b08-front-matter",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "eaf729082003a4c01552c9f8932c83639f92d364cf491b55868208023ce17952",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8a3267a67b2509dd1d255fa62233270601bc97ee9643757fd480cb10a44f52e4",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "fcc59e2c24c1d46803846dbba4cdf0201ef7390ba86107bdf4042c4eba9c5a8f",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-09-default",
+      "position": 18,
+      "block": 9,
+      "fixture_id": "b08-front-matter",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "c5bcf4e6aadf6aa021a7ed0c15a4035029e716676cce78e22617ad98c6791a9e",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8a3267a67b2509dd1d255fa62233270601bc97ee9643757fd480cb10a44f52e4",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "fcc59e2c24c1d46803846dbba4cdf0201ef7390ba86107bdf4042c4eba9c5a8f",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-10-default",
+      "position": 19,
+      "block": 10,
+      "fixture_id": "b02-redact-logging",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "4fc3d369941ed51613a19f3dd35b189b94d33f9098bbe40e1d4f5115e3e67c25",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "ca60bcb6326e8445e2d866e179b1be916a249d394e7d33e9bfe7089009260852",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "c0dc09fbd1a3c6e7137ab9bbe3ce3935bd41e39fd49a124118dd994bf1cbbfcd",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "fireworks-nexus-ultra-fast-10-low",
+      "position": 20,
+      "block": 10,
+      "fixture_id": "b02-redact-logging",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "f99527664a98c3a756efb575ebff30848459ce12d3cb2e4156d540e81eca86ff",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "ca60bcb6326e8445e2d866e179b1be916a249d394e7d33e9bfe7089009260852",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "c0dc09fbd1a3c6e7137ab9bbe3ce3935bd41e39fd49a124118dd994bf1cbbfcd",
+        "timeout_s": 300
+      }
+    }
+  ]
+}
