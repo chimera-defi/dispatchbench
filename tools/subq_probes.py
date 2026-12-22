@@ -185,6 +185,17 @@ def haiku(prompt):
 CELLS = ("A-subq", "A-haiku", "B-subq", "C-subq", "C-haiku", "M-subq", "M-ergo", "M-haiku")
 
 
+def append_row(path, line):
+    try:
+        with open(path) as src:
+            old = src.readlines()
+    except FileNotFoundError:
+        old = []
+    except OSError as exc:
+        raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
+    run.write_rows(path, old + [line])
+
+
 def cell(name):
     if name not in CELLS:
         raise SystemExit(f"subq_probes: unknown cell {name!r}")
@@ -203,7 +214,7 @@ def cell(name):
     outcome, got = grade(name, res.get("text")) if not res.get("is_error") else (res.get("outcome") or "infrastructure_error", None)
     row = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "probe": name, "model": model, "cli": res["cli"], "outcome": outcome, "answer": got,
            **{k: res.get(k) for k in ("wall_s", "in_tok", "out_tok", "reasoning_tok", "cost_usd", "finish_reason", "http_status", "error")}, "text_tail": (res.get("text") or "")[-600:]}
-    run.write_rows(OUT, [json.dumps(row) + "\n"]); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
+    append_row(OUT, json.dumps(row) + "\n"); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
 
 
 USAGE = ("usage: python3 -m tools.subq_probes build | run CELL...\n"
