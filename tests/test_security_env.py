@@ -190,7 +190,8 @@ def test_env_secret_scrub_handles_encoded_forms(monkeypatch):
     esc = "\\u%04x" % ord(key[0]) + key[1:]
     upper = "\\U%04X" % ord(key[0]) + key[1:]
     wide = "\\U%08x" % ord(key[0]) + key[1:]
-    for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc, upper, wide):
+    slash = key.replace("/", "\\/")
+    for text in (key, enc, enc.lower(), enc.replace("%20", "+"), esc, upper, wide, slash):
         out = sandbox_env.scrub_secrets(f"leak {text} end")
         assert key not in out and enc not in out and enc.lower() not in out and text not in out and "[REDACTED]" in out, out
 
@@ -652,3 +653,31 @@ def test_agentic_rejects_task_template_tampering_during_visible_tests(monkeypatc
     assert "hidden=0/0" in msg
     assert entry["hidden_pass"] is False and entry["task_complete"] is False
     assert entry["hidden"]["tail"] == "task template tampered"
+
+
+def test_agentic_pytest_tail_is_scrubbed_before_truncation(monkeypatch, tmp_path):
+    secret = "SECRET1234567890ABCDEFGHIJKLMN"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    line = "x" * 190 + secret + "y" * 20
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=line, stderr=""))
+    result = agentic_run.pytest(str(tmp_path), "test_x.py")
+    assert secret not in result["tail"] and secret[:8] not in result["tail"]
+
+
+def test_subq_probes_git_lookup_does_not_inherit_host_secrets(monkeypatch):
+    from tools import subq_probes
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t-probe-git")
+    seen = {}
+
+    def fake_check_output(cmd, **kw):
+        seen.update(cmd=cmd, env=kw.get("env"))
+        return "bench/run.py\n"
+
+    monkeypatch.setattr(subq_probes.subprocess, "check_output", fake_check_output)
+    assert subq_probes.files(["bench/"]) == ["bench/run.py"]
+    assert seen["cmd"][0] == "git" and seen["cmd"][-1] == "ls-files"
+    assert seen["env"] is not None
+    assert "FAKE_SECRET_TOKEN" not in seen["env"]
+    assert seen["env"]["GIT_CONFIG_NOSYSTEM"] == "1"
+    assert seen["env"]["GIT_TERMINAL_PROMPT"] == "0"

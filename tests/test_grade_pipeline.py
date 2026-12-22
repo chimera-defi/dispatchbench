@@ -284,6 +284,7 @@ def test_grade_source_distinguishes_booleans_from_numbers(monkeypatch, tmp_path,
     {"rateLimits": True},
     {"rateLimits": {"planType": "pro", "primary": ["bad"], "secondary": {"usedPercent": 1}}},
     {"rateLimits": {"planType": "pro", "primary": {"usedPercent": 1, "windowDurationMins": 10080, "resetsAt": 1e308}}},
+    {"rateLimits": {"planType": "pro", "primary": {"usedPercent": 10**400, "windowDurationMins": 10080, "resetsAt": 1}}},
 ])
 def test_read_limits_tolerates_malformed_quota_fields(monkeypatch, payload):
     proc = _FakeProc([_reply(1, {}), _reply(2, payload)])

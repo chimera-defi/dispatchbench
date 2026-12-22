@@ -152,7 +152,7 @@ INKLING_64K_CONFIG = "inkling2mini-colab-l4-64k"
 
 def inkling_64k_rows():
     """The 63,488-cap Colab rerun, one try per task. Read at report time only: the file sits outside results/ and no row is copied."""
-    rows = [json.loads(line) for line in open(INKLING_64K)] if os.path.exists(INKLING_64K) else []
+    rows = [json.loads(line) for line in read_bytes(INKLING_64K).decode("utf-8").split("\n") if line.strip()] if os.path.exists(INKLING_64K) else []
     return [r for r in rows if r["config"] == INKLING_64K_CONFIG and r["repeat"] == 1 and not r.get("is_error")]
 
 
@@ -429,7 +429,7 @@ def agentic_block(rows):
         out[c] = {
             "cli": rr[0]["cli"], "model": rr[0]["model"], "n": len(rr), "hidden_pass": sum(r["hidden_pass"] for r in rr),
             "hidden_pass_rate": round(pt, 4), "ci95": [round(lo, 4), round(hi, 4)],
-            "visible_pass": sum(r["visible_pass"] for r in rr), "task_complete": sum(r.get("task_complete", r["visible_pass"] and r["hidden_pass"]) for r in rr), "own_tests_written": sum(r["own_tests"] for r in rr),
+            "visible_pass": sum(r["visible_pass"] for r in rr), "task_complete": sum(bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"])) for r in rr), "own_tests_written": sum(r["own_tests"] for r in rr),
             "tests_tampered_runs": sum(bool(r["tests_tampered"]) for r in rr), "delegate_calls": sum(r.get("delegate_calls") or 0 for r in rr),
             "errors": sum(r["is_error"] for r in rr), "by_task": by_task,
             "latency_s": {"median": round(statistics.median(walls), 1), "p90": round(p90(walls), 1)},

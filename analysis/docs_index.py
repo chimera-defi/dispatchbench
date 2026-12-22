@@ -9,7 +9,7 @@ that has no note in NOTES, or a note whose path is gone. The prose outside the m
 import argparse, glob, hashlib, json, os, re, sys
 
 from analysis import configs
-from analysis.rawindex import cell
+from analysis.rawindex import cell, read_bytes
 from analysis.summarize import ROOT, RES
 
 README = os.path.join(RES, "README.md")
@@ -136,8 +136,7 @@ def read_rows(path):
     """(non-empty lines, the object rows among them) of a jsonl file: the Rows figure matches docs/RAW_RUNS.md."""
     full = os.path.join(ROOT, path)
     try:
-        with open(full, "rb") as src:
-            raw = src.read()
+        raw = read_bytes(full)
     except OSError as exc:
         raise SystemExit(f"docs_index: cannot read {path}: {exc}")
     stamp = hashlib.sha256(raw).digest()
