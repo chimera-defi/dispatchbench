@@ -354,7 +354,11 @@ def _token_count(container, key):
 
 
 def _token_sum(*values):
-    total = sum(values)
+    """Sum of token counts, or 0 when the total is not finite (int and float overflow raises instead of giving inf)."""
+    try:
+        total = sum(values)
+    except OverflowError:
+        return 0
     return total if _finite_count(total) else 0
 
 
@@ -743,15 +747,15 @@ def call_subq_stream(mid, prompt):
 
 
 def parse_codex(stdout):
-    i = c = o = rs = 0; tools = 0; err = None; text = ""
+    i, c, o, rs = [], [], [], []; tools = 0; err = None; text = ""
     for line in (stdout if isinstance(stdout, str) else "").splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
             u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}
-            i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
-            o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
+            for seen, name in ((i, "input_tokens"), (c, "cached_input_tokens"), (o, "output_tokens"), (rs, "reasoning_output_tokens")):
+                seen.append(_token_count(u, name))
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
             clean = scrub_secrets(line)
             err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
@@ -760,8 +764,8 @@ def parse_codex(stdout):
             if it.get("type") == "agent_message":
                 if isinstance(it.get("text"), str): text = scrub_secrets(it["text"])
             elif it.get("type") != "reasoning": tools += 1
-    return dict(in_tok=i if _finite_count(i) else 0, cached_tok=c if _finite_count(c) else 0, cache_write_tok=0,
-                out_tok=o if _finite_count(o) else 0, reasoning_tok=rs if _finite_count(rs) else 0, tool_items=tools, error=err, text=text)
+    return dict(in_tok=_token_sum(*i), cached_tok=_token_sum(*c), cache_write_tok=0,
+                out_tok=_token_sum(*o), reasoning_tok=_token_sum(*rs), tool_items=tools, error=err, text=text)
 
 
 def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):

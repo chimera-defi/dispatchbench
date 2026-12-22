@@ -644,3 +644,10 @@ def test_export_sorts_null_timestamp_as_legacy_string(monkeypatch, tmp_path):
     A.export(str(out))
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert [r["key"] for r in rows] == ["b"]
+
+
+def test_git_run_keeps_carriage_returns(tmp_path):
+    A._git_run(str(tmp_path), "init", "-q")
+    (tmp_path / "crlf.txt").write_bytes(b"one\r\ntwo\rthree\n")
+    A._git_run(str(tmp_path), "add", "-A")
+    assert "one\r\n" in A._git_run(str(tmp_path), "diff", "--cached").stdout

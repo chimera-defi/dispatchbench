@@ -141,6 +141,19 @@ def expected_for(pid):
     return data
 
 
+def _malformed(r, timed=False):
+    """Why a sandbox result entry cannot be graded, or None."""
+    if not isinstance(r, dict):
+        return type(r).__name__
+    if "err" in r:
+        return None
+    if "out" not in r:
+        return "no out field"
+    if timed and (isinstance(r.get("s"), bool) or not isinstance(r.get("s"), (int, float))):
+        return "no time field"
+    return None
+
+
 def grade_source(pid, src_path):
     m = problems.load(pid)
     code = open(src_path).read()
@@ -153,8 +166,8 @@ def grade_source(pid, src_path):
     if len(res) != len(small):
         return {"outcome": "crash", "detail": f"small cases: sandbox returned {len(res)} results, expected {len(small)}"[:300]}
     for i, (r, e) in enumerate(zip(res, exp["small"])):
-        if not isinstance(r, dict):
-            return {"outcome": "crash", "detail": f"small case {i}: malformed sandbox result {type(r).__name__}", "case": i}
+        if bad := _malformed(r):
+            return {"outcome": "crash", "detail": f"small case {i}: malformed sandbox result {bad}", "case": i}
         if "err" in r:
             return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
         if not _same(r["out"], e):
@@ -168,8 +181,8 @@ def grade_source(pid, src_path):
         if len(res) != 1:
             return {"outcome": "crash", "detail": f"large case {i}: sandbox returned {len(res)} results, expected 1"[:300], "case": f"L{i}"}
         r = res[0]
-        if not isinstance(r, dict):
-            return {"outcome": "crash", "detail": f"large case {i}: malformed sandbox result {type(r).__name__}", "case": f"L{i}"}
+        if bad := _malformed(r, timed=True):
+            return {"outcome": "crash", "detail": f"large case {i}: malformed sandbox result {bad}", "case": f"L{i}"}
         if "err" in r:
             return {"outcome": "crash", "detail": f"large case {i}: {r['err']}", "case": f"L{i}"}
         if r["s"] > limit:

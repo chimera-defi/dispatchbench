@@ -733,3 +733,21 @@ def test_rawindex_repo_task_counts_keeps_unicode_line_separators(tmp_path):
     row = {"config": "haiku-low", "visible_pass": True, "hidden_pass": True, "task_complete": True, "note": "a\u2028b\u2029c\x85d"}
     (results / "2026-10-22b-agentic.jsonl").write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
     assert rawindex.repo_task_counts(tmp_path) == ["| 2026-10-22b-agentic | haiku-low | 1/1 | 1/1 |"]
+
+
+def test_token_totals_survive_mixed_huge_int_and_float():
+    assert run._token_sum(10**400, 1.0) == 0
+    lines = "\n".join(json.dumps({"type": "turn.completed", "usage": {"input_tokens": n}}) for n in (10**400, 1.0))
+    assert run.parse_codex(lines)["in_tok"] == 0
+
+
+def test_load_calls_accepts_null_ts_and_still_requires_the_field(monkeypatch, tmp_path):
+    from bench import grade_all
+    monkeypatch.setattr(grade_all, "CALLS", str(tmp_path))
+    row = {"ts": None, "config": "c", "phase": "main", "repeat": 1, "problem": "p01_overlap_minutes"}
+    (tmp_path / "a.json").write_text(json.dumps(row))
+    assert grade_all.load_calls() == [row]
+    del row["ts"]
+    (tmp_path / "a.json").write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="missing required fields"):
+        grade_all.load_calls()

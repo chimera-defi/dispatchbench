@@ -5,6 +5,7 @@ and writes results/2026-12-03-subq-probes.jsonl. Keys are read by bench.run at c
   python3 -m tools.subq_probes build            # write inputs under cache/probes/ and the answer key, print sizes
   python3 -m tools.subq_probes run CELL...      # cells: A-subq A-haiku B-subq C-subq C-haiku M-subq M-ergo M-haiku
 """
+import io
 import json
 import os
 import re
@@ -188,8 +189,7 @@ CELLS = ("A-subq", "A-haiku", "B-subq", "C-subq", "C-haiku", "M-subq", "M-ergo",
 
 def append_row(path, line):
     try:
-        with open(path) as src:
-            old = src.readlines()
+        old = io.StringIO(run.read_regular(path)).readlines()
     except FileNotFoundError:
         old = []
     except OSError as exc:

@@ -149,3 +149,15 @@ def test_subq_probe_rerun_two_cells_preserves_existing_rows(tmp_path, monkeypatc
     assert got[0] == existing
     assert [r["probe"] for r in got] == ["A-subq", "A-subq", "A-haiku"]
     assert all(r["outcome"] == "pass" for r in got)
+
+
+def test_subq_probe_append_refuses_a_linked_results_file(tmp_path):
+    import pytest
+    from tools import subq_probes
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text("{}\n")
+    link = tmp_path / "rows.jsonl"
+    link.symlink_to(victim)
+    with pytest.raises(SystemExit, match="cannot read"):
+        subq_probes.append_row(str(link), "{}\n")
+    assert victim.read_text() == "{}\n"

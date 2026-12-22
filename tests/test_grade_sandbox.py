@@ -164,3 +164,15 @@ def test_kill_group_does_not_signal_a_reaped_process(monkeypatch):
     p2 = SimpleNamespace(pid=12346, returncode=None, kill=lambda: calls.append("killed-live"))
     grade._kill_group(p2)
     assert calls == ["killed-live"]
+
+
+def test_grade_source_reports_results_without_out_or_time(monkeypatch, tmp_path):
+    src = tmp_path / "cand.py"
+    src.write_text("def solve(x):\n    return x\n")
+    _task(monkeypatch, small=[[2]], big=[[2]])
+    monkeypatch.setattr(grade, "expected_for", lambda pid: {"small": [2], "big": [2], "ref_s": [0.1]})
+    for replies in ([[{"s": 0.1}]], [[{"out": 2, "s": 0.1}], [{"out": 2}]]):
+        seq = iter([(r, "ok") for r in replies])
+        monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: next(seq))
+        got = grade.grade_source("p99", str(src))
+        assert got["outcome"] == "crash" and "malformed" in got["detail"]

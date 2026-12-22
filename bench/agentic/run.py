@@ -124,15 +124,15 @@ def run_codex(mid, eff, prompt, w, config=None):
     cmd = [CODEX, "exec", "-m", mid, "-c", f"model_reasoning_effort={eff}"] + codex_flags(config) + ["-C", w, prompt]
     with isolated_codex_env() as env:
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1500)
-    i = c = o = rs = 0; tools = {}; err = None; turns = 0; deleg = 0
+    i, c, o, rs = [], [], [], []; tools = {}; err = None; turns = 0; deleg = 0
     for line in (r.stdout or "").splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
             u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}; turns += 1
-            i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
-            o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
+            for seen, name in ((i, "input_tokens"), (c, "cached_input_tokens"), (o, "output_tokens"), (rs, "reasoning_output_tokens")):
+                seen.append(_token_count(u, name))
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
             clean = scrub_secrets(line)
             err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
@@ -141,9 +141,8 @@ def run_codex(mid, eff, prompt, w, config=None):
         if ev.get("type") == "item.completed" and isinstance(kind, str) and kind not in ("agent_message", "reasoning"):
             tools[kind] = tools.get(kind, 0) + 1
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
-    return scrub_data(dict(in_tok=i if _bench_run._finite_count(i) else 0, cached_tok=c if _bench_run._finite_count(c) else 0,
-                cache_write_tok=0, out_tok=o if _bench_run._finite_count(o) else 0,
-                reasoning_tok=rs if _bench_run._finite_count(rs) else 0, cost_usd=None, cost_kind="proxy (list price x tokens)",
+    return scrub_data(dict(in_tok=_token_sum(*i), cached_tok=_token_sum(*c), cache_write_tok=0,
+                out_tok=_token_sum(*o), reasoning_tok=_token_sum(*rs), cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
                 error=scrub_secrets(err) if err else scrub_secrets(r.stderr.strip())[-300:] if r.returncode else None,
                 error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg)), scrub_secrets(r.stdout)
@@ -403,7 +402,10 @@ def _git_env():
 def _git_run(worktree, *args, gitdir=None):
     cmd = ["git"] + (["--git-dir", gitdir, "--work-tree", worktree] if gitdir else ["-C", worktree])
     cmd += ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", *args]
-    return subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="surrogateescape", text=True, env=_git_env())
+    r = subprocess.run(cmd, capture_output=True, env=_git_env())
+    # Decode by hand: text mode would turn CRLF into LF and corrupt saved patches.
+    r.stdout, r.stderr = (b.decode("utf-8", "surrogateescape") for b in (r.stdout, r.stderr))
+    return r
 
 
 def one(config, task, rep, lanes, regrade=False):
