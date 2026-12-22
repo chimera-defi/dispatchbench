@@ -652,3 +652,22 @@ def test_agentic_rejects_task_template_tampering_during_visible_tests(monkeypatc
     assert "hidden=0/0" in msg
     assert entry["hidden_pass"] is False and entry["task_complete"] is False
     assert entry["hidden"]["tail"] == "task template tampered"
+
+
+def test_subq_probes_git_lookup_does_not_inherit_host_secrets(monkeypatch):
+    from tools import subq_probes
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t-probe-git")
+    seen = {}
+
+    def fake_check_output(cmd, **kw):
+        seen.update(cmd=cmd, env=kw.get("env"))
+        return "bench/run.py\n"
+
+    monkeypatch.setattr(subq_probes.subprocess, "check_output", fake_check_output)
+    assert subq_probes.files(["bench/"]) == ["bench/run.py"]
+    assert seen["cmd"] == ["git", "ls-files"]
+    assert seen["env"] is not None
+    assert "FAKE_SECRET_TOKEN" not in seen["env"]
+    assert seen["env"]["GIT_CONFIG_NOSYSTEM"] == "1"
+    assert seen["env"]["GIT_TERMINAL_PROMPT"] == "0"
