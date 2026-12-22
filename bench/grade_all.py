@@ -4,6 +4,7 @@ Grades are cached in cache/grades by (problem file hash, code hash), so a rebuil
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
+from bench.fsutil import read_regular_text
 from bench.sandbox_env import sandbox_env
 from bench.run import CALLS, ROOT, write_file_atomic, write_rows
 
@@ -60,7 +61,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "eae9c16f97279b36ec6ee41a05093eff0bd05d041a4345a369f5d69db4de3042",
+GRADER_SHA = {"grade.py": "ea195fea715cf2b986b38384cf400b7b59a37a0765951972d94ef182a2333fcd",
               "sandbox_env.py": "d1fe411a82f3a790cff49d6365577f6319ba531fc2de584bac6a10322b53fe62",
               "sandbox_exec.py": "6ce444a7cdfe54ef36b0514939fdaab3e1e2e914fd3649ec763298d1eef2632a"}
 
@@ -125,7 +126,7 @@ def main(entries, output=None):
         g = None
         if not e.get("is_error") and os.path.exists(gp):
             try:
-                with open(gp) as src: g = json.load(src)
+                g = json.loads(read_regular_text(gp))
                 if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                     raise ValueError("grade cache is not an outcome object")
             except (OSError, ValueError):

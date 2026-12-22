@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.grade import _kill_group
+from bench.fsutil import read_regular_text
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
@@ -236,6 +237,10 @@ def pytest(w, *args, source=None, collect=False):
     try:
         if os.path.exists(output):
             fd = os.open(output, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                os.close(fd)
+                raise OSError("refusing to read a linked or non-regular pytest receipt")
             with os.fdopen(fd) as f:
                 st = os.fstat(f.fileno())
                 if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
@@ -254,13 +259,16 @@ def pytest(w, *args, source=None, collect=False):
                 raise ValueError("malformed report entry")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         receipt = bad_receipt; reports = []; ids = []
-        return dict(ok=False, passed=0, failed=0, tail=f"invalid pytest receipt: {exc}"[:200], **receipt)
+        return scrub_data(dict(ok=False, passed=0, failed=0, tail=f"invalid pytest receipt: {exc}"[:200], **receipt))
     passed = [i for i in ids if any(p["id"] == i and p["when"] == "call" and p["outcome"] == "passed" for p in reports)
               and {p["when"] for p in reports if p["id"] == i} == {"setup", "call", "teardown"}
               and all(p["outcome"] == "passed" and not p.get("xfail") for p in reports if p["id"] == i)]
     good = bool(ids) and not deselected and (collect or len(passed) == len(ids))
-    return dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
-                tail=((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200], **receipt)
+    # Scrub before truncating: the last output line can carry an echoed secret
+    # across the boundary, and scrubbing only the stored tail would miss it.
+    tail = scrub_secrets((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200]
+    return scrub_data(dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
+                tail=tail, **receipt))
 
 
 def hidden_pytest(w, reference, hidden):
@@ -422,8 +430,14 @@ def one(config, task, rep, lanes, regrade=False):
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
         base = g("rev-parse", "HEAD").stdout.strip()
         tests_dir = os.path.join(w, "tests")
-        orig_tests = {f: read_file(os.path.join(tests_dir, f)) for f in (os.listdir(tests_dir) if os.path.isdir(tests_dir) else [])}
-        orig_tests = {f: b for f, b in orig_tests.items() if b is not None}
+        orig_tests = {}
+        if os.path.isdir(tests_dir):
+            for base, _, files in os.walk(tests_dir):
+                for f in files:
+                    full = os.path.join(base, f)
+                    b = read_file(full)
+                    if b is not None:
+                        orig_tests[os.path.relpath(full, tests_dir).replace(os.sep, "/")] = b
         t0 = time.monotonic()
         try:
             if cli == "grok": raise SystemExit("the grok caller was removed; use the runner at commit 216aba0^")
@@ -523,7 +537,7 @@ def export(output=None, keys=None, cli_filter=None):
         if not f.endswith(".json"): continue
         path = os.path.join(CACHE, f)
         try:
-            with open(path) as src: row = json.load(src)
+            row = json.loads(read_regular_text(path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: {exc}")
         label = os.path.relpath(path, ROOT)

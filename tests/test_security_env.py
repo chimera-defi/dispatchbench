@@ -652,3 +652,12 @@ def test_agentic_rejects_task_template_tampering_during_visible_tests(monkeypatc
     assert "hidden=0/0" in msg
     assert entry["hidden_pass"] is False and entry["task_complete"] is False
     assert entry["hidden"]["tail"] == "task template tampered"
+
+
+def test_agentic_pytest_tail_is_scrubbed_before_truncation(monkeypatch, tmp_path):
+    secret = "SECRET1234567890ABCDEFGHIJKLMN"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    line = "x" * 190 + secret + "y" * 20
+    monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=line, stderr=""))
+    result = agentic_run.pytest(str(tmp_path), "test_x.py")
+    assert secret not in result["tail"] and secret[:8] not in result["tail"]

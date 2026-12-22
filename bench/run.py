@@ -10,6 +10,7 @@ import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, sta
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
+from bench.fsutil import read_regular_text
 from bench.codex_env import isolated_codex_env
 from bench.sandbox_env import model_env, redact_secret, scrub_secrets
 
@@ -275,7 +276,7 @@ def _spend_total(cache_root, default_root, amount):
             path = os.path.join(base, f)
             rel = os.path.relpath(path, ROOT)
             try:
-                with open(path) as src: row = json.load(src)
+                row = json.loads(read_regular_text(path))
             except (OSError, ValueError) as exc:
                 raise SystemExit(f"cannot read cache row {rel}: {exc}")
             try:
@@ -496,7 +497,7 @@ def cache_state(fp):
     if not os.path.exists(fp): return None, None
     rel = os.path.relpath(fp, ROOT)
     try:
-        with open(fp) as src: prior = json.load(src)
+        prior = json.loads(read_regular_text(fp))
     except (OSError, ValueError) as exc:
         raise SystemExit(f"cannot read cache row {rel}: {exc}")
     if not isinstance(prior, dict):
@@ -581,7 +582,7 @@ def call_agy(mid, eff, prompt, cwd):
 
 def bedrock_key():
     try:
-        key = open(BEDROCK_KEY_FILE).read().strip()
+        key = read_regular_text(BEDROCK_KEY_FILE).strip()
     except OSError as exc:
         raise SystemExit(f"cannot read Bedrock key file: {exc}") from exc
     if not key: raise SystemExit(f"{BEDROCK_KEY_FILE}: empty key file")
@@ -590,7 +591,7 @@ def bedrock_key():
 
 def subq_key():
     try:
-        text = open(SUBQ_KEY_FILE).read()
+        text = read_regular_text(SUBQ_KEY_FILE)
     except OSError as exc:
         raise SystemExit(f"cannot read SubQ key file: {exc}") from exc
     if "SUBQ_API_KEY=" not in text:
@@ -732,11 +733,12 @@ def parse_codex(stdout):
             i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
             o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
-            err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
+            clean = scrub_secrets(line)
+            err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         if ev.get("type") == "item.completed":
             if it.get("type") == "agent_message":
-                if isinstance(it.get("text"), str): text = it["text"]
+                if isinstance(it.get("text"), str): text = scrub_secrets(it["text"])
             elif it.get("type") != "reasoning": tools += 1
     return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, tool_items=tools, error=err, text=text)
 
