@@ -16,6 +16,7 @@ import re
 import sys
 
 from bench import grade, problems, run
+from bench.run import scrub_data
 from bench.grade_all import fences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -188,9 +189,9 @@ def grade_replies(name, folder):
         if present and not malformed and not isinstance(d.get("content"), str):
             malformed = "reply content is not a string"
         if malformed:
-            rows.append({"reviewer": name, "id": rid, "problem": it.get("problem"), "truth": "fails" if it.get("outcome") != "pass" else "passes",
+            rows.append(scrub_data({"reviewer": name, "id": rid, "problem": it.get("problem"), "truth": "fails" if it.get("outcome") != "pass" else "passes",
                          "truth_detail": it.get("grade_detail"), "finish_reason": None, "out_tok": None, "wall_s": None, "verdict": None,
-                         "result": "malformed reply", "detail": malformed[:200]})
+                         "result": "malformed reply", "detail": scrub_data(malformed)[:200]}))
             continue
         v = verdict(d.get("content")); bad = it["outcome"] != "pass"
         row = {"reviewer": name, "id": rid, "problem": it["problem"], "truth": "fails" if bad else "passes", "truth_detail": it.get("grade_detail"),
@@ -200,7 +201,7 @@ def grade_replies(name, folder):
         elif v["verdict"] == "correct": row["result"] = "missed" if bad else "correct accept"
         else:
             failed, detail, said = check(it, v)
-            row.update(call=str(v.get("call"))[:300], expected=str(v.get("expected"))[:200], check=detail, expected_right=said)
+            row.update(call=scrub_data(str(v.get("call")))[:300], expected=scrub_data(str(v.get("expected")))[:200], check=detail, expected_right=said)
             row["result"] = ("catch" if failed else "flagged, input does not fail") if bad else ("false alarm" if not failed else "false alarm, but the input does fail")
         rows.append(row)
     out = os.path.join(OUT, f"review-{name}.jsonl")

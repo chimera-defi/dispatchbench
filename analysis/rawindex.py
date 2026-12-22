@@ -36,6 +36,11 @@ def sha256(path):
     return hashlib.sha256(read_bytes(path)).hexdigest()
 
 
+def cell(value):
+    """Make a value safe for one Markdown table cell."""
+    return str(value).replace("|", "&#124;").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
 def run_date(path, rows):
     match = re.search(r"\d{4}-\d{2}-\d{2}", path.name)
     if match:
@@ -43,7 +48,8 @@ def run_date(path, rows):
     dates = []
     for row in rows:
         for key, value in row.items():
-            if key == "ts" or "date" in key.lower():
+            key = key.lower()
+            if key == "ts" or key == "date" or key.startswith("date_") or key.endswith("_date"):
                 match = re.match(r"\d{4}-\d{2}-\d{2}", str(value))
                 if match:
                     try:
@@ -81,51 +87,48 @@ def repo_task_counts(root):
         if not path.exists() or path.is_symlink():
             continue
         try:
-            text = path.read_bytes().decode("utf-8", "replace")
+            raw = read_bytes(path)
         except OSError as exc:
             raise SystemExit(f"rawindex: cannot read {path}: {exc}")
-        rows = []
-        for line in text.split("\n"):
-            if not line.strip():
-                continue
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(row, dict) and isinstance(row.get("config"), str) and row["config"]:
-                rows.append(row)
+        _, parsed = _parse_jsonl(raw)
+        rows = [row for row in parsed if isinstance(row.get("config"), str) and row["config"]]
         for config in sorted({r["config"] for r in rows}):
             rr = [r for r in rows if r["config"] == config]
             hidden = sum(bool(r.get("hidden_pass")) for r in rr)
             done = sum(bool(r.get("task_complete", r.get("visible_pass") and r.get("hidden_pass"))) for r in rr)
-            out.append(f"| {name} | {config} | {done}/{len(rr)} | {hidden}/{len(rr)} |")
+            out.append(f"| {cell(name)} | {cell(config)} | {done}/{len(rr)} | {hidden}/{len(rr)} |")
     return out
+
+
+def _parse_jsonl(raw):
+    """(non-empty line count, object rows) from JSONL bytes, keeping Unicode separators inside rows."""
+    text = raw.decode("utf-8", "replace")
+    lines = [line for line in re.split(r"\r\n|\r|\n", text) if line.strip()]
+    rows = []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return len(lines), rows
 
 
 def file_index(root=ROOT):
     """One entry per results/**/*.jsonl: run id, path, rows (non-empty lines), date, lanes, sha256."""
+    results = root / "results"
     out = []
-    for path in sorted((root / "results").rglob("*.jsonl")):
+    for path in sorted(results.rglob("*.jsonl"), key=lambda p: p.relative_to(results).as_posix()):
         if path.is_symlink():
             continue
         try:
-            text = path.read_bytes().decode("utf-8", "replace")
+            raw = read_bytes(path)
         except OSError as exc:
             raise SystemExit(f"rawindex: cannot read {path}: {exc}")
-        lines = [line for line in text.split("\n") if line.strip()]
-        rows = []
-        for line in lines:
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(row, dict):
-                rows.append(row)
-        run = path.relative_to(root / "results").with_suffix("").as_posix()
-        try:
-            digest = sha256(path)
-        except OSError as exc:
-            raise SystemExit(f"rawindex: cannot read {path}: {exc}")
-        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": len(lines), "date": run_date(path, rows), "lanes": lanes(rows), "sha256": digest})
+        count, rows = _parse_jsonl(raw)
+        run = path.relative_to(results).with_suffix("").as_posix()
+        digest = hashlib.sha256(raw).hexdigest()
+        out.append({"run": run, "path": path.relative_to(root).as_posix(), "rows": count, "date": run_date(path, rows), "lanes": lanes(rows), "sha256": digest})
     return out
 

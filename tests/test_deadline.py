@@ -125,7 +125,7 @@ def test_deadline_continues_after_a_non_limit_error(monkeypatch):
     deadline.main(["--run"])
     assert len(calls) == 1
 
-@pytest.mark.parametrize("bad_wall", [float("inf"), float("-inf"), float("nan")])
+@pytest.mark.parametrize("bad_wall", [float("inf"), float("-inf"), float("nan"), 10**400])
 def test_deadline_targets_skips_nonfinite_walls(tmp_path, bad_wall):
     path = tmp_path / "source.jsonl"
     rows = [dict(config="sonnet-medium", problem="p", phase="main", repeat=1, wall_s=bad_wall, is_error=False),

@@ -11,6 +11,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from bench.codex_env import isolated_codex_env
 from bench.run import write_file_atomic
+from bench.sandbox_env import scrub_secrets
 
 
 
@@ -55,8 +56,9 @@ def read_limits():
         except (OverflowError, OSError, ValueError):
             return None
         return {"used_percent": used, "window_mins": mins, "resets_at": resets_at}
-    return {"plan": rl.get("planType"), "primary": win(rl.get("primary")), "secondary": win(rl.get("secondary")),
-            "limit_reached": rl.get("rateLimitReachedType")}
+    text = lambda v: scrub_secrets(v) if isinstance(v, str) else None
+    return {"plan": text(rl.get("planType")), "primary": win(rl.get("primary")), "secondary": win(rl.get("secondary")),
+            "limit_reached": text(rl.get("rateLimitReachedType"))}
 
 
 def main(argv=None):
