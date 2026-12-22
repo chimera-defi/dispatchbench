@@ -155,6 +155,14 @@ _versions = {}
 def write_file_atomic(path, data, mode=0o644):
     """Write a fresh regular file and atomically replace path, never following a symlink there."""
     directory = os.path.dirname(os.path.abspath(path)) or "."
+    cur = directory
+    while True:
+        if os.path.islink(cur):
+            raise OSError(f"refusing to write through symlinked directory {cur}")
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            break
+        cur = parent
     os.makedirs(directory, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=directory)
     try:
