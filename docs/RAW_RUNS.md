@@ -115,7 +115,7 @@ Their hashes hold only for the commit you read. Regenerate this index after rebu
 | [cache/gated_repair/](../cache/gated_repair/) | Builds, visible-test gates and repair completions | 227 | `1d93ce9b6ddcef8778891e78cbc95ea05d64f7f352c4272a53ef4a1de24afa9f` |
 | [cache/plan_first/](../cache/plan_first/) | Planner and builder completions | 105 | `b1a47b100de26699a3b2eafc7bc10f1659f5541d386fdcb363a369b91564f05a` |
 | [cache/trim/](../cache/trim/) | Harness-trim probe completions and usage | 69 | `9e333cf6e3ac1c367167fd8e3ba6d83cf751e1833e488854d6332b270a8a07aa` |
-| [results/solutions/](../results/solutions/) | Graded Python answers and per-problem indexes | 1209 | `09381aba46fcd611356f3aeed8c4e3ddd7d5a5cd4c3e94b79150d9619fb6d106` |
+| [results/solutions/](../results/solutions/) | Graded Python answers and per-problem indexes | 1209 | `cdd466b91ae06b885fc09b738fed3d1a6793ad2598b0194d71728c9bec1d3218` |
 
 ## Not published, and why
 

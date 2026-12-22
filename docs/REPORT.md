@@ -187,9 +187,8 @@ In this first run, cost per pass was $0.054 to $0.111. Claude haiku and the Code
 
 **grok47-low, grok47-medium and grok47fast-low (cleared through L2)**
 - Against Claude haiku-medium, Grok takes 1.8–2.5× as long and costs 50.1–103.4× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
-- Against Codex luna-high, Grok takes 2.2–2.9× as long and costs 58.7–121.1× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
-- Across all Claude 100% lanes, Grok takes 1.6–4.0× as long and costs 5.4–169.3× as much per pass.
-- Across all Codex 100% lanes, Grok takes 1.1–4.7× as long and costs 0.4–9.2× as much per pass.
+- Across all Claude 100% lanes, Grok takes 1.6–3.2× as long and costs 5.4–169.3× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
+- Across all Codex 100% lanes, Grok takes 1.1–3.9× as long and costs 0.4–9.2× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
 
 **grok47-high (cleared through L3)**
 - Against Claude haiku-high, Grok takes 3.5× as long and costs 33.1× as much per pass.
@@ -225,13 +224,10 @@ Totals differ (18, 21, 24) because the run was shortened from 5 to 2 repeats par
 | Grok config | family | closest lane | Grok time / lane | Grok cost / lane |
 |---|---|---|---|---|
 | grok47-low | Claude | haiku-medium | 2.5× | 50.1× |
-| grok47-low | Codex | luna-high | 2.9× | 58.7× |
 | grok47-medium | Claude | haiku-medium | 3.1× | 61.8× |
-| grok47-medium | Codex | luna-high | 3.6× | 72.3× |
 | grok47-high | Claude | haiku-high | 3.5× | 33.1× |
 | grok47-high | Codex | sol61-high | 2.4× | 4.7× |
 | grok47fast-low | Claude | haiku-medium | 1.8× | 103.4× |
-| grok47fast-low | Codex | luna-high | 2.2× | 121.1× |
 
 Each family shows the lane with the closest pass rate. Ties use the closest median time, then cost per pass.
 
@@ -244,9 +240,7 @@ Same-problem comparisons use p01–p06 (6 of 12 problems), main + exploratory ph
 | Grok config | family | comparable lane | cleared through | first miss | same-problem passes (function tests) | median s | $ per pass | Grok time / lane | Grok cost / lane |
 |---|---|---|---|---|---|---|---|---|---|
 | grok47-low | Claude | haiku-medium | L2 | L3 | 29/30 | 10.6 | $0.0011 | 2.5× | 50.1× |
-| grok47-low | Codex | luna-high | L2 | L3 | 24/25 | 9.0 | $0.00092 | 2.9× | 58.7× |
 | grok47-medium | Claude | haiku-medium | L2 | L3 | 29/30 | 10.6 | $0.0011 | 3.1× | 61.8× |
-| grok47-medium | Codex | luna-high | L2 | L3 | 24/25 | 9.0 | $0.00092 | 3.6× | 72.3× |
 | grok47-high | Codex | astra-medium | L6 | none | 30/30 | 12.7 | $0.064 | 3.2× | 1.1× |
 | grok47-high | Codex | astra-medium ⚡ | L6 | none | 30/30 | 6.9 | $0.13 | 6.0× | 0.6× |
 | grok47-high | Codex | astra63-high ⚡ | L6 | none | 30/30 | 8.9 | $0.087 | 4.6× | 0.8× |
@@ -255,11 +249,9 @@ Same-problem comparisons use p01–p06 (6 of 12 problems), main + exploratory ph
 | grok47-high | Claude | haiku-low | L4 | L5 | 30/30 | 8.2 | $0.00066 | 5.0× | 109.3× |
 | grok47-high | Codex | sol56-high | L6 | none | 30/30 | 10.0 | $0.032 | 4.1× | 2.3× |
 | grok47-high | Codex | sol61-high | L6 | none | 30/30 | 16.9 | $0.015 | 2.4× | 4.7× |
-| grok47-high | Codex | sol61-high ⚡ | L6 | none | 20/20 | 9.8 | $0.026 | 4.2× | 2.8× |
 | grok47-high | Codex | sol61-medium | L5 | L6 | 30/30 | 15.4 | $0.012 | 2.7× | 5.9× |
 | grok47-high | Claude | sonnet-medium | L6 | none | 30/30 | 9.5 | $0.010 | 4.3× | 7.2× |
 | grok47fast-low | Claude | haiku-medium | L2 | L3 | 29/30 | 10.6 | $0.0011 | 1.8× | 103.4× |
-| grok47fast-low | Codex | luna-high | L2 | L3 | 24/25 | 9.0 | $0.00092 | 2.2× | 121.1× |
 
 </details>
 
@@ -342,7 +334,7 @@ Even stripped, luna's input is larger than Claude's with tools off: haiku-low's 
 
 1. **"Low effort" is not the same budget on both CLIs, and in the point estimates the reasoning-token gap tracks luna's shortfall (the data do not isolate it as the cause).** At low and medium effort luna emits a mean of 0 and 7 reasoning tokens per call; haiku-low emits about 1,030. At those settings luna passes 77% and 78%, and haiku-low passes 95% (paired difference +18.3 pts, CI +1.7 to +38.3). At high effort luna emits about 530 reasoning tokens and passes 92% (55/60), 3.3 pts below haiku-low (CI −13.3 to +6.7). Its cost per pass, $0.0010, is close to haiku-low's $0.0011, and its median latency is 12.2 s against 10.0 s.
 2. **Luna's misses at low and medium effort cluster on three problems.** Together they pass 2/10 attempts on p04 taller_within (L2), 6/10 on p11 best_average (L6) and 0/10 on p12 sheet (L6). The pre-registered escalation re-ran those three at high effort: 13/15 against luna-medium's 3/15. The three were chosen because luna failed them, so that ratio overstates the general gain; the full-ladder luna-high run is the unbiased version (+13.3 pts against luna-medium, CI −5.0 to +35.0).
-3. **Stripping the Codex harness halves luna's input but does not make it as accurate as Haiku.** On the full ladder stripped luna passes 73% against haiku-low's 95%: −21.7 pts, CI −43.3 to 0.0, so the interval's upper end touches zero. Its cost per pass, $0.00080, depends on Codex's prompt cache: with no input served from cache it would be $0.0012, 7% above Haiku's measured $0.0011 (which includes Claude's own cache discount).
+3. **Stripping the Codex harness halves luna's input but does not make it as accurate as Haiku.** On the full ladder stripped luna passes 73% against haiku-low's 95%: −21.7 pts, CI −45.0 to 0.0, so the interval's upper end touches zero. Its cost per pass, $0.00080, depends on Codex's prompt cache: with no input served from cache it would be $0.0012, 7% above Haiku's measured $0.0011 (which includes Claude's own cache discount).
 4. **Under the headline rule luna-low completes fewer repo tasks than the others, and costs more per complete task than haiku-low.** complete = hidden and the run's own visible suite both green; hidden = our hidden suite only. luna-low completed 11/12 complete (12/12 hidden) in the original run and 7/12 complete (12/12 hidden) in the clean-home rerun, each miss a run whose own visible suite stayed red (1 to 2 failing tests) while the hidden tests passed; 0 runs edited the shipped tests or errored. All 6 failing tests in the 5 clean-home red runs are tests luna-low itself added, none a shipped test, and 0 runs edited the shipped tests. One reader then classified the 6 red runs (clean-home and original): 5 as wrong tests (the cache tests insert both entries at the same time, so both expire; the config tests expect behaviour the task does not ask for) and 1 as wrong code that the hidden suite missed (t1_discount accepts a boolean percentage). Checked from the rows: whose tests failed in the 5 clean-home runs, and the t1_discount bug (the stricter-suite regrade below). Not checked: the wrong-test reading of the other 5 runs has no second reader, the reader's notes are not in this repo, and the original-run red run stores no failing test ids. The labelling pass planned for results/annotations.json was never done, so every count stays raw and those cells read 'cause unconfirmed'. Every other config completed every run, and every config passed every hidden test. Every task prompt told the agent to add tests and that all tests must pass, so a red visible suite means the run did not do what the prompt asked. Cost per run is the larger difference: luna-low $0.0033, haiku-low $0.0051, sonnet-medium $0.054, sol61-medium $0.079, a 24× spread; per complete task luna-low costs $0.0056 against haiku-low's $0.0051. sol61-medium took 85 s; luna-low took 24 s. The two Claude configs took about 28 s.
 
    *Correction, 2026-10-28.* A reader pointed out that "passed every hidden test" hid luna-low's visible-test misses. The headline is now task complete, with the hidden-suite count beside it.

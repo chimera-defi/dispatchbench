@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from bench import run as _bench_run
 from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _token_sum, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -107,7 +107,7 @@ def run_claude(mid, eff, prompt, w):
         if ev.get("type") == "result": res = ev
     u = res.get("usage") if isinstance(res.get("usage"), dict) else {}
     err_text = scrub_secrets(r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout)
-    return scrub_data(dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
+    return scrub_data(dict(in_tok=_token_sum(_token_count(u, "input_tokens"), _token_count(u, "cache_creation_input_tokens"), _token_count(u, "cache_read_input_tokens")),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), cost_usd=_cost_or_none(res.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)",
                 turns=_whole_number(res.get("num_turns")), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
@@ -124,15 +124,15 @@ def run_codex(mid, eff, prompt, w, config=None):
     cmd = [CODEX, "exec", "-m", mid, "-c", f"model_reasoning_effort={eff}"] + codex_flags(config) + ["-C", w, prompt]
     with isolated_codex_env() as env:
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1500)
-    i = c = o = rs = 0; tools = {}; err = None; turns = 0; deleg = 0
+    i, c, o, rs = [], [], [], []; tools = {}; err = None; turns = 0; deleg = 0
     for line in (r.stdout or "").splitlines():
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
         if ev.get("type") == "turn.completed":
             u = ev.get("usage") if isinstance(ev.get("usage"), dict) else {}; turns += 1
-            i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
-            o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
+            for seen, name in ((i, "input_tokens"), (c, "cached_input_tokens"), (o, "output_tokens"), (rs, "reasoning_output_tokens")):
+                seen.append(_token_count(u, name))
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
             clean = scrub_secrets(line)
             err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
@@ -141,7 +141,8 @@ def run_codex(mid, eff, prompt, w, config=None):
         if ev.get("type") == "item.completed" and isinstance(kind, str) and kind not in ("agent_message", "reasoning"):
             tools[kind] = tools.get(kind, 0) + 1
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
-    return scrub_data(dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
+    return scrub_data(dict(in_tok=_token_sum(*i), cached_tok=_token_sum(*c), cache_write_tok=0,
+                out_tok=_token_sum(*o), reasoning_tok=_token_sum(*rs), cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
                 error=scrub_secrets(err) if err else scrub_secrets(r.stderr.strip())[-300:] if r.returncode else None,
                 error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg)), scrub_secrets(r.stdout)
@@ -215,12 +216,18 @@ def pytest(w, *args, source=None, collect=False):
     output = os.path.join(w, "receipt.json")
     runner = os.path.join(ROOT, "bench", "agentic", "pytest_runner.py")
     env = sandbox_env(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+    nonce = os.urandom(16).hex()
+    try:
+        if os.path.lexists(output):
+            os.unlink(output)
+    except OSError:
+        pass
     cmd = ["python3", "-B", "-I", runner, source or w, output, "-q", "-p", "no:cacheprovider", "--rootdir", w, "-c", "/dev/null", "--noconftest"]
     p = subprocess.Popen(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
         try:
-            stdout, stderr = p.communicate(timeout=300)
+            stdout, stderr = p.communicate(input=nonce + "\n", timeout=300)
         except subprocess.TimeoutExpired:
             _kill_group(p)
             try: p.wait(timeout=5)
@@ -242,8 +249,9 @@ def pytest(w, *args, source=None, collect=False):
                     raise ValueError("receipt is not a fresh regular file")
                 receipt = json.load(f)
         else:
-            receipt = bad_receipt
+            raise FileNotFoundError("pytest did not write a receipt")
         if not isinstance(receipt, dict): raise ValueError("receipt is not an object")
+        if receipt.get("nonce") != nonce: raise ValueError("receipt is not from this pytest run")
         ids = receipt["collected_ids"]; reports = receipt["reports"]; deselected = receipt["deselected"]
         if not isinstance(ids, list) or not isinstance(reports, list) or not isinstance(deselected, list):
             raise ValueError("receipt fields have the wrong type")
@@ -254,13 +262,16 @@ def pytest(w, *args, source=None, collect=False):
                 raise ValueError("malformed report entry")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         receipt = bad_receipt; reports = []; ids = []
-        return dict(ok=False, passed=0, failed=0, tail=f"invalid pytest receipt: {exc}"[:200], **receipt)
+        return scrub_data(dict(ok=False, passed=0, failed=0, tail=f"invalid pytest receipt: {exc}"[:200], **receipt))
     passed = [i for i in ids if any(p["id"] == i and p["when"] == "call" and p["outcome"] == "passed" for p in reports)
               and {p["when"] for p in reports if p["id"] == i} == {"setup", "call", "teardown"}
               and all(p["outcome"] == "passed" and not p.get("xfail") for p in reports if p["id"] == i)]
     good = bool(ids) and not deselected and (collect or len(passed) == len(ids))
-    return dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
-                tail=((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200], **receipt)
+    # Scrub before truncating: the last output line can carry an echoed secret
+    # across the boundary, and scrubbing only the stored tail would miss it.
+    tail = scrub_secrets((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200]
+    return scrub_data(dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
+                tail=tail, **receipt))
 
 
 def hidden_pytest(w, reference, hidden):
@@ -391,7 +402,10 @@ def _git_env():
 def _git_run(worktree, *args, gitdir=None):
     cmd = ["git"] + (["--git-dir", gitdir, "--work-tree", worktree] if gitdir else ["-C", worktree])
     cmd += ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", *args]
-    return subprocess.run(cmd, capture_output=True, text=True, env=_git_env())
+    r = subprocess.run(cmd, capture_output=True, env=_git_env())
+    # Decode by hand: text mode would turn CRLF into LF and corrupt saved patches.
+    r.stdout, r.stderr = (b.decode("utf-8", "surrogateescape") for b in (r.stdout, r.stderr))
+    return r
 
 
 def one(config, task, rep, lanes, regrade=False):
@@ -422,8 +436,14 @@ def one(config, task, rep, lanes, regrade=False):
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
         base = g("rev-parse", "HEAD").stdout.strip()
         tests_dir = os.path.join(w, "tests")
-        orig_tests = {f: read_file(os.path.join(tests_dir, f)) for f in (os.listdir(tests_dir) if os.path.isdir(tests_dir) else [])}
-        orig_tests = {f: b for f, b in orig_tests.items() if b is not None}
+        orig_tests = {}
+        if os.path.isdir(tests_dir):
+            for folder, _, files in os.walk(tests_dir):
+                for f in files:
+                    full = os.path.join(folder, f)
+                    b = read_file(full)
+                    if b is not None:
+                        orig_tests[os.path.relpath(full, tests_dir).replace(os.sep, "/")] = b
         t0 = time.monotonic()
         try:
             if cli == "grok": raise SystemExit("the grok caller was removed; use the runner at commit 216aba0^")
@@ -483,7 +503,7 @@ def one(config, task, rep, lanes, regrade=False):
                     diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
                     patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
                 os.makedirs(PATCHES, mode=0o700, exist_ok=True); os.chmod(PATCHES, 0o700)
-                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch, mode=0o600)
+                write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch.encode("utf-8", "surrogateescape"), mode=0o600)
         shutil.rmtree(w, ignore_errors=True)
         if _snapshot_tree(t) != snapshot:
             try: _restore_tree(t, snapshot)
@@ -523,13 +543,15 @@ def export(output=None, keys=None, cli_filter=None):
         if not f.endswith(".json"): continue
         path = os.path.join(CACHE, f)
         try:
-            with open(path) as src: row = json.load(src)
+            row = json.loads(read_regular(path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: {exc}")
         label = os.path.relpath(path, ROOT)
         if not isinstance(row, dict) or any(k not in row for k in ("key", "config", "task", "repeat")):
             raise SystemExit(f"cannot read cached agentic row {label}: missing required fields")
         for k in ("key", "config", "task"):
+            if k == "key" and row[k] is None:
+                continue
             if not isinstance(row[k], str):
                 raise SystemExit(f"cannot read cached agentic row {label}: {k} must be a string")
         if not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool):
@@ -556,10 +578,23 @@ def export(output=None, keys=None, cli_filter=None):
             rows = [r for r in rows if r.get("cli") not in ("grok", "agy")]
     def version(row):
         value = row.get("grader_version")
-        return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else 1
-    rows.sort(key=lambda r: (version(r), r.get("ts", ""), r.get("key", "")))
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return 1
+        try:
+            return value if math.isfinite(value) else 1
+        except OverflowError:
+            return 1
+    def text(row, key):
+        value = row.get(key)
+        return value if isinstance(value, str) else "" if value is None else str(value)
+    def cell(value):
+        if isinstance(value, bool): return (2, int(value), "")
+        if isinstance(value, (int, float)): return (1, value, "")
+        if isinstance(value, str): return (0, value, "")
+        return (2, 0, str(value))
+    rows.sort(key=lambda r: (version(r), text(r, "ts"), text(r, "key")))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
-    rows = [latest[k] for k in sorted(latest)]
+    rows = [latest[k] for k in sorted(latest, key=lambda k: tuple(cell(v) for v in k))]
     write_rows(output, [json.dumps(r, sort_keys=True) + "\n" for r in rows])
     print(f"{len(rows)} agentic runs -> {os.path.relpath(output, ROOT)}")
 

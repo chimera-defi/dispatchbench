@@ -9,6 +9,7 @@ that has no note in NOTES, or a note whose path is gone. The prose outside the m
 import argparse, glob, hashlib, json, os, re, sys
 
 from analysis import configs
+from analysis.rawindex import cell, read_bytes
 from analysis.summarize import ROOT, RES
 
 README = os.path.join(RES, "README.md")
@@ -116,15 +117,15 @@ def rel(path): return os.path.relpath(path, ROOT).replace(os.sep, "/")
 
 def entries():
     """Every path the index must name: the entries of results/, the files under results/appendix/, the entries of each reruns/ day."""
-    out = [p for p in glob.glob(os.path.join(RES, "*")) if os.path.basename(p) not in SKIP + ("appendix",) and not os.path.islink(p)]
+    out = [p for p in glob.glob(os.path.join(RES, "*"), include_hidden=True) if os.path.basename(p) not in SKIP + ("appendix",) and not os.path.islink(p)]
     appendix = os.path.join(RES, "appendix")
     if os.path.isdir(appendix) and not os.path.islink(appendix):
         for b, dirs, fs in os.walk(appendix):
             dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(b, d))]
             out += [os.path.join(b, f) for f in fs if not os.path.islink(os.path.join(b, f))]
-    for day in glob.glob(os.path.join(ROOT, "reruns", "*")):
+    for day in glob.glob(os.path.join(ROOT, "reruns", "*"), include_hidden=True):
         if not os.path.isdir(day) or os.path.islink(day): continue
-        out += [p for p in glob.glob(os.path.join(day, "*")) if os.path.basename(p) not in SKIP and not os.path.islink(p)]
+        out += [p for p in glob.glob(os.path.join(day, "*"), include_hidden=True) if os.path.basename(p) not in SKIP and not os.path.islink(p)]
     return sorted(rel(p) for p in out if "__pycache__" not in p)
 
 
@@ -135,8 +136,7 @@ def read_rows(path):
     """(non-empty lines, the object rows among them) of a jsonl file: the Rows figure matches docs/RAW_RUNS.md."""
     full = os.path.join(ROOT, path)
     try:
-        with open(full, "rb") as src:
-            raw = src.read()
+        raw = read_bytes(full)
     except OSError as exc:
         raise SystemExit(f"docs_index: cannot read {path}: {exc}")
     stamp = hashlib.sha256(raw).digest()
@@ -144,7 +144,7 @@ def read_rows(path):
     if hit is not None and hit[0] == stamp:
         return hit[1]
     text = raw.decode("utf-8", "replace")
-    lines = [line for line in text.split("\n") if line.strip()]
+    lines = [line for line in re.split(r"\r\n|\r|\n", text) if line.strip()]
     rows = []
     for line in lines:
         try: r = json.loads(line)
@@ -173,16 +173,19 @@ def results_index():
     head = ["Rows = non-empty lines, as in [docs/RAW_RUNS.md](../docs/RAW_RUNS.md), which adds the hashes. Configs = distinct `config` values. "
             "Dates = first and last `ts` in the file. Some appendix files repeat rows of another (see their notes), so the total counts stored lines, not calls. Dataset source = the source id in `analysis/configs.py` SOURCES; blank means the file is read directly by the code named in the last column.", ""]
     row_files, others = [], []
+    total = 0
     for p in entries():
         what, made, read = NOTES.get(p, ("**no note: add one in analysis/docs_index.py**", "", ""))
         if p.endswith(".jsonl"):
             n, rows = read_rows(p)
+            total += n
             cfgs = {c for r in rows if isinstance((c := r.get("config")), str) and c}
-            row_files.append(f"| `{p}` | {n} | {len(cfgs) or ''} | {span(rows)} | {source_of(p)} | {what} | {made} | {read} |")
+            cells = [f"`{cell(p)}`", str(n), str(len(cfgs) or ""), cell(span(rows)), cell(source_of(p)), cell(what), cell(made), cell(read)]
+            row_files.append("| " + " | ".join(cells) + " |")
         else:
             size = f"{file_count(p)} files" if os.path.isdir(os.path.join(ROOT, p)) else ""
-            others.append(f"| `{p}{'/' if size else ''}` | {size} | {what} | {made} | {read} |")
-    total = sum(int(line.split("|")[2]) for line in row_files)
+            cells = [f"`{cell(p)}{'/' if size else ''}`", cell(size), cell(what), cell(made), cell(read)]
+            others.append("| " + " | ".join(cells) + " |")
     return "\n".join(head + [f"### Row files ({len(row_files)} files, {total} rows)", "",
                              "| File | Rows | Configs | Dates | Dataset source | What | Made by | Read by |", "|---|---:|---:|---|---|---|---|---|", *row_files, "",
                              f"### Other files and folders ({len(others)})", "", "| Path | Size | What | Made by | Read by |", "|---|---|---|---|---|", *others])
@@ -224,7 +227,7 @@ def lane_rows():
 EFFORT_ORDER = ("default", "low", "medium", "high", "xhigh", "ultra")
 TRACK_ORDER = ("function", "repo tasks", "trim probe", "pilot", "appendix", "probes", "rerun")
 by = lambda order: (lambda x: (order.index(x) if x in order else len(order), x))
-code = lambda xs: ", ".join(f"`{x}`" for x in xs)
+code = lambda xs: ", ".join(f"`{cell(x)}`" for x in xs)
 
 
 def lanes_table():
@@ -232,8 +235,10 @@ def lanes_table():
     out = ["| CLI or provider | `cli` | Model ID | Efforts | Tracks | Configs | Rows |", "|---|---|---|---|---|---|---:|"]
     order = list(CLI_LABEL)
     for (cli, model), d in sorted(lanes.items(), key=lambda kv: (order.index(kv[0][0]) if kv[0][0] in order else len(order), kv[0])):
-        out.append(f"| {CLI_LABEL.get(cli, '**unlabelled: add to CLI_LABEL**')} | `{cli}` | `{model}` | {', '.join(sorted(d['effort'], key=by(EFFORT_ORDER)))} | "
-                   f"{', '.join(sorted(d['track'], key=by(TRACK_ORDER)))} | {code(sorted(d['config']))} | {d['n']} |")
+        efforts = ", ".join(cell(x) for x in sorted(d['effort'], key=by(EFFORT_ORDER)))
+        tracks = ", ".join(cell(x) for x in sorted(d['track'], key=by(TRACK_ORDER)))
+        label = cell(CLI_LABEL.get(cli, '**unlabelled: add to CLI_LABEL**'))
+        out.append(f"| {label} | `{cell(cli)}` | `{cell(model)}` | {efforts} | {tracks} | {code(sorted(d['config']))} | {d['n']} |")
     n = sum(d["n"] for d in lanes.values())
     out += ["", f"{len(lanes)} CLI-and-model pairs across {len({c for c, _ in lanes})} `cli` values, {n} rows. "
                 f"Another {bare} rows record no `cli` or model (quality measurements, rescue arms, the pilot repo task, regrades, reviews) and are not in this table. Rows that an appendix file repeats from another are counted once. "
@@ -248,7 +253,7 @@ def cli_table():
         a = agg.setdefault(cli, {"version": set(), "n": 0, "models": 0}); a["version"] |= d["version"]; a["n"] += d["n"]; a["models"] += 1
     key = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", v)]
     out = ["| `cli` | Versions or endpoint recorded in the rows | Models | Rows |", "|---|---|---:|---:|"]
-    out += [f"| `{c}` | {', '.join(sorted(agg[c]['version'], key=key))} | {agg[c]['models']} | {agg[c]['n']} |" for c in sorted(agg, key=by(tuple(CLI_LABEL)))]
+    out += [f"| `{cell(c)}` | {', '.join(cell(v) for v in sorted(agg[c]['version'], key=key))} | {agg[c]['models']} | {agg[c]['n']} |" for c in sorted(agg, key=by(tuple(CLI_LABEL)))]
     return "\n".join(out)
 
 
@@ -280,6 +285,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true", help="fail if a generated block differs")
     args = ap.parse_args(argv)
+    from bench.run import write_file_atomic
     bad = problems()
     for path in BLOCKS:
         want = render(path)
@@ -292,7 +298,6 @@ def main(argv=None):
             if have != want: bad.append(f"{rel(path)} differs from what the rows give (run make report)")
         else:
             try:
-                from bench.run import write_file_atomic
                 write_file_atomic(path, want, mode=0o644)
             except OSError as exc:
                 raise SystemExit(f"docs_index: cannot write {rel(path)}: {exc}")

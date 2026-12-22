@@ -285,7 +285,7 @@ By rung: L1 2/2, L2 1/2, L3 1/2, L4 2/2, L5 1/2, L6 0/2
 |---|---|---|---|
 | deepseek-v32-default | luna-low | -18.3 pts | -41.7 to +0.0 |
 | deepseek-v32-default | haiku-low | -36.7 pts | -63.3 to -11.7 |
-| deepseek-v32-default | luna-medium | -20.0 pts | -43.3 to +0.0 |
+| deepseek-v32-default | luna-medium | -20.0 pts | -45.0 to +0.0 |
 
 ## Exploratory, not pre-registered: devin16slow-default (stock harness, full ladder)
 
@@ -449,7 +449,7 @@ By rung: L1 10/10, L2 4/10, L3 10/10, L4 9/10, L5 9/10, L6 2/10
 | a | b | diff | 95% CI |
 |---|---|---|---|
 | luna-low-bare | luna-low | -3.3 pts | -20.0 to +13.3 |
-| luna-low-bare | haiku-low | -21.7 pts | -43.3 to +0.0 |
+| luna-low-bare | haiku-low | -21.7 pts | -45.0 to +0.0 |
 | luna-low-bare | luna-medium | -5.0 pts | -16.7 to +5.0 |
 
 ## Exploratory, not pre-registered: luna56-high (stock harness, full ladder)
