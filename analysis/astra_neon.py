@@ -29,8 +29,6 @@ def cell(rows, cfg, hard, reps=None):
     return [r for r in rows if r["config"] == cfg and r["problem"].startswith(HARD) == hard and (reps is None or r["repeat"] in reps)]
 
 
-
-
 def kn(rr):
     k, n = sum(r["passed"] for r in rr), len(rr)
     if not n: return "–"

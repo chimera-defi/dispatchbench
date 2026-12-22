@@ -47078,224 +47078,6 @@
    "rule": "function tests (reference + brute force)"
   }
  },
- "derived_pipelines": {
-  "sol61-high": {
-   "all": {
-    "n": 110,
-    "failures": 0,
-    "pipeline": {
-     "passes": 110,
-     "n": 110,
-     "usd_per_pass": 0.02013001090909091,
-     "median_s": 30.53582512150024,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "main": {
-    "n": 60,
-    "failures": 0,
-    "pipeline": {
-     "passes": 60,
-     "n": 60,
-     "usd_per_pass": 0.018614953333333333,
-     "median_s": 27.43373827549658,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "hard": {
-    "n": 15,
-    "failures": 0,
-    "pipeline": {
-     "passes": 15,
-     "n": 15,
-     "usd_per_pass": 0.023602533333333335,
-     "median_s": 52.67561563399795,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "rescue": {
-    "n": 35,
-    "failures": 0,
-    "pipeline": {
-     "passes": 35,
-     "n": 35,
-     "usd_per_pass": 0.022184914285714286,
-     "median_s": 33.36462752199441,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   }
-  },
-  "sol61-high-fast": {
-   "all": {
-    "n": 75,
-    "failures": 0,
-    "pipeline": {
-     "passes": 75,
-     "n": 75,
-     "usd_per_pass": 0.037496159999999994,
-     "median_s": 18.204446297007962,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "main": {
-    "n": 60,
-    "failures": 0,
-    "pipeline": {
-     "passes": 60,
-     "n": 60,
-     "usd_per_pass": 0.03586813333333334,
-     "median_s": 17.388930462504504,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "hard": {
-    "n": 15,
-    "failures": 0,
-    "pipeline": {
-     "passes": 15,
-     "n": 15,
-     "usd_per_pass": 0.044008266666666664,
-     "median_s": 29.446436358994106,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "rescue": {
-    "n": 35,
-    "failures": 0,
-    "pipeline": {
-     "passes": 35,
-     "n": 35,
-     "usd_per_pass": 0.04349245714285714,
-     "median_s": 18.94992032799928,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   }
-  },
-  "astra-medium": {
-   "all": {
-    "n": 75,
-    "failures": 0,
-    "pipeline": {
-     "passes": 75,
-     "n": 75,
-     "usd_per_pass": 0.07680248,
-     "median_s": 22.679847455998242,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "main": {
-    "n": 60,
-    "failures": 0,
-    "pipeline": {
-     "passes": 60,
-     "n": 60,
-     "usd_per_pass": 0.0752641,
-     "median_s": 20.920237477002956,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "hard": {
-    "n": 15,
-    "failures": 0,
-    "pipeline": {
-     "passes": 15,
-     "n": 15,
-     "usd_per_pass": 0.082956,
-     "median_s": 30.632720935005636,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "rescue": {
-    "n": 35,
-    "failures": 0,
-    "pipeline": {
-     "passes": 35,
-     "n": 35,
-     "usd_per_pass": 0.0864156,
-     "median_s": 25.992356647002453,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   }
-  },
-  "astra-medium-fast": {
-   "all": {
-    "n": 75,
-    "failures": 0,
-    "pipeline": {
-     "passes": 75,
-     "n": 75,
-     "usd_per_pass": 0.15449893333333334,
-     "median_s": 10.666409090990783,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "main": {
-    "n": 60,
-    "failures": 0,
-    "pipeline": {
-     "passes": 60,
-     "n": 60,
-     "usd_per_pass": 0.15202366666666667,
-     "median_s": 9.89861390049191,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "hard": {
-    "n": 15,
-    "failures": 0,
-    "pipeline": {
-     "passes": 15,
-     "n": 15,
-     "usd_per_pass": 0.16440000000000002,
-     "median_s": 15.440241567994235,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   },
-   "rescue": {
-    "n": 35,
-    "failures": 0,
-    "pipeline": {
-     "passes": 35,
-     "n": 35,
-     "usd_per_pass": 0.17494114285714285,
-     "median_s": 10.942120052990504,
-     "claude_usd_per_pass": 0.0
-    },
-    "status": "derived: check never failed",
-    "rule": "function tests (reference + brute force)"
-   }
-  }
- },
  "design": {
   "rescue_problems": [
    "p03_ledger",
@@ -47322,7 +47104,7 @@
    ],
    [
     0.0008,
-    "$0.00080"
+    "$0.0008"
    ],
    [
     0.00082,
@@ -47366,15 +47148,15 @@
    ],
    [
     0.000896,
-    "$0.00090"
+    "$0.0009"
    ],
    [
     0.000898,
-    "$0.00090"
+    "$0.0009"
    ],
    [
     0.0009,
-    "$0.00090"
+    "$0.0009"
    ],
    [
     0.00095,
@@ -47382,11 +47164,11 @@
    ],
    [
     0.001,
-    "$0.0010"
+    "$0.001"
    ],
    [
     0.00105,
-    "$0.0010"
+    "$0.001"
    ],
    [
     0.00106,
@@ -47454,7 +47236,7 @@
    ],
    [
     0.002,
-    "$0.0020"
+    "$0.002"
    ],
    [
     0.00205,
@@ -47514,7 +47296,7 @@
    ],
    [
     0.003,
-    "$0.0030"
+    "$0.003"
    ],
    [
     0.0032,
@@ -47538,7 +47320,7 @@
    ],
    [
     0.004,
-    "$0.0040"
+    "$0.004"
    ],
    [
     0.0042,
@@ -47562,7 +47344,7 @@
    ],
    [
     0.005,
-    "$0.0050"
+    "$0.005"
    ],
    [
     0.0055,
@@ -47570,7 +47352,7 @@
    ],
    [
     0.006,
-    "$0.0060"
+    "$0.006"
    ],
    [
     0.0065,
@@ -47586,7 +47368,7 @@
    ],
    [
     0.007,
-    "$0.0070"
+    "$0.007"
    ],
    [
     0.0072,
@@ -47610,7 +47392,7 @@
    ],
    [
     0.008,
-    "$0.0080"
+    "$0.008"
    ],
    [
     0.0085,
@@ -47618,7 +47400,7 @@
    ],
    [
     0.009,
-    "$0.0090"
+    "$0.009"
    ],
    [
     0.0095,
@@ -47626,15 +47408,15 @@
    ],
    [
     0.01,
-    "$0.010"
+    "$0.01"
    ],
    [
     0.0104,
-    "$0.010"
+    "$0.01"
    ],
    [
     0.01045,
-    "$0.010"
+    "$0.01"
    ],
    [
     0.0105,
@@ -47758,7 +47540,7 @@
    ],
    [
     0.02,
-    "$0.020"
+    "$0.02"
    ],
    [
     0.021,
@@ -47814,7 +47596,7 @@
    ],
    [
     0.03,
-    "$0.030"
+    "$0.03"
    ],
    [
     0.032,
@@ -47858,7 +47640,7 @@
    ],
    [
     0.04,
-    "$0.040"
+    "$0.04"
    ],
    [
     0.042,
@@ -47878,15 +47660,15 @@
    ],
    [
     0.05,
-    "$0.050"
+    "$0.05"
    ],
    [
     0.06,
-    "$0.060"
+    "$0.06"
    ],
    [
     0.07,
-    "$0.070"
+    "$0.07"
    ],
    [
     0.075,
@@ -47894,11 +47676,11 @@
    ],
    [
     0.08,
-    "$0.080"
+    "$0.08"
    ],
    [
     0.1,
-    "$0.10"
+    "$0.1"
    ],
    [
     0.12,
@@ -47974,7 +47756,7 @@
    ],
    [
     0.2,
-    "$0.20"
+    "$0.2"
    ]
   ],
   "explorer": {
@@ -49697,267 +49479,6 @@
       "passes": 5,
       "n": 5
      }
-    }
-   }
-  },
-  "grok_first": {
-   "grok47-low": {
-    "cli": "grok",
-    "model": "grok-4.7",
-    "effort": "low",
-    "n": 24,
-    "passes": 23,
-    "pass_at_1": 0.9583,
-    "ci95": [
-     0.8095,
-     1.0
-    ],
-    "by_rung": {
-     "L1": {
-      "passed": 10,
-      "n": 10
-     },
-     "L2": {
-      "passed": 10,
-      "n": 10
-     },
-     "L3": {
-      "passed": 3,
-      "n": 4
-     }
-    },
-    "breaking_point": null,
-    "outcomes": {
-     "pass": 23,
-     "crash": 1
-    },
-    "latency_s": {
-     "median": 26.46,
-     "p25": 19.82,
-     "p75": 36.42,
-     "p90": 39.19,
-     "max": 55.96
-    },
-    "tokens_mean": {
-     "in_tok": 21594,
-     "cached_tok": 2048,
-     "out_tok": 1935,
-     "reasoning_tok": 1555
-    },
-    "input_floor": [
-     21195,
-     2048
-    ],
-    "usd_per_call": 0.051727,
-    "usd_total": 1.2414,
-    "usd_per_pass": 0.053975,
-    "usd_per_pass_L1_L2": 0.050451,
-    "pass_L1_L2": [
-     20,
-     20
-    ],
-    "cost_kind": "measured",
-    "by_problem": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5,
-     "p03_ledger": 5,
-     "p04_taller_within": 5,
-     "p05_pass_route": 2,
-     "p06_calc": 1
-    }
-   },
-   "grok47-medium": {
-    "cli": "grok",
-    "model": "grok-4.7",
-    "effort": "medium",
-    "n": 21,
-    "passes": 20,
-    "pass_at_1": 0.9524,
-    "ci95": [
-     0.7857,
-     1.0
-    ],
-    "by_rung": {
-     "L1": {
-      "passed": 10,
-      "n": 10
-     },
-     "L2": {
-      "passed": 7,
-      "n": 7
-     },
-     "L3": {
-      "passed": 3,
-      "n": 4
-     }
-    },
-    "breaking_point": null,
-    "outcomes": {
-     "pass": 20,
-     "crash": 1
-    },
-    "latency_s": {
-     "median": 32.56,
-     "p25": 27.32,
-     "p75": 65.42,
-     "p90": 92.05,
-     "max": 182.82
-    },
-    "tokens_mean": {
-     "in_tok": 21578,
-     "cached_tok": 1969,
-     "out_tok": 3855,
-     "reasoning_tok": 3475
-    },
-    "input_floor": [
-     21195,
-     2048
-    ],
-    "usd_per_call": 0.063332,
-    "usd_total": 1.33,
-    "usd_per_pass": 0.066498,
-    "usd_per_pass_L1_L2": 0.055716,
-    "pass_L1_L2": [
-     17,
-     17
-    ],
-    "cost_kind": "measured",
-    "by_problem": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5,
-     "p03_ledger": 4,
-     "p04_taller_within": 3,
-     "p05_pass_route": 2,
-     "p06_calc": 1
-    }
-   },
-   "grok47-high": {
-    "cli": "grok",
-    "model": "grok-4.7",
-    "effort": "high",
-    "n": 18,
-    "passes": 18,
-    "pass_at_1": 1.0,
-    "ci95": [
-     1.0,
-     1.0
-    ],
-    "by_rung": {
-     "L1": {
-      "passed": 10,
-      "n": 10
-     },
-     "L2": {
-      "passed": 4,
-      "n": 4
-     },
-     "L3": {
-      "passed": 4,
-      "n": 4
-     }
-    },
-    "breaking_point": null,
-    "outcomes": {
-     "pass": 18
-    },
-    "latency_s": {
-     "median": 40.97,
-     "p25": 30.46,
-     "p75": 93.97,
-     "p90": 147.03,
-     "max": 280.77
-    },
-    "tokens_mean": {
-     "in_tok": 21557,
-     "cached_tok": 2048,
-     "out_tok": 5301,
-     "reasoning_tok": 4960
-    },
-    "input_floor": [
-     21196,
-     2048
-    ],
-    "usd_per_call": 0.07185,
-    "usd_total": 1.2933,
-    "usd_per_pass": 0.07185,
-    "usd_per_pass_L1_L2": 0.058843,
-    "pass_L1_L2": [
-     14,
-     14
-    ],
-    "cost_kind": "measured",
-    "by_problem": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5,
-     "p03_ledger": 2,
-     "p04_taller_within": 2,
-     "p05_pass_route": 2,
-     "p06_calc": 2
-    }
-   },
-   "grok47fast-low": {
-    "cli": "grok",
-    "model": "grok-4.7-build-fast",
-    "effort": "low",
-    "n": 24,
-    "passes": 23,
-    "pass_at_1": 0.9583,
-    "ci95": [
-     0.8095,
-     1.0
-    ],
-    "by_rung": {
-     "L1": {
-      "passed": 10,
-      "n": 10
-     },
-     "L2": {
-      "passed": 10,
-      "n": 10
-     },
-     "L3": {
-      "passed": 3,
-      "n": 4
-     }
-    },
-    "breaking_point": null,
-    "outcomes": {
-     "pass": 23,
-     "crash": 1
-    },
-    "latency_s": {
-     "median": 19.38,
-     "p25": 15.01,
-     "p75": 25.7,
-     "p90": 34.5,
-     "max": 41.19
-    },
-    "tokens_mean": {
-     "in_tok": 21643,
-     "cached_tok": 2005,
-     "out_tok": 2178,
-     "reasoning_tok": 1796
-    },
-    "input_floor": [
-     21198,
-     2048
-    ],
-    "usd_per_call": 0.106694,
-    "usd_total": 2.5607,
-    "usd_per_pass": 0.111333,
-    "usd_per_pass_L1_L2": 0.102876,
-    "pass_L1_L2": [
-     20,
-     20
-    ],
-    "cost_kind": "measured",
-    "by_problem": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5,
-     "p03_ledger": 5,
-     "p04_taller_within": 5,
-     "p05_pass_route": 2,
-     "p06_calc": 1
     }
    }
   },
@@ -65311,7 +64832,7 @@
     ],
     [
      0.0008,
-     "$0.00080"
+     "$0.0008"
     ],
     [
      0.00082,
@@ -65355,15 +64876,15 @@
     ],
     [
      0.000896,
-     "$0.00090"
+     "$0.0009"
     ],
     [
      0.000898,
-     "$0.00090"
+     "$0.0009"
     ],
     [
      0.0009,
-     "$0.00090"
+     "$0.0009"
     ],
     [
      0.00095,
@@ -65371,11 +64892,11 @@
     ],
     [
      0.001,
-     "$0.0010"
+     "$0.001"
     ],
     [
      0.00105,
-     "$0.0010"
+     "$0.001"
     ],
     [
      0.00106,
@@ -65443,7 +64964,7 @@
     ],
     [
      0.002,
-     "$0.0020"
+     "$0.002"
     ],
     [
      0.00205,
@@ -65503,7 +65024,7 @@
     ],
     [
      0.003,
-     "$0.0030"
+     "$0.003"
     ],
     [
      0.0032,
@@ -65527,7 +65048,7 @@
     ],
     [
      0.004,
-     "$0.0040"
+     "$0.004"
     ],
     [
      0.0042,
@@ -65551,7 +65072,7 @@
     ],
     [
      0.005,
-     "$0.0050"
+     "$0.005"
     ],
     [
      0.0055,
@@ -65559,7 +65080,7 @@
     ],
     [
      0.006,
-     "$0.0060"
+     "$0.006"
     ],
     [
      0.0065,
@@ -65575,7 +65096,7 @@
     ],
     [
      0.007,
-     "$0.0070"
+     "$0.007"
     ],
     [
      0.0072,
@@ -65599,7 +65120,7 @@
     ],
     [
      0.008,
-     "$0.0080"
+     "$0.008"
     ],
     [
      0.0085,
@@ -65607,7 +65128,7 @@
     ],
     [
      0.009,
-     "$0.0090"
+     "$0.009"
     ],
     [
      0.0095,
@@ -65615,15 +65136,15 @@
     ],
     [
      0.01,
-     "$0.010"
+     "$0.01"
     ],
     [
      0.0104,
-     "$0.010"
+     "$0.01"
     ],
     [
      0.01045,
-     "$0.010"
+     "$0.01"
     ],
     [
      0.0105,
@@ -65747,7 +65268,7 @@
     ],
     [
      0.02,
-     "$0.020"
+     "$0.02"
     ],
     [
      0.021,
@@ -65803,7 +65324,7 @@
     ],
     [
      0.03,
-     "$0.030"
+     "$0.03"
     ],
     [
      0.032,
@@ -65847,7 +65368,7 @@
     ],
     [
      0.04,
-     "$0.040"
+     "$0.04"
     ],
     [
      0.042,
@@ -65867,15 +65388,15 @@
     ],
     [
      0.05,
-     "$0.050"
+     "$0.05"
     ],
     [
      0.06,
-     "$0.060"
+     "$0.06"
     ],
     [
      0.07,
-     "$0.070"
+     "$0.07"
     ],
     [
      0.075,
@@ -65883,11 +65404,11 @@
     ],
     [
      0.08,
-     "$0.080"
+     "$0.08"
     ],
     [
      0.1,
-     "$0.10"
+     "$0.1"
     ],
     [
      0.12,
@@ -65963,7 +65484,7 @@
     ],
     [
      0.2,
-     "$0.20"
+     "$0.2"
     ]
    ],
    "explorer": {
@@ -66346,12 +65867,6 @@
    "display": "57→60",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "hb_luna_low_gain": {
-   "value": 11,
-   "unit": "count",
-   "display": "11",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "hb_luna_wrong_one": {
    "value": 14,
    "unit": "count",
@@ -66434,12 +65949,6 @@
    "value": "Cite as: DispatchBench (2026), github.com/chimera-defi/dispatchbench.",
    "unit": "text",
    "display": "Cite as: DispatchBench (2026), github.com/chimera-defi/dispatchbench.",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "codex_tool_free": {
-   "value": "1,503 of 1,503",
-   "unit": "text",
-   "display": "1,503 of 1,503",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "terra_tool_note": {
@@ -66700,12 +66209,6 @@
    "display": "6,144",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "terra61_low_upp": {
-   "value": 0.01,
-   "unit": "usd",
-   "display": "$0.010",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "model_names": {
    "value": "luna = gpt-6-luna, sol61 = gpt-6.1-sol, astra = gpt-6-astra. terra61 = gpt-6.1-terra. luna56 = gpt-5.6-luna, sol56 = gpt-5.6-sol (older generation). sol62 = gpt-6.2-sol, astra62 = gpt-6.2-astra, opus = claude-opus-5-5. Gemini rows: hydrogen = Gemini 4 Hydrogen, neon = Gemini 4 Neon, gemini38flash = Gemini 3.8 Flash, carbon = Gemini 4 Carbon, argon = Gemini 4 Argon",
    "unit": "text",
@@ -66862,18 +66365,6 @@
    "display": "84",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
   },
-  "ag_hidden_rule": {
-   "value": "hidden = our hidden suite only",
-   "unit": "text",
-   "display": "hidden = our hidden suite only",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
-  "ag_complete_rule": {
-   "value": "complete = hidden and the run's own visible suite both green",
-   "unit": "text",
-   "display": "complete = hidden and the run's own visible suite both green",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
   "repo_legend": {
    "value": "complete = hidden and the run's own visible suite both green; hidden = our hidden suite only",
    "unit": "text",
@@ -66916,101 +66407,17 @@
    "display": "2",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
   },
-  "ag_red_runs": {
-   "value": 5,
-   "unit": "count",
-   "display": "5",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
-  "ag_red_runs_all": {
-   "value": 6,
-   "unit": "count",
-   "display": "6",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
-  "ag_red_cases_iso": {
-   "value": 6,
-   "unit": "count",
-   "display": "6",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
-  "ag_red_added_cases": {
-   "value": 6,
-   "unit": "count",
-   "display": "6",
-   "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
   "ag_tampered_runs": {
    "value": 0,
    "unit": "count",
    "display": "0",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
   },
-  "audit_wrong_tests": {
-   "value": 5,
-   "unit": "count",
-   "display": "5",
-   "source": "one reader's classification in an earlier audit session; its notes (stage2b/FORENSICS.md) are not in this repo and results/annotations.json is empty"
-  },
-  "audit_wrong_code": {
-   "value": 1,
-   "unit": "count",
-   "display": "1",
-   "source": "one reader's classification in an earlier audit session; its notes (stage2b/FORENSICS.md) are not in this repo and results/annotations.json is empty"
-  },
-  "audit_red_total": {
-   "value": 6,
-   "unit": "count",
-   "display": "6",
-   "source": "one reader's classification in an earlier audit session; its notes (stage2b/FORENSICS.md) are not in this repo and results/annotations.json is empty"
-  },
   "ag_why_red": {
    "value": "All 6 failing tests in the 5 clean-home red runs are tests luna-low itself added, none a shipped test, and 0 runs edited the shipped tests. One reader then classified the 6 red runs (clean-home and original): 5 as wrong tests (the cache tests insert both entries at the same time, so both expire; the config tests expect behaviour the task does not ask for) and 1 as wrong code that the hidden suite missed (t1_discount accepts a boolean percentage). Checked from the rows: whose tests failed in the 5 clean-home runs, and the t1_discount bug (the stricter-suite regrade below). Not checked: the wrong-test reading of the other 5 runs has no second reader, the reader's notes are not in this repo, and the original-run red run stores no failing test ids. The labelling pass planned for results/annotations.json was never done, so every count stays raw and those cells read 'cause unconfirmed'.",
    "unit": "text",
    "display": "All 6 failing tests in the 5 clean-home red runs are tests luna-low itself added, none a shipped test, and 0 runs edited the shipped tests. One reader then classified the 6 red runs (clean-home and original): 5 as wrong tests (the cache tests insert both entries at the same time, so both expire; the config tests expect behaviour the task does not ask for) and 1 as wrong code that the hidden suite missed (t1_discount accepts a boolean percentage). Checked from the rows: whose tests failed in the 5 clean-home runs, and the t1_discount bug (the stricter-suite regrade below). Not checked: the wrong-test reading of the other 5 runs has no second reader, the reader's notes are not in this repo, and the original-run red run stores no failing test ids. The labelling pass planned for results/annotations.json was never done, so every count stays raw and those cells read 'cause unconfirmed'.",
    "source": "results/2026-10-22b-agentic.jsonl + results/2026-10-25-isolated-agentic.jsonl (rows agentic/*, set repo tasks)"
-  },
-  "t1v2_graded": {
-   "value": 16,
-   "unit": "count",
-   "display": "16",
-   "source": "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"
-  },
-  "t1v2_nopatch": {
-   "value": 21,
-   "unit": "count",
-   "display": "21",
-   "source": "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"
-  },
-  "t1v2_flip_n": {
-   "value": 1,
-   "unit": "count",
-   "display": "1",
-   "source": "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"
-  },
-  "t1v2_table_n": {
-   "value": 12,
-   "unit": "count",
-   "display": "12",
-   "source": "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"
-  },
-  "t1v2_other_n": {
-   "value": 4,
-   "unit": "count",
-   "display": "4",
-   "source": "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"
-  },
-  "t1v2_flips": {
-   "value": "luna-low repeat 2 (clean-home rerun)",
-   "unit": "text",
-   "display": "luna-low repeat 2 (clean-home rerun)",
-   "source": "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"
-  },
-  "t1v2_luna_hidden_k": {
-   "value": "11/12",
-   "unit": "k/n",
-   "display": "11/12",
-   "source": "results/2026-10-28-t1-hidden-v2-regrade.jsonl (bench/regrade_t1.py)"
   },
   "t1v2_line": {
    "value": "Stricter hidden suite (t1_discount now rejects a boolean percentage): 16 stored t1 patches regraded with no model calls (12 in the table; the other 4 are in results/2026-10-28-t1-hidden-v2-regrade.jsonl and none flips); 1 run flips from hidden pass to fail: luna-low repeat 2 (clean-home rerun), which leaves luna-low at 11/12 hidden in the clean-home rerun. The 21 t1 runs of the 10-22 main run stored no patch and cannot be regraded. Headline counts stay on the suite each run was graded with. The task text says \"pct: int\", which does not say whether a boolean counts; the reference rejects it, so the gap was in our hidden suite.",
@@ -67606,18 +67013,6 @@
    "display": "5.2",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
-  "fast_luna_def": {
-   "value": 4.5,
-   "unit": "count",
-   "display": "4.5",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "fast_luna_fast": {
-   "value": 4.5,
-   "unit": "count",
-   "display": "4.5",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
   "fast_luna_change": {
    "value": "stayed at 4.5 s",
    "unit": "text",
@@ -67982,12 +67377,6 @@
    "value": "Repo tasks, standard tier: terra61-low 20/20, 34.5 s; terra61-high 20/20, 36.0 s; sol61-high 12/12, 108.6 s (original 2026-10-22 run; the clean-home rerun used elsewhere on this page is slower). Repo tasks, ⚡ (a later run): terra61-low 20/20, 30.1 s; terra61-high 20/20, 28.5 s; sol61-high 20/20, 53.2 s. Times are indicative on a loaded host.",
    "unit": "text",
    "display": "Repo tasks, standard tier: terra61-low 20/20, 34.5 s; terra61-high 20/20, 36.0 s; sol61-high 12/12, 108.6 s (original 2026-10-22 run; the clean-home rerun used elsewhere on this page is slower). Repo tasks, ⚡ (a later run): terra61-low 20/20, 30.1 s; terra61-high 20/20, 28.5 s; sol61-high 20/20, 53.2 s. Times are indicative on a loaded host.",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "sol_fast_repo": {
-   "value": "20/20",
-   "unit": "k/n",
-   "display": "20/20",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "pooled_interval_note": {
@@ -68822,12 +68211,6 @@
    "display": "Devin (free tier, 1 repeat)",
    "source": "results/2026-10-28-devin-function.jsonl + results/2026-11-25-devin-flash-function.jsonl"
   },
-  "devin_median_s": {
-   "value": 10.5,
-   "unit": "count",
-   "display": "10.5",
-   "source": "results/2026-10-28-devin-function.jsonl + results/2026-11-25-devin-flash-function.jsonl"
-  },
   "devin_lead": {
    "value": "Two free-tier Devin models ran the 12 main-ladder problems. swe-2-flash-medium (devinflash-medium, 2026-11-25) passed 48/60 on 5 tries each (pass rate 80%), median 16.4 s: 7 crashes, 4 wrong answers, 1 timeout; 4 of the misses are on p08 recur. swe-1-6-slow (devin16slow-default) ran each problem once and passed 6/12 (pass rate 50%), with a median 10.5 s per call. Timeouts: p04 taller_within, p11 best_average. Wrong answers: p06 calc, p07 weighted_distance_sums, p09 k_machine_schedule. Crashes: p12 sheet. Neither reports tokens or cost, so neither has a $ per pass, and neither is on a $ chart, in a Winner pick or on a best-trade-offs line.",
    "unit": "text",
@@ -68864,42 +68247,6 @@
    "display": "Operator note (results/2026-11-01-hetzner-notes.json): the first non-streaming attempt hit the gateway's 300 s HTTP 504 on 21 of 23 calls. The first-attempt rows are not in the repo cache. Streaming bypassed that gateway limit.",
    "source": "results/2026-11-01-hetzner-notes.json (operator observation; first-attempt rows not cached)"
   },
-  "hetzner_qwen36_pass": {
-   "value": "10/12",
-   "unit": "k/n",
-   "display": "10/12",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
-  "hetzner_qwen36_output_tokens": {
-   "value": 330518,
-   "unit": "count",
-   "display": "330,518",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
-  "hetzner_qwen36_input_tokens": {
-   "value": 5871,
-   "unit": "count",
-   "display": "5,871",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
-  "hetzner_qwen38_pass": {
-   "value": "9/10 finished calls; 2 killed at wall limit on p11, p12, not measured",
-   "unit": "text",
-   "display": "9/10 finished calls; 2 killed at wall limit on p11, p12, not measured",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
-  "hetzner_qwen38_output_tokens": {
-   "value": 210746,
-   "unit": "count",
-   "display": "210,746",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
-  "hetzner_qwen38_input_tokens": {
-   "value": 4910,
-   "unit": "count",
-   "display": "4,910",
-   "source": "results/2026-11-01-hetzner-function.jsonl + results/2026-11-01-hetzner-notes.json; main-grid comparisons: results/2026-10-22b-function.jsonl"
-  },
   "hetzner_lead": {
    "value": "Free experimental tier: no published list price or guarantees; may collect telemetry. Measured input totals: Qwen3.6 5,871, Qwen3.8 4,910. Output totals include reasoning; wall-cap calls report no usage, so totals are lower bounds.",
    "unit": "text",
@@ -68929,24 +68276,6 @@
    "unit": "text",
    "display": "Ergo's stored rows use $1/$3 per 1M input/output tokens. AWS lists $1.10/$3.30 for the US profile called.",
    "source": "results/prices.json and AWS model-card pricing recorded in tools/price_speed.py"
-  },
-  "ergo_rerun_pp": {
-   "value": 0.042,
-   "unit": "usd",
-   "display": "$0.042",
-   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl + reruns/2026-12-03/ergo-caprerun-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
-  },
-  "ergo_rerun_pp_all": {
-   "value": 0.049,
-   "unit": "usd",
-   "display": "$0.049",
-   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl + reruns/2026-12-03/ergo-caprerun-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
-  },
-  "ergo_still_cut": {
-   "value": "131,072 ($0.43)",
-   "unit": "text",
-   "display": "131,072 ($0.43)",
-   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl + reruns/2026-12-03/ergo-caprerun-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "cut_ergo_rerun": {
    "value": "Ergo's 10 cut cells were rerun once at 131,072 (PLAN.md deviation 38): 58 of 59 finished passed on p01–p12 (1 still cut) and 14 of 15 on L7. With the reruns in, Ergo costs $0.042 per pass on p01–p12 (finished calls only; $0.049 with the one call still cut) and $0.057 on L7 at US list price. The lower first-run figures cover only calls that fit in 32,000 tokens, which left out the dearest tasks. docs/PRICE_SPEED.md shows $0.0506: that is per task over repeats 1–3 and includes the one call still cut at 131,072 ($0.43). The $0.042 here is per pass over repeats 1–5. Both use the US list price.",
@@ -68994,12 +68323,6 @@
    "value": "Mean main-ladder cost rose from $0.0365 to $0.0506 per task (USD). The one call still cut short (p11 repeat 2) accounted for most of the increase and returned no code.",
    "unit": "text",
    "display": "Mean main-ladder cost rose from $0.0365 to $0.0506 per task (USD). The one call still cut short (p11 repeat 2) accounted for most of the increase and returned no code.",
-   "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl + reruns/2026-12-03/ergo-caprerun-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
-  },
-  "ergo_ps_task_usd": {
-   "value": 0.0506,
-   "unit": "usd",
-   "display": "$0.0506",
    "source": "results/2026-12-02-ergo-function.jsonl + results/2026-12-02-ergo-hard-function.jsonl + reruns/2026-12-03/ergo-caprerun-function.jsonl; comparisons: main ladder and L7 rows, terra61-low L7 from results/2026-11-02-terra-followup-function.jsonl"
   },
   "ergo_route": {
@@ -69061,12 +68384,6 @@
    "unit": "text",
    "display": "The same model (luna-low) gained a net 11 passes over 60 rows between harnesses (36/60 to 47/60), so a small gap between two CLIs cannot be put down to the model alone.",
    "source": "results/appendix/harness_bias.jsonl"
-  },
-  "gpt62_total_spend": {
-   "value": 32.75,
-   "unit": "usd",
-   "display": "$32.75",
-   "source": "results/2026-12-02-codex62-function.jsonl + results/2026-12-02-codex62-hard-function.jsonl + results/2026-12-02-codex62-quota.json; references: results/2026-10-22b-function.jsonl"
   },
   "gpt62_lead": {
    "value": "sol62 passed every try at high, xhigh and ultra, on L1–L6 and on L7. astra62 passed every try it made before the Codex weekly window closed at 03:58Z, so astra62-xhigh and astra62-ultra are partial.",
@@ -69290,36 +68607,6 @@
    "display": "Inkling 2 Mini",
    "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
   },
-  "inkling_ladder": {
-   "value": "13/15",
-   "unit": "k/n",
-   "display": "13/15",
-   "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
-  },
-  "inkling_cap": {
-   "value": 12288,
-   "unit": "count",
-   "display": "12,288",
-   "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
-  },
-  "inkling_primary_wall": {
-   "value": "9.01 h",
-   "unit": "text",
-   "display": "9.01 h",
-   "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
-  },
-  "inkling_retry_wall": {
-   "value": "11.07 h",
-   "unit": "text",
-   "display": "11.07 h",
-   "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
-  },
-  "inkling_total_wall": {
-   "value": "20.08 h",
-   "unit": "text",
-   "display": "20.08 h",
-   "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
-  },
   "inkling_stage_a": {
    "value": "Medium effort at 16,384 tokens: 5 of 6 finished calls passed; 2 cut at the cap, not measured.",
    "unit": "text",
@@ -69452,12 +68739,6 @@
    "display": "$0.12",
    "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
   },
-  "inkling_pp_primary_all": {
-   "value": 0.099,
-   "unit": "usd",
-   "display": "$0.099",
-   "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
-  },
   "inkling_price_pp": {
    "value": "Estimated per pass: $0.019 primary over its 7 finished calls ($0.099 with the time of the 8 cut calls included), $0.12 ladder.",
    "unit": "text",
@@ -69468,24 +68749,6 @@
    "value": "The Hetzner API lanes are free, so they have no price.",
    "unit": "text",
    "display": "The Hetzner API lanes are free, so they have no price.",
-   "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
-  },
-  "inkling_speedup": {
-   "value": 7.8,
-   "unit": "ratio",
-   "display": "7.8×",
-   "source": "results/2026-11-25-inkling-colab-l4-function.jsonl + results/2026-11-22-inkling-function.jsonl"
-  },
-  "inkling_colab_hr": {
-   "value": 0.23,
-   "unit": "usd",
-   "display": "$0.23",
-   "source": "results/2026-11-25-inkling-colab-l4-function.jsonl (Colab L4) + results/2026-11-22-inkling-function.jsonl (CPU primary)"
-  },
-  "inkling_box_hr": {
-   "value": 0.0767,
-   "unit": "usd",
-   "display": "$0.0767",
    "source": "results/2026-11-22-inkling-function.jsonl (primary) + results/2026-11-22-inkling-retry-function.jsonl (retry ladder)"
   },
   "inkling_colab_pp": {
@@ -69588,12 +68851,6 @@
    "value": "haiku-high's price includes a cold prompt cache on every call; warm, about $0.0021 per pass.",
    "unit": "text",
    "display": "haiku-high's price includes a cold prompt cache on every call; warm, about $0.0021 per pass.",
-   "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
-  },
-  "terra_loop_cost": {
-   "value": "The 4 Terra calls that logged a tool item used about 110,000 input tokens each (the others about 13,900) and carry 52% of terra61-low's spend. terra61-low costs $0.010 per pass with its 3 such calls and $0.0053 without; terra61-high $0.0079 with its 1 and $0.0062 without. The published prices keep every call.",
-   "unit": "text",
-   "display": "The 4 Terra calls that logged a tool item used about 110,000 input tokens each (the others about 13,900) and carry 52% of terra61-low's spend. terra61-low costs $0.010 per pass with its 3 such calls and $0.0053 without; terra61-high $0.0079 with its 1 and $0.0062 without. The published prices keep every call.",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "fm_unmatched": {
@@ -69855,7 +69112,6 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   }
  },
- "annotations": {},
  "tables": {
   "grok": {
    "head": [
@@ -73610,45 +72866,6 @@
     ]
    ]
   },
-  "devin_reach": {
-   "head": [
-    "rung",
-    "passed (function tests)",
-    "what happened"
-   ],
-   "rows": [
-    [
-     "L1",
-     "2/2",
-     "all passed"
-    ],
-    [
-     "L2",
-     "1/2",
-     "p04 taller_within timeout"
-    ],
-    [
-     "L3",
-     "1/2",
-     "p06 calc wrong"
-    ],
-    [
-     "L4",
-     "1/2",
-     "p07 weighted_distance_sums wrong"
-    ],
-    [
-     "L5",
-     "1/2",
-     "p09 k_machine_schedule wrong"
-    ],
-    [
-     "L6",
-     "0/2",
-     "p11 best_average timeout, p12 sheet crash"
-    ]
-   ]
-  },
   "hetzner_summary": {
    "head": [
     "config",
@@ -75482,171 +74699,6 @@
     ]
    ]
   },
-  "equiv_back": {
-   "head": [
-    "Codex → Claude match",
-    "passed (function tests)",
-    "$ per pass",
-    "median s",
-    "rests on"
-   ],
-   "rows": [
-    [
-     "luna-low-bare → haiku-low",
-     "73% → 95%",
-     "~$0.00080 → $0.0011",
-     "7 → 10",
-     "–"
-    ],
-    [
-     "luna-low → haiku-low",
-     "77% → 95%",
-     "~$0.00090 → $0.0011",
-     "7 → 10",
-     "–"
-    ],
-    [
-     "luna-medium → haiku-low",
-     "78% → 95%",
-     "~$0.00089 → $0.0011",
-     "8 → 10",
-     "–"
-    ],
-    [
-     "luna56-low → haiku-low",
-     "80% → 95%",
-     "~$0.0022 → $0.0011",
-     "9 → 10",
-     "–"
-    ],
-    [
-     "luna-high → haiku-low",
-     "92% → 95%",
-     "~$0.0010 → $0.0011",
-     "12 → 10",
-     "–"
-    ],
-    [
-     "luna56-high → haiku-low",
-     "93% → 95%",
-     "~$0.0030 → $0.0011",
-     "11 → 10",
-     "–"
-    ],
-    [
-     "terra61-high → haiku-medium",
-     "97% → 98%",
-     "~$0.0079 → $0.0015",
-     "12 → 13",
-     "within noise: haiku-low is 1 call short"
-    ],
-    [
-     "terra61-high ⚡ → haiku-medium",
-     "97% → 98%",
-     "~$0.012 → $0.0015",
-     "7 → 13",
-     "within noise: haiku-low is 1 call short"
-    ],
-    [
-     "sol61-medium → haiku-medium",
-     "97% → 98%",
-     "~$0.015 → $0.0015",
-     "23 → 13",
-     "within noise: haiku-low is 1 call short"
-    ],
-    [
-     "terra61-low → haiku-high",
-     "100% → 100%",
-     "~$0.010 → $0.0028",
-     "10 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "terra61-low ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.011 → $0.0028",
-     "6 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "sol61-high → haiku-high",
-     "100% → 100%",
-     "~$0.019 → $0.0028",
-     "27 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "sol62-ultra ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.032 → $0.0028",
-     "17 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "sol62-high ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.033 → $0.0028",
-     "14 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "sol61-high ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.036 → $0.0028",
-     "17 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "sol62-xhigh ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.036 → $0.0028",
-     "17 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "sol56-high → haiku-high",
-     "100% → 100%",
-     "~$0.042 → $0.0028",
-     "14 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "astra-medium → haiku-high",
-     "100% → 100%",
-     "~$0.075 → $0.0028",
-     "21 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "astra63-medium ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.089 → $0.0028",
-     "9 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "astra63-high ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.11 → $0.0028",
-     "10 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "astra62-high ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.13 → $0.0028",
-     "25 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ],
-    [
-     "astra-medium ⚡ → haiku-high",
-     "100% → 100%",
-     "~$0.15 → $0.0028",
-     "10 → 15",
-     "within noise: haiku-medium is 1 call short"
-    ]
-   ]
-  },
   "equiv_all": {
    "head": [
     "Config → cheapest match",
@@ -75839,612 +74891,6 @@
      "within noise: terra61-high is 2 calls short"
     ]
    ]
-  },
-  "harness_strengths": {
-   "head": [
-    "model",
-    "bench",
-    "passed (function tests)",
-    "$ per pass",
-    "time per pass (s)"
-   ],
-   "rows": [
-    [
-     "luna-low",
-     "Claude's bench",
-     "36/60",
-     "~$0.0013",
-     "12.7"
-    ],
-    [
-     "luna-low",
-     "Codex's bench (Codex CLI)",
-     "47/60",
-     "~$0.0040",
-     "34.8"
-    ],
-    [
-     "haiku-low",
-     "Claude's bench",
-     "57/60",
-     "$0.0025",
-     "18.8"
-    ],
-    [
-     "haiku-low",
-     "Codex's bench (Claude Code)",
-     "60/60",
-     "$0.0027",
-     "17.6"
-    ]
-   ]
-  },
-  "haiku_failures": {
-   "head": [
-    "set",
-    "tries",
-    "too slow",
-    "crashes",
-    "wrong outputs"
-   ],
-   "rows": [
-    [
-     "main ladder",
-     60,
-     2,
-     1,
-     0
-    ],
-    [
-     "L7 set",
-     15,
-     3,
-     0,
-     0
-    ]
-   ]
-  }
- },
- "grok_first": {
-  "problems": [
-   "p01_overlap_minutes",
-   "p02_squash",
-   "p03_ledger",
-   "p04_taller_within",
-   "p05_pass_route",
-   "p06_calc"
-  ],
-  "phases": [
-   "main",
-   "exploratory"
-  ],
-  "metrics": {
-   "haiku-medium": {
-    "passes": 29,
-    "n": 30,
-    "pass_rate": 0.9666666666666667,
-    "median_s": 10.632268562912941,
-    "usd_per_pass": 0.0010768637931034483
-   },
-   "luna-low": {
-    "passes": 26,
-    "n": 30,
-    "pass_rate": 0.8666666666666667,
-    "median_s": 6.873265047557652,
-    "usd_per_pass": 0.0007078076923076923
-   },
-   "sonnet-medium": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 9.532759371562861,
-    "usd_per_pass": 0.009971816666666666
-   },
-   "haiku-low": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 8.201476785470732,
-    "usd_per_pass": 0.000657545
-   },
-   "luna-medium": {
-    "passes": 25,
-    "n": 30,
-    "pass_rate": 0.8333333333333334,
-    "median_s": 7.147650011465885,
-    "usd_per_pass": 0.0007441840000000001
-   },
-   "sol61-medium": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 15.350654201116413,
-    "usd_per_pass": 0.012077399999999999
-   },
-   "luna-low-bare": {
-    "passes": 24,
-    "n": 30,
-    "pass_rate": 0.8,
-    "median_s": 5.791233349475078,
-    "usd_per_pass": 0.0006267958333333333
-   },
-   "luna-high": {
-    "passes": 24,
-    "n": 25,
-    "pass_rate": 0.96,
-    "median_s": 8.996696481015533,
-    "usd_per_pass": 0.0009194916666666666
-   },
-   "luna56-low": {
-    "passes": 25,
-    "n": 30,
-    "pass_rate": 0.8333333333333334,
-    "median_s": 7.057671311500599,
-    "usd_per_pass": 0.0017764656
-   },
-   "luna56-high": {
-    "passes": 28,
-    "n": 30,
-    "pass_rate": 0.9333333333333333,
-    "median_s": 8.710636934498325,
-    "usd_per_pass": 0.0024025357142857143
-   },
-   "sol56-high": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 9.999067893000756,
-    "usd_per_pass": 0.03186576
-   },
-   "astra-medium": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 12.70585584500077,
-    "usd_per_pass": 0.06448133333333333
-   },
-   "sol61-high": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 16.881482051496278,
-    "usd_per_pass": 0.015247573333333332
-   },
-   "haiku-high": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 11.772152927005664,
-    "usd_per_pass": 0.00217376
-   },
-   "astra-medium-fast": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 6.868033188497066,
-    "usd_per_pass": 0.12967266666666666
-   },
-   "sol61-high-fast": {
-    "passes": 20,
-    "n": 20,
-    "pass_rate": 1.0,
-    "median_s": 9.817252363507578,
-    "usd_per_pass": 0.0257382
-   },
-   "grok47fast-low": {
-    "passes": 23,
-    "n": 24,
-    "pass_rate": 0.9583333333333334,
-    "median_s": 19.38396023050882,
-    "usd_per_pass": 0.11133269565217392
-   },
-   "grok47-low": {
-    "passes": 23,
-    "n": 24,
-    "pass_rate": 0.9583333333333334,
-    "median_s": 26.45930604901514,
-    "usd_per_pass": 0.05397547826086956
-   },
-   "grok47-high": {
-    "passes": 18,
-    "n": 18,
-    "pass_rate": 1.0,
-    "median_s": 40.966258431988535,
-    "usd_per_pass": 0.07185
-   },
-   "grok47-medium": {
-    "passes": 20,
-    "n": 21,
-    "pass_rate": 0.9523809523809523,
-    "median_s": 32.56193216604879,
-    "usd_per_pass": 0.0664982
-   },
-   "astra63-medium-fast": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 8.428156104055233,
-    "usd_per_pass": 0.07780810666666667
-   },
-   "astra63-high-fast": {
-    "passes": 30,
-    "n": 30,
-    "pass_rate": 1.0,
-    "median_s": 8.926315092947334,
-    "usd_per_pass": 0.08690709333333334
-   },
-   "astra63-high": {
-    "passes": 6,
-    "n": 6,
-    "pass_rate": 1.0,
-    "median_s": 11.71494088403415,
-    "usd_per_pass": 0.04691626666666667
-   },
-   "astra63-medium": {
-    "passes": 6,
-    "n": 6,
-    "pass_rate": 1.0,
-    "median_s": 9.971504080924205,
-    "usd_per_pass": 0.04280293333333333
-   }
-  },
-  "scoped": {},
-  "lanes": [
-   "astra-medium",
-   "astra-medium-fast",
-   "astra63-high-fast",
-   "astra63-medium-fast",
-   "haiku-high",
-   "haiku-low",
-   "haiku-medium",
-   "luna-low",
-   "luna-low-bare",
-   "luna-medium",
-   "luna56-high",
-   "luna56-low",
-   "sol56-high",
-   "sol61-high",
-   "sol61-medium",
-   "sonnet-medium"
-  ],
-  "partial_lanes": [
-   "luna-high",
-   "sol61-high-fast"
-  ],
-  "profiles": {
-   "haiku-low": [
-    4,
-    5
-   ],
-   "haiku-medium": [
-    2,
-    3
-   ],
-   "sonnet-medium": [
-    6,
-    null
-   ],
-   "luna-low": [
-    1,
-    2
-   ],
-   "luna-medium": [
-    1,
-    2
-   ],
-   "sol61-medium": [
-    5,
-    6
-   ],
-   "haiku-high": [
-    6,
-    null
-   ],
-   "luna-high": [
-    2,
-    3
-   ],
-   "luna56-low": [
-    1,
-    2
-   ],
-   "luna56-high": [
-    1,
-    2
-   ],
-   "sol56-high": [
-    6,
-    null
-   ],
-   "sol61-high": [
-    6,
-    null
-   ],
-   "astra-medium": [
-    6,
-    null
-   ],
-   "terra61-low": [
-    6,
-    null
-   ],
-   "terra61-high": [
-    1,
-    2
-   ],
-   "devinflash-medium": [
-    1,
-    2
-   ],
-   "ergo10-default": [
-    0,
-    1
-   ],
-   "sol61-high-fast": [
-    6,
-    null
-   ],
-   "astra-medium-fast": [
-    6,
-    null
-   ],
-   "terra61-low-fast": [
-    6,
-    null
-   ],
-   "terra61-high-fast": [
-    1,
-    2
-   ],
-   "sol62-high-fast": [
-    6,
-    null
-   ],
-   "astra62-high-fast": [
-    6,
-    null
-   ],
-   "sol62-xhigh-fast": [
-    6,
-    null
-   ],
-   "sol62-ultra-fast": [
-    6,
-    null
-   ],
-   "astra63-medium-fast": [
-    6,
-    null
-   ],
-   "astra63-high-fast": [
-    6,
-    null
-   ],
-   "luna-low-bare": [
-    1,
-    2
-   ],
-   "grok47-low": [
-    2,
-    3
-   ],
-   "grok47-medium": [
-    2,
-    3
-   ],
-   "grok47-high": [
-    3,
-    null
-   ],
-   "grok47fast-low": [
-    2,
-    3
-   ]
-  },
-  "matches": {
-   "grok47-low": [
-    "haiku-medium",
-    "luna-high"
-   ],
-   "grok47-medium": [
-    "haiku-medium",
-    "luna-high"
-   ],
-   "grok47-high": [
-    "astra-medium",
-    "astra-medium-fast",
-    "astra63-high-fast",
-    "astra63-medium-fast",
-    "haiku-high",
-    "haiku-low",
-    "sol56-high",
-    "sol61-high",
-    "sol61-high-fast",
-    "sol61-medium",
-    "sonnet-medium"
-   ],
-   "grok47fast-low": [
-    "haiku-medium",
-    "luna-high"
-   ]
-  },
-  "repeat_counts": {
-   "haiku-low": {
-    "1": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5
-    },
-    "2": {
-     "p03_ledger": 5,
-     "p04_taller_within": 5
-    },
-    "3": {
-     "p05_pass_route": 5,
-     "p06_calc": 5
-    }
-   },
-   "grok47fast-low": {
-    "1": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5
-    },
-    "2": {
-     "p03_ledger": 5,
-     "p04_taller_within": 5
-    },
-    "3": {
-     "p05_pass_route": 2,
-     "p06_calc": 2
-    }
-   },
-   "grok47-low": {
-    "1": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5
-    },
-    "2": {
-     "p03_ledger": 5,
-     "p04_taller_within": 5
-    },
-    "3": {
-     "p05_pass_route": 2,
-     "p06_calc": 2
-    }
-   },
-   "grok47-high": {
-    "1": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5
-    },
-    "2": {
-     "p03_ledger": 2,
-     "p04_taller_within": 2
-    },
-    "3": {
-     "p05_pass_route": 2,
-     "p06_calc": 2
-    }
-   },
-   "grok47-medium": {
-    "1": {
-     "p01_overlap_minutes": 5,
-     "p02_squash": 5
-    },
-    "2": {
-     "p03_ledger": 4,
-     "p04_taller_within": 3
-    },
-    "3": {
-     "p05_pass_route": 2,
-     "p06_calc": 2
-    }
-   }
-  },
-  "by_problem": {
-   "grok47fast-low": {
-    "p01_overlap_minutes": [
-     5,
-     5
-    ],
-    "p02_squash": [
-     5,
-     5
-    ],
-    "p03_ledger": [
-     5,
-     5
-    ],
-    "p04_taller_within": [
-     5,
-     5
-    ],
-    "p05_pass_route": [
-     2,
-     2
-    ],
-    "p06_calc": [
-     1,
-     2
-    ]
-   },
-   "grok47-low": {
-    "p01_overlap_minutes": [
-     5,
-     5
-    ],
-    "p02_squash": [
-     5,
-     5
-    ],
-    "p03_ledger": [
-     5,
-     5
-    ],
-    "p04_taller_within": [
-     5,
-     5
-    ],
-    "p05_pass_route": [
-     2,
-     2
-    ],
-    "p06_calc": [
-     1,
-     2
-    ]
-   },
-   "grok47-high": {
-    "p01_overlap_minutes": [
-     5,
-     5
-    ],
-    "p02_squash": [
-     5,
-     5
-    ],
-    "p03_ledger": [
-     2,
-     2
-    ],
-    "p04_taller_within": [
-     2,
-     2
-    ],
-    "p05_pass_route": [
-     2,
-     2
-    ],
-    "p06_calc": [
-     2,
-     2
-    ]
-   },
-   "grok47-medium": {
-    "p01_overlap_minutes": [
-     5,
-     5
-    ],
-    "p02_squash": [
-     5,
-     5
-    ],
-    "p03_ledger": [
-     4,
-     4
-    ],
-    "p04_taller_within": [
-     3,
-     3
-    ],
-    "p05_pass_route": [
-     2,
-     2
-    ],
-    "p06_calc": [
-     1,
-     2
-    ]
-   }
   }
  },
  "grok_comparison": {

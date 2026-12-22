@@ -119,9 +119,15 @@ def grade(cell, text):
     except ValueError: return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
     try:
-        key = json.load(open(f"{PD}/key.json"))[cell[0]]
-    except (OSError, ValueError, KeyError) as exc:
-        raise SystemExit(f"subq_probes: cannot read answer key {PD}/key.json: {exc}")
+        with open(f"{PD}/key.json") as src:
+            data = json.load(src)
+        if not isinstance(data, dict):
+            raise TypeError("expected a JSON object")
+        key = data[cell[0]]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"subq_probes: cannot read answer key {PD}/key.json for {cell[0]}: {exc}")
+    if not isinstance(key, dict):
+        raise SystemExit(f"subq_probes: malformed answer key for {cell[0]}: expected an object")
 
     def num(z):
         if isinstance(z, bool): return None
@@ -140,14 +146,17 @@ def grade(cell, text):
 def spent():
     total = run.subq_spend()
     if os.path.exists(OUT):
-        with open(OUT) as src:
-            for line in src:
-                if not line.strip(): continue
-                try:
-                    row = json.loads(line)
-                except ValueError as exc:
-                    raise SystemExit(f"subq_probes: malformed row in {OUT}: {exc}")
-                total += run.subq_cost_of(row)
+        try:
+            with open(OUT) as src:
+                for line in src:
+                    if not line.strip(): continue
+                    try:
+                        row = json.loads(line)
+                    except ValueError as exc:
+                        raise SystemExit(f"subq_probes: malformed row in {OUT}: {exc}")
+                    total += run.subq_cost_of(row)
+        except OSError as exc:
+            raise SystemExit(f"subq_probes: cannot read {OUT}: {exc}")
     return total
 
 
@@ -173,12 +182,17 @@ def haiku(prompt):
     return run.scrub_data(res)
 
 
+CELLS = ("A-subq", "A-haiku", "B-subq", "C-subq", "C-haiku", "M-subq", "M-ergo", "M-haiku")
+
+
 def cell(name):
+    if name not in CELLS:
+        raise SystemExit(f"subq_probes: unknown cell {name!r}")
     c, who = name.split("-")
     try:
         prompt = open(f"{PD}/{c}.txt").read()
     except OSError as exc:
-        raise SystemExit(f"subq_probes: cannot read probe input {PD}/{c}.txt: {exc}")
+        raise SystemExit(f"subq_probes: cannot read prompt for {name} (probe input {PD}/{c}.txt): cannot read probe input {PD}/{c}.txt for {name}: {exc}")
     if who == "subq":
         if spent() >= STOP_USD: raise SystemExit(f"stop: SubQ spend ${spent():.2f} >= ${STOP_USD}")
         res, _ = run.call_subq_stream("subq-savant-1.4", prompt); res["cli"] = "subq"; model = "subq-savant-1.4"
@@ -193,29 +207,37 @@ def cell(name):
 
 
 USAGE = ("usage: python3 -m tools.subq_probes build | run CELL...\n"
-         "       cells: A-subq A-haiku B-subq C-subq C-haiku M-subq M-ergo M-haiku")
-CELLS = {"A": ("subq", "haiku"), "B": ("subq",), "C": ("subq", "haiku"), "M": ("subq", "ergo", "haiku")}
+         "       cells: " + " ".join(CELLS))
+
+
+def usage_error(message):
+    print(USAGE, file=sys.stderr)
+    print(f"subq_probes: {message}", file=sys.stderr)
+    raise SystemExit(2)
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("-h", "--help"):
+        print(USAGE)
+        return 0
     if not argv:
-        print(USAGE, file=sys.stderr); return 2
-    if argv[0] in ("-h", "--help"):
-        print(USAGE); return 0
+        usage_error("missing command")
     if argv[0] == "build":
         if len(argv) != 1:
-            print(USAGE, file=sys.stderr); return 2
-        build(); return 0
-    if argv[0] != "run" or not argv[1:]:
-        print(USAGE, file=sys.stderr); return 2
-    for n in argv[1:]:
-        parts = n.split("-")
-        if len(parts) != 2 or parts[0] not in CELLS or parts[1] not in CELLS[parts[0]]:
-            print(f"{USAGE}\nsubq_probes: unknown cell {n!r}", file=sys.stderr); return 2
-    for n in argv[1:]:
-        cell(n)
-    return 0
+            usage_error("build takes no arguments")
+        build()
+        return 0
+    if argv[0] == "run":
+        if len(argv) < 2:
+            usage_error("run needs at least one cell")
+        unknown = [c for c in argv[1:] if c not in CELLS]
+        if unknown:
+            usage_error(f"unknown cell(s): {', '.join(unknown)}")
+        for name in argv[1:]:
+            cell(name)
+        return 0
+    usage_error(f"unknown command {argv[0]!r}")
 
 
 if __name__ == "__main__":

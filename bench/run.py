@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
@@ -177,6 +177,22 @@ def write_file_atomic(path, data, mode=0o644):
         raise
 
 
+def read_regular(path, binary=False):
+    """Read a regular file only, refusing symlinks and hard links."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+            raise OSError("refusing to read a linked or non-regular file")
+        with os.fdopen(fd, "rb" if binary else "r") as f:
+            fd = None
+            return f.read()
+    finally:
+        if fd is not None:
+            try: os.close(fd)
+            except OSError: pass
+
+
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl
@@ -278,7 +294,12 @@ def _spend_total(cache_root, default_root, amount):
 
 
 def _valid_cost(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 and (isinstance(value, int) or math.isfinite(value))
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
 
 
 def _cost_value(row):
@@ -286,10 +307,6 @@ def _cost_value(row):
     if value is not None and not _valid_cost(value):
         raise ValueError("cost_usd must be a finite non-negative number")
     return value
-
-
-def _clean_cost(value):
-    return value if _valid_cost(value) else None
 
 
 def _whole_number(value):
@@ -333,7 +350,7 @@ def _scrub(text, key):
 
 def scrub_data(value):
     """Recursively scrub secret-looking environment values from strings, mapping keys and containers."""
-    if isinstance(value, str): return scrub_secrets(value)
+    if isinstance(value, str): return _scrub_text(value, None)
     if isinstance(value, dict):
         return {scrub_data(k) if isinstance(k, str) else k: scrub_data(v) for k, v in value.items()}
     if isinstance(value, list): return [scrub_data(v) for v in value]
@@ -483,7 +500,7 @@ def check_claude_budget():
 
 def retry_count(row):
     value = row.get("retry_count", 0) if isinstance(row, dict) else 0
-    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+    return _whole_number(value) or 0
 
 
 def error_kind(row):
@@ -518,8 +535,8 @@ def failure(exc, wall):
     timeout = isinstance(exc, subprocess.TimeoutExpired)
     raw = getattr(exc, "stdout", "") or ""
     if isinstance(raw, bytes): raw = raw.decode(errors="replace")
-    raw = scrub_secrets(raw)
-    return dict(wall_s=wall, text="", is_error=True, error=scrub_secrets(str(exc))[-300:], error_type="infrastructure",
+    raw = _scrub_text(raw, None)
+    return dict(wall_s=wall, text="", is_error=True, error=_scrub_text(str(exc), None)[-300:], error_type="infrastructure",
                 outcome="timeout" if timeout else "harness_error", cost_usd=None, in_tok=0, cached_tok=0,
                 cache_write_tok=0, out_tok=0, reasoning_tok=0), raw
 
@@ -604,6 +621,12 @@ def subq_key():
     return key
 
 
+def _json_request(url, body, key):
+    req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
+    return req
+
+
 def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     """One non-streaming chat completion; no tools, no system prompt, no effort parameter. Every error string is scrubbed of the key."""
     subq = cli == "subq"
@@ -613,8 +636,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     scrub = lambda text: _scrub(text, key)
     cap = None if subq else bedrock_cap(mid); pin, pout = (SUBQ_PRICE if subq else BEDROCK_PRICE)[mid]  # SubQ documents no maximum: omit max_tokens (deviation 40)
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
-    req = urllib.request.Request(SUBQ_URL if subq else BEDROCK_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
-    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
+    req = _json_request(SUBQ_URL if subq else BEDROCK_URL, body, key)
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
                cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
     t = time.monotonic(); raw = ""
@@ -668,8 +690,7 @@ def call_subq_stream(mid, prompt):
     key = subq_key()
     pin, pout = SUBQ_PRICE[mid]
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], "stream": True, "stream_options": {"include_usage": True}}).encode()
-    req = urllib.request.Request(SUBQ_URL, data=body, method="POST", headers={"Content-Type": "application/json"})
-    req.add_unredirected_header("Authorization", "Bearer " + key)  # urllib redirects would otherwise forward the bearer to another host
+    req = _json_request(SUBQ_URL, body, key)
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0, cost_usd=None,
                cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=None, streamed=True)
     t = time.monotonic(); parts = []; usage = None; fin = None; stream_error = None
@@ -747,8 +768,8 @@ def call_codex(mid, eff, prompt, cwd, flags=CODEX_FLAGS):
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1200)
     wall = time.monotonic() - t
     p = parse_codex(scrub_secrets(r.stdout))
-    p["text"] = scrub_secrets(p.get("text"))
-    p["error"] = scrub_secrets(p.get("error"))
+    p["text"] = _scrub_text(p.get("text"), None)
+    p["error"] = _scrub_text(p.get("error"), None)
     p.update(wall_s=wall, is_error=bool(p["error"]) or r.returncode != 0, cost_usd=None, cost_kind="proxy (list price x tokens)")
     if r.returncode and not p["error"]: p["error"] = scrub_secrets(r.stderr.strip())[-300:]
     if p["is_error"]: p["error_type"] = "infrastructure"
@@ -815,7 +836,9 @@ MAX_REPEATS = 1000
 
 
 def parse_reps(s):
-    parts = (s or "").split("-")
+    if not isinstance(s, str):
+        raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
+    parts = s.split("-")
     if len(parts) not in (1, 2) or not all(x.strip().isdigit() for x in parts):
         raise ValueError(f"invalid repeats {s!r}: expected N or A-B with whole numbers")
     a = int(parts[0]); b = int(parts[-1])
@@ -840,9 +863,10 @@ def main():
     unknown = [c for c in cfgs if c not in CONFIGS]
     if unknown: ap.error(f"unknown config(s): {', '.join(unknown)}")
     if len(set(cfgs)) != len(cfgs): ap.error("duplicate configs would call the same cells twice")
-    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(a.problems)
+    problems_arg = a.problems.strip()
+    pids = {"all": problems.MAIN, "hard": problems.HARD}.get(problems_arg)
     if pids is None:
-        pids = [p.strip() for p in a.problems.split(",") if p.strip()]
+        pids = [p.strip() for p in problems_arg.split(",") if p.strip()]
         if not pids: ap.error("--problems must name at least one problem")
         unknown_p = [p for p in pids if p not in problems.IDS]
         if unknown_p: ap.error(f"unknown problem(s): {', '.join(unknown_p)}")

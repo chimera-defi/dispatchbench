@@ -58,19 +58,35 @@ MODELS = [
 ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 repeat 1 only (PLAN.md deviation 37c)
 
 
+def _json_rows(path):
+    rel = os.path.relpath(path, ROOT)
+    try:
+        with open(path) as src:
+            lines = src.readlines()
+    except OSError as exc:
+        raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
+    rows = []
+    for no, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError as exc:
+            raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: {exc}")
+        rows.append(row)
+    return rows
+
+
 def rows():
     out = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*.jsonl"))):
-        for line in open(f):
-            r = json.loads(line)
+        for r in _json_rows(f):
             if r.get("problem") and r.get("repeat") in ({1} if r.get("config") in ONE_PASS_CFG else REPS) and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
                 out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     # Ergo's cut-off cells were rerun once at the documented maximum (PLAN.md deviation 38); the rerun row replaces its cell.
-    for line in open(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
-        r = json.loads(line)
+    for r in _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
         if r["repeat"] in REPS and not r.get("is_error"): out["ergo10-default"][(r["problem"], r["repeat"])] = r
-    for line in open(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
-        r = json.loads(line)
+    for r in _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
         if r["config"] == "inkling2mini-colab-l4-64k" and r["repeat"] == 1 and not r.get("is_error"):
             out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     return out
@@ -112,7 +128,12 @@ def stats(rs, fam=None):
 
 
 def _json(name):
-    return json.load(open(os.path.join(ROOT, "results", name)))
+    path = os.path.join(ROOT, "results", name)
+    try:
+        with open(path) as src:
+            return json.load(src)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"price_speed: cannot read results/{name}: {exc}")
 
 
 def gemini_ca(cfg):
@@ -165,12 +186,22 @@ def bedrock_spend_note():
     total = Decimal(0)
     for folder in ("results", "reruns"):
         for path in glob.glob(os.path.join(ROOT, folder, "**", "*-function.jsonl"), recursive=True):
-            with open(path) as f:
-                for line in f:
+            rel = os.path.relpath(path, ROOT)
+            try:
+                with open(path) as f:
+                    lines = f.readlines()
+            except OSError as exc:
+                raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
+            for no, line in enumerate(lines, 1):
+                if not line.strip():
+                    continue
+                try:
                     row = json.loads(line, parse_float=Decimal)
-                    if row.get("cli") == "bedrock":
-                        calls += 1
-                        total += row["cost_usd"]
+                except ValueError as exc:
+                    raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: {exc}")
+                if row.get("cli") == "bedrock":
+                    calls += 1
+                    total += row["cost_usd"]
     if ROOT not in sys.path: sys.path.insert(0, ROOT)  # run as a script, the repo root is not on the path
     from analysis import dataset  # lazy: dataset imports this module
     led = [(k, u) for _, kind, k, u in dataset.spend_ledger() if kind == "bedrock"]
@@ -277,7 +308,7 @@ def dollar_rows(res):
 
 def review_track(reviewer):
     """The reviewer track that landed (PLAN.md deviation 38): one pass over 12 graded answers, 6 failing and 6 passing, from reruns/2026-12-03/review-<reviewer>.jsonl."""
-    rr = [json.loads(line) for line in open(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{reviewer}.jsonl"))]
+    rr = _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", f"review-{reviewer}.jsonl"))
     bad = [r for r in rr if r["truth"] == "fails"]; good = [r for r in rr if r["truth"] != "fails"]
     caught = sum(r["result"] == "catch" for r in bad); alarms = sum(r["result"] == "false alarm" for r in good)
     assert len(rr) == len(bad) + len(good) and caught + sum(r["result"] == "missed" for r in bad) == len(bad) and alarms + sum(r["result"] == "correct accept" for r in good) == len(good)

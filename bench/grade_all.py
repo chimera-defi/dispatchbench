@@ -60,8 +60,8 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "f5bff600aad11bf0af0067470fdc17b11a04a35191a40b859689b4c15dd798e3",
-              "sandbox_env.py": "a70d3227619dc09bbffafb31bd96bd452980f054d12a261e21dde78b613c6ad0",
+GRADER_SHA = {"grade.py": "0bf84842a3510238c2f0644fb86eb10e667a294c2783ca828113b3989f465459",
+              "sandbox_env.py": "d1fe411a82f3a790cff49d6365577f6319ba531fc2de584bac6a10322b53fe62",
               "sandbox_exec.py": "6ce444a7cdfe54ef36b0514939fdaab3e1e2e914fd3649ec763298d1eef2632a"}
 
 
@@ -95,6 +95,13 @@ def check_row(row, label, required=REQUIRED_FIELDS):
 
 
 def main(entries, output=None):
+    if output is not None:
+        try:
+            output = os.fspath(output)
+        except TypeError:
+            raise SystemExit("grade_all: output path must be a string or path")
+        if not isinstance(output, str) or not output.strip():
+            raise SystemExit("grade_all: output path must not be empty")
     check_grader()
     rows = []
     entries = list(entries)
@@ -119,7 +126,7 @@ def main(entries, output=None):
         if not e.get("is_error") and os.path.exists(gp):
             try:
                 with open(gp) as src: g = json.load(src)
-                if not isinstance(g, dict) or "outcome" not in g:
+                if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                     raise ValueError("grade cache is not an outcome object")
             except (OSError, ValueError):
                 g = None
@@ -127,6 +134,8 @@ def main(entries, output=None):
             g = {"outcome": e.get("outcome", "harness_error"), "detail": str(e.get("error") or "")[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
+            if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
+                raise SystemExit(f"bench.grade returned a malformed result for {e['problem']}")
             write_file_atomic(gp, json.dumps(g))
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
@@ -171,6 +180,8 @@ if __name__ == "__main__":
     ap.add_argument("--phases", help="comma-separated phases to grade; default all (a rerun's rows go to their own file)")
     ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all")
     a = ap.parse_args()
+    if a.output is not None and not a.output.strip():
+        ap.error("--output must not be empty")
     configs, phases = _csv(a.configs, "--configs", ap), _csv(a.phases, "--phases", ap)
     if a.repeats is not None:
         try: reps = {int(x) for x in a.repeats.split(",") if x.strip()}

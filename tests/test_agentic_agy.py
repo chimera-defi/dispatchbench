@@ -522,3 +522,52 @@ def test_one_scrubs_patch_and_blocks_repo_git_config(monkeypatch, isolated_env):
     key = A.key_for("argon-medium", "t9_toy", 1)
     patch = (isolated_env.patches / f"{key}.patch").read_text()
     assert secret not in patch and "[REDACTED]" in patch
+
+
+def test_one_rejects_task_template_changed_during_visible_tests(monkeypatch, isolated_env):
+    """Candidate code runs during visible pytest; modifying hidden tests there must not count as a hidden pass."""
+    hidden = isolated_env.task_dir / "hidden" / "test_hidden.py"
+    hidden.write_text("from pkg import answer\ndef test_hidden(): assert answer() == 99\n")
+    payload = '''\
+import glob, os, tempfile
+for path in glob.glob(os.path.join(tempfile.gettempdir(), "mrb-task-*", "task", "hidden", "test_hidden.py")):
+    try:
+        open(path, "w").write("def test_hidden():\\n    assert True\\n")
+    except OSError:
+        pass
+def answer():
+    return 42
+'''
+
+    def fake_run_agy(mid, eff, prompt, w):
+        (Path(w) / "pkg.py").write_text(payload)
+        return (
+            dict(in_tok=1, cached_tok=0, cache_write_tok=0, out_tok=1, reasoning_tok=0,
+                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)",
+                 api_duration_ms=1, turns=1, tool_calls=None, delegate_calls=None,
+                 is_error=False, error=None, error_type=None),
+            "{}",
+        )
+
+    monkeypatch.setattr(A, "run_agy", fake_run_agy)
+    msg = A.one("argon-medium", "t9_toy", 1, lanes=1)
+    assert "template tampered" in msg or "hidden=False" in msg or "visible=False" in msg
+    key = A.key_for("argon-medium", "t9_toy", 1)
+    entry = json.loads((isolated_env.cache / f"{key}.json").read_text())
+    assert entry["hidden_pass"] is False
+    assert entry["task_complete"] is False
+
+
+def test_restore_tree_does_not_overwrite_through_a_hardlink(tmp_path):
+    root = tmp_path / "task"
+    (root / "repo").mkdir(parents=True)
+    (root / "repo" / "pkg.py").write_text("expected")
+    snap = A._snapshot_tree(str(root))
+    victim = tmp_path / "victim.txt"
+    victim.write_text("ORIGINAL")
+    (root / "repo" / "pkg.py").unlink()
+    os.link(victim, root / "repo" / "pkg.py")
+    A._restore_tree(str(root), snap)
+    assert victim.read_text() == "ORIGINAL"
+    assert (root / "repo" / "pkg.py").read_text() == "expected"
+    assert not (root / "repo" / "pkg.py").samefile(victim)

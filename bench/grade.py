@@ -22,6 +22,13 @@ def _limits(cpu_s):
     return f
 
 
+def _kill_group(p):
+    try: os.killpg(p.pid, signal.SIGKILL)
+    except OSError:
+        try: p.kill()
+        except OSError: pass
+
+
 def run_sandbox(src_path, func, cases, wall_s):
     """Returns (results | None, status) where status is ok | timeout | crash:<detail>."""
     src_path = os.path.abspath(src_path)
@@ -32,19 +39,19 @@ def run_sandbox(src_path, func, cases, wall_s):
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              preexec_fn=_limits(wall_s), start_new_session=True)
         try:
-            stdout, stderr = p.communicate(timeout=wall_s)
-        except subprocess.TimeoutExpired:
-            try: os.killpg(p.pid, signal.SIGKILL)
-            except OSError:
-                try: p.kill()
-                except OSError: pass
-            try: p.wait(timeout=5)
+            try:
+                stdout, stderr = p.communicate(timeout=wall_s)
             except subprocess.TimeoutExpired:
-                p.kill(); p.wait()
-            for stream in (p.stdout, p.stderr):
-                if stream: stream.close()
-            return None, "timeout"
-        r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
+                _kill_group(p)
+                try: p.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    p.kill(); p.wait()
+                for stream in (p.stdout, p.stderr):
+                    if stream: stream.close()
+                return None, "timeout"
+            r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
+        finally:
+            _kill_group(p)
         if r.returncode in (-9, -24) or "CPU time limit" in r.stderr:  # SIGKILL / SIGXCPU from RLIMIT_CPU
             return None, "timeout"
         if not os.path.exists(op):
@@ -66,6 +73,17 @@ def run_sandbox(src_path, func, cases, wall_s):
 
 def _norm(x):
     return json.loads(json.dumps(x, default=list))
+
+
+def _same(a, b):
+    """Exact JSON value equality: booleans are not numbers and ints are not floats."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
 
 
 def cases_for(pid):
@@ -129,7 +147,7 @@ def grade_source(pid, src_path):
     for i, (r, e) in enumerate(zip(res, exp["small"], strict=True)):
         if "err" in r:
             return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
-        if r["out"] != e:
+        if not _same(r["out"], e):
             return {"outcome": "wrong", "detail": f"small case {i}", "case": i}
     worst = 0.0
     for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"], strict=True)):
@@ -142,7 +160,7 @@ def grade_source(pid, src_path):
             return {"outcome": "crash", "detail": f"large case {i}: {r['err']}", "case": f"L{i}"}
         if r["s"] > limit:
             return {"outcome": "timeout", "detail": f"large case {i}: {r['s']:.2f}s > limit {limit:.2f}s", "case": f"L{i}"}
-        if r["out"] != e:
+        if not _same(r["out"], e):
             return {"outcome": "wrong", "detail": f"large case {i}", "case": f"L{i}"}
         worst = max(worst, r["s"] / limit)
     return {"outcome": "pass", "cases": len(small) + len(big), "worst_time_frac": round(worst, 3)}
