@@ -199,3 +199,33 @@ def test_pick_failed_key_write_leaves_set_and_key_untouched(tmp_path, monkeypatc
     assert set_path.read_text() == "old set"
     assert key_path.read_text() == "old key"
     assert sorted(p.name for p in out.iterdir()) == ["review-key.json", "review-set.json"]
+
+
+def test_write_pair_restores_the_first_file_when_the_second_replace_fails(tmp_path, monkeypatch):
+    one, two = tmp_path / "set.json", tmp_path / "key.json"
+    one.write_text("old set"); two.write_text("old key")
+    real = review_track.os.replace
+
+    def replace(src, dst, **kw):
+        if str(dst) == str(two):
+            raise OSError("rename failed")
+        return real(src, dst, **kw)
+
+    monkeypatch.setattr(review_track.os, "replace", replace)
+    with pytest.raises(OSError, match="rename failed"):
+        review_track._write_pair([(str(one), "new set"), (str(two), "new key")])
+    assert (one.read_text(), two.read_text()) == ("old set", "old key")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["key.json", "set.json"]
+
+
+def test_ask_bedrock_counts_a_reply_whose_prompt_left_the_set(tmp_path, monkeypatch):
+    review_set = tmp_path / "set.json"
+    review_set.write_text(json.dumps([{"id": "q2", "prompt": "second"}]))
+    replies = tmp_path / "replies"
+    replies.mkdir()
+    (replies / "q1.json").write_text(json.dumps({"cost_usd": 1.0}))
+    calls = []
+    monkeypatch.setattr(review_track, "SET", str(review_set))
+    monkeypatch.setattr(review_track.run, "call_bedrock", lambda *a, **k: calls.append(a))
+    review_track.ask_bedrock("us.amazon.ergo-1.0", str(replies), 0.5)
+    assert calls == []

@@ -57,15 +57,22 @@ def _finite_nonnegative(value):
 
 
 def _write_pair(files):
-    """Stage every file before replacing any, so a failed write leaves all targets untouched."""
-    staged = []
+    """Stage every file before replacing any, and put back the files already replaced if a later one fails."""
+    staged = []; replaced = []
     try:
         for path, data in files:
             tmp = f"{path}.{os.getpid()}.staged"
             run.write_file_atomic(tmp, data)
             staged.append((tmp, path))
         for tmp, path in staged:
+            old = run.read_regular(path, binary=True) if os.path.lexists(path) else None
             os.replace(tmp, path)
+            replaced.append((path, old))
+    except BaseException:
+        for path, old in replaced:
+            if old is None: os.unlink(path)
+            else: run.write_file_atomic(path, old)
+        raise
     finally:
         for tmp, _ in staged:
             try: os.unlink(tmp)
@@ -244,9 +251,8 @@ def ask_bedrock(mid, folder, stop_at):
         return run.BEDROCK_PRICE[mid][1] * mt / 1e6
 
     def spent_usd():
-        paths = {os.path.join(folder, p["id"] + ".json") for p in prompts}
-        paths.update(glob.glob(os.path.join(folder, "rv*.json")))
-        return sum(cost_file(f) for f in sorted(paths) if os.path.exists(f))
+        # Every saved reply counts, also one whose prompt has since left the set.
+        return sum(cost_file(f) for f in sorted(glob.glob(os.path.join(glob.escape(folder), "*.json"), include_hidden=True)))
 
     for p in prompts:
         fp = os.path.join(folder, p["id"] + ".json")
