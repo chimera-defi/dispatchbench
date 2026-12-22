@@ -14212,7 +14212,7 @@
    "n": 21,
    "pass_rate": 0.8095,
    "ci95": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "groups": 12,
@@ -14290,7 +14290,7 @@
    },
    "misses": 4,
    "ci95_plot": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "usd_saved_per_pass": null,
@@ -14337,7 +14337,7 @@
     "passes": 17,
     "pass_at_1": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "breaking_point": "L6",
@@ -14418,7 +14418,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_text": "–",
@@ -15605,7 +15605,7 @@
       "b": "luna-medium",
       "diff": -0.2,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -34301,7 +34301,7 @@
       "b": "haiku-low",
       "diff": -0.2167,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -41174,7 +41174,7 @@
    "n": 21,
    "pass_rate": 0.8095,
    "ci95": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "groups": 12,
@@ -41252,7 +41252,7 @@
    },
    "misses": 4,
    "ci95_plot": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "usd_saved_per_pass": null,
@@ -47782,7 +47782,7 @@
     "source": "analysis/stats.py hier_boot percentiles 2.5 and 97.5",
     "pin": [
      "analysis/stats.py",
-     "out\\[int\\(0\\.025 \\* n_boot\\)\\].*out\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
+     "out\\[\\(n_boot \\+ 39\\) // 40 - 1\\].*out\\[\\(39 \\* n_boot \\+ 39\\) // 40 - 1\\]"
     ]
    },
    "n_boot": {
@@ -49491,7 +49491,7 @@
     "passes": 17,
     "pass_at_1": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "by_rung": {
@@ -49612,7 +49612,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_text": "–",
@@ -51702,7 +51702,7 @@
       "b": "luna-medium",
       "diff": -0.2,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -53833,7 +53833,7 @@
       "b": "haiku-low",
       "diff": -0.2167,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -65510,7 +65510,7 @@
      "source": "analysis/stats.py hier_boot percentiles 2.5 and 97.5",
      "pin": [
       "analysis/stats.py",
-      "out\\[int\\(0\\.025 \\* n_boot\\)\\].*out\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
+      "out\\[\\(n_boot \\+ 39\\) // 40 - 1\\].*out\\[\\(39 \\* n_boot \\+ 39\\) // 40 - 1\\]"
      ]
     },
     "n_boot": {
@@ -66324,9 +66324,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "lb_vs_hl_ci": {
-   "value": "−43.3 to 0.0",
+   "value": "−45.0 to 0.0",
    "unit": "text",
-   "display": "−43.3 to 0.0",
+   "display": "−45.0 to 0.0",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "lb_vs_ll": {
@@ -89715,7 +89715,7 @@
     "n": 21,
     "pass_rate": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "groups": 12,
@@ -89793,7 +89793,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -89840,7 +89840,7 @@
      "passes": 17,
      "pass_at_1": 0.8095,
      "ci95": [
-      0.5714,
+      0.5652,
       1.0
      ],
      "breaking_point": "L6",
@@ -89921,7 +89921,7 @@
      },
      "misses": 4,
      "ci95_plot": [
-      0.5714,
+      0.5652,
       1.0
      ],
      "usd_text": "–",
@@ -91113,7 +91113,7 @@
        "b": "luna-medium",
        "diff": -0.2,
        "ci95": [
-        -0.4333,
+        -0.45,
         0.0
        ],
        "problems": 12
@@ -109638,7 +109638,7 @@
        "b": "haiku-low",
        "diff": -0.2167,
        "ci95": [
-        -0.4333,
+        -0.45,
         0.0
        ],
        "problems": 12
@@ -116564,7 +116564,7 @@
     "n": 21,
     "pass_rate": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "groups": 12,
@@ -116642,7 +116642,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -127011,7 +127011,7 @@
     "n": 21,
     "pass_rate": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "groups": 12,
@@ -127089,7 +127089,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_saved_per_pass": null,
