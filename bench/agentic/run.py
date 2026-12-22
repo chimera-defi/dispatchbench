@@ -215,12 +215,18 @@ def pytest(w, *args, source=None, collect=False):
     output = os.path.join(w, "receipt.json")
     runner = os.path.join(ROOT, "bench", "agentic", "pytest_runner.py")
     env = sandbox_env(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+    nonce = os.urandom(16).hex()
+    try:
+        if os.path.lexists(output):
+            os.unlink(output)
+    except OSError:
+        pass
     cmd = ["python3", "-B", "-I", runner, source or w, output, "-q", "-p", "no:cacheprovider", "--rootdir", w, "-c", "/dev/null", "--noconftest"]
     p = subprocess.Popen(cmd + (["--collect-only"] if collect else []) + list(args), cwd=w, env=env,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
         try:
-            stdout, stderr = p.communicate(timeout=300)
+            stdout, stderr = p.communicate(input=nonce + "\n", timeout=300)
         except subprocess.TimeoutExpired:
             _kill_group(p)
             try: p.wait(timeout=5)
@@ -242,8 +248,9 @@ def pytest(w, *args, source=None, collect=False):
                     raise ValueError("receipt is not a fresh regular file")
                 receipt = json.load(f)
         else:
-            receipt = bad_receipt
+            raise FileNotFoundError("pytest did not write a receipt")
         if not isinstance(receipt, dict): raise ValueError("receipt is not an object")
+        if receipt.get("nonce") != nonce: raise ValueError("receipt is not from this pytest run")
         ids = receipt["collected_ids"]; reports = receipt["reports"]; deselected = receipt["deselected"]
         if not isinstance(ids, list) or not isinstance(reports, list) or not isinstance(deselected, list):
             raise ValueError("receipt fields have the wrong type")

@@ -319,7 +319,7 @@ def test_agentic_pytest_rejects_malformed_receipt(monkeypatch, tmp_path):
             self.returncode = 0
             self.pid = 0
             self.stdout = self.stderr = None
-        def communicate(self, timeout=None): return "", ""
+        def communicate(self, input=None, timeout=None): return "", ""
     monkeypatch.setattr(A.subprocess, "Popen", lambda *a, **k: FakePopen(*a, **k))
     monkeypatch.setattr(A, "_kill_group", lambda p: None)
     receipt = tmp_path / "receipt.json"
