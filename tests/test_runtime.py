@@ -38,6 +38,39 @@ def test_any_pair_explorer_script_and_projection():
         assert (row['inp'], row['rsn']) == (tokens['in_tok'], tokens['reasoning_tok'])
 
 
+def test_page_review_routes_findings_to_matching_verifier():
+    script = r'''
+const fs = require('fs');
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+const src = fs.readFileSync('.claude/workflows/page-review.js', 'utf8').replace(/^export const meta/m, 'const meta');
+const calls = [];
+const finding = (section, what) => ({section, severity: 'wrong', what, why: 'why', where: 'src:1', fix: 'fix'});
+const agent = async (prompt, opts) => {
+  calls.push({prompt, label: opts.label});
+  if (opts.label === 'review:1') return {findings: [finding('Part A', 'A-wrong')], screenshots: []};
+  if (opts.label === 'review:2') return {findings: [finding('Part B', 'B-wrong')], screenshots: []};
+  if (opts.label === 'review:consolidate') return {findings: [finding('consolidation', 'C-merge')], screenshots: []};
+  if (opts.label === 'triage') return 'brief';
+  if (opts.label === 'fix:codex') return 'fixed';
+  return {findings: [], screenshots: ['verify.png']};
+};
+const args = {repo: '/tmp/repo', scratch: '/tmp/scratch', sections: ['Part A', 'Part B']};
+const parallel = async (fns) => Promise.all(fns.map(f => f()));
+const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
+(async () => {
+  await run(args, agent, () => {}, () => {}, parallel);
+  const out = {};
+  for (const c of calls.filter(c => c.label.startsWith('verify:'))) {
+    const m = c.prompt.match(/Findings raised for it before the fix:\n(.*?)\n\nFix report/s);
+    out[c.label] = JSON.parse(m[1]).map(f => f.what);
+  }
+  console.log(JSON.stringify(out));
+})();
+'''
+    routed = json.loads(node('-e', script))
+    assert routed == {'verify:1': ['A-wrong'], 'verify:2': ['B-wrong'], 'verify:3': ['C-merge']}
+
+
 def test_deep_links_in_chrome():
     found = [os.environ.get('NODE_PATH', ''), str(ROOT / 'node_modules')]
     found += sorted(glob.glob(os.path.expanduser('~/.npm/_npx/*/node_modules')), key=os.path.getmtime, reverse=True)
