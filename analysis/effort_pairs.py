@@ -14,11 +14,16 @@ N_BOOT = 10_000
 
 
 def finite_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
 
 
 def whole_number(value):
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0 and finite_number(value)
 
 
 def validate_row(row, manifest):
@@ -55,7 +60,7 @@ def validate_row(row, manifest):
         raise ValueError(f"{label}: tests or timeout differ from the pair")
     if not isinstance(tests.get("ran"), bool) or not whole_number(tests.get("passed")) or not whole_number(tests.get("total")):
         raise ValueError(f"{label}: invalid test counts")
-    if tests["passed"] > tests["total"] or (tests["ran"] and tests["total"] == 0):
+    if tests["passed"] > tests["total"] or (tests["ran"] and tests["total"] == 0) or (not tests["ran"] and (tests["passed"] or tests["total"])):
         raise ValueError(f"{label}: invalid test execution receipt")
     if row.get("status") not in ("completed", "error") or not isinstance(row.get("failures"), list):
         raise ValueError(f"{label}: invalid status or failure history")
@@ -156,7 +161,7 @@ def analyze(manifest, rows):
     costs = [row["cost_usd"] for row in rows]
     return {
         "provider_name": manifest["provider_name"],
-        "status": "complete" if len(rows) == 20 else "partial" if rows else "not_run",
+        "status": "complete" if len(rows) == len(jobs) else "partial" if rows else "not_run",
         "requested": manifest["requested"],
         "effective": {arm: sorted({json.dumps(row["effective"], sort_keys=True) for row in by_arm[arm]}) for arm in ARMS},
         "arms": {arm: arm_summary(by_arm[arm]) for arm in ARMS},
