@@ -1,4 +1,8 @@
 """Coverage for pre-landing merge-drop detection."""
+import subprocess
+
+import pytest
+
 from analysis import landcheck
 
 
@@ -66,3 +70,90 @@ def test_merge_drops_checks_every_octopus_parent(monkeypatch):
     }
     monkeypatch.setattr(landcheck, "git", lambda *a: responses.get(a, ""))
     assert landcheck.merge_drops("main") == ["merge m123 dropped tools/review_track.py: lost tool line"]
+
+
+def _git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout
+
+
+def _commit(repo, message):
+    _git(repo, "add", "-A")
+    _git(repo, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", message)
+
+
+def _remove_object(repo, oid):
+    (repo / ".git" / "objects" / oid[:2] / oid[2:]).unlink()
+
+
+def _repo_with_page(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "results" / "report").mkdir(parents=True)
+    (repo / "results" / "report" / "page.html").write_text("old line that vanishes\nkeep line\n")
+    (repo / "results" / "report" / "facts_used.json").write_text('["fact_a", "fact_b"]\n')
+    _commit(repo, "base")
+    base = _git(repo, "rev-parse", "HEAD").strip()
+    (repo / "results" / "report" / "page.html").write_text("keep line\n")
+    _commit(repo, "branch")
+    monkeypatch.chdir(repo)
+    return repo, base
+
+
+def test_page_removals_fails_when_git_show_fails(tmp_path, monkeypatch):
+    repo, base = _repo_with_page(tmp_path, monkeypatch)
+    _remove_object(repo, _git(repo, "rev-parse", f"{base}:results/report/page.html").strip())
+    with pytest.raises(SystemExit, match="git show .* failed"):
+        landcheck.page_removals(base)
+
+
+def test_page_removals_allows_page_absent_at_base(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "README.md").write_text("base\n")
+    _commit(repo, "base")
+    base = _git(repo, "rev-parse", "HEAD").strip()
+    (repo / "results" / "report").mkdir(parents=True)
+    (repo / "results" / "report" / "page.html").write_text("new page\n")
+    _commit(repo, "branch")
+    monkeypatch.chdir(repo)
+    assert landcheck.page_removals(base) == []
+
+
+def test_page_findings_fails_when_git_show_fails(tmp_path, monkeypatch):
+    from analysis import report
+    repo, base = _repo_with_page(tmp_path, monkeypatch)
+    built = (repo / "results" / "report" / "page.html").read_text()
+    monkeypatch.setattr(report, "render", lambda used_facts=None: (None, None, built))
+    monkeypatch.setattr(report, "render_ergo", lambda used_facts=None: "")
+    allow = tmp_path / "allow.json"
+    allow.write_text("{}")
+    monkeypatch.setattr(landcheck, "ALLOW", str(allow))
+    _remove_object(repo, _git(repo, "rev-parse", f"{base}:results/report/facts_used.json").strip())
+    with pytest.raises(SystemExit, match="git show .* failed"):
+        landcheck.page_findings(base)
+
+
+def test_merge_drops_fails_when_git_diff_fails(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "analysis").mkdir()
+    (repo / "analysis" / "foo.py").write_text("line0\n")
+    _commit(repo, "base")
+    _git(repo, "checkout", "-qb", "side")
+    (repo / "analysis" / "foo.py").write_text("line0\nlost line\n")
+    _commit(repo, "side")
+    _git(repo, "checkout", "-q", "main")
+    (repo / "other.txt").write_text("main line\n")
+    _commit(repo, "main")
+    base = _git(repo, "rev-parse", "HEAD").strip()
+    _git(repo, "-c", "user.email=t@example.com", "-c", "user.name=t", "merge", "-q", "--no-ff", "-s", "ours", "side", "-m", "merge")
+    merge = _git(repo, "rev-parse", "HEAD").strip()
+    monkeypatch.chdir(repo)
+    assert landcheck.merge_drops(base) == ["merge " + merge[:7] + " dropped analysis/foo.py: lost line"]
+    side = _git(repo, "rev-list", "--parents", "-n1", merge).split()[2]
+    _remove_object(repo, _git(repo, "rev-parse", f"{side}^{{tree}}").strip())
+    with pytest.raises(SystemExit, match="git diff .* failed"):
+        landcheck.merge_drops(base)
