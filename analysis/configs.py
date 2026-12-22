@@ -107,7 +107,7 @@ AGY_CONFIGS = GEMINI_CONFIGS + AGY_OTHER
 ROUND2 = ("neon-low", "carbon-medium", "argon-medium", "orch-neon-medium", "agy-opus55-medium", "agy-sonnet55-default")
 GEMINI_NOTE = "three rounds, 2026-11-25 to 2026-11-26, and Neon L7 on 2026-12-02: n per cell shown; tokens reported, no dollars"
 NEON_L7 = {"neon-low": "; its other 11 L7 tries ran on 2026-12-02 (PLAN.md deviation 34)", "neon-medium": "; L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)", "neon-high": "; L7, 15 tries, ran on 2026-12-02 (PLAN.md deviation 34)"}
-AGY_NAMES = {"hydrogen": "Google Gemini 4 Hydrogen", "neon": "Google Gemini 4 Neon", "gemini38flash": "Google Gemini 3.8 Flash", "agy-sonnet46": "Claude Sonnet 4.6 (Thinking)", "agy-opus46": "Claude Opus 4.6 (Thinking)", "agy-gptoss120b": "GPT-OSS 120B", "carbon": "Google Gemini 4 Carbon", "argon": "Google Gemini 4 Argon", "orch-neon": "Google Gemini Pro Orchestrator (Neon)", "agy-opus55": "Claude Opus 5.5", "agy-sonnet55": "Claude Sonnet 5.5"}
+AGY_NAMES = {"hydrogen": "Google Gemini 4 Hydrogen", "neon": "Google Gemini 4 Neon", "gemini38flash": "Google Gemini 3.8 Flash", "agy-sonnet46": "Claude Sonnet 4.6", "agy-opus46": "Claude Opus 4.6 (Thinking)", "agy-gptoss120b": "GPT-OSS 120B", "carbon": "Google Gemini 4 Carbon", "argon": "Google Gemini 4 Argon", "orch-neon": "Google Gemini Pro Orchestrator (Neon)", "agy-opus55": "Claude Opus 5.5", "agy-sonnet55": "Claude Sonnet 5.5"}
 add("main", "exploratory", *((c, f"{AGY_NAMES[c.rsplit('-', 1)[0]]}, {c.rsplit('-', 1)[1]} setting; Antigravity CLI (agy), headless, "
     "signed-in subscription: reports tokens, no dollars; exploratory, added " + ("2026-11-26 at operator request; function track p01–p12, round 2, one repeat (PLAN.md deviation 31)" + ({"argon-medium": "; round 3 took it to 5 repeats and ran the full L7 set (PLAN.md deviation 32)", "neon-low": "; round 3 took it to 5 repeats and made 4 of 15 L7 tries before the quota stop (PLAN.md deviation 32)"}.get(c, "")) if c in ROUND2 else "2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)" + ("; round 3 finished its 5 repeats on 2026-11-26 (PLAN.md deviation 32)" if c == "hydrogen-high" else "")) + NEON_L7.get(c, "")) for c in AGY_CONFIGS))
 BEDROCK_OPEN_CONFIGS = ("qwen3coder-default", "mistral-large3-default", "deepseek-v32-default", "gptoss120b-default", "kimi-k25-default")  # deviation 37
@@ -268,17 +268,18 @@ assert len(DECLARED) == len(R), "duplicate registry entry"
 
 def active_registry(keys):
     """Declare the parallel Grok lane ahead of its rows; the active catalog contains observed entries only."""
-    return {key: e for key, e in DECLARED.items() if key not in {("main", c) for c in GROK_CONFIGS} or key in keys}
+    return {key: e for key, e in DECLARED.items() if key[1] not in GROK_CONFIGS or key in keys}
 
 
 def _main_keys():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     keys = set()
-    for name in SOURCES["main"]:
-        path = os.path.join(root, "results", name)
-        if os.path.exists(path):
-            with open(path) as rows:
-                keys.update(("main", json.loads(line)["config"]) for line in rows)
+    for source in ("main", "grok-repo"):
+        for name in SOURCES[source]:
+            path = os.path.join(root, "results", name)
+            if os.path.exists(path):
+                with open(path) as rows:
+                    keys.update((source, json.loads(line)["config"]) for line in rows)
     return keys
 
 
@@ -289,7 +290,7 @@ def display(c):
     """Display name of a config: fast mode (priority tier) gets a lightning suffix."""
     pilot_names = {"codex-low": "sol61-low-prio (pilot first run)",
                    "codex-medium": "sol61-medium-prio",
-                   "codex-low-lean": "sol61-low-prio-lean",
+                   "codex-low-lean": "sol61-low-lean",
                    "codex-bare": "sol61-low-prio-bare"}
     if c in pilot_names: return pilot_names[c]
     if c == COLAB_CONFIG: return "Inkling 2 Mini, Colab L4"
@@ -351,8 +352,14 @@ def unregistered_runs(res_dir):
     listed = {f for files in SOURCES.values() for f in files} | set(EXTRA_FILES)
     names = {n for _, n in DECLARED}
     fails = []
-    for f in sorted(os.listdir(res_dir)):
-        if not RUN_FILE.search(f): continue
+    run_files = []
+    for base, dirs, files in os.walk(res_dir):
+        dirs.sort()
+        for name in sorted(files):
+            if RUN_FILE.search(name):
+                rel = os.path.relpath(os.path.join(base, name), res_dir).replace(os.sep, "/")
+                run_files.append(rel)
+    for f in sorted(run_files):
         if f not in listed:
             fails.append(f"configs: results/{f} holds graded rows but is in neither SOURCES nor EXTRA_FILES in analysis/configs.py")
         path = os.path.join(res_dir, f)

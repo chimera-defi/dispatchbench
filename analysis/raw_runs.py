@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from analysis import rawindex
-from analysis.rawindex import SUPPORTING, sha256
+from analysis.rawindex import SUPPORTING, cell, sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/RAW_RUNS.md"
@@ -90,7 +90,7 @@ def published_files(directory, root=ROOT):
                 path = bpath / name
                 if path.is_file() and not path.is_symlink():
                     files.append(path)
-    return sorted(files)
+    return sorted(files, key=lambda p: p.relative_to(directory).as_posix())
 
 
 def directory_hash(directory, root=ROOT):
@@ -102,7 +102,8 @@ def directory_hash(directory, root=ROOT):
 
 
 def link(path):
-    return f"[{path}](../{path})"
+    safe = cell(path)
+    return f"[{safe}](../{safe})"
 
 
 def render(root=ROOT):
@@ -121,7 +122,7 @@ def render(root=ROOT):
            "| Run | Date | Lane(s) | Rows | SHA-256 | Link |",
            "|---|---|---|---:|---|---|"]
     for e in rawindex.file_index(root):
-        out.append(f"| {e['run']} | {e['date']} | {e['lanes']} | {e['rows']} | `{e['sha256']}` | {link(e['path'])} |")
+        out.append(f"| {cell(e['run'])} | {cell(e['date'])} | {cell(e['lanes'])} | {e['rows']} | `{e['sha256']}` | {link(e['path'])} |")
     counts = rawindex.repo_task_counts(root)
     if counts:
         out += ["", "## Repo-task pass counts", "",
@@ -138,7 +139,7 @@ def render(root=ROOT):
     out += ["", "## Raw call caches", "", "| Folder | Holds | Files | Aggregate SHA-256 |", "|---|---|---:|---|"]
     for path, description in CACHES.items():
         count, digest = directory_hash(path, root)
-        out.append(f"| {link(path + '/')} | {description} | {count} | `{digest}` |")
+        out.append(f"| {link(path + '/')} | {cell(description)} | {count} | `{digest}` |")
     out += ["", "## Not published, and why", "",
             "- `cache/raw/` and `cache/codex_harness/raw/`: full CLI transcripts carry host context, instruction files and local paths. Never committed.",
             "- `cache/agentic_raw/`: dropped from history on 2026-10-26 for the same reason. Do not restore.",

@@ -13772,7 +13772,7 @@
    "display": "agy-sonnet46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Sonnet 4.6, default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "partial ladder",
    "derived": false,
    "files": [
@@ -14212,7 +14212,7 @@
    "n": 21,
    "pass_rate": 0.8095,
    "ci95": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "groups": 12,
@@ -14290,7 +14290,7 @@
    },
    "misses": 4,
    "ci95_plot": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "usd_saved_per_pass": null,
@@ -14337,7 +14337,7 @@
     "passes": 17,
     "pass_at_1": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "breaking_point": "L6",
@@ -14418,7 +14418,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_text": "–",
@@ -15605,7 +15605,7 @@
       "b": "luna-medium",
       "diff": -0.2,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -20377,7 +20377,7 @@
    "display": "agy-sonnet46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Sonnet 4.6, default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "rescue set",
    "derived": true,
    "files": [
@@ -34301,7 +34301,7 @@
       "b": "haiku-low",
       "diff": -0.2167,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -34480,7 +34480,7 @@
    "id": "pilot/codex-low-lean",
    "source": "pilot",
    "config": "codex-low-lean",
-   "display": "sol61-low-prio-lean",
+   "display": "sol61-low-lean",
    "family": "Codex",
    "category": "low context",
    "what": "Pilot: gpt-6.1-sol low with --ignore-user-config only",
@@ -40922,7 +40922,7 @@
    "display": "agy-sonnet46-default",
    "family": "Antigravity",
    "category": "exploratory",
-   "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+   "what": "Claude Sonnet 4.6, default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
    "set": "all runs",
    "derived": false,
    "files": [
@@ -41174,7 +41174,7 @@
    "n": 21,
    "pass_rate": 0.8095,
    "ci95": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "groups": 12,
@@ -41252,7 +41252,7 @@
    },
    "misses": 4,
    "ci95_plot": [
-    0.5714,
+    0.5652,
     1.0
    ],
    "usd_saved_per_pass": null,
@@ -47782,7 +47782,7 @@
     "source": "analysis/stats.py hier_boot percentiles 2.5 and 97.5",
     "pin": [
      "analysis/stats.py",
-     "out\\[int\\(0\\.025 \\* n_boot\\)\\].*out\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
+     "out\\[\\(n_boot \\+ 39\\) // 40 - 1\\].*out\\[\\(39 \\* n_boot \\+ 39\\) // 40 - 1\\]"
     ]
    },
    "n_boot": {
@@ -49491,7 +49491,7 @@
     "passes": 17,
     "pass_at_1": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "by_rung": {
@@ -49612,7 +49612,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_text": "–",
@@ -51702,7 +51702,7 @@
       "b": "luna-medium",
       "diff": -0.2,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -53833,7 +53833,7 @@
       "b": "haiku-low",
       "diff": -0.2167,
       "ci95": [
-       -0.4333,
+       -0.45,
        0.0
       ],
       "problems": 12
@@ -65510,7 +65510,7 @@
      "source": "analysis/stats.py hier_boot percentiles 2.5 and 97.5",
      "pin": [
       "analysis/stats.py",
-      "out\\[int\\(0\\.025 \\* n_boot\\)\\].*out\\[int\\(0\\.975 \\* n_boot\\) - 1\\]"
+      "out\\[\\(n_boot \\+ 39\\) // 40 - 1\\].*out\\[\\(39 \\* n_boot \\+ 39\\) // 40 - 1\\]"
      ]
     },
     "n_boot": {
@@ -66324,9 +66324,9 @@
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "lb_vs_hl_ci": {
-   "value": "−43.3 to 0.0",
+   "value": "−45.0 to 0.0",
    "unit": "text",
-   "display": "−43.3 to 0.0",
+   "display": "−45.0 to 0.0",
    "source": "rows set main ladder (results/2026-10-22b-function.jsonl and later function files)"
   },
   "lb_vs_ll": {
@@ -72158,7 +72158,7 @@
     ]
    ]
   },
-  "grok_at_glance": "### Key numbers\n\n- grok47-low, grok47-medium and grok47fast-low cleared L1–L2. Each first missed at L3.\n- grok47-high cleared L1–L3. It was not run further.\n- Against the closest lanes, Grok is slower and costs more per pass. The tables below give the multiples.\n- Repo tasks: grok47-high 8/8 complete (8/8 hidden) at 442.1 s median. grok47-low 8/8 complete (8/8 hidden) at 98.9 s median.\n- The repo sample is small and ran on a shared host.\n- Our routing keeps Claude Haiku as the first fallback when Codex is out. These runs show Grok is usable after that on small repo tasks.\n\n<details><summary>Ranges across every lane</summary>\n\n**grok47-low, grok47-medium and grok47fast-low (cleared through L2)**\n- Against Claude haiku-medium, Grok takes 1.8–2.5× as long and costs 50.1–103.4× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Against Codex luna-high, Grok takes 2.2–2.9× as long and costs 58.7–121.1× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Across all Claude 100% lanes, Grok takes 1.6–4.0× as long and costs 5.4–169.3× as much per pass.\n- Across all Codex 100% lanes, Grok takes 1.1–4.7× as long and costs 0.4–9.2× as much per pass.\n\n**grok47-high (cleared through L3)**\n- Against Claude haiku-high, Grok takes 3.5× as long and costs 33.1× as much per pass.\n- Against Codex sol61-high, Grok takes 2.4× as long and costs 4.7× as much per pass.\n- Across all Claude 100% lanes, Grok takes 3.5–5.0× as long and costs 7.2–109.3× as much per pass.\n- Across all Codex 100% lanes, Grok takes 2.4–6.0× as long and costs 0.6–5.9× as much per pass.\n\n**grok47-high on repo tasks**\n- Across all Claude 100% lanes, Grok takes 7.6–15.9× as long and costs 10.0–105.5× as much per pass.\n- Across all Codex 100% lanes, Grok takes 3.7–6.7× as long and costs 1.2–6.7× as much per pass.\n\n**grok47-low on repo tasks**\n- Across all Claude 100% lanes, Grok takes 1.7–3.6× as long and costs 3.5–37.0× as much per pass.\n- Across all Codex 100% lanes, Grok takes 0.8–1.5× as long and costs 0.4–2.4× as much per pass.\n\n</details>",
+  "grok_at_glance": "### Key numbers\n\n- grok47-low, grok47-medium and grok47fast-low cleared L1–L2. Each first missed at L3.\n- grok47-high cleared L1–L3. It was not run further.\n- Against the closest lanes, Grok is slower and costs more per pass. The tables below give the multiples.\n- Repo tasks: grok47-high 8/8 complete (8/8 hidden) at 442.1 s median. grok47-low 8/8 complete (8/8 hidden) at 98.9 s median.\n- The repo sample is small and ran on a shared host.\n- Our routing keeps Claude Haiku as the first fallback when Codex is out. These runs show Grok is usable after that on small repo tasks.\n\n<details><summary>Ranges across every lane</summary>\n\n**grok47-low, grok47-medium and grok47fast-low (cleared through L2)**\n- Against Claude haiku-medium, Grok takes 1.8–2.5× as long and costs 50.1–103.4× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Across all Claude 100% lanes, Grok takes 1.6–3.2× as long and costs 5.4–169.3× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n- Across all Codex 100% lanes, Grok takes 1.1–3.9× as long and costs 0.4–9.2× as much per pass. grok47-medium (p01–p06 only) is left out of this range.\n\n**grok47-high (cleared through L3)**\n- Against Claude haiku-high, Grok takes 3.5× as long and costs 33.1× as much per pass.\n- Against Codex sol61-high, Grok takes 2.4× as long and costs 4.7× as much per pass.\n- Across all Claude 100% lanes, Grok takes 3.5–5.0× as long and costs 7.2–109.3× as much per pass.\n- Across all Codex 100% lanes, Grok takes 2.4–6.0× as long and costs 0.6–5.9× as much per pass.\n\n**grok47-high on repo tasks**\n- Across all Claude 100% lanes, Grok takes 7.6–15.9× as long and costs 10.0–105.5× as much per pass.\n- Across all Codex 100% lanes, Grok takes 3.7–6.7× as long and costs 1.2–6.7× as much per pass.\n\n**grok47-low on repo tasks**\n- Across all Claude 100% lanes, Grok takes 1.7–3.6× as long and costs 3.5–37.0× as much per pass.\n- Across all Codex 100% lanes, Grok takes 0.8–1.5× as long and costs 0.4–2.4× as much per pass.\n\n</details>",
   "grok_repository": "### Repository tasks\n\nGrok is a usable fallback for these small repo tasks when Codex is out. Claude is faster and cheaper. grok47-low 8/8 complete (8/8 hidden) at 98.9 s median. Today’s Claude fallback lanes (haiku-high 12/12 complete (12/12 hidden), haiku-low 12/12 complete (12/12 hidden), sonnet-medium 12/12 complete (12/12 hidden)) took 27.7–58.4 s median.\n\nCounts use the repo-task marker defined under Method (Repo tasks): complete first, our hidden suite alone in brackets. Red-suite runs (task_complete false) with no label in results/annotations.json show 'cause unconfirmed' beside their cells. Counts are raw: no run was dropped or reclassified. The labelling pass planned in October was not done; the Repo-task findings say what was and was not checked.\n\n| Grok config | family | closest lane | Grok time / lane | Grok $ per pass / lane |\n|---|---|---|---|---|\n| grok47-high | Claude | haiku-high | 7.57× | 44.34× |\n| grok47-high | Codex | sol61-high | 3.75× | 5.50× |\n| grok47-low | Claude | haiku-high | 1.69× | 15.55× |\n| grok47-low | Codex | sol61-medium | 1.17× | 2.36× |\n\nEach family shows the lane with the closest pass rate. Ties use the closest median time, then cost per pass.\n\n<details><summary>All comparable lanes</summary>\n\n| Grok config | existing lane | Grok time / lane | Grok $ per pass / lane |\n|---|---|---|---|\n| grok47-high | astra-medium | 6.74× | 1.20× |\n| grok47-high | haiku-high | 7.57× | 44.34× |\n| grok47-high | haiku-low | 15.63× | 105.53× |\n| grok47-high | luna-low | 18.33× | 95.85× |\n| grok47-high | sol61-high | 3.75× | 5.50× |\n| grok47-high | sol61-medium | 5.23× | 6.74× |\n| grok47-high | sonnet-medium | 15.94× | 9.97× |\n| grok47-low | astra-medium | 1.51× | 0.42× |\n| grok47-low | haiku-high | 1.69× | 15.55× |\n| grok47-low | haiku-low | 3.50× | 37.01× |\n| grok47-low | luna-low | 4.10× | 33.62× |\n| grok47-low | sol61-high | 0.84× | 1.93× |\n| grok47-low | sol61-medium | 1.17× | 2.36× |\n| grok47-low | sonnet-medium | 3.57× | 3.50× |\n\n</details>\n\n<details><summary>Run conditions and measurements</summary>\n\n4 tasks (t1_discount, t2_cache_bugs, t3_config_refs, t4_retry_queue); Grok: 2 repeats per task and config, 4 parallel lanes, tools on, no web or subagents, 1,500 s timeout; all 16 runs retained with no performance stop rule. Existing lanes: 3 repeats per task; clean-home Codex replacements are used where available. Hidden tests run after the agent exits.\n\n| config | task complete (hidden alone in brackets) | median wall s | $ per complete task | median turns |\n|---|---|---|---|---|\n| grok47-high | 8/8 complete (8/8 hidden) | 442.1 | $0.54 | 9 |\n| grok47-low | 8/8 complete (8/8 hidden) | 98.9 | $0.19 | 5 |\n| astra-medium | 12/12 complete (12/12 hidden) | 65.6 | $0.45 | 1 |\n| haiku-high | 12/12 complete (12/12 hidden) | 58.4 | $0.012 | 10 |\n| haiku-low | 12/12 complete (12/12 hidden) | 28.3 | $0.0051 | 5 |\n| luna-low | 7/12 complete (12/12 hidden) (cause unconfirmed) | 24.1 | $0.0056 | 1 |\n| sol61-high | 12/12 complete (12/12 hidden) | 117.9 | $0.097 | 1 |\n| sol61-medium | 12/12 complete (12/12 hidden) | 84.5 | $0.079 | 1 |\n| sonnet-medium | 12/12 complete (12/12 hidden) | 27.7 | $0.054 | 3 |\n\nGrok repo-task spend: $5.78 of that track's $15 budget. Grok and Claude costs are CLI-reported; Codex costs are token-price proxies. Multiples use median wall time and total cost per passing attempt, respectively. Turns use each CLI’s convention and are not directly comparable across CLIs. This is a small exploratory sample on a shared host, not a general repo-work guarantee. Sources: `results/2026-10-22b-agentic.jsonl`, `results/2026-10-25-isolated-agentic.jsonl`, `results/2026-10-27-grok-agentic.jsonl`.\n\n</details>",
   "grok_selection_note": "Each family shows the lane with the closest pass rate. Ties use the closest median time, then cost per pass.",
   "grok_reach": {
@@ -72242,25 +72242,11 @@
      "50.1×"
     ],
     [
-     "grok47-low",
-     "Codex",
-     "luna-high",
-     "2.9×",
-     "58.7×"
-    ],
-    [
      "grok47-medium",
      "Claude",
      "haiku-medium",
      "3.1×",
      "61.8×"
-    ],
-    [
-     "grok47-medium",
-     "Codex",
-     "luna-high",
-     "3.6×",
-     "72.3×"
     ],
     [
      "grok47-high",
@@ -72282,13 +72268,6 @@
      "haiku-medium",
      "1.8×",
      "103.4×"
-    ],
-    [
-     "grok47fast-low",
-     "Codex",
-     "luna-high",
-     "2.2×",
-     "121.1×"
     ]
    ]
   },
@@ -72319,18 +72298,6 @@
      "50.1×"
     ],
     [
-     "grok47-low",
-     "Codex",
-     "luna-high",
-     "L2",
-     "L3",
-     "24/25",
-     "9.0",
-     "$0.00092",
-     "2.9×",
-     "58.7×"
-    ],
-    [
      "grok47-medium",
      "Claude",
      "haiku-medium",
@@ -72341,18 +72308,6 @@
      "$0.0011",
      "3.1×",
      "61.8×"
-    ],
-    [
-     "grok47-medium",
-     "Codex",
-     "luna-high",
-     "L2",
-     "L3",
-     "24/25",
-     "9.0",
-     "$0.00092",
-     "3.6×",
-     "72.3×"
     ],
     [
      "grok47-high",
@@ -72453,18 +72408,6 @@
     [
      "grok47-high",
      "Codex",
-     "sol61-high ⚡",
-     "L6",
-     "none",
-     "20/20",
-     "9.8",
-     "$0.026",
-     "4.2×",
-     "2.8×"
-    ],
-    [
-     "grok47-high",
-     "Codex",
      "sol61-medium",
      "L5",
      "L6",
@@ -72497,18 +72440,6 @@
      "$0.0011",
      "1.8×",
      "103.4×"
-    ],
-    [
-     "grok47fast-low",
-     "Codex",
-     "luna-high",
-     "L2",
-     "L3",
-     "24/25",
-     "9.0",
-     "$0.00092",
-     "2.2×",
-     "121.1×"
     ]
    ]
   },
@@ -75507,17 +75438,14 @@
   },
   "matches": {
    "grok47-low": [
-    "haiku-medium",
-    "luna-high"
+    "haiku-medium"
    ],
    "grok47-medium": [
-    "haiku-medium",
-    "luna-high"
+    "haiku-medium"
    ],
    "grok47-high": [],
    "grok47fast-low": [
-    "haiku-medium",
-    "luna-high"
+    "haiku-medium"
    ]
   },
   "repeat_counts": {
@@ -89273,7 +89201,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6, default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "partial ladder",
     "derived": false,
     "files": [
@@ -89715,7 +89643,7 @@
     "n": 21,
     "pass_rate": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "groups": 12,
@@ -89793,7 +89721,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -89840,7 +89768,7 @@
      "passes": 17,
      "pass_at_1": 0.8095,
      "ci95": [
-      0.5714,
+      0.5652,
       1.0
      ],
      "breaking_point": "L6",
@@ -89921,7 +89849,7 @@
      },
      "misses": 4,
      "ci95_plot": [
-      0.5714,
+      0.5652,
       1.0
      ],
      "usd_text": "–",
@@ -91113,7 +91041,7 @@
        "b": "luna-medium",
        "diff": -0.2,
        "ci95": [
-        -0.4333,
+        -0.45,
         0.0
        ],
        "problems": 12
@@ -95604,7 +95532,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6, default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "rescue set",
     "derived": true,
     "files": [
@@ -109638,7 +109566,7 @@
        "b": "haiku-low",
        "diff": -0.2167,
        "ci95": [
-        -0.4333,
+        -0.45,
         0.0
        ],
        "problems": 12
@@ -109819,7 +109747,7 @@
     "id": "pilot/codex-low-lean",
     "source": "pilot",
     "config": "codex-low-lean",
-    "display": "sol61-low-prio-lean",
+    "display": "sol61-low-lean",
     "family": "Codex",
     "category": "low context",
     "what": "Pilot: gpt-6.1-sol low with --ignore-user-config only",
@@ -116310,7 +116238,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6, default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "all runs",
     "derived": false,
     "files": [
@@ -116564,7 +116492,7 @@
     "n": 21,
     "pass_rate": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "groups": 12,
@@ -116642,7 +116570,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -127011,7 +126939,7 @@
     "n": 21,
     "pass_rate": 0.8095,
     "ci95": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "groups": 12,
@@ -127089,7 +127017,7 @@
     },
     "misses": 4,
     "ci95_plot": [
-     0.5714,
+     0.5652,
      1.0
     ],
     "usd_saved_per_pass": null,
@@ -127255,7 +127183,7 @@
     "display": "agy-sonnet46-default",
     "family": "Antigravity",
     "category": "exploratory",
-    "what": "Claude Sonnet 4.6 (Thinking), default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
+    "what": "Claude Sonnet 4.6, default setting; Antigravity CLI (agy), headless, signed-in subscription: reports tokens, no dollars; exploratory, added 2026-11-25 at operator request; function track p01–p12, round 1: run on one day's quota, with repeats cut by the account quota or the operator's call (PLAN.md deviation 29)",
     "set": "everything pooled",
     "derived": true,
     "files": [
@@ -133788,7 +133716,7 @@
     "id": "pilot/codex-low-lean",
     "source": "pilot",
     "config": "codex-low-lean",
-    "display": "sol61-low-prio-lean",
+    "display": "sol61-low-lean",
     "family": "Codex",
     "category": "low context",
     "what": "Pilot: gpt-6.1-sol low with --ignore-user-config only",
