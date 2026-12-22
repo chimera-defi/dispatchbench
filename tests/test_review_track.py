@@ -1,6 +1,8 @@
 """Review-track reply parsing and budget guards (no model calls)."""
 import json
 
+import pytest
+
 from tools import review_track
 
 
@@ -62,3 +64,138 @@ def test_verdict_handles_inline_backticks_and_non_string_content():
     body = json.dumps(payload, indent=1)
     assert review_track.verdict(f"```json\n{body}\n```") == payload
     assert review_track.verdict(5) is None
+
+
+def test_grade_replies_marks_an_existing_empty_object_reply_malformed(tmp_path, monkeypatch):
+    key = tmp_path / "key.json"
+    key.write_text(json.dumps({
+        "rv01": {"problem": "p01_overlap_minutes", "outcome": "pass", "grade_detail": ""},
+        "rv02": {"problem": "p01_overlap_minutes", "outcome": "pass", "grade_detail": ""},
+    }))
+    replies = tmp_path / "replies"
+    replies.mkdir()
+    (replies / "rv01.json").write_text("{}")
+    monkeypatch.setattr(review_track, "KEY", str(key))
+    monkeypatch.setattr(review_track, "OUT", str(tmp_path))
+    review_track.grade_replies("tester", str(replies))
+    rows = [json.loads(line) for line in (tmp_path / "review-tester.jsonl").read_text().splitlines()]
+    assert rows[0]["result"] == "malformed reply"
+    assert rows[0]["detail"] == "reply content is not a string"
+    assert rows[1]["result"] == "not run"
+
+
+def test_check_uses_exact_json_type_equality(monkeypatch):
+    class FakeProblem:
+        FUNC = "f"
+        def ref(self, x):
+            return [1]
+
+    cases = [([True], "[1]", True, True), ([1], "[True]", False, False)]
+    for out, expected, failed, said in cases:
+        monkeypatch.setattr(review_track.problems, "load", lambda pid: FakeProblem())
+        monkeypatch.setattr(review_track.grade, "run_sandbox", lambda *a, **k: ([{"out": out}], "ok"))
+        got_failed, detail, got_said = review_track.check(
+            {"problem": "p_fake", "file": "answer.py"},
+            {"verdict": "wrong", "call": "f([1])", "expected": expected},
+        )
+        assert got_failed is failed
+        assert detail == ("output differs" if failed else "same output as ref()")
+        assert got_said is said
+
+
+def test_ask_bedrock_counts_replies_with_custom_prompt_ids_and_on_rerun(tmp_path, monkeypatch, capsys):
+    review_set = tmp_path / "set.json"
+    review_set.write_text(json.dumps([
+        {"id": "q1", "prompt": "first prompt"},
+        {"id": "q2", "prompt": "second prompt"},
+    ]))
+    replies = tmp_path / "replies"
+    calls = []
+
+    def fake_call(mid, eff, prompt, cwd):
+        calls.append(prompt)
+        return {"text": "```json\n{\"verdict\": \"correct\"}\n```", "finish_reason": "stop", "in_tok": 1, "out_tok": 1,
+                "reasoning_tok": 0, "wall_s": 0.1, "cost_usd": 0.0001, "max_tokens": None, "error": None, "http_status": 200}, ""
+
+    monkeypatch.setattr(review_track, "SET", str(review_set))
+    monkeypatch.setattr(review_track.run, "call_bedrock", fake_call)
+    review_track.ask_bedrock("us.amazon.ergo-1.0", str(replies), 0.00005)
+    assert calls == ["first prompt"]
+    assert "$0.0001" in capsys.readouterr().out
+    review_track.ask_bedrock("us.amazon.ergo-1.0", str(replies), 0.00005)
+    assert calls == ["first prompt"]
+
+
+def test_ask_bedrock_rejects_duplicate_prompt_ids(tmp_path, monkeypatch):
+    review_set = tmp_path / "set.json"
+    review_set.write_text(json.dumps([
+        {"id": "rv01", "prompt": "one"},
+        {"id": "rv01", "prompt": "two"},
+    ]))
+    def fake_call(mid, eff, prompt, cwd):
+        return {"text": "ok", "finish_reason": "stop", "in_tok": 1, "out_tok": 1, "reasoning_tok": 0,
+                "wall_s": 0.1, "cost_usd": 0.0001, "max_tokens": None, "error": None, "http_status": 200}, ""
+    monkeypatch.setattr(review_track, "SET", str(review_set))
+    monkeypatch.setattr(review_track.run, "call_bedrock", fake_call)
+    with pytest.raises(SystemExit, match="unique"):
+        review_track.ask_bedrock("us.amazon.ergo-1.0", str(tmp_path / "replies"), 1.0)
+
+
+def test_ask_bedrock_rejects_non_numeric_stop_at(tmp_path, monkeypatch):
+    review_set = tmp_path / "set.json"
+    review_set.write_text("[]")
+    monkeypatch.setattr(review_track, "SET", str(review_set))
+    with pytest.raises(SystemExit, match="STOP_AT_USD"):
+        review_track.ask_bedrock("us.amazon.ergo-1.0", str(tmp_path / "replies"), "1")
+
+
+def test_grade_replies_rejects_key_ids_with_path_separators(tmp_path, monkeypatch):
+    key = tmp_path / "key.json"
+    key.write_text(json.dumps({"bad/id": {"problem": "p01_overlap_minutes", "outcome": "pass", "grade_detail": ""}}))
+    monkeypatch.setattr(review_track, "KEY", str(key))
+    monkeypatch.setattr(review_track, "OUT", str(tmp_path))
+    with pytest.raises(SystemExit, match="simple"):
+        review_track.grade_replies("tester", str(tmp_path))
+
+
+def test_pick_failed_key_write_leaves_set_and_key_untouched(tmp_path, monkeypatch):
+    sol = tmp_path / "results" / "solutions"
+    for pid in ("p01_overlap_minutes",):
+        d = sol / pid
+        d.mkdir(parents=True)
+        (d / "index.md").write_text(
+            "| config | phase | rep | outcome | grade detail | file | extra |\n"
+            "|---|--|--|--|--|--|--|\n"
+            "| luna-low | main | 1 | wrong | small case 0 | [main-r1.py](luna-low/main-r1.py) | x |\n"
+            "| sol-high | main | 1 | pass |  | [main-r1.py](sol-high/main-r1.py) | x |\n")
+        for sub in ("luna-low", "sol-high"):
+            (d / sub).mkdir()
+            (d / sub / "main-r1.py").write_text("def f():\n    return 1\n")
+    out = tmp_path / "out"
+    out.mkdir()
+    set_path = out / "review-set.json"
+    key_path = out / "review-key.json"
+    set_path.write_text("old set")
+    key_path.write_text("old key")
+    monkeypatch.setattr(review_track, "ROOT", str(tmp_path))
+    monkeypatch.setattr(review_track, "SOL", str(sol))
+    monkeypatch.setattr(review_track, "OUT", str(out))
+    monkeypatch.setattr(review_track, "SET", str(set_path))
+    monkeypatch.setattr(review_track, "KEY", str(key_path))
+    monkeypatch.setattr(review_track, "N_PROBLEMS", 1)
+    monkeypatch.setattr(review_track.problems, "IDS", ["p01_overlap_minutes"])
+    real_write = review_track.run.write_file_atomic
+    writes = []
+
+    def flaky_write(path, data, mode=0o644):
+        writes.append(path)
+        if len(writes) == 2:
+            raise OSError("disk full")
+        return real_write(path, data, mode)
+
+    monkeypatch.setattr(review_track.run, "write_file_atomic", flaky_write)
+    with pytest.raises(OSError, match="disk full"):
+        review_track.pick()
+    assert set_path.read_text() == "old set"
+    assert key_path.read_text() == "old key"
+    assert sorted(p.name for p in out.iterdir()) == ["review-key.json", "review-set.json"]
