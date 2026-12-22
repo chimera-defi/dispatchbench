@@ -61,3 +61,37 @@ def test_summarize_refuses_symlinked_rows_file(tmp_path):
     summarize._LOAD_CACHE.clear()
     with pytest.raises(SystemExit, match="cannot read"):
         summarize.load(str(link))
+
+
+def test_generated_files_refuse_symlinked_targets_and_parents(tmp_path, monkeypatch):
+    import importlib.util
+    import sys
+    from contextlib import redirect_stdout
+    from pathlib import Path
+    from bench import run
+
+    spec = importlib.util.spec_from_file_location("design_sync", Path(run.ROOT) / "docs/page/design-system/scripts/sync.py")
+    sync = importlib.util.module_from_spec(spec); spec.loader.exec_module(sync)
+    ds = tmp_path / "design-system"; page = tmp_path / "page"; ds.mkdir(); page.mkdir()
+    (ds / "tokens").mkdir(); (ds / "tokens" / "dispatchbench.css").write_text(":root{--x:1}\n")
+    (page / "topbar.css").write_text("/* Scoped integration: x */\n")
+    monkeypatch.setattr(sync, "DS", ds); monkeypatch.setattr(sync, "PAGE", page)
+    monkeypatch.setattr(sync, "FILES", ())
+    monkeypatch.setattr(sys, "argv", ["sync.py", "a" * 40])
+    victim = tmp_path / "victim.txt"; victim.write_text("ORIGINAL")
+    target = ds / "styles.css"; target.symlink_to(victim)
+    monkeypatch.setattr(sync, "build", lambda sources, sha: {target: "NEW"})
+    with redirect_stdout(io.StringIO()):
+        sync.main()
+    assert victim.read_text() == "ORIGINAL" and not target.is_symlink() and target.read_text() == "NEW"
+
+    outside = tmp_path / "outside"; outside.mkdir()
+    (ds / "linked").symlink_to(outside, target_is_directory=True)
+    monkeypatch.setattr(sync, "build", lambda sources, sha: {ds / "linked" / "x.css": "BAD"})
+    with pytest.raises(OSError, match="symlinked directory"):
+        sync.main()
+    assert list(outside.iterdir()) == []
+
+    with pytest.raises(OSError, match="symlinked directory"):
+        run.write_file_atomic(str(ds / "linked" / "victim2.txt"), "BAD")
+    assert list(outside.iterdir()) == []
