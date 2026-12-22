@@ -187,8 +187,8 @@ In this first run, cost per pass was $0.054 to $0.111. Claude haiku and the Code
 
 **grok47-low, grok47-medium and grok47fast-low (cleared through L2)**
 - Against Claude haiku-medium, Grok takes 1.8–2.5× as long and costs 50.1–103.4× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
-- Across all Claude 100% lanes, Grok takes 1.6–3.2× as long and costs 5.4–169.3× as much per pass.
-- Across all Codex 100% lanes, Grok takes 1.1–3.9× as long and costs 0.4–9.2× as much per pass.
+- Across all Claude 100% lanes, Grok takes 1.6–3.2× as long and costs 5.4–169.3× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
+- Across all Codex 100% lanes, Grok takes 1.1–3.9× as long and costs 0.4–9.2× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
 
 **grok47-high (cleared through L3)**
 - Against Claude haiku-high, Grok takes 3.5× as long and costs 33.1× as much per pass.

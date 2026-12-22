@@ -139,3 +139,11 @@ def test_full_note_reports_actual_repeat_span():
             for p in ("p01", "p02") for r in (1, 2, 3)]
     note = grok.full_note(comparison, lane, rows)
     assert "repeats 1–3" in note and "repeats 1–5" not in note
+
+
+def test_full_note_handles_no_full_run_config():
+    lane = {"grok47-medium": {"by_problem": {"p01": 1}, "by_rung": {"L1": {"passed": 1, "n": 1}}, "usd_total": 1}}
+    comparison = {"problems": ["p01", "p02"], "repeat_counts": {"grok47-medium": {1: {"p01": 1}}},
+                  "metrics": {"grok47-medium": metric(1, 1, 20.0, 0.1)}, "partial_lanes": []}
+    rows = [{"config": "grok47-medium", "phase": "main", "problem": "p01", "repeat": 1, "passed": True}]
+    assert "(main + exploratory phases)" in grok.full_note(comparison, lane, rows)

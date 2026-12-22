@@ -281,16 +281,16 @@ def at_a_glance(comparison, lane, repository):
         choices = tuple(closest_lanes(m, group[0], comparison["matches"][group[0]]))
         ranges.append(f"**{joined(shown)} (cleared through L{cleared})**")
         core = [c for c in group if c not in configs.GROK_PARTIAL] or group  # grok47-medium (p01-p06 only) is not a like-for-like member of a range
+        left_out = [configs.display(c) for c in group if c not in core]
+        scope = f" {joined(left_out)} (p01–p06 only) is left out of this range." if left_out else ""
         for other in choices:
             times = [m[c]["median_s"] / m[other]["median_s"] for c in core if m[other]["median_s"]]
             prices = [m[c]["usd_per_pass"] / m[other]["usd_per_pass"] for c in core
                       if m[c]["usd_per_pass"] is not None and m[other]["usd_per_pass"]]
             compared = compared or bool(times)
             slower &= bool(times) and min(times) > 1 and bool(prices) and min(prices) > 1
-            left_out = [configs.display(c) for c in group if c not in core]
-            ranges.append(f"- Against {configs.family(other)} {configs.display(other)}, {comparison_text(times, prices)}"
-                          + (f" {joined(left_out)} (p01–p06 only) is left out of this range." if left_out else ""))
-        ranges += ["- " + sentence for sentence in
+            ranges.append(f"- Against {configs.family(other)} {configs.display(other)}, {comparison_text(times, prices)}{scope}")
+        ranges += ["- " + sentence + scope for sentence in
                    perfect_ranges(m, core, comparison.get("lanes", [c for c in m if c not in lane]))]
     if slower and compared:
         bullets.append("Against the closest lanes, Grok is slower and costs more per pass. The tables below give the multiples.")
@@ -491,7 +491,8 @@ def full_note(comparison, lane, rows):
     repeat_numbers = sorted({r["repeat"] for r in rows if r["config"] in full
                              and r.get("phase") in (None, "main", "exploratory") and r["repeat"] <= 5})
     repeat_span = (f"{repeat_numbers[0]}–{repeat_numbers[-1]}"
-                   if repeat_numbers == list(range(repeat_numbers[0], repeat_numbers[-1] + 1)) else joined(map(str, repeat_numbers)))
+                   if repeat_numbers and repeat_numbers == list(range(repeat_numbers[0], repeat_numbers[-1] + 1))
+                   else joined(map(str, repeat_numbers)) if repeat_numbers else "")
     phase_note = f"main + exploratory phases, repeats {repeat_span}" if repeat_span else "main + exploratory phases"
     parts = [f"Each full-run config ran {len(problems)} problems × {joined(map(str, repeats))} repeats "
              f"({phase_note}). {carried} of the {len(grok)} Grok calls come from the first run."]
