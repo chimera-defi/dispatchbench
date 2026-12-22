@@ -136,7 +136,7 @@ def deep_links(body):
                 return m[0]
             text = html.unescape(re.sub(r"<[^>]*>", " ", content))
             identifier = unique("method-" + anchor_slug(text))
-            return f'<summary{attrs} id="{identifier}">{content}</summary>'
+            return f'<summary{attrs} id="{esc(identifier)}">{content}</summary>'
         return re.sub(r"<summary\b([^>]*)>(.*?)</summary>", summary, match[0], flags=re.S)
 
     return re.sub(r'<section\b[^>]*\bid="method"[^>]*>.*?</section>', method_targets, body, flags=re.S)
@@ -291,7 +291,7 @@ def picks(ranked, note):
 
 def point_attrs(p):
     return (f'data-c="{esc(p["c"])}" data-cat="{point_category(p["c"])}" '
-            f'data-set="{p.get("set", "main")}" data-tip="{esc(p["tip"])}"')
+            f'data-set="{esc(p.get("set", "main"))}" data-tip="{esc(p["tip"])}"')
 
 
 def point_icon(p):
@@ -595,7 +595,6 @@ def speed_cost(s, free=None, problem_set="main"):
 # Display names for rescue-set rows, used by every chart and table so a pipeline reads the same everywhere. luna-high on the hard
 # set is the stripped harness (luna-high-bare); the name says so. Haiku in a pipeline reviews the answer and rewrites it if wrong.
 from analysis.configs import RESCUE_NAMES as NAME
-SHORT = lambda n: n.replace("Haiku plan → ", "plan→").replace(" → Haiku if samples fail", "→H fail").replace(" → Haiku fixes all", "→H all").replace(" → retry if samples fail", "→retry")
 
 
 def rescue_arms(ds=None):
@@ -640,7 +639,7 @@ def grid(s, grok=None):
                 out.append('<div class="muted">–</div>'); continue
             if cut:
                 label = f"{k}/{n} finished; {cut} not measured" if n else f"{cut} not measured"
-                out.append(f'<div class="muted" title="{label}">{label}</div>'); continue
+                out.append(f'<div class="muted" title="{esc(label)}">{esc(label)}</div>'); continue
             cls = "pass" if k == n else "part" if k * 2 > n else "fail"
             out.append(f'<div class="{cls}" title="{esc(DISP(c))} on {esc(plabel(p, rung))}: {k} of {n} passed">{k}/{n}</div>')
     out.append("</div>")
@@ -737,7 +736,7 @@ def any_pair(s):
     link = heading_link("speed-vs-per-pass", "Speed vs $ per pass")
     body = body.replace("__SPEED_COST__", speed).replace("__SPEED_LINK__", link)
     body = body.replace("frontier over", "best trade-offs over")
-    older = s["exploratory"]["sol56-high"]["model"].split("-")[1]
+    older = esc(s["exploratory"]["sol56-high"]["model"].split("-")[1])
     body = body.replace("Hollow = exploratory config. Codex $ is a proxy.",
                         f"Solid = normal speed. Hollow = fast mode. Dashed edge = bare prompt. Alternate Codex colour = {older} generation. Shapes match the charts above. Labels connect to their own points. Codex $ is a list-price estimate.")
     # Match the static speed chart: differences below both the absolute and the relative tolerance (design.explorer.tie) are ties.
@@ -825,7 +824,7 @@ def explorer(s):
         "__SET_OPTIONS__": "".join(f'<option value="{esc(t["id"])}">{esc(t["label"])}</option>' for t in exp["sets"]),
         "__FLOOR_OPTIONS__": "".join(f'<option value="{v}">{"Any" if not v else "≥ " + str(round(v*100)) + "%"}</option>' for v in exp["floors"]),
         "__SET_NOTE__": esc(st["note"]),
-        "__LEGEND__": " · ".join(f'<span style="border-left:8px solid {colour};padding-left:6px;">{esc(label)}</span>' for label, colour in legend.items()),
+        "__LEGEND__": " · ".join(f'<span style="border-left:8px solid {esc(colour)};padding-left:6px;">{esc(label)}</span>' for label, colour in legend.items()),
         "__EXPLORER_SVG__": charts.explorer_svg(exp, width=320),
         "__EXCLUDED_HIDDEN__": "" if excluded else " hidden",
         "__EXCLUDED_COUNT__": f"{len(excluded)} config{'' if len(excluded) == 1 else 's'}",
@@ -872,7 +871,7 @@ HARD = list(NAME.items())
 
 def dot(col, grok=False):
     """The family-colour swatch before a config name, with Grok's surface ring."""
-    return f'<span class="dot" style="background:{col}{";box-shadow:0 0 0 1.5px var(--panel)" if grok else ""}"></span>'
+    return f'<span class="dot" style="background:{esc(col)}{";box-shadow:0 0 0 1.5px var(--panel)" if grok else ""}"></span>'
 
 
 def row(name, col, k, n, usd, cusd, sec, verdict, proxy=False, derived="", *, rate, key="", set_name="", cost_label=None, missing_label=None, pass_label=None):
@@ -916,10 +915,11 @@ def grok_results(s, full=None):
             f"missed {missed}" if missed else "0 misses")
         floor = bool(v.get("outcomes", {}).get("timeout")) and v["usd_per_pass"] is not None and not v.get("not_measured")
         note = "Unbilled timeout; cost per pass is a lower bound." if floor else ""
+        cost_label = None if v["usd_per_pass"] is None else "≥" + dataset.usd(v["usd_per_pass"]) if floor else dataset.pass_price_text(v)
         body = row(DISP(c), FAM(c), v["passes"], v["n"], v["usd_per_pass"], v["claude_usd_per_pass"],
                    dataset.median_seconds(v), verdict, derived=note, rate=v["pass_at_1"],
                    key=s["facts"]["verdict_key"],
-                   cost_label="≥" + dataset.usd(v["usd_per_pass"]) if floor else None, missing_label="no data",
+                   cost_label=cost_label, missing_label="no data",
                    pass_label=pill_label(v))
         groups.setdefault(label, []).append(body)
     return "".join('<tbody><tr class="grp"><th colspan="6">' + esc(label) + '</th></tr>'
@@ -939,7 +939,7 @@ def short_table(s, need):
     clean = [c for c, _ in HARD if a[c]["passes"] == a[c]["n"]]; need(clean, "some rescue-set row never failed")
     hv = lambda c: "0 misses" if c in clean else f"missed {a[c]['misses']}"
     duplicates = set(configs.PLAIN_PIPELINE_DUPLICATES)
-    hard = [(c, row(SHORT(name), FAM(c), a[c]["passes"], a[c]["n"], a[c]["usd_per_pass"], 0.0 if CODEX(c) and "+" not in c else a[c]["claude_usd_per_pass"],
+    hard = [(c, row(name, FAM(c), a[c]["passes"], a[c]["n"], a[c]["usd_per_pass"], 0.0 if CODEX(c) and "+" not in c else a[c]["claude_usd_per_pass"],
                 dataset.median_seconds(a[c]), hv(c), CODEX(c), a[c].get("derived_note", ""), rate=a[c]["pass_rate"], key=s["facts"]["verdict_key"],
                 set_name=configs.set_label("rescue set") if configs.low_context(c, "rescue") else "")) for c, name in HARD if c not in duplicates]
     dv = devin(s)
@@ -971,7 +971,7 @@ def short_table(s, need):
         regular = "".join(body for c, body in rows if not configs.low_context(c, source))
         return f'<tbody><tr class="grp"><th colspan="6">{esc(label)}</th></tr>{regular}{extra}</tbody>'
     low = ([f"{DISP(c)} passed {E[c]['passes']}/{E[c]['n']} on the {configs.set_label('main ladder')}." for c in ORDER if configs.low_context(c)]
-           + [f"{SHORT(name)} passed {a[c]['passes']}/{a[c]['n']} on the {configs.set_label('rescue set')}." for c, name in HARD
+           + [f"{name} passed {a[c]['passes']}/{a[c]['n']} on the {configs.set_label('rescue set')}." for c, name in HARD
               if c not in duplicates and configs.low_context(c, "rescue")])
     low_group = ('<tbody class="low-context"><tr class="grp"><th colspan="6">'
                  + esc("Low context (trimmed prompt): " + " ".join(low)) + '</th></tr></tbody>')
@@ -984,7 +984,7 @@ def short_table(s, need):
     if hetzner_rows: more.append(f"Hetzner free tier ({len(hetzner_rows)})")
     if ink_rows: more.append(f"Inkling local CPU and Colab GPU ({len(ink_rows)})")
     if n_grok_part: more.append(f"Grok partial ladder ({n_grok_part})")
-    if hard: more.append(f"{configs.set_label('rescue set')} ({len(hard)})")
+    if hard: more.append(f"{configs.set_label('rescue set')} ({sum(not configs.low_context(c, 'rescue') for c, _ in hard)})")
     if dv_rows: more.append(f"Devin ({len(dv_rows)})")
     head = '<thead><tr><th>config</th><th>passed</th><th>$ per pass</th><th>Claude $</th><th>median s</th><th>verdict</th></tr></thead>'
     wrap = lambda body: '<div class="tablewrap"><table class="sortable">' + head + body + '</table></div>'
@@ -1001,7 +1001,7 @@ def result_notes(s):
     """Shared scope notes for the Results section's tables."""
     problems = sorted(s["problems"]); rungs = [v["rung"] for v in s["problems"].values()]
     return ('<ul class="tight small">'
-            f'<li>Ladder problems: {problems[0][:3]}–{problems[-1][:3]}. Rungs: L{min(rungs)}–L{max(rungs)}.</li>'
+            f'<li>Ladder problems: {esc(problems[0][:3])}–{esc(problems[-1][:3])}. Rungs: L{min(rungs)}–L{max(rungs)}.</li>'
             '<li>Low-context rows use trimmed prompts. Other variants: <a href="#notes">Evidence by config</a>.</li></ul>')
 
 
@@ -1048,8 +1048,8 @@ ANALOGUE = {"p01_overlap_minutes": ("My Calendar III", "my-calendar-iii"),
 
 
 def method(s):
-    lvl = lambda d: f'<span class="lc {d.lower()}" title="{d}: my LeetCode difficulty guess">{d[0]}</span>'
-    like = lambda p: (f'<br><span class="like">like <a href="https://leetcode.com/problems/{ANALOGUE[p][1]}/" title="closest LeetCode analogue, not the source">{esc(ANALOGUE[p][0])}</a></span>'
+    lvl = lambda d: f'<span class="lc {esc(d.lower())}" title="{esc(d)}: my LeetCode difficulty guess">{esc(d[0])}</span>'
+    like = lambda p: (f'<br><span class="like">like <a href="https://leetcode.com/problems/{esc(ANALOGUE[p][1])}/" title="closest LeetCode analogue, not the source">{esc(ANALOGUE[p][0])}</a></span>'
                       if ANALOGUE.get(p) else '<br><span class="like">no close LeetCode analogue</span>')
     # Problem name includes its rung; the difficulty badge trails the name.
     description = lambda p: TESTS[p].replace("for huge t", f"for t ≤ {s['design']['xor_time_bound']}")
@@ -1057,12 +1057,12 @@ def method(s):
         from bench.problems import load
         module = load(p)
         identifier = p.split("_", 1)[0]
-        return (f'<li class="prow" id="{identifier}"><span class="pn" id="{esc(p)}"><code>{esc(plabel(p, r))}</code>{heading_link(identifier, plabel(p, r))} {lvl(LC[p])}{like(p)}</span>'
+        return (f'<li class="prow" id="{esc(identifier)}"><span class="pn" id="{esc(p)}"><code>{esc(plabel(p, r))}</code>{heading_link(identifier, plabel(p, r))} {lvl(LC[p])}{like(p)}</span>'
                 f'<span class="pd">{esc(description(p))}</span>'
-                f'<details class="problem-try" id="{identifier}-try"><summary>Try it</summary>'
+                f'<details class="problem-try" id="{esc(identifier)}-try"><summary>Try it</summary>'
                 f'<pre class="problem-signature"><code>{esc(module.SIGNATURE)}</code></pre>'
                 f'<pre class="problem-statement"><code>{esc(module.STATEMENT)}</code></pre>'
-                f'<p><a href="{REPO}{p}.py">reference solution (spoiler)</a></p></details></li>')
+                f'<p><a href="{esc(REPO)}{esc(p)}.py">reference solution (spoiler)</a></p></details></li>')
     main = sorted(s["problems"], key=lambda p: (s["problems"][p]["rung"], p))
     hard = sorted({p for v in s["hard"].values() for p in v["by_problem"]})
     li = [f'<li class="round"><b>{configs.set_label("main ladder", capital=True)}</b>: {len(main)} new problems.<ul>'
@@ -1124,7 +1124,7 @@ def notation_tooltips(body, ds):
                 symbol = "purple dot" if "--frontier" in values.get("style", "") else "family dots"
                 if symbol in meanings and symbol not in self.seen:
                     self.seen.add(symbol)
-                    raw = raw[:-1] + f' data-notation="{symbol}" title="{esc(meanings[symbol])}">'
+                    raw = raw[:-1] + f' data-notation="{esc(symbol)}" title="{esc(meanings[symbol])}">'
             if tag not in ("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"):
                 self.stack.append((tag, dict(attrs)))
             self.out.append(raw)
@@ -1233,7 +1233,7 @@ def grok_summary(s, ds):
     for c in lane:
         r = measurements[c]
         rows.append([DISP(c), dataset.finished_text(r, f"{r['passes']}/{r['n']}"),
-                     f"{dataset.median_seconds(r):.1f}", dataset.usd(r["usd_per_pass"]),
+                     f"{dataset.median_seconds(r):.1f}", dataset.pass_price_text(r),
                      "full ladder" if r["groups"] == len(s["problems"]) else f"{r['groups']} problems"])
     for c in list(devin(s)) + [c for c in configs.DEVIN_FLASH if c in measurements]:
         r = measurements[c]
