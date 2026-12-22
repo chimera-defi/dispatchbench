@@ -187,9 +187,8 @@ In this first run, cost per pass was $0.054 to $0.111. Claude haiku and the Code
 
 **grok47-low, grok47-medium and grok47fast-low (cleared through L2)**
 - Against Claude haiku-medium, Grok takes 1.8–2.5× as long and costs 50.1–103.4× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
-- Against Codex luna-high, Grok takes 2.2–2.9× as long and costs 58.7–121.1× as much per pass. grok47-medium (p01–p06 only) is left out of this range.
-- Across all Claude 100% lanes, Grok takes 1.6–4.0× as long and costs 5.4–169.3× as much per pass.
-- Across all Codex 100% lanes, Grok takes 1.1–4.7× as long and costs 0.4–9.2× as much per pass.
+- Across all Claude 100% lanes, Grok takes 1.6–3.2× as long and costs 5.4–169.3× as much per pass.
+- Across all Codex 100% lanes, Grok takes 1.1–3.9× as long and costs 0.4–9.2× as much per pass.
 
 **grok47-high (cleared through L3)**
 - Against Claude haiku-high, Grok takes 3.5× as long and costs 33.1× as much per pass.
@@ -225,13 +224,10 @@ Totals differ (18, 21, 24) because the run was shortened from 5 to 2 repeats par
 | Grok config | family | closest lane | Grok time / lane | Grok cost / lane |
 |---|---|---|---|---|
 | grok47-low | Claude | haiku-medium | 2.5× | 50.1× |
-| grok47-low | Codex | luna-high | 2.9× | 58.7× |
 | grok47-medium | Claude | haiku-medium | 3.1× | 61.8× |
-| grok47-medium | Codex | luna-high | 3.6× | 72.3× |
 | grok47-high | Claude | haiku-high | 3.5× | 33.1× |
 | grok47-high | Codex | sol61-high | 2.4× | 4.7× |
 | grok47fast-low | Claude | haiku-medium | 1.8× | 103.4× |
-| grok47fast-low | Codex | luna-high | 2.2× | 121.1× |
 
 Each family shows the lane with the closest pass rate. Ties use the closest median time, then cost per pass.
 
@@ -244,9 +240,7 @@ Same-problem comparisons use p01–p06 (6 of 12 problems), main + exploratory ph
 | Grok config | family | comparable lane | cleared through | first miss | same-problem passes (function tests) | median s | $ per pass | Grok time / lane | Grok cost / lane |
 |---|---|---|---|---|---|---|---|---|---|
 | grok47-low | Claude | haiku-medium | L2 | L3 | 29/30 | 10.6 | $0.0011 | 2.5× | 50.1× |
-| grok47-low | Codex | luna-high | L2 | L3 | 24/25 | 9.0 | $0.00092 | 2.9× | 58.7× |
 | grok47-medium | Claude | haiku-medium | L2 | L3 | 29/30 | 10.6 | $0.0011 | 3.1× | 61.8× |
-| grok47-medium | Codex | luna-high | L2 | L3 | 24/25 | 9.0 | $0.00092 | 3.6× | 72.3× |
 | grok47-high | Codex | astra-medium | L6 | none | 30/30 | 12.7 | $0.064 | 3.2× | 1.1× |
 | grok47-high | Codex | astra-medium ⚡ | L6 | none | 30/30 | 6.9 | $0.13 | 6.0× | 0.6× |
 | grok47-high | Codex | astra63-high ⚡ | L6 | none | 30/30 | 8.9 | $0.087 | 4.6× | 0.8× |
@@ -255,11 +249,9 @@ Same-problem comparisons use p01–p06 (6 of 12 problems), main + exploratory ph
 | grok47-high | Claude | haiku-low | L4 | L5 | 30/30 | 8.2 | $0.00066 | 5.0× | 109.3× |
 | grok47-high | Codex | sol56-high | L6 | none | 30/30 | 10.0 | $0.032 | 4.1× | 2.3× |
 | grok47-high | Codex | sol61-high | L6 | none | 30/30 | 16.9 | $0.015 | 2.4× | 4.7× |
-| grok47-high | Codex | sol61-high ⚡ | L6 | none | 20/20 | 9.8 | $0.026 | 4.2× | 2.8× |
 | grok47-high | Codex | sol61-medium | L5 | L6 | 30/30 | 15.4 | $0.012 | 2.7× | 5.9× |
 | grok47-high | Claude | sonnet-medium | L6 | none | 30/30 | 9.5 | $0.010 | 4.3× | 7.2× |
 | grok47fast-low | Claude | haiku-medium | L2 | L3 | 29/30 | 10.6 | $0.0011 | 1.8× | 103.4× |
-| grok47fast-low | Codex | luna-high | L2 | L3 | 24/25 | 9.0 | $0.00092 | 2.2× | 121.1× |
 
 </details>
 
