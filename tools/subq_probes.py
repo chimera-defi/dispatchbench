@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 from bench import run
+from bench.fsutil import jsonl_lines
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
 
 ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl")
@@ -45,7 +46,7 @@ def rows(path):
         text = run.read_regular(os.path.join(ROOT, path))
     except OSError as exc:
         raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
-    for line in text.splitlines():
+    for line in jsonl_lines(text):
         if not line.strip(): continue
         try:
             out.append(json.loads(line))
@@ -151,7 +152,7 @@ def spent():
             text = run.read_regular(OUT)
         except OSError as exc:
             raise SystemExit(f"subq_probes: cannot read {OUT}: {exc}")
-        for line in text.splitlines():
+        for line in jsonl_lines(text):
             if not line.strip(): continue
             try:
                 row = json.loads(line)
