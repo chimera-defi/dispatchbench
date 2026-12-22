@@ -222,6 +222,16 @@ def test_hero_labels_are_readable_and_every_config_is_titled():
         assert not clash, clash  # no two pieces of chart text overlap
 
 
+def test_results_row_escapes_dataset_text():
+    """Verdicts, cost labels and missing markers are data text, not markup."""
+    out = page.row("cfg", "var(--codex)", 1, 1, None, None, None, "<b>verdict</b>",
+                   rate=1.0, key="key", cost_label="<cost>", missing_label="<missing>")
+    for raw in ("<b>verdict</b>", "<cost>", "<missing>"):
+        assert raw not in out
+    for escaped in ("&lt;b&gt;verdict&lt;/b&gt;", "&lt;cost&gt;", "&lt;missing&gt;"):
+        assert escaped in out
+
+
 def test_pick_rows_match_the_winner_picks():
     ladder = re.search(r'<tbody><tr class="grp"><th colspan="6">Main ladder: 12 problems.*?</tbody>', HTML, re.S)[0]
     assert ladder.count('class="pickrow"') == len(dataset.WINNER_PICKS)
