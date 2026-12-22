@@ -4,15 +4,15 @@
 
 Offline planning and validation are complete. **No model trial ran.** No paid API call, external publish, source-checkout mutation, or quota bypass occurred. No quality, speed, cost, or quota comparison is claimed.
 
-Implementation commit: `898740f0703b68309aef98eebb9fbd508dd41e33` on `lane/db-effort-pairs-1222-swarm`.
+Redo implementation on `lane/db-effort-pairs-1222-again-swarm`. The earlier attempt `f77f111e99d8f4a61d11571a7e5646c99c9eaae6` on `lane/db-effort-pairs-1222-swarm` was dropped; rejection reason: **`superseded-by:pr-132; successor pr-132 missing`**. This report and artifacts were redone and revalidated on the new branch.
 
-A search of the worktree, available branches, and available history found no existing #28020, DeepSeek Flash effort-pair, or swarm-tuner implementation. The existing DispatchBench agentic grader, cache conventions, and paired bootstrap are reused.
+Search before this redo found no older #28020, DeepSeek Flash effort-pair, or swarm-tuner implementation besides that dropped attempt. The existing DispatchBench agentic grader, cache conventions (`bench.run.cache_state`), content-addressed cache root `cache/effort_pairs`, and paired bootstrap are reused.
 
 ## Archived inputs and paired design
 
 `bench/effort_pair_fixtures.json` archives ten synthetic, sanitized, ordinary repo briefs covering bug fixes, security redaction, deterministic caching, CSV serialization, pagination, text normalization, interval merging, front-matter parsing, HTTP query encoding, and configuration validation. They contain no customer data, private repository content, credentials, or host-specific instructions. Each includes starter code, a reference, and its tests. Every reference passes the existing `bench.agentic.run.hidden_pytest` grading path.
 
-Each provider manifest contains 20 jobs: the same ten fixtures once in the low arm and once in the default arm. Randomized complete blocks use provider-specific recorded seeds, with exactly five low-first and five default-first pairs. Generation timeout is 900 s and grading timeout is 300 s for every job. Checkout and test hashes are paired and included in content-addressed `cache/effort_pairs` keys. A successful cache hit must be reused; infrastructure failures get at most one retry and prior attempts remain in the receipt.
+Each provider manifest contains 20 jobs: the same ten fixtures once in the low arm and once in the default arm. Randomized complete blocks use provider-specific recorded seeds, with exactly five low-first and five default-first pairs. Generation timeout is 900 s and grading timeout is 300 s for every job. Checkout and test hashes are paired and included in content-addressed `cache/effort_pairs` keys. A successful cache hit must be reused through `bench.run.cache_state`; infrastructure failures get at most one retry and prior attempts remain in the receipt.
 
 The low arm adds only OpenCode `--variant low`. The default arm omits the variant. The display-only `--thinking` option is forbidden. Every receipt must report effective model, revision, speed, and thinking, plus request, session, checkout, and grade IDs. Missing or mismatched effective thinking is rejected as an ignored or unproven flag, not silently accepted. Analysis also rejects altered tests/timeouts, non-isolated or mutated source checkouts, missing cleanup, duplicate jobs, excess retries, and invalid usage or cost fields.
 
@@ -62,7 +62,7 @@ Validation performed:
 
 ```text
 uv run --frozen pytest -q tests/test_effort_pairs.py tests/test_docs.py::test_plan_ledger_has_every_number_once_and_the_retroactive_entries
-19 passed in 3.71s
+20 passed in 9.56s
 
 uv run --frozen python -m bench.effort_pairs --check
 ok: both committed manifests reproduce exactly
