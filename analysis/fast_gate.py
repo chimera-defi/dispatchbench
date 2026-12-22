@@ -37,7 +37,7 @@ def _verdict(pid, results, status):
     if status != "ok":
         return False, status
     if not isinstance(results, list):
-        return False, f"malformed sandbox result: {type(results).__name__}"
+        return False, "sandbox returned a non-list result"
     m = problems.load(pid)
     failures = []
     if len(results) != len(m.EXAMPLES):

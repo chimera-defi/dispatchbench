@@ -61,7 +61,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "0bf84842a3510238c2f0644fb86eb10e667a294c2783ca828113b3989f465459",
+GRADER_SHA = {"grade.py": "1358ebff3d667d5ee4023dfb828e4590fb6730be07cf3f3327ba451539b7c82b",
               "sandbox_env.py": "d1fe411a82f3a790cff49d6365577f6319ba531fc2de584bac6a10322b53fe62",
               "sandbox_exec.py": "6ce444a7cdfe54ef36b0514939fdaab3e1e2e914fd3649ec763298d1eef2632a"}
 
@@ -115,8 +115,9 @@ def main(entries, output=None):
                 fixed["previous_attempt"] = None
             if fixed:
                 entries[i] = e = {**e, **fixed}
-        check_row(e, "entry", required=("ts", "config", "problem"))
-    entries = sorted(entries, key=lambda e: (e["ts"], e["config"]))
+        checked = {**e, "ts": ""} if isinstance(e, dict) and e.get("ts") is None else e
+        check_row(checked, "entry", required=("ts", "config", "problem"))
+    entries = sorted(entries, key=lambda e: (e.get("ts") if isinstance(e.get("ts"), str) else "", e["config"]))
     os.makedirs(GRADES, exist_ok=True)
     for e in entries:
         code = extract(e.get("text"))

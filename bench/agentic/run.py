@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from bench import run as _bench_run
 from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _token_sum, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -107,7 +107,7 @@ def run_claude(mid, eff, prompt, w):
         if ev.get("type") == "result": res = ev
     u = res.get("usage") if isinstance(res.get("usage"), dict) else {}
     err_text = scrub_secrets(r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout)
-    return scrub_data(dict(in_tok=_token_count(u, "input_tokens") + _token_count(u, "cache_creation_input_tokens") + _token_count(u, "cache_read_input_tokens"),
+    return scrub_data(dict(in_tok=_token_sum(_token_count(u, "input_tokens"), _token_count(u, "cache_creation_input_tokens"), _token_count(u, "cache_read_input_tokens")),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), cost_usd=_cost_or_none(res.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)",
                 turns=_whole_number(res.get("num_turns")), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
@@ -141,7 +141,9 @@ def run_codex(mid, eff, prompt, w, config=None):
         if ev.get("type") == "item.completed" and isinstance(kind, str) and kind not in ("agent_message", "reasoning"):
             tools[kind] = tools.get(kind, 0) + 1
             if DELEGATE.search(str(it.get("command", ""))): deleg += 1
-    return scrub_data(dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, cost_usd=None, cost_kind="proxy (list price x tokens)",
+    return scrub_data(dict(in_tok=i if _bench_run._finite_count(i) else 0, cached_tok=c if _bench_run._finite_count(c) else 0,
+                cache_write_tok=0, out_tok=o if _bench_run._finite_count(o) else 0,
+                reasoning_tok=rs if _bench_run._finite_count(rs) else 0, cost_usd=None, cost_kind="proxy (list price x tokens)",
                 turns=turns, tool_calls=tools, is_error=bool(err) or r.returncode != 0,
                 error=scrub_secrets(err) if err else scrub_secrets(r.stderr.strip())[-300:] if r.returncode else None,
                 error_type="infrastructure" if err or r.returncode else None, delegate_calls=deleg)), scrub_secrets(r.stdout)
@@ -546,6 +548,8 @@ def export(output=None, keys=None, cli_filter=None):
         if not isinstance(row, dict) or any(k not in row for k in ("key", "config", "task", "repeat")):
             raise SystemExit(f"cannot read cached agentic row {label}: missing required fields")
         for k in ("key", "config", "task"):
+            if k == "key" and row[k] is None:
+                continue
             if not isinstance(row[k], str):
                 raise SystemExit(f"cannot read cached agentic row {label}: {k} must be a string")
         if not isinstance(row["repeat"], int) or isinstance(row["repeat"], bool):
@@ -572,10 +576,23 @@ def export(output=None, keys=None, cli_filter=None):
             rows = [r for r in rows if r.get("cli") not in ("grok", "agy")]
     def version(row):
         value = row.get("grader_version")
-        return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else 1
-    rows.sort(key=lambda r: (version(r), r.get("ts") or "", r.get("key", "")))
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return 1
+        try:
+            return value if math.isfinite(value) else 1
+        except OverflowError:
+            return 1
+    def text(row, key):
+        value = row.get(key)
+        return value if isinstance(value, str) else "" if value is None else str(value)
+    def cell(value):
+        if isinstance(value, bool): return (2, int(value), "")
+        if isinstance(value, (int, float)): return (1, value, "")
+        if isinstance(value, str): return (0, value, "")
+        return (2, 0, str(value))
+    rows.sort(key=lambda r: (version(r), text(r, "ts"), text(r, "key")))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
-    rows = [latest[k] for k in sorted(latest)]
+    rows = [latest[k] for k in sorted(latest, key=lambda k: tuple(cell(v) for v in k))]
     write_rows(output, [json.dumps(r, sort_keys=True) + "\n" for r in rows])
     print(f"{len(rows)} agentic runs -> {os.path.relpath(output, ROOT)}")
 
