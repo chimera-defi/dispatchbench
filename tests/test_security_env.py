@@ -662,3 +662,22 @@ def test_agentic_pytest_tail_is_scrubbed_before_truncation(monkeypatch, tmp_path
     monkeypatch.setattr(agentic_run.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=line, stderr=""))
     result = agentic_run.pytest(str(tmp_path), "test_x.py")
     assert secret not in result["tail"] and secret[:8] not in result["tail"]
+
+
+def test_subq_probes_git_lookup_does_not_inherit_host_secrets(monkeypatch):
+    from tools import subq_probes
+
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t-probe-git")
+    seen = {}
+
+    def fake_check_output(cmd, **kw):
+        seen.update(cmd=cmd, env=kw.get("env"))
+        return "bench/run.py\n"
+
+    monkeypatch.setattr(subq_probes.subprocess, "check_output", fake_check_output)
+    assert subq_probes.files(["bench/"]) == ["bench/run.py"]
+    assert seen["cmd"][0] == "git" and seen["cmd"][-1] == "ls-files"
+    assert seen["env"] is not None
+    assert "FAKE_SECRET_TOKEN" not in seen["env"]
+    assert seen["env"]["GIT_CONFIG_NOSYSTEM"] == "1"
+    assert seen["env"]["GIT_TERMINAL_PROMPT"] == "0"
