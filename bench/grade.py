@@ -6,6 +6,7 @@ limit max(2 s, 10 x reference time measured in the same sandbox)."""
 import hashlib, json, math, os, random, re, resource, signal, stat, subprocess, sys, tempfile
 
 from bench import problems
+from bench.fsutil import read_regular
 from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,8 +26,9 @@ def _limits(cpu_s):
 def _kill_group(p):
     try: os.killpg(p.pid, signal.SIGKILL)
     except OSError:
-        try: p.kill()
-        except OSError: pass
+        if p.returncode is None:
+            try: p.kill()
+            except OSError: pass
 
 
 def run_sandbox(src_path, func, cases, wall_s):
@@ -61,6 +63,10 @@ def run_sandbox(src_path, func, cases, wall_s):
             if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
                 raise OSError("refusing to read a linked or non-regular sandbox output")
             fd = os.open(op, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                os.close(fd)
+                raise OSError("refusing to read a linked or non-regular sandbox output")
             with os.fdopen(fd) as src: res = json.load(src)
         except (OSError, ValueError) as exc:
             return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
@@ -119,7 +125,7 @@ def expected_for(pid):
     small, big = cases_for(pid); m = problems.load(pid)
     if os.path.exists(fp):
         try:
-            data = json.load(open(fp))
+            data = json.loads(read_regular(fp))
         except (OSError, ValueError):
             data = None
         if _valid_expected(data, small, big):
@@ -135,6 +141,19 @@ def expected_for(pid):
     return data
 
 
+def _malformed(r, timed=False):
+    """Why a sandbox result entry cannot be graded, or None."""
+    if not isinstance(r, dict):
+        return type(r).__name__
+    if "err" in r:
+        return None
+    if "out" not in r:
+        return "no out field"
+    if timed and (isinstance(r.get("s"), bool) or not isinstance(r.get("s"), (int, float))):
+        return "no time field"
+    return None
+
+
 def grade_source(pid, src_path):
     m = problems.load(pid)
     code = open(src_path).read()
@@ -144,18 +163,26 @@ def grade_source(pid, src_path):
     res, st = run_sandbox(src_path, m.FUNC, small, 60)
     if st != "ok":
         return {"outcome": "timeout" if st == "timeout" else "crash", "detail": f"small cases: {st}"[:300]}
+    if len(res) != len(small):
+        return {"outcome": "crash", "detail": f"small cases: sandbox returned {len(res)} results, expected {len(small)}"[:300]}
     for i, (r, e) in enumerate(zip(res, exp["small"])):
+        if bad := _malformed(r):
+            return {"outcome": "crash", "detail": f"small case {i}: malformed sandbox result {bad}", "case": i}
         if "err" in r:
             return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
         if not _same(r["out"], e):
             return {"outcome": "wrong", "detail": f"small case {i}", "case": i}
     worst = 0.0
-    for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"])):
+    for i, (a, e, rs) in enumerate(zip(big, exp["big"], exp["ref_s"], strict=True)):
         limit = max(2.0, 10 * rs)
         res, st = run_sandbox(src_path, m.FUNC, [a], limit + 10)
         if st != "ok":
             return {"outcome": "timeout" if st == "timeout" else "crash", "detail": f"large case {i}: {st}"[:300], "case": f"L{i}"}
+        if len(res) != 1:
+            return {"outcome": "crash", "detail": f"large case {i}: sandbox returned {len(res)} results, expected 1"[:300], "case": f"L{i}"}
         r = res[0]
+        if bad := _malformed(r, timed=True):
+            return {"outcome": "crash", "detail": f"large case {i}: malformed sandbox result {bad}", "case": f"L{i}"}
         if "err" in r:
             return {"outcome": "crash", "detail": f"large case {i}: {r['err']}", "case": f"L{i}"}
         if r["s"] > limit:

@@ -62,6 +62,16 @@ def test_astra_neon_cells_split_main_and_hard():
     assert astra_neon.cell(rows, "a", False) == [rows[1]]
 
 
+def test_report_chain_cli_tools_reject_unknown_arguments():
+    import subprocess, sys
+    root = Path(__file__).resolve().parents[1]
+    for invocation in (["tools/price_speed.py"], ["-m", "tools.price_speed"],
+                       ["tools/ergo_recompute.py"], ["-m", "tools.ergo_recompute"],
+                       ["analysis/astra_neon.py"], ["-m", "analysis.astra_neon"]):
+        result = subprocess.run([sys.executable, *invocation, "--nope"], cwd=root, capture_output=True, text=True)
+        assert result.returncode == 2 and "unrecognized arguments: --nope" in result.stderr
+
+
 def test_landcheck_placeholder_cells_only_flags_numeric_columns():
     html = ('<section id="s"><table>'
             '<tr><th>name</th><th>pass</th><th>note</th></tr>'
@@ -119,3 +129,35 @@ def test_subq_probe_haiku_tolerates_malformed_usage_and_cost(monkeypatch, tmp_pa
     monkeypatch.setattr(subq_probes.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
     res = subq_probes.haiku("hi")
     assert not res["is_error"] and (res["in_tok"], res["out_tok"], res["cost_usd"]) == (0, 0, None)
+
+def test_subq_probe_rerun_two_cells_preserves_existing_rows(tmp_path, monkeypatch):
+    from tools import subq_probes
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    out = tmp_path / "probes.jsonl"
+    monkeypatch.setattr(subq_probes, "OUT", str(out))
+    (tmp_path / "A.txt").write_text("prompt")
+    (tmp_path / "key.json").write_text(json.dumps({"A": {"q1": 8.0, "q2": 40, "q3": 131072}}))
+    existing = {"probe": "A-subq", "model": "old", "outcome": "pass"}
+    out.write_text(json.dumps(existing) + "\n")
+    monkeypatch.setattr(subq_probes.run, "subq_spend", lambda *a, **k: 0.0)
+    monkeypatch.setattr(subq_probes.run, "call_subq_stream", lambda *a, **k: (
+        {"text": 'ANSWER {"q1": 8.0, "q2": 40, "q3": 131072}', "cost_usd": 0.01}, ""))
+    monkeypatch.setattr(subq_probes, "haiku", lambda *a, **k: {
+        "text": 'ANSWER {"q1": 8.0, "q2": 40, "q3": 131072}', "cost_usd": 0.01})
+    assert subq_probes.main(["run", "A-subq", "A-haiku"]) == 0
+    got = [json.loads(line) for line in out.read_text().splitlines()]
+    assert got[0] == existing
+    assert [r["probe"] for r in got] == ["A-subq", "A-subq", "A-haiku"]
+    assert all(r["outcome"] == "pass" for r in got)
+
+
+def test_subq_probe_append_refuses_a_linked_results_file(tmp_path):
+    import pytest
+    from tools import subq_probes
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text("{}\n")
+    link = tmp_path / "rows.jsonl"
+    link.symlink_to(victim)
+    with pytest.raises(SystemExit, match="cannot read"):
+        subq_probes.append_row(str(link), "{}\n")
+    assert victim.read_text() == "{}\n"

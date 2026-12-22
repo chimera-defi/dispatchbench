@@ -25,6 +25,17 @@ def _git_env():
     return sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat")
 
 
+class GitError(SystemExit):
+    def __init__(self, args, returncode, stderr):
+        detail = stderr.strip()
+        msg = f"landcheck: git {' '.join(args)} failed (exit {returncode})"
+        if detail: msg += f": {detail}"
+        super().__init__(msg)
+        self.git_args = args
+        self.returncode = returncode
+        self.stderr = stderr
+
+
 def git(*a):
     cmd = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
     if a and a[0] == "diff":
@@ -33,7 +44,25 @@ def git(*a):
         cmd += ["show", "--no-textconv", *a[1:]]
     else:
         cmd += list(a)
-    return subprocess.run(cmd, capture_output=True, text=True, env=_git_env()).stdout
+    p = subprocess.run(cmd, capture_output=True, text=True, env=_git_env())
+    if p.returncode != 0:
+        raise GitError(a, p.returncode, p.stderr)
+    return p.stdout
+
+
+def _show_path(ref, path, allow_missing=False):
+    try:
+        return git("show", f"{ref}:{path}")
+    except GitError as exc:
+        if not allow_missing:
+            raise
+        try:
+            found = git("ls-tree", "-r", "--name-only", ref, "--", path)
+        except GitError:
+            raise exc
+        if not found.strip():
+            return None
+        raise
 
 
 class Text(HTMLParser):
@@ -64,7 +93,7 @@ def read(html):
 
 
 def page_removals(base):
-    old, new = read(git("show", f"{base}:{PAGE}")), read(_read_page(PAGE))
+    old, new = read(_show_path(base, PAGE, allow_missing=True) or ""), read(_read_page(PAGE))
     gone = sorted(old.lines - new.lines)
     heads = sorted(set(old.heads) - set(new.heads))
     return [f"page text: {t}" for t in gone] + [f"table header: {h}" for h in heads]
@@ -83,7 +112,7 @@ def merge_drops(base):
         for p in parents:
             for f in git("diff", "--name-only", mb, p).split():
                 if not SRC.match(f): continue
-                have = set(git("show", f"{H}:{f}").splitlines())
+                have = set((_show_path(H, f, allow_missing=True) or "").splitlines())
                 in_hunk = False
                 for l in git("diff", "-U0", mb, p, "--", f).splitlines():
                     if l.startswith("@@"):
@@ -181,9 +210,9 @@ def page_integrity(base="origin/main"):
     ergo_rendered = report.render_ergo(used_facts=ergo_used)
     built = _read_page(PAGE)
     ergo_built = _read_page(ERGO_PAGE) if Path(ERGO_PAGE).exists() else ""
-    shown = git("show", f"{base}:{USED}")
+    shown = _show_path(base, USED, allow_missing=True)
     # No list on base (first landing with this guard): say so rather than report a silent zero.
-    if shown:
+    if shown is not None:
         try:
             base_used = json.loads(shown)
         except ValueError as exc:
@@ -228,8 +257,9 @@ def removal_findings(items):
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--base", default="origin/main"); a.add_argument("--ack", action="store_true")
     o = a.parse_args()
-    if not git("rev-parse", "--verify", "--quiet", f"{o.base}^{{commit}}").strip():
-        print(f"landcheck: unknown base commit {o.base!r}", file=sys.stderr)
+    probe = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{o.base}^{{commit}}"], capture_output=True, text=True, env=_git_env())
+    if probe.returncode != 0:
+        print(f"landcheck: unknown base ref {o.base!r}", file=sys.stderr)
         sys.exit(2)
     if not Path(PAGE).exists():
         print(f"landcheck: missing rendered page {PAGE}; run make report", file=sys.stderr)

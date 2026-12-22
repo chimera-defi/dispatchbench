@@ -203,6 +203,36 @@ def test_run_file_outside_sources_cannot_hide_a_config(tmp_path):
     assert not any('quality' in f for f in fails)
 
 
+def test_run_file_in_subdirectory_cannot_hide_a_config(tmp_path):
+    nested = tmp_path / "appendix"
+    nested.mkdir()
+    (nested / "2026-12-05-ghost-function.jsonl").write_text(json.dumps({"config": "ghost-high", "problem": "p01", "passed": True}) + "\n")
+    fails = configs.unregistered_runs(str(tmp_path))
+    assert any("results/appendix/2026-12-05-ghost-function.jsonl" in f and "in neither SOURCES nor EXTRA_FILES" in f for f in fails)
+    assert any("ghost-high has graded rows" in f for f in fails)
+
+
+def test_pilot_display_aliases_match_recorded_tier():
+    rows = [json.loads(line) for line in (ROOT / "results/2026-10-22-pilot.jsonl").read_text().splitlines() if line.strip()]
+    tier = {r["config"]: r.get("service_tier", "") for r in rows}
+    assert "priority" in tier["codex-low"] and "priority" not in tier["codex-low-lean"]
+    assert configs.display("codex-low-lean") == "sol61-low-lean"
+    assert configs.display("codex-low") == "sol61-low-prio (pilot first run)"
+
+
+def test_agy_model_labels_match_recorded_model_ids():
+    rows = [json.loads(line) for line in (ROOT / "results/2026-11-25-agy-function.jsonl").read_text().splitlines() if line.strip()]
+    model = next(r["model"] for r in rows if r["config"] == "agy-sonnet46-default")
+    assert model == "claude-sonnet-4-6"
+    assert configs.AGY_NAMES["agy-sonnet46"] == "Claude Sonnet 4.6"
+
+
+def test_active_registry_keeps_only_observed_grok_entries():
+    assert not [key for key in configs.active_registry(set()) if key[1] in configs.GROK_CONFIGS]
+    active = configs.active_registry({("main", "grok47-low")})
+    assert ("main", "grok47-low") in active and ("grok-repo", "grok47-low") not in active
+
+
 def test_every_results_run_file_is_marked_used(ds):
     unused = [g['path'] for g in ds['generated_from'] if configs.RUN_FILE.search(g['path']) and not g['used']]
     assert unused == []
@@ -340,11 +370,6 @@ def test_usd_axis_ticks_drop_trailing_zeros_from_one():
 
 
 def test_usd_rounding_up_to_one_dollar_keeps_two_decimals():
-    assert dataset.usd(0.999) == "$1.00"
-    assert dataset.usd(0.999, tick=True) == "$1"
-
-
-def test_usd_rounding_to_one_keeps_two_decimals():
     assert dataset.usd(0.999) == "$1.00"
     assert dataset.usd(0.999, tick=True) == "$1"
 

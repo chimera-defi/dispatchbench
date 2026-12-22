@@ -5,6 +5,7 @@ and writes results/2026-12-03-subq-probes.jsonl. Keys are read by bench.run at c
   python3 -m tools.subq_probes build            # write inputs under cache/probes/ and the answer key, print sizes
   python3 -m tools.subq_probes run CELL...      # cells: A-subq A-haiku B-subq C-subq C-haiku M-subq M-ergo M-haiku
 """
+import io
 import json
 import os
 import re
@@ -12,15 +13,16 @@ import subprocess
 import sys
 import time
 from bench import run
-from bench.sandbox_env import model_env, scrub_secrets
+from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
 
 ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl")
 STOP_USD = 2.00
 
 
 def files(globs):
+    env = sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
     try:
-        listed = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True)
+        listed = subprocess.check_output(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "ls-files"], cwd=ROOT, text=True, env=env)
     except (OSError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"subq_probes: cannot list repo files: {exc}")
     return [p for p in listed.split("\n") if p and any(p.startswith(g) for g in globs)]
@@ -177,12 +179,22 @@ def haiku(prompt):
     res = dict(is_error=bad, text=result, error=scrub_secrets(r.stderr or result)[-300:] if bad else None, wall_s=time.monotonic() - t,
                cost_usd=run._cost_or_none(d.get("total_cost_usd")),
                finish_reason=d.get("stop_reason") if isinstance(d.get("stop_reason"), str) else None,
-               in_tok=run._token_count(u, "input_tokens") + run._token_count(u, "cache_creation_input_tokens") + run._token_count(u, "cache_read_input_tokens"),
+               in_tok=run._token_sum(run._token_count(u, "input_tokens"), run._token_count(u, "cache_creation_input_tokens"), run._token_count(u, "cache_read_input_tokens")),
                out_tok=run._token_count(u, "output_tokens"))
     return run.scrub_data(res)
 
 
 CELLS = ("A-subq", "A-haiku", "B-subq", "C-subq", "C-haiku", "M-subq", "M-ergo", "M-haiku")
+
+
+def append_row(path, line):
+    try:
+        old = io.StringIO(run.read_regular(path)).readlines()
+    except FileNotFoundError:
+        old = []
+    except OSError as exc:
+        raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
+    run.write_rows(path, old + [line])
 
 
 def cell(name):
@@ -203,7 +215,7 @@ def cell(name):
     outcome, got = grade(name, res.get("text")) if not res.get("is_error") else (res.get("outcome") or "infrastructure_error", None)
     row = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "probe": name, "model": model, "cli": res["cli"], "outcome": outcome, "answer": got,
            **{k: res.get(k) for k in ("wall_s", "in_tok", "out_tok", "reasoning_tok", "cost_usd", "finish_reason", "http_status", "error")}, "text_tail": (res.get("text") or "")[-600:]}
-    run.write_rows(OUT, [json.dumps(row) + "\n"]); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
+    append_row(OUT, json.dumps(row) + "\n"); print(name, outcome, row["wall_s"] and round(row["wall_s"]), row["in_tok"], row["out_tok"], row["cost_usd"], row["finish_reason"])
 
 
 USAGE = ("usage: python3 -m tools.subq_probes build | run CELL...\n"

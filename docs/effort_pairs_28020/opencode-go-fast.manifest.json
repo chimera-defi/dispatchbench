@@ -1,0 +1,523 @@
+{
+  "schema_version": 1,
+  "experiment": "db-effort-pairs-1222",
+  "issue": 28020,
+  "provider_name": "opencode-go-fast",
+  "status": "blocked",
+  "mode": "plan-only",
+  "requested": {
+    "provider": "opencode-go",
+    "provider_model": "opencode-go/deepseek-v4p1-flash",
+    "model": "deepseek-v4p1-flash",
+    "revision": "1214",
+    "speed": "go-fast"
+  },
+  "harness": {
+    "cli": "opencode",
+    "cli_version": "1.19.6",
+    "low_args": [
+      "--variant",
+      "low"
+    ],
+    "default_args": [],
+    "display_only_flag_forbidden": "--thinking",
+    "effective_fields_required": [
+      "model",
+      "revision",
+      "speed",
+      "thinking"
+    ],
+    "id_fields_required": [
+      "request",
+      "session",
+      "checkout",
+      "grade"
+    ]
+  },
+  "fixture_archive": {
+    "path": "bench/effort_pair_fixtures.json",
+    "archive_id": "ordinary-swarm-briefs-28020-v1",
+    "sha256": "1252ba11f7e0bb7ca6e1968485f014bf6d35c44419fa0a0cb6e5f9300baaa315",
+    "fixtures_per_arm": 10
+  },
+  "order": {
+    "design": "randomized complete blocks with five low-first and five default-first pairs",
+    "seed": "28020:opencode-go-fast",
+    "low_first_blocks": 5,
+    "default_first_blocks": 5
+  },
+  "cache": {
+    "root": "cache/effort_pairs",
+    "identity": "sha256 of fixed request, fixture, tests, timeouts, grader, CLI, and checkout identity",
+    "successful_hit": "reuse without a model call",
+    "infrastructure_retry_limit": 1,
+    "retain_previous_attempts": true
+  },
+  "execution": {
+    "executable": "swarm-tuner",
+    "commands": [],
+    "command_status": "not emitted: executable unavailable and command syntax unverified",
+    "existing_plan_capacity_only": true,
+    "paid_api": false,
+    "external_publishing": false,
+    "source_checkout_mutations": false,
+    "quota_bypass": false
+  },
+  "blockers": [
+    "swarm-tuner executable not found on PATH",
+    "opencode models opencode-go returned: Provider not found: opencode-go",
+    "provider acceptance and effective low/default thinking receipts are unverified"
+  ],
+  "jobs": [
+    {
+      "job_id": "opencode-go-fast-01-low",
+      "position": 1,
+      "block": 1,
+      "fixture_id": "b06-slug-normalization",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "3285b19a73fee1c16f77c7a9eb6e109924b9249cb912634d2d92ca32f1b8c062",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "88f4e33d37f47d588680747b7b5d7b77a45f5be403b70289b75ed71cfcc6a134",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "b75668756e3f4131b0e8877a0017e3e017b70bf00d2bc7141ef7dd0054822a6d",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-01-default",
+      "position": 2,
+      "block": 1,
+      "fixture_id": "b06-slug-normalization",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "bf3b534c3743159eef5856743abd1d81159166e06f412e7cb9cebb36d59abd29",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "88f4e33d37f47d588680747b7b5d7b77a45f5be403b70289b75ed71cfcc6a134",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "b75668756e3f4131b0e8877a0017e3e017b70bf00d2bc7141ef7dd0054822a6d",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-02-low",
+      "position": 3,
+      "block": 2,
+      "fixture_id": "b04-csv-export",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "b19a8b9c337634315059e758084b49762946887332f687eb28184a0137ef2d6d",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "badf4b815e13b6c78b03e4974a9da091e5012cc9c0ea921bc12ee8b3979cd567",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "641c2f233c366845e5e0b60b8b8689f0a79271c0c514ab51566a7f4a4dd7e0f6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-02-default",
+      "position": 4,
+      "block": 2,
+      "fixture_id": "b04-csv-export",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "5188dfc013c6324c593a9ffb31642e6dd6c9b4bb5877d9b59360fb04538a0c5c",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "badf4b815e13b6c78b03e4974a9da091e5012cc9c0ea921bc12ee8b3979cd567",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "641c2f233c366845e5e0b60b8b8689f0a79271c0c514ab51566a7f4a4dd7e0f6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-03-default",
+      "position": 5,
+      "block": 3,
+      "fixture_id": "b03-stable-cache-key",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "7a5bb7be1a3e8e0b4daa3234e9a47290adb501b2d2886863156d94debcf1a13a",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "33a2fba1684cc24739f48d02071ddaafc84b63684156c89f1cab02cf7a5d7e18",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8ffcd4db00dc2511d5da3f707bbc92a9d99671516e4232a3bac0d56a51128529",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-03-low",
+      "position": 6,
+      "block": 3,
+      "fixture_id": "b03-stable-cache-key",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "90d16392e027d21413f55ca4db16757b885821d1cadceed84c30d8970f473270",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "33a2fba1684cc24739f48d02071ddaafc84b63684156c89f1cab02cf7a5d7e18",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8ffcd4db00dc2511d5da3f707bbc92a9d99671516e4232a3bac0d56a51128529",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-04-low",
+      "position": 7,
+      "block": 4,
+      "fixture_id": "b10-port-validation",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "2b99eb7716bf9b52b1b8eaf7ebb7cfab68ae47b95f28d3bf1d63732f91098ecf",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "c05aaf4e0f8dbe7663ef7ef04c1bfd56519b67c4ad09de393bdd43d1d80f036f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8788684fd9dfd5fa18d242011c3c6e19e47b674e9f46a58104e25e29cdb59561",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-04-default",
+      "position": 8,
+      "block": 4,
+      "fixture_id": "b10-port-validation",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "3032457f9feff40d46e4859bb76198fbb387eb9b430d2a93abffafbdc44d5e70",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "c05aaf4e0f8dbe7663ef7ef04c1bfd56519b67c4ad09de393bdd43d1d80f036f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "8788684fd9dfd5fa18d242011c3c6e19e47b674e9f46a58104e25e29cdb59561",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-05-low",
+      "position": 9,
+      "block": 5,
+      "fixture_id": "b05-page-dedupe",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "7d8a16fee1173afe478be75ac35d7b2bcabeb9b52e7e90b9d22f57313b3fcba2",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "5244d31a4f915e052abf916104ed031d21efedb2c88d106c65937fe9f9f159a5",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "7a1fee504caccf205a68abe5a1d28947a0952b777f94da53c9f200a9d7652e4c",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-05-default",
+      "position": 10,
+      "block": 5,
+      "fixture_id": "b05-page-dedupe",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "50fa2eb0d713a56c38c5bc5274a8ca2531ff7086b16baa422d9a1203324b365c",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "5244d31a4f915e052abf916104ed031d21efedb2c88d106c65937fe9f9f159a5",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "7a1fee504caccf205a68abe5a1d28947a0952b777f94da53c9f200a9d7652e4c",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-06-default",
+      "position": 11,
+      "block": 6,
+      "fixture_id": "b08-front-matter",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "9a9b0ba792080479dbc8ff016d178d96c1d86f93e2cefeb1380e87707341f4c3",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8a3267a67b2509dd1d255fa62233270601bc97ee9643757fd480cb10a44f52e4",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "fcc59e2c24c1d46803846dbba4cdf0201ef7390ba86107bdf4042c4eba9c5a8f",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-06-low",
+      "position": 12,
+      "block": 6,
+      "fixture_id": "b08-front-matter",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "0d91c9f20247a83a764796ce1542b478028cf2d49f29281c6f720425cbfb2e3b",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8a3267a67b2509dd1d255fa62233270601bc97ee9643757fd480cb10a44f52e4",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "fcc59e2c24c1d46803846dbba4cdf0201ef7390ba86107bdf4042c4eba9c5a8f",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-07-low",
+      "position": 13,
+      "block": 7,
+      "fixture_id": "b09-canonical-query",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "1f0cf304d3497747d6c7fc154657a15a6d54eba2837b1c6513bc4e1a104e1096",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "83ca253ee8da236ce2336cdd684978fc3fb817f75cbc36548c4a8ca99a3b555f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "e54197b4b6870575959c1aea9415c3dc54324ba9f60cd1f40b388f78055111c6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-07-default",
+      "position": 14,
+      "block": 7,
+      "fixture_id": "b09-canonical-query",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "0439613ea2d098c5f74fed98d07f1a39f1f43fdc576421721ff1c1f7f20b262a",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "83ca253ee8da236ce2336cdd684978fc3fb817f75cbc36548c4a8ca99a3b555f",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "e54197b4b6870575959c1aea9415c3dc54324ba9f60cd1f40b388f78055111c6",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-08-default",
+      "position": 15,
+      "block": 8,
+      "fixture_id": "b07-merge-intervals",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "fad4e3544b758f00ed039f2293a72de5c62f51521beb1aec86d86810973fa1c5",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8bf79213c6f6529bc2abfb72d690ba99d054a3092f68f477ceb2be35220d5eef",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "37ba6f2804a1c2c80b7c6ffb79c3637363fba06dff412ee33faaa86cdae94c64",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-08-low",
+      "position": 16,
+      "block": 8,
+      "fixture_id": "b07-merge-intervals",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "d3cee25839064a1de8cac118373f0886a480acda13e35cef5ebcf66f9b9a251c",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "8bf79213c6f6529bc2abfb72d690ba99d054a3092f68f477ceb2be35220d5eef",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "37ba6f2804a1c2c80b7c6ffb79c3637363fba06dff412ee33faaa86cdae94c64",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-09-default",
+      "position": 17,
+      "block": 9,
+      "fixture_id": "b01-retry-after",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "278cb8de7eadde04cb39f67a3c69ac434e586ea4e35e27a6d7d25b68ee61fc4d",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "67ce1af84db0a33ea1a0b5a549ef226bd6c963991753465b264c91f67f3210b0",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "a07610c0b04c14c29b6b0beaab640cc13765de1ab4a991234810a2435b8d1b12",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-09-low",
+      "position": 18,
+      "block": 9,
+      "fixture_id": "b01-retry-after",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "385d69ade9f2b80f326a76352dddbd98b482306c47cd5f5fd6081511997e30fd",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "67ce1af84db0a33ea1a0b5a549ef226bd6c963991753465b264c91f67f3210b0",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "a07610c0b04c14c29b6b0beaab640cc13765de1ab4a991234810a2435b8d1b12",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-10-default",
+      "position": 19,
+      "block": 10,
+      "fixture_id": "b02-redact-logging",
+      "arm": "default",
+      "request_args": [],
+      "cache_key": "72b99f13380d0eb083b63fe142188e1fe109157a24a565d63eff1391ed5c15b0",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "ca60bcb6326e8445e2d866e179b1be916a249d394e7d33e9bfe7089009260852",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "c0dc09fbd1a3c6e7137ab9bbe3ce3935bd41e39fd49a124118dd994bf1cbbfcd",
+        "timeout_s": 300
+      }
+    },
+    {
+      "job_id": "opencode-go-fast-10-low",
+      "position": 20,
+      "block": 10,
+      "fixture_id": "b02-redact-logging",
+      "arm": "low",
+      "request_args": [
+        "--variant",
+        "low"
+      ],
+      "cache_key": "74f6a51749e80e9491e9af08c2467950988c1ca3e3b0af05ca14fb4e35403fcc",
+      "checkout": {
+        "mode": "isolated-ephemeral",
+        "fixture_sha256": "ca60bcb6326e8445e2d866e179b1be916a249d394e7d33e9bfe7089009260852",
+        "source_checkout_read_only": true,
+        "cleanup_required": true
+      },
+      "timeout_s": 900,
+      "tests": {
+        "grader": "bench.agentic.run.hidden_pytest",
+        "test_sha256": "c0dc09fbd1a3c6e7137ab9bbe3ce3935bd41e39fd49a124118dd994bf1cbbfcd",
+        "timeout_s": 300
+      }
+    }
+  ]
+}
