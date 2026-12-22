@@ -32,25 +32,25 @@ def blob(paths):
     parts = []
     for p in paths:
         try:
-            parts.append(f"=== FILE {p} ===\n{open(os.path.join(ROOT, p), errors='replace').read()}")
+            data = run.read_regular(os.path.join(ROOT, p), binary=True).decode("utf-8", "replace")
         except OSError as exc:
             raise SystemExit(f"subq_probes: cannot read {p}: {exc}")
+        parts.append(f"=== FILE {p} ===\n{data}")
     return "\n".join(parts)
 
 
 def rows(path):
     out = []
     try:
-        src = open(os.path.join(ROOT, path))
+        text = run.read_regular(os.path.join(ROOT, path))
     except OSError as exc:
         raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
-    with src:
-        for line in src:
-            if not line.strip(): continue
-            try:
-                out.append(json.loads(line))
-            except ValueError as exc:
-                raise SystemExit(f"subq_probes: malformed row in {path}: {exc}")
+    for line in text.splitlines():
+        if not line.strip(): continue
+        try:
+            out.append(json.loads(line))
+        except ValueError as exc:
+            raise SystemExit(f"subq_probes: malformed row in {path}: {exc}")
     return out
 
 
@@ -121,8 +121,7 @@ def grade(cell, text):
     except ValueError: return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
     try:
-        with open(f"{PD}/key.json") as src:
-            data = json.load(src)
+        data = json.loads(run.read_regular(f"{PD}/key.json"))
         if not isinstance(data, dict):
             raise TypeError("expected a JSON object")
         key = data[cell[0]]
@@ -147,18 +146,18 @@ def grade(cell, text):
 
 def spent():
     total = run.subq_spend()
-    if os.path.exists(OUT):
+    if os.path.lexists(OUT):
         try:
-            with open(OUT) as src:
-                for line in src:
-                    if not line.strip(): continue
-                    try:
-                        row = json.loads(line)
-                    except ValueError as exc:
-                        raise SystemExit(f"subq_probes: malformed row in {OUT}: {exc}")
-                    total += run.subq_cost_of(row)
+            text = run.read_regular(OUT)
         except OSError as exc:
             raise SystemExit(f"subq_probes: cannot read {OUT}: {exc}")
+        for line in text.splitlines():
+            if not line.strip(): continue
+            try:
+                row = json.loads(line)
+            except ValueError as exc:
+                raise SystemExit(f"subq_probes: malformed row in {OUT}: {exc}")
+            total += run.subq_cost_of(row)
     return total
 
 
@@ -202,7 +201,7 @@ def cell(name):
         raise SystemExit(f"subq_probes: unknown cell {name!r}")
     c, who = name.split("-")
     try:
-        prompt = open(f"{PD}/{c}.txt").read()
+        prompt = run.read_regular(f"{PD}/{c}.txt")
     except OSError as exc:
         raise SystemExit(f"subq_probes: cannot read prompt for {name} (probe input {PD}/{c}.txt): cannot read probe input {PD}/{c}.txt for {name}: {exc}")
     if who == "subq":

@@ -242,8 +242,11 @@ def main(argv=None):
             else:
                 print(f"ok: {path}")
         else:
-            args.output_dir.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
+            from bench.run import write_file_atomic
+            try:
+                write_file_atomic(str(path), text, mode=0o644)
+            except OSError as exc:
+                raise SystemExit(f"effort_pairs: cannot write {path}: {exc}")
             print(f"wrote: {path}")
     if failed:
         raise SystemExit(1)
