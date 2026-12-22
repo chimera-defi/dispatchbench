@@ -46,10 +46,15 @@ def digest(value):
 
 def load_archive(path=FIXTURES):
     archive = json.loads(Path(path).read_text())
-    fixtures = archive.get("fixtures")
-    if archive.get("schema_version") != 1 or archive.get("sanitized") is not True or not isinstance(fixtures, list):
+    if not isinstance(archive, dict):
         raise ValueError("invalid fixture archive header")
-    if len(fixtures) != 10 or len({f.get("id") for f in fixtures}) != 10:
+    fixtures = archive.get("fixtures")
+    if (archive.get("schema_version") != 1 or archive.get("sanitized") is not True
+            or not isinstance(fixtures, list) or not isinstance(archive.get("archive_id"), str)
+            or not archive["archive_id"] or not all(isinstance(fixture, dict) for fixture in fixtures)):
+        raise ValueError("invalid fixture archive header")
+    ids = [fixture.get("id") for fixture in fixtures]
+    if len(fixtures) != 10 or not all(isinstance(fixture_id, str) and fixture_id for fixture_id in ids) or len(set(ids)) != 10:
         raise ValueError("exactly ten unique fixtures are required")
     required = {"id", "category", "brief", "starter", "reference", "test_source", "timeout_s", "test_timeout_s"}
     for fixture in fixtures:
