@@ -24,6 +24,13 @@ def test_visible_batch_kills_background_children_on_normal_exit(tmp_path):
             os.kill(child, 0)
         except ProcessLookupError:
             break
+        # A killed child stays a zombie where PID 1 does not reap orphans.
+        try:
+            with open(f"/proc/{child}/stat") as stat:
+                if stat.read().rsplit(")", 1)[1].split()[0] == "Z":
+                    break
+        except OSError:
+            pass
         time.sleep(0.05)
     else:
         try:
