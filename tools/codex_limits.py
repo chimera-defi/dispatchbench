@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from bench.codex_env import isolated_codex_env
-from bench.run import write_file_atomic
+from bench.run import read_regular, write_file_atomic
 from bench.sandbox_env import scrub_secrets
 
 
@@ -78,9 +78,9 @@ def main(argv=None):
     try:
         fcntl.flock(dir_fd, fcntl.LOCK_EX)
         rows = []
-        if os.path.exists(a.path):
+        if os.path.lexists(a.path):
             try:
-                with open(a.path) as src: rows = json.load(src)
+                rows = json.loads(read_regular(a.path))
             except (OSError, ValueError) as exc:
                 raise SystemExit(f"codex_limits: cannot read {a.path}: {exc}")
             if not isinstance(rows, list):
