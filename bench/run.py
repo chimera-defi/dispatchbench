@@ -10,6 +10,7 @@ import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, sta
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
+from bench.fsutil import read_regular
 from bench.codex_env import isolated_codex_env
 from bench.sandbox_env import model_env, redact_secret, scrub_secrets
 
@@ -177,22 +178,6 @@ def write_file_atomic(path, data, mode=0o644):
         raise
 
 
-def read_regular(path, binary=False):
-    """Read a regular file only, refusing symlinks and hard links."""
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-            raise OSError("refusing to read a linked or non-regular file")
-        with os.fdopen(fd, "rb" if binary else "r") as f:
-            fd = None
-            return f.read()
-    finally:
-        if fd is not None:
-            try: os.close(fd)
-            except OSError: pass
-
-
 def write_rows(path, lines):
     """Results are history: append new rows, keep existing lines as they are, refuse if an existing row would change."""
     import fcntl
@@ -283,7 +268,7 @@ def _spend_total(cache_root, default_root, amount):
             path = os.path.join(base, f)
             rel = os.path.relpath(path, ROOT)
             try:
-                with open(path) as src: row = json.load(src)
+                row = json.loads(read_regular(path))
             except (OSError, ValueError) as exc:
                 raise SystemExit(f"cannot read cache row {rel}: {exc}")
             try:
@@ -516,7 +501,7 @@ def cache_state(fp):
     if not os.path.exists(fp): return None, None
     rel = os.path.relpath(fp, ROOT)
     try:
-        with open(fp) as src: prior = json.load(src)
+        prior = json.loads(read_regular(fp))
     except (OSError, ValueError) as exc:
         raise SystemExit(f"cannot read cache row {rel}: {exc}")
     if not isinstance(prior, dict):
@@ -752,11 +737,12 @@ def parse_codex(stdout):
             i += _token_count(u, "input_tokens"); c += _token_count(u, "cached_input_tokens")
             o += _token_count(u, "output_tokens"); rs += _token_count(u, "reasoning_output_tokens")
         if ev.get("type") in ("error", "turn.failed") and not (err and re.search(r"\b(?:429|403)\b", err)):
-            err = line if re.search(r"\b(?:429|403)\b", line) else line[:300]
+            clean = scrub_secrets(line)
+            err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         if ev.get("type") == "item.completed":
             if it.get("type") == "agent_message":
-                if isinstance(it.get("text"), str): text = it["text"]
+                if isinstance(it.get("text"), str): text = scrub_secrets(it["text"])
             elif it.get("type") != "reasoning": tools += 1
     return dict(in_tok=i, cached_tok=c, cache_write_tok=0, out_tok=o, reasoning_tok=rs, tool_items=tools, error=err, text=text)
 

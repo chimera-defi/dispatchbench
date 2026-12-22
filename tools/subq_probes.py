@@ -19,9 +19,9 @@ STOP_USD = 2.00
 
 
 def files(globs):
+    env = sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
     try:
-        listed = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True,
-                                         env=sandbox_env(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0"))
+        listed = subprocess.check_output(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "ls-files"], cwd=ROOT, text=True, env=env)
     except (OSError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"subq_probes: cannot list repo files: {exc}")
     return [p for p in listed.split("\n") if p and any(p.startswith(g) for g in globs)]

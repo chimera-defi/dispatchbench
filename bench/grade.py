@@ -6,6 +6,7 @@ limit max(2 s, 10 x reference time measured in the same sandbox)."""
 import hashlib, json, math, os, random, re, resource, signal, stat, subprocess, sys, tempfile
 
 from bench import problems
+from bench.fsutil import read_regular
 from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,6 +62,10 @@ def run_sandbox(src_path, func, cases, wall_s):
             if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
                 raise OSError("refusing to read a linked or non-regular sandbox output")
             fd = os.open(op, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                os.close(fd)
+                raise OSError("refusing to read a linked or non-regular sandbox output")
             with os.fdopen(fd) as src: res = json.load(src)
         except (OSError, ValueError) as exc:
             return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
@@ -119,7 +124,7 @@ def expected_for(pid):
     small, big = cases_for(pid); m = problems.load(pid)
     if os.path.exists(fp):
         try:
-            data = json.load(open(fp))
+            data = json.loads(read_regular(fp))
         except (OSError, ValueError):
             data = None
         if _valid_expected(data, small, big):

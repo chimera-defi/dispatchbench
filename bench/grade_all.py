@@ -4,6 +4,7 @@ Grades are cached in cache/grades by (problem file hash, code hash), so a rebuil
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
+from bench.fsutil import read_regular
 from bench.sandbox_env import sandbox_env
 from bench.run import CALLS, ROOT, write_file_atomic, write_rows
 
@@ -125,7 +126,7 @@ def main(entries, output=None):
         g = None
         if not e.get("is_error") and os.path.exists(gp):
             try:
-                with open(gp) as src: g = json.load(src)
+                g = json.loads(read_regular(gp))
                 if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                     raise ValueError("grade cache is not an outcome object")
             except (OSError, ValueError):

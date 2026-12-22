@@ -254,13 +254,16 @@ def pytest(w, *args, source=None, collect=False):
                 raise ValueError("malformed report entry")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         receipt = bad_receipt; reports = []; ids = []
-        return dict(ok=False, passed=0, failed=0, tail=f"invalid pytest receipt: {exc}"[:200], **receipt)
+        return scrub_data(dict(ok=False, passed=0, failed=0, tail=f"invalid pytest receipt: {exc}"[:200], **receipt))
     passed = [i for i in ids if any(p["id"] == i and p["when"] == "call" and p["outcome"] == "passed" for p in reports)
               and {p["when"] for p in reports if p["id"] == i} == {"setup", "call", "teardown"}
               and all(p["outcome"] == "passed" and not p.get("xfail") for p in reports if p["id"] == i)]
     good = bool(ids) and not deselected and (collect or len(passed) == len(ids))
-    return dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
-                tail=((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200], **receipt)
+    # Scrub before truncating: the last output line can carry an echoed secret
+    # across the boundary, and scrubbing only the stored tail would miss it.
+    tail = scrub_secrets((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200]
+    return scrub_data(dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
+                tail=tail, **receipt))
 
 
 def hidden_pytest(w, reference, hidden):
@@ -422,8 +425,14 @@ def one(config, task, rep, lanes, regrade=False):
         g("init", "-q"); g("add", "-f", "-A"); g("-c", "user.name=bench", "-c", "user.email=bench@localhost", "commit", "-qm", "base")
         base = g("rev-parse", "HEAD").stdout.strip()
         tests_dir = os.path.join(w, "tests")
-        orig_tests = {f: read_file(os.path.join(tests_dir, f)) for f in (os.listdir(tests_dir) if os.path.isdir(tests_dir) else [])}
-        orig_tests = {f: b for f, b in orig_tests.items() if b is not None}
+        orig_tests = {}
+        if os.path.isdir(tests_dir):
+            for folder, _, files in os.walk(tests_dir):
+                for f in files:
+                    full = os.path.join(folder, f)
+                    b = read_file(full)
+                    if b is not None:
+                        orig_tests[os.path.relpath(full, tests_dir).replace(os.sep, "/")] = b
         t0 = time.monotonic()
         try:
             if cli == "grok": raise SystemExit("the grok caller was removed; use the runner at commit 216aba0^")
@@ -523,7 +532,7 @@ def export(output=None, keys=None, cli_filter=None):
         if not f.endswith(".json"): continue
         path = os.path.join(CACHE, f)
         try:
-            with open(path) as src: row = json.load(src)
+            row = json.loads(read_regular(path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: {exc}")
         label = os.path.relpath(path, ROOT)
