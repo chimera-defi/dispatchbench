@@ -609,3 +609,16 @@ def test_agentic_export_sorts_null_ts(monkeypatch, tmp_path):
     A.export(str(out))
     got = [json.loads(line) for line in out.read_text().splitlines()]
     assert [r["key"] for r in got] == ["a", "b"]
+
+
+def test_export_sorts_null_timestamp_as_legacy_string(monkeypatch, tmp_path):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    out = tmp_path / "out.jsonl"
+    base = {"config": "haiku-low", "task": "t1_discount", "repeat": 1, "cli": "claude"}
+    (cache / "a.json").write_text(json.dumps({**base, "key": "a", "ts": None}))
+    (cache / "b.json").write_text(json.dumps({**base, "key": "b", "ts": "2026-01-02T00:00:00+00:00"}))
+    monkeypatch.setattr(A, "CACHE", str(cache))
+    A.export(str(out))
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [r["key"] for r in rows] == ["b"]

@@ -38,3 +38,45 @@ def test_visible_batch_kills_background_children_on_normal_exit(tmp_path):
         except OSError:
             pass
         raise AssertionError("batched visible check left a candidate child running")
+
+
+def test_verdict_reports_mismatched_and_malformed_results():
+    from analysis import fast_gate
+    from bench import problems
+
+    pid = "p01_overlap_minutes"
+    n = len(problems.load(pid).EXAMPLES)
+    ok, detail = fast_gate._verdict(pid, [], "ok")
+    assert not ok and f"sandbox returned 0 results, expected {n}" in detail
+    ok, detail = fast_gate._verdict(pid, [{"out": None}] * (n + 1), "ok")
+    assert not ok and f"sandbox returned {n + 1} results, expected {n}" in detail
+    ok, detail = fast_gate._verdict(pid, [None] * n, "ok")
+    assert not ok and "malformed result" in detail
+
+
+def test_batch_exec_does_not_signal_reaped_child_when_group_is_gone(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    script = str(Path(__file__).resolve().parents[1] / "bench" / "batch_exec.py")
+    jobs = tmp_path / "jobs.json"
+    work = tmp_path / "work"
+    work.mkdir()
+    jobs.write_text(json.dumps([{"code": "def f(x):\n    return x + 1\n", "func": "f", "cases": [[1]], "wall_s": 5}]))
+    marker = tmp_path / "killed.txt"
+    wrapper = tmp_path / "wrap.py"
+    wrapper.write_text(
+        "import os, runpy, sys\n"
+        "recorded = []\n"
+        "os.killpg = lambda pid, sig: (_ for _ in ()).throw(ProcessLookupError('no such group'))\n"
+        "os.kill = lambda pid, sig: recorded.append((pid, sig))\n"
+        f"script = {script!r}\n"
+        "sys.argv = [script, sys.argv[1], sys.argv[2]]\n"
+        "runpy.run_path(script, run_name='__main__')\n"
+        f"open({str(marker)!r}, 'w').write(repr(recorded))\n"
+    )
+    r = subprocess.run([sys.executable, "-I", str(wrapper), str(jobs), str(work)], capture_output=True, text=True, check=True)
+    assert json.loads(r.stdout)[0]["status"] == "ok"
+    assert marker.read_text() == "[]"

@@ -26,8 +26,9 @@ def _limits(cpu_s):
 def _kill_group(p):
     try: os.killpg(p.pid, signal.SIGKILL)
     except OSError:
-        try: p.kill()
-        except OSError: pass
+        if p.returncode is None:
+            try: p.kill()
+            except OSError: pass
 
 
 def run_sandbox(src_path, func, cases, wall_s):
@@ -149,7 +150,11 @@ def grade_source(pid, src_path):
     res, st = run_sandbox(src_path, m.FUNC, small, 60)
     if st != "ok":
         return {"outcome": "timeout" if st == "timeout" else "crash", "detail": f"small cases: {st}"[:300]}
-    for i, (r, e) in enumerate(zip(res, exp["small"], strict=True)):
+    if len(res) != len(small):
+        return {"outcome": "crash", "detail": f"small cases: sandbox returned {len(res)} results, expected {len(small)}"[:300]}
+    for i, (r, e) in enumerate(zip(res, exp["small"])):
+        if not isinstance(r, dict):
+            return {"outcome": "crash", "detail": f"small case {i}: malformed sandbox result {type(r).__name__}", "case": i}
         if "err" in r:
             return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
         if not _same(r["out"], e):
@@ -160,7 +165,11 @@ def grade_source(pid, src_path):
         res, st = run_sandbox(src_path, m.FUNC, [a], limit + 10)
         if st != "ok":
             return {"outcome": "timeout" if st == "timeout" else "crash", "detail": f"large case {i}: {st}"[:300], "case": f"L{i}"}
+        if len(res) != 1:
+            return {"outcome": "crash", "detail": f"large case {i}: sandbox returned {len(res)} results, expected 1"[:300], "case": f"L{i}"}
         r = res[0]
+        if not isinstance(r, dict):
+            return {"outcome": "crash", "detail": f"large case {i}: malformed sandbox result {type(r).__name__}", "case": f"L{i}"}
         if "err" in r:
             return {"outcome": "crash", "detail": f"large case {i}: {r['err']}", "case": f"L{i}"}
         if r["s"] > limit:
