@@ -4,7 +4,7 @@ export const meta = {
   whenToUse: 'After page changes land, before republishing. Args: {repo, url, scratch, ledger, maxRounds?, codexTurns?}',
   phases: [
     { title: 'Check', detail: 'request ledger + ADHD readability + charts, in parallel' },
-    { title: 'Fix', detail: 'a builder steers Codex gpt-6.3-astra medium' },
+    { title: 'Fix', detail: 'a builder steers Codex sol61 high' },
   ],
 }
 
@@ -64,7 +64,7 @@ for (let round = 1; round <= MAX && clean < 2; round++) {
   phase('Fix')
   const fix = await agent(
     `Steer Codex to fix these report-page findings in ${REPO}; you guide and verify, you do not write the fixes.\nFindings (JSON):\n${JSON.stringify(found)}\n
-Write a numbered brief to ${OUT}/brief-r${round}.md. Run \`cd ${REPO} && codex-slot exec -m gpt-6.3-astra -c model_reasoning_effort=medium -c service_tier=priority -s workspace-write --skip-git-repo-check --json - < ${OUT}/brief-r${round}.md\`; later turns write each nudge to ${OUT}/nudge-r${round}.md and use \`codex-slot exec resume <thread> -c model_reasoning_effort=medium -c service_tier=priority -c sandbox_mode=workspace-write ... --json - < ${OUT}/nudge-r${round}.md\`. At most ${TURNS} turns.
+Write a numbered brief to ${OUT}/brief-r${round}.md. Run \`cd ${REPO} && codex exec -m gpt-6.1-sol -c model_reasoning_effort=high -c service_tier=priority -s workspace-write --skip-git-repo-check --json - < ${OUT}/brief-r${round}.md\`; later turns write each nudge to ${OUT}/nudge-r${round}.md and use \`codex exec resume <thread> -c sandbox_mode=workspace-write ... --json - < ${OUT}/nudge-r${round}.md\`. At most ${TURNS} turns.
 Codex must not call models or touch results/*.jsonl or cache/. After each turn: \`make report\`, \`python3 -m analysis.audit\` (must print OK), \`python3 -m pytest -q tests\`.
 Then commit yourself with the repo's configured author and the trailer "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>".
 Return: the commit hash, each finding as fixed/partial/not fixed, and one line on how Codex behaved.`,
