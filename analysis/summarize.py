@@ -152,7 +152,7 @@ INKLING_64K_CONFIG = "inkling2mini-colab-l4-64k"
 
 def inkling_64k_rows():
     """The 63,488-cap Colab rerun, one try per task. Read at report time only: the file sits outside results/ and no row is copied."""
-    rows = [json.loads(line) for line in open(INKLING_64K)] if os.path.exists(INKLING_64K) else []
+    rows = [json.loads(line) for line in read_bytes(INKLING_64K).decode("utf-8").split("\n") if line.strip()] if os.path.exists(INKLING_64K) else []
     return [r for r in rows if r["config"] == INKLING_64K_CONFIG and r["repeat"] == 1 and not r.get("is_error")]
 
 

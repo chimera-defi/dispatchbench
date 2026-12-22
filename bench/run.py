@@ -601,7 +601,7 @@ def call_agy(mid, eff, prompt, cwd):
 
 def bedrock_key():
     try:
-        key = open(BEDROCK_KEY_FILE).read().strip()
+        key = read_regular(BEDROCK_KEY_FILE).strip()
     except OSError as exc:
         raise SystemExit(f"cannot read Bedrock key file: {exc}") from exc
     if not key: raise SystemExit(f"{BEDROCK_KEY_FILE}: empty key file")
@@ -610,7 +610,7 @@ def bedrock_key():
 
 def subq_key():
     try:
-        text = open(SUBQ_KEY_FILE).read()
+        text = read_regular(SUBQ_KEY_FILE)
     except OSError as exc:
         raise SystemExit(f"cannot read SubQ key file: {exc}") from exc
     if "SUBQ_API_KEY=" not in text:
