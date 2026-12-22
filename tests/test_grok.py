@@ -146,4 +146,5 @@ def test_full_note_handles_no_full_run_config():
     comparison = {"problems": ["p01", "p02"], "repeat_counts": {"grok47-medium": {1: {"p01": 1}}},
                   "metrics": {"grok47-medium": metric(1, 1, 20.0, 0.1)}, "partial_lanes": []}
     rows = [{"config": "grok47-medium", "phase": "main", "problem": "p01", "repeat": 1, "passed": True}]
-    assert "(main + exploratory phases)" in grok.full_note(comparison, lane, rows)
+    note = grok.full_note(comparison, lane, rows)
+    assert "full-run config ran" not in note and "no rung" not in note and "0 of the 1 Grok calls" in note

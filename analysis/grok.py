@@ -494,8 +494,8 @@ def full_note(comparison, lane, rows):
                    if repeat_numbers and repeat_numbers == list(range(repeat_numbers[0], repeat_numbers[-1] + 1))
                    else joined(map(str, repeat_numbers)) if repeat_numbers else "")
     phase_note = f"main + exploratory phases, repeats {repeat_span}" if repeat_span else "main + exploratory phases"
-    parts = [f"Each full-run config ran {len(problems)} problems × {joined(map(str, repeats))} repeats "
-             f"({phase_note}). {carried} of the {len(grok)} Grok calls come from the first run."]
+    parts = [(f"Each full-run config ran {len(problems)} problems × {joined(map(str, repeats))} repeats ({phase_note}). " if full else "")
+             + f"{carried} of the {len(grok)} Grok calls come from the first run."]
     if partial:
         sub = sorted(lane[partial[0]]["by_problem"])
         if sub:
