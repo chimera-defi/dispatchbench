@@ -70,8 +70,18 @@ def test_first_provider_stop_is_retained(status, runner, monkeypatch, tmp_path):
         run.main()
     else:
         with pytest.raises(SystemExit, match="stopped: quota/rate limit"):
-            deadline.main()
+            deadline.main(["--run"])
     assert len(calls) == 1
+
+
+def test_bare_invocation_prints_usage_and_makes_no_provider_call(monkeypatch, capsys):
+    calls = []
+    monkeypatch.setattr(run, "one", lambda *args: calls.append(args) or "cached")
+    with pytest.raises(SystemExit) as exc:
+        deadline.main([])
+    assert exc.value.code == 2
+    assert not calls
+    assert "--run" in capsys.readouterr().err
 
 
 def test_cached_jobs_never_wait_on_empty_pending(monkeypatch):
@@ -82,7 +92,7 @@ def test_cached_jobs_never_wait_on_empty_pending(monkeypatch):
     monkeypatch.setattr(deadline, "wait", checked_wait)
     monkeypatch.setattr(run, "one", lambda *args: "cached")
     monkeypatch.setattr(problems, "IDS", problems.IDS[:1])
-    deadline.main()
+    deadline.main(["--run"])
 
 
 def test_deadline_rows_match_the_sent_prompts_and_cache(monkeypatch):
@@ -112,7 +122,7 @@ def test_deadline_continues_after_a_non_limit_error(monkeypatch):
     monkeypatch.setattr(problems, "IDS", problems.IDS[:1])
     monkeypatch.setattr(deadline, "ARMS", {"astra63-low-timed": "low"})
     monkeypatch.setattr(run, "one", lambda *a: calls.append(a) or "ERR HTTP 500 overloaded")
-    deadline.main()
+    deadline.main(["--run"])
     assert len(calls) == 1
 
 @pytest.mark.parametrize("bad_wall", [float("inf"), float("-inf"), float("nan")])
