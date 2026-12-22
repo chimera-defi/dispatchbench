@@ -51,8 +51,8 @@ def _simple_id(value):
 def _answer_path(rel, base=None):
     if not isinstance(rel, str) or not rel or "\0" in rel:
         return None
-    base = os.path.abspath(base or ROOT)
-    path = os.path.abspath(os.path.join(ROOT, rel))
+    base = os.path.realpath(base or ROOT)
+    path = os.path.realpath(os.path.join(ROOT, rel))
     try:
         return path if os.path.commonpath([path, base]) == base else None
     except ValueError:
