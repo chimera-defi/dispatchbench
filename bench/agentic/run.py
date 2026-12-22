@@ -523,7 +523,7 @@ def export(output=None, keys=None, cli_filter=None):
         if not f.endswith(".json"): continue
         path = os.path.join(CACHE, f)
         try:
-            with open(path) as src: row = json.load(src)
+            row = json.loads(read_regular(path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cached agentic row {os.path.relpath(path, ROOT)}: {exc}")
         label = os.path.relpath(path, ROOT)

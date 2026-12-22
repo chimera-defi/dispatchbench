@@ -275,7 +275,7 @@ def _spend_total(cache_root, default_root, amount):
             path = os.path.join(base, f)
             rel = os.path.relpath(path, ROOT)
             try:
-                with open(path) as src: row = json.load(src)
+                row = json.loads(read_regular(path))
             except (OSError, ValueError) as exc:
                 raise SystemExit(f"cannot read cache row {rel}: {exc}")
             try:
@@ -496,7 +496,7 @@ def cache_state(fp):
     if not os.path.exists(fp): return None, None
     rel = os.path.relpath(fp, ROOT)
     try:
-        with open(fp) as src: prior = json.load(src)
+        prior = json.loads(read_regular(fp))
     except (OSError, ValueError) as exc:
         raise SystemExit(f"cannot read cache row {rel}: {exc}")
     if not isinstance(prior, dict):

@@ -119,7 +119,11 @@ def expected_for(pid):
     small, big = cases_for(pid); m = problems.load(pid)
     if os.path.exists(fp):
         try:
-            data = json.load(open(fp))
+            st = os.stat(fp, follow_symlinks=False)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+                raise OSError("unsafe expected cache entry")
+            fd = os.open(fp, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            with os.fdopen(fd) as f: data = json.load(f)
         except (OSError, ValueError):
             data = None
         if _valid_expected(data, small, big):

@@ -5,7 +5,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
 from bench.sandbox_env import sandbox_env
-from bench.run import CALLS, ROOT, write_file_atomic, write_rows
+from bench.run import CALLS, ROOT, read_regular, write_file_atomic, write_rows
 
 GRADES = os.path.join(ROOT, "cache", "grades")
 OUT = os.path.join(ROOT, "results", "2026-10-22b-function.jsonl")
@@ -60,7 +60,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "eae9c16f97279b36ec6ee41a05093eff0bd05d041a4345a369f5d69db4de3042",
+GRADER_SHA = {"grade.py": "8a1b226b3a5ebbfbd8879ec8d1dc239f79066b1d1a6163077d640934f2a71c05",
               "sandbox_env.py": "d1fe411a82f3a790cff49d6365577f6319ba531fc2de584bac6a10322b53fe62",
               "sandbox_exec.py": "6ce444a7cdfe54ef36b0514939fdaab3e1e2e914fd3649ec763298d1eef2632a"}
 
@@ -125,7 +125,7 @@ def main(entries, output=None):
         g = None
         if not e.get("is_error") and os.path.exists(gp):
             try:
-                with open(gp) as src: g = json.load(src)
+                g = json.loads(read_regular(gp))
                 if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                     raise ValueError("grade cache is not an outcome object")
             except (OSError, ValueError):
@@ -166,7 +166,7 @@ def load_calls():
         if not f.endswith(".json"): continue
         path = os.path.join(CALLS, f)
         try:
-            with open(path) as src: row = json.load(src)
+            row = json.loads(read_regular(path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"cannot read cache row {os.path.relpath(path, ROOT)}: {exc}")
         check_row(row, os.path.relpath(path, ROOT))
