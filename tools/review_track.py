@@ -43,6 +43,35 @@ or
 {{"verdict": "wrong", "call": "<one Python call of the function with literal arguments, within the task's constraints>", "expected": "<the right return value, as a Python literal>"}}"""
 
 
+def _simple_id(value):
+    return isinstance(value, str) and bool(value) and value not in (".", "..") and not any(ch in value for ch in ("/", "\\", "\0"))
+
+
+def _finite_nonnegative(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def _write_pair(files):
+    """Stage every file before replacing any, so a failed write leaves all targets untouched."""
+    staged = []
+    try:
+        for path, data in files:
+            tmp = f"{path}.{os.getpid()}.staged"
+            run.write_file_atomic(tmp, data)
+            staged.append((tmp, path))
+        for tmp, path in staged:
+            os.replace(tmp, path)
+    finally:
+        for tmp, _ in staged:
+            try: os.unlink(tmp)
+            except OSError: pass
+
+
 def answers(pid):
     """(outcome, grade detail, path) for every listed answer whose author is not a reviewer in this track."""
     for line in open(os.path.join(SOL, pid, "index.md")):
@@ -75,7 +104,7 @@ def pick():
             raise SystemExit(f"review_track: cannot read answer {it['file']}: {exc}")
         prompts.append({"id": rid, "prompt": PROMPT.format(statement=m.STATEMENT.strip(), signature=m.SIGNATURE, code=code)})
         key[rid] = it
-    run.write_file_atomic(SET, json.dumps(prompts, indent=1)); run.write_file_atomic(KEY, json.dumps(key, indent=1))
+    _write_pair([(SET, json.dumps(prompts, indent=1)), (KEY, json.dumps(key, indent=1))])
     print(f"picked {len(items)} answers on {sorted({k['problem'] for k in key.values()})}; pool was {len(pool)} problems")
 
 
@@ -98,7 +127,7 @@ def check(it, v):
         return False, "review item has no answer file", None
     try:
         m = problems.load(it["problem"])
-    except (KeyError, ModuleNotFoundError, TypeError) as exc:
+    except (KeyError, ModuleNotFoundError, TypeError):
         return False, f"unknown problem: {it.get('problem')!r}", None
     try:
         call = ast.parse(str(v.get("call", "")).strip(), mode="eval").body
@@ -106,19 +135,20 @@ def check(it, v):
         assert isinstance(call, ast.Call) and not call.keywords
     except Exception as e:
         return False, f"call not readable: {type(e).__name__}", None
-    try: want = grade._norm(m.ref(*json.loads(json.dumps(args, default=list))))
+    try: want = grade._norm(m.ref(*grade._norm(args)))
     except Exception as e: return False, f"ref() rejects the input: {type(e).__name__}", None
-    try: said = grade._norm(ast.literal_eval(str(v.get("expected")))) == want
+    try: said = grade._same(grade._norm(ast.literal_eval(str(v.get("expected")))), want)
     except Exception: said = False
     res, st = grade.run_sandbox(os.path.join(ROOT, rel), m.FUNC, [grade._norm(args)], 20)
     if st != "ok": return True, st[:80], said
     r = res[0]
     if "err" in r: return True, "raises " + r["err"][:60], said
-    return r["out"] != want, "output differs" if r["out"] != want else "same output as ref()", said
+    differs = not grade._same(r["out"], want)
+    return differs, "output differs" if differs else "same output as ref()", said
 
 
 def grade_replies(name, folder):
-    if not isinstance(name, str) or not name or name in (".", "..") or any(ch in name for ch in ("/", "\\", "\0")):
+    if not _simple_id(name):
         raise SystemExit(f"review_track: invalid reviewer name {name!r}")
     if not isinstance(folder, str) or not folder.strip():
         raise SystemExit("review_track: REPLIES folder must not be empty")
@@ -130,13 +160,16 @@ def grade_replies(name, folder):
             raise ValueError("review key is not a JSON object")
         if not all(isinstance(it, dict) and isinstance(it.get("problem"), str) and isinstance(it.get("outcome"), str) for it in key.values()):
             raise ValueError("review key entries must be objects with string problem and outcome")
+        if not all(_simple_id(rid) for rid in key):
+            raise ValueError("review key ids must be simple non-empty names")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {KEY}: {exc}")
     rows = []
     for rid, it in sorted(key.items()):
         fp = os.path.join(folder, rid + ".json")
+        present = os.path.exists(fp)
         d = {}; malformed = None
-        if os.path.exists(fp):
+        if present:
             try:
                 raw = json.load(open(fp))
                 if isinstance(raw, dict):
@@ -145,7 +178,7 @@ def grade_replies(name, folder):
                     malformed = "reply is not a JSON object"
             except (OSError, ValueError) as exc:
                 malformed = str(exc)
-        if not malformed and d and not isinstance(d.get("content"), str):
+        if present and not malformed and not isinstance(d.get("content"), str):
             malformed = "reply content is not a string"
         if malformed:
             rows.append({"reviewer": name, "id": rid, "problem": it.get("problem"), "truth": "fails" if it.get("outcome") != "pass" else "passes",
@@ -155,7 +188,7 @@ def grade_replies(name, folder):
         v = verdict(d.get("content")); bad = it["outcome"] != "pass"
         row = {"reviewer": name, "id": rid, "problem": it["problem"], "truth": "fails" if bad else "passes", "truth_detail": it.get("grade_detail"),
                "finish_reason": d.get("finish_reason"), "out_tok": d.get("out_tok"), "wall_s": d.get("wall_s"), "verdict": (v or {}).get("verdict")}
-        if not d: row["result"] = "not run"
+        if not present: row["result"] = "not run"
         elif v is None: row["result"] = "cut off" if d.get("finish_reason") == "length" else "no verdict"
         elif v["verdict"] == "correct": row["result"] = "missed" if bad else "correct accept"
         else:
@@ -178,27 +211,20 @@ def ask_bedrock(mid, folder, stop_at):
         raise SystemExit(f"review_track: unknown Bedrock model {mid!r}")
     if not isinstance(folder, str) or not folder.strip():
         raise SystemExit("review_track: REPLIES folder must not be empty")
-    if not math.isfinite(stop_at) or stop_at < 0:
+    if not _finite_nonnegative(stop_at):
         raise SystemExit("review_track: STOP_AT_USD must be a finite non-negative number")
     try:
         prompts = json.load(open(SET))
-        if not isinstance(prompts, list) or not all(isinstance(p, dict) and isinstance(p.get("id"), str) and p["id"] and p["id"] not in (".", "..")
-                                                      and not any(ch in p["id"] for ch in ("/", "\\", "\0")) and isinstance(p.get("prompt"), str) for p in prompts):
+        if not isinstance(prompts, list) or not all(isinstance(p, dict) and _simple_id(p.get("id")) and isinstance(p.get("prompt"), str) for p in prompts):
             raise ValueError("review set is not a list of {id, prompt} objects with simple ids")
+        if len({p["id"] for p in prompts}) != len(prompts):
+            raise ValueError("review set prompt ids must be unique")
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {SET}: {exc}")
     try:
         os.makedirs(folder, exist_ok=True)
     except OSError as exc:
         raise SystemExit(f"review_track: cannot create replies folder {folder}: {exc}")
-
-    def finite(value):
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-            return False
-        try:
-            return math.isfinite(float(value))
-        except OverflowError:
-            return False
 
     def cost_file(path):
         try:
@@ -209,24 +235,29 @@ def ask_bedrock(mid, folder, stop_at):
             raise SystemExit(f"review_track: cannot read reply {path}: expected a JSON object")
         if d.get("cost_usd") is not None:
             value = d["cost_usd"]
-            if not finite(value):
+            if not _finite_nonnegative(value):
                 raise SystemExit(f"review_track: invalid cost_usd in reply {path}")
             return value
         mt = d.get("max_tokens")  # no usage = worst case
-        if not finite(mt):
+        if not _finite_nonnegative(mt):
             raise SystemExit(f"review_track: reply {path} has neither cost_usd nor max_tokens")
         return run.BEDROCK_PRICE[mid][1] * mt / 1e6
 
+    def spent_usd():
+        paths = {os.path.join(folder, p["id"] + ".json") for p in prompts}
+        paths.update(glob.glob(os.path.join(folder, "rv*.json")))
+        return sum(cost_file(f) for f in sorted(paths) if os.path.exists(f))
+
     for p in prompts:
         fp = os.path.join(folder, p["id"] + ".json")
-        spent = sum(cost_file(f) for f in glob.glob(os.path.join(folder, "rv*.json")))
+        spent = spent_usd()
         if os.path.exists(fp): continue
         if spent >= stop_at: print(f"stopped before {p['id']}: ${spent:.4f} >= ${stop_at}"); break
         res, _ = run.call_bedrock(mid, "default", p["prompt"], ROOT)
         d = {"id": p["id"], "model": mid, "content": res["text"], **{k: res.get(k) for k in ("finish_reason", "in_tok", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "max_tokens", "error", "http_status")}}
         run.write_file_atomic(fp, json.dumps(d, indent=1))
         print(p["id"], d["finish_reason"], d["out_tok"], round(d["wall_s"], 1), d["cost_usd"], d["error"] or "", flush=True)
-    print(f"spent ${sum(cost_file(f) for f in glob.glob(os.path.join(folder, 'rv*.json'))):.4f}")
+    print(f"spent ${spent_usd():.4f}")
 
 
 USAGE = "usage: python3 -m tools.review_track pick | grade NAME REPLIES | ask-bedrock MODEL_ID REPLIES STOP_AT_USD"
@@ -254,7 +285,7 @@ def main(argv=None):
             stop_at = float(argv[3])
         except ValueError:
             usage_error(f"invalid STOP_AT_USD {argv[3]!r}")
-        if not math.isfinite(stop_at) or stop_at < 0:
+        if not _finite_nonnegative(stop_at):
             usage_error("STOP_AT_USD must be a finite non-negative number")
         ask_bedrock(argv[1], argv[2], stop_at)
     else:
