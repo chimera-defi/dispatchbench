@@ -47,6 +47,13 @@ def test_parse_codex_ignores_non_object_json_lines(monkeypatch):
     assert parsed["text"] == "ok" and parsed["in_tok"] == 0 and not parsed["error"]
 
 
+def test_parse_codex_ignores_non_string_item_type():
+    parsed = run.parse_codex(json.dumps({"type": "item.completed", "item": {"type": ["bad"]}}))
+    assert parsed["tool_items"] == 0
+    parsed = run.parse_codex(json.dumps({"type": "item.completed", "item": {"type": "tool_call"}}))
+    assert parsed["tool_items"] == 1
+
+
 @pytest.mark.parametrize("usage", [{"input_tokens": None}, {"input_tokens": "5"}, {"output_tokens": True, "reasoning_output_tokens": []}])
 def test_parse_codex_tolerates_non_numeric_usage(usage):
     parsed = run.parse_codex(json.dumps({"type": "turn.completed", "usage": usage}))
