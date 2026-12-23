@@ -88,6 +88,18 @@ def test_archived_reference_passes_existing_dispatchbench_grader(fixture, tmp_pa
     assert result["ok"], result
 
 
+def test_manifest_rejects_tampered_cache_key_and_policy():
+    manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
+    tampered = copy.deepcopy(manifest)
+    tampered["jobs"][0]["cache_key"] = "deadbeef"
+    with pytest.raises(ValueError, match="cache key does not match"):
+        plan.validate_manifest(tampered)
+    unlocked = copy.deepcopy(manifest)
+    unlocked["execution"]["commands"] = ["swarm-tuner run"]
+    with pytest.raises(ValueError, match="may not emit commands"):
+        plan.validate_manifest(unlocked)
+
+
 def test_offline_analysis_reports_paired_changes_failures_and_unmeasured_cost():
     manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
     rows = []

@@ -187,11 +187,36 @@ def build_manifest(provider_name, archive_path=FIXTURES):
     return manifest
 
 
+def manifest_cache_identity(manifest, job):
+    requested = manifest["requested"]
+    harness = manifest["harness"]
+    return {
+        "schema_version": 1,
+        "experiment": manifest["experiment"],
+        "provider": manifest["provider_name"],
+        "provider_model": requested["provider_model"],
+        "revision": requested["revision"],
+        "speed": requested["speed"],
+        "cli": harness["cli"],
+        "cli_version": harness["cli_version"],
+        "arm": job["arm"],
+        "request_args": job["request_args"],
+        "fixture_sha256": job["checkout"]["fixture_sha256"],
+        "test_sha256": job["tests"]["test_sha256"],
+        "timeout_s": job["timeout_s"],
+        "test_timeout_s": job["tests"]["timeout_s"],
+        "grader": job["tests"]["grader"],
+        "checkout": job["checkout"]["mode"]
+    }
+
+
 def validate_manifest(manifest):
+    if not isinstance(manifest, dict):
+        raise ValueError("manifest must be a JSON object")
     jobs = manifest.get("jobs", [])
     if manifest.get("status") != "blocked" or manifest.get("mode") != "plan-only":
         raise ValueError("this offline manifest must remain blocked and plan-only")
-    if len(jobs) != 20 or len({j["job_id"] for j in jobs}) != 20 or len({j["cache_key"] for j in jobs}) != 20:
+    if not isinstance(jobs, list) or len(jobs) != 20 or len({j["job_id"] for j in jobs}) != 20 or len({j["cache_key"] for j in jobs}) != 20:
         raise ValueError("manifest must contain twenty unique jobs and cache keys")
     for arm in ARMS:
         selected = [j for j in jobs if j["arm"] == arm]
@@ -216,6 +241,38 @@ def validate_manifest(manifest):
     first = [job["arm"] for job in sorted(jobs, key=lambda j: j["position"])[::2]]
     if first.count("low") != 5 or first.count("default") != 5:
         raise ValueError("arm-first order is not balanced")
+    if manifest.get("schema_version") != 1 or manifest.get("experiment") != "db-effort-pairs-1222" or manifest.get("issue") != 28020:
+        raise ValueError("invalid manifest header")
+    harness = manifest.get("harness") or {}
+    if (harness.get("cli") != "opencode" or harness.get("low_args") != ["--variant", "low"]
+            or harness.get("default_args") != [] or harness.get("display_only_flag_forbidden") != "--thinking"):
+        raise ValueError("invalid harness variant settings")
+    execution = manifest.get("execution") or {}
+    if (execution.get("commands") != [] or execution.get("paid_api") is not False
+            or execution.get("external_publishing") is not False or execution.get("source_checkout_mutations") is not False
+            or execution.get("quota_bypass") is not False or execution.get("existing_plan_capacity_only") is not True):
+        raise ValueError("blocked plan may not emit commands, spend, publish, mutate sources, or bypass quota")
+    cache = manifest.get("cache") or {}
+    if cache.get("infrastructure_retry_limit") != 1 or cache.get("retain_previous_attempts") is not True:
+        raise ValueError("invalid retry or failure-history policy")
+    order = manifest.get("order") or {}
+    if order.get("low_first_blocks") != 5 or order.get("default_first_blocks") != 5:
+        raise ValueError("arm-first order is not balanced")
+    archive = manifest.get("fixture_archive") or {}
+    if archive.get("fixtures_per_arm") != 10:
+        raise ValueError("ten fixtures per arm are required")
+    for job in jobs:
+        checkout = job.get("checkout") or {}
+        tests = job.get("tests") or {}
+        if job.get("timeout_s") != 900 or tests.get("timeout_s") != 300:
+            raise ValueError("trial and test timeouts must remain fixed")
+        if (checkout.get("mode") != "isolated-ephemeral" or checkout.get("source_checkout_read_only") is not True
+                or checkout.get("cleanup_required") is not True):
+            raise ValueError("every job requires an isolated read-only ephemeral checkout with cleanup")
+        if tests.get("grader") != "bench.agentic.run.hidden_pytest":
+            raise ValueError("the existing DispatchBench hidden pytest grader is required")
+        if job.get("cache_key") != digest(manifest_cache_identity(manifest, job)):
+            raise ValueError("cache key does not match the fixed job identity")
     return True
 
 
