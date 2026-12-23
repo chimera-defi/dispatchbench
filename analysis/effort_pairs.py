@@ -9,6 +9,7 @@ from pathlib import Path
 from analysis.stats import p90, paired_boot
 from analysis.terra_priority import wilson
 from bench.effort_pairs import ARMS, OUTPUT, PROVIDERS, load_archive
+from bench.fsutil import jsonl_lines
 
 N_BOOT = 10_000
 
@@ -228,7 +229,7 @@ def render(results):
 
 
 def read_rows(path):
-    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in jsonl_lines(Path(path).read_text()) if line.strip()]
 
 
 def main(argv=None):

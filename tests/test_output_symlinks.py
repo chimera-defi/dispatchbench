@@ -63,6 +63,31 @@ def test_summarize_refuses_symlinked_rows_file(tmp_path):
         summarize.load(str(link))
 
 
+def test_write_rows_and_effort_pairs_refuse_symlinked_parents_and_targets(tmp_path, monkeypatch):
+    from bench import effort_pairs, run
+    victim = tmp_path / "victim.txt"
+    victim.write_text("ORIGINAL")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    linked = tmp_path / "linked"
+    linked.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(SystemExit, match="symlinked directory"):
+        run.write_rows(str(linked / "rows.jsonl"), ['{"a": 1}\n'])
+    assert not (outside / "rows.jsonl").exists()
+
+    out = tmp_path / "out"
+    out.mkdir()
+    target = out / "opencode-go-fast.manifest.json"
+    target.symlink_to(victim)
+    with redirect_stdout(io.StringIO()):
+        effort_pairs.main(["--build", "--output-dir", str(out)])
+    assert victim.read_text() == "ORIGINAL"
+    assert not target.is_symlink() and target.read_text().startswith("{")
+    with pytest.raises(SystemExit, match="symlinked directory"):
+        effort_pairs.main(["--build", "--output-dir", str(linked)])
+    assert list(outside.iterdir()) == []
+
+
 def test_generated_files_refuse_symlinked_targets_and_parents(tmp_path, monkeypatch):
     import importlib.util
     import sys

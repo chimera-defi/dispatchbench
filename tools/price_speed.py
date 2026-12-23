@@ -16,8 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path: sys.path.insert(0, ROOT)
 from analysis.stats import p90
 from analysis.labels import span
+from bench.fsutil import jsonl_lines, read_regular
 REPS = {1, 2, 3}
-PRICES = json.load(open(os.path.join(ROOT, "results", "prices.json")))["models"]
+PRICES = json.loads(read_regular(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
 SRC = "AWS Bedrock list, us-west-2 on-demand standard, read 2026-12-02 (PLAN.md deviation 37)"
 PUBLIC = {
@@ -61,8 +62,7 @@ ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 re
 def _json_rows(path):
     rel = os.path.relpath(path, ROOT)
     try:
-        with open(path) as src:
-            lines = src.readlines()
+        lines = jsonl_lines(read_regular(path))
     except OSError as exc:
         raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
     rows = []
@@ -130,8 +130,7 @@ def stats(rs, fam=None):
 def _json(name):
     path = os.path.join(ROOT, "results", name)
     try:
-        with open(path) as src:
-            return json.load(src)
+        return json.loads(read_regular(path))
     except (OSError, ValueError) as exc:
         raise SystemExit(f"price_speed: cannot read results/{name}: {exc}")
 
@@ -188,8 +187,7 @@ def bedrock_spend_note():
         for path in glob.glob(os.path.join(ROOT, folder, "**", "*-function.jsonl"), recursive=True):
             rel = os.path.relpath(path, ROOT)
             try:
-                with open(path) as f:
-                    lines = f.readlines()
+                lines = jsonl_lines(read_regular(path))
             except OSError as exc:
                 raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
             for no, line in enumerate(lines, 1):
