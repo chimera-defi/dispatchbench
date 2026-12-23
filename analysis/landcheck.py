@@ -44,7 +44,7 @@ def git(*a):
         cmd += ["show", "--no-textconv", *a[1:]]
     else:
         cmd += list(a)
-    p = subprocess.run(cmd, capture_output=True, text=True, env=_git_env())
+    p = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", env=_git_env())  # a binary file is not an error
     if p.returncode != 0:
         raise GitError(a, p.returncode, p.stderr)
     return p.stdout
