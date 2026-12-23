@@ -259,9 +259,13 @@ def validate_manifest(manifest, archive_path=FIXTURES):
                      if k not in policy or k not in manifest or canonical(manifest[k]) != canonical(policy[k]))
     if changed:
         raise ValueError(f"fixed policy altered: {', '.join(changed)}")
+    archived = {fixture["id"]: fixture for fixture in load_archive(archive_path)["fixtures"]}
     for job in jobs:
         checkout = job.get("checkout") or {}
         tests = job.get("tests") or {}
+        fixture = archived.get(job.get("fixture_id"))
+        if fixture is None or checkout.get("fixture_sha256") != digest(fixture) or tests.get("test_sha256") != digest(fixture["test_source"]):
+            raise ValueError(f"job {job.get('job_id')}: fixture archive digests do not match the committed fixtures")
         if job.get("timeout_s") != 900 or tests.get("timeout_s") != 300:
             raise ValueError("trial and test timeouts must remain fixed")
         if (checkout.get("mode") != "isolated-ephemeral" or checkout.get("source_checkout_read_only") is not True
