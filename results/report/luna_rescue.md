@@ -6,7 +6,7 @@
 | C: shell on, told to test its code before answering | 29/35 | $0.0036 | $0 | 21.9 |
 | D: luna-medium, stripped harness | 21/35 | $0.0012 | $0 | 8.4 |
 | D: luna-high, stripped harness | 31/35 | $0.0010 | $0 | 13.2 |
-| E (original run, prompt not kept): luna-low answer, then haiku-low reviews and repairs it | 35/35 | $0.0035 | $0.0027 | 27.4 |
+| E (original run): luna-low answer, then haiku-low reviews and repairs it | 35/35 | $0.0035 | $0.0027 | 27.4 |
 | F: haiku-low writes a plan, luna-low builds from it | 30/35 | $0.0034 | $0.0023 | 22.1 |
 | F: haiku-low writes a plan, luna-high (stripped harness) builds from it | 31/35 | $0.0036 | $0.0022 | 27.4 |
 | G: luna-high (stripped) builds; haiku-low repairs only if the statement's examples fail | 32/35 | $0.0014 | $0.00030 | 10.6 |

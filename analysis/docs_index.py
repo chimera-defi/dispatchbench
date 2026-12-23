@@ -79,7 +79,7 @@ NOTES = {
     "results/appendix/isolation/harness_bias.jsonl": ("Clean-home harness-bias cells", f"[bench/isolated.py]({OLD}bench/isolated.py)", "dataset"),
     "results/appendix/isolation/main.jsonl": ("Clean-home main-ladder cells", f"[bench/isolated.py]({OLD}bench/isolated.py)", "dataset"),
     "results/appendix/isolation/rescue.jsonl": ("Clean-home rescue cells", f"[bench/isolated.py]({OLD}bench/isolated.py)", "dataset"),
-    "results/appendix/luna_rescue.jsonl": ("Rescue pipeline arms on the hard problems luna missed", "appendix arm runners (B1 to E not kept; F and G removed, see PLAN.md)", "luna_rescue"),
+    "results/appendix/luna_rescue.jsonl": ("Rescue pipeline arms on the hard problems luna missed", "appendix arm runners (B to E in tools/codex_prune/; F and G removed, see PLAN.md)", "luna_rescue"),
     "results/dataset.json": ("The one file every renderer reads: rows (config x set, with the pass rule), facts, tables, generated_from (jsonl + sha256). Generated", "analysis.dataset (`make report`)", "charts, report, page, grok, raw_runs, audit"),
     "results/devin": ("Three real-task receipts for the Devin access check (diffs, outputs, times)", "by hand from the run", "humans; not on the page"),
     "results/devin-2-1.md": ("Devin access map and comparison table", "by hand from the run", "humans; not on the page"),

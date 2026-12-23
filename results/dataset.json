@@ -28906,7 +28906,7 @@
    "display": "luna-low+haiku-low-repair",
    "family": "Codex",
    "category": "rescue pipeline",
-   "what": "Arm E (original run, prompt not kept): luna-low answers, haiku-low reviews and repairs",
+   "what": "Arm E (original run): luna-low answers, haiku-low reviews and repairs",
    "set": "rescue arms",
    "derived": false,
    "files": [
@@ -46538,7 +46538,7 @@
    "rule": "function tests (reference + brute force)"
   },
   "luna-low+haiku-low-repair": {
-   "label": "E (original run, prompt not kept): luna-low answer, then haiku-low reviews and repairs it",
+   "label": "E (original run): luna-low answer, then haiku-low reviews and repairs it",
    "passes": 35,
    "n": 35,
    "usd_per_pass": 0.003481,
@@ -71693,7 +71693,7 @@
      "13.2"
     ],
     [
-     "E (original run, prompt not kept): luna-low answer, then haiku-low reviews and repairs it",
+     "E (original run): luna-low answer, then haiku-low reviews and repairs it",
      "35/35",
      "$0.0035",
      "27.4"
@@ -104120,7 +104120,7 @@
     "display": "luna-low+haiku-low-repair",
     "family": "Codex",
     "category": "rescue pipeline",
-    "what": "Arm E (original run, prompt not kept): luna-low answers, haiku-low reviews and repairs",
+    "what": "Arm E (original run): luna-low answers, haiku-low reviews and repairs",
     "set": "rescue arms",
     "derived": false,
     "files": [
@@ -135254,7 +135254,7 @@
     "display": "luna-low+haiku-low-repair",
     "family": "Codex",
     "category": "rescue pipeline",
-    "what": "Arm E (original run, prompt not kept): luna-low answers, haiku-low reviews and repairs",
+    "what": "Arm E (original run): luna-low answers, haiku-low reviews and repairs",
     "set": "everything pooled",
     "derived": true,
     "files": [
