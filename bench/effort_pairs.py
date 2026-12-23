@@ -147,6 +147,16 @@ def fixed_policy(provider_name, fixture_archive):
     }
 
 
+def archive_identity(archive_path=FIXTURES):
+    path = Path(archive_path)
+    return {
+        "path": path.resolve().relative_to(ROOT).as_posix(),
+        "archive_id": load_archive(path)["archive_id"],
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "fixtures_per_arm": 10
+    }
+
+
 def build_manifest(provider_name, archive_path=FIXTURES):
     if provider_name not in PROVIDERS:
         raise ValueError(f"unknown provider: {provider_name}")
@@ -182,14 +192,8 @@ def build_manifest(provider_name, archive_path=FIXTURES):
                     "timeout_s": fixture["test_timeout_s"]
                 }
             })
-    fixture_archive = {
-        "path": Path(archive_path).resolve().relative_to(ROOT).as_posix(),
-        "archive_id": archive["archive_id"],
-        "sha256": hashlib.sha256(Path(archive_path).read_bytes()).hexdigest(),
-        "fixtures_per_arm": 10
-    }
-    manifest = {**fixed_policy(provider_name, fixture_archive), "jobs": jobs}
-    validate_manifest(manifest)
+    manifest = {**fixed_policy(provider_name, archive_identity(archive_path)), "jobs": jobs}
+    validate_manifest(manifest, archive_path)
     return manifest
 
 
@@ -216,7 +220,7 @@ def manifest_cache_identity(manifest, job):
     }
 
 
-def validate_manifest(manifest):
+def validate_manifest(manifest, archive_path=FIXTURES):
     if not isinstance(manifest, dict):
         raise ValueError("manifest must be a JSON object")
     jobs = manifest.get("jobs", [])
@@ -250,14 +254,11 @@ def validate_manifest(manifest):
     provider_name = manifest.get("provider_name")
     if not isinstance(provider_name, str) or provider_name not in PROVIDERS:
         raise ValueError(f"unknown provider: {provider_name}")
-    policy = fixed_policy(provider_name, manifest.get("fixture_archive"))
+    policy = fixed_policy(provider_name, archive_identity(archive_path))
     changed = sorted(k for k in policy.keys() | (manifest.keys() - {"jobs"})
                      if k not in policy or k not in manifest or canonical(manifest[k]) != canonical(policy[k]))
     if changed:
         raise ValueError(f"fixed policy altered: {', '.join(changed)}")
-    archive = manifest.get("fixture_archive") or {}
-    if archive.get("fixtures_per_arm") != 10:
-        raise ValueError("ten fixtures per arm are required")
     for job in jobs:
         checkout = job.get("checkout") or {}
         tests = job.get("tests") or {}

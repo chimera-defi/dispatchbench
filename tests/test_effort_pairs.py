@@ -100,13 +100,23 @@ def test_manifest_rejects_tampered_cache_key_and_policy():
         plan.validate_manifest(unlocked)
     for section, field, value in [("requested", "speed", "slow"), ("harness", "cli_version", "9.9.9"),
                                   ("harness", "id_fields_required", []), ("execution", "paid_api", 0),
-                                  ("order", "seed", "other"), ("cache", "root", "elsewhere")]:
+                                  ("order", "seed", "other"), ("cache", "root", "elsewhere"),
+                                  ("fixture_archive", "sha256", "0" * 64), ("fixture_archive", "path", "other.json"),
+                                  ("fixture_archive", "archive_id", "other")]:
         changed = copy.deepcopy(manifest)
         changed[section][field] = value
         for job in changed["jobs"]:   # keys recomputed to match the edit must not hide it
             job["cache_key"] = plan.digest(plan.manifest_cache_identity(changed, job))
         with pytest.raises(ValueError, match=f"fixed policy altered: {section}"):
             plan.validate_manifest(changed)
+
+
+@pytest.mark.parametrize("value", [None, "x", []])
+def test_manifest_rejects_a_fixture_archive_of_the_wrong_type(value):
+    manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
+    manifest["fixture_archive"] = value
+    with pytest.raises(ValueError, match="fixed policy altered: fixture_archive"):
+        plan.validate_manifest(manifest)
 
 
 def test_offline_analysis_reports_paired_changes_failures_and_unmeasured_cost():
