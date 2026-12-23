@@ -57,6 +57,29 @@ def test_merge_drops_covers_tools_scripts(monkeypatch):
     monkeypatch.setattr(landcheck, "git", lambda *args: responses[args])
     assert landcheck.merge_drops("main") == ["merge m123 dropped tools/probe.py: lost probe line"]
 
+
+def test_merge_drops_covers_non_python_tools_files(monkeypatch):
+    responses = {
+        ("log", "--merges", "--format=%H %h", "main..HEAD"): "mergehash m123\n",
+        ("rev-list", "--parents", "-n1", "mergehash"): "mergehash p1 p2",
+        ("merge-base", "p1", "p2"): "basehash",
+        ("diff", "--name-only", "basehash", "p1"): "tools/run_codex62.sh\n",
+        ("diff", "--name-only", "basehash", "p2"): "",
+        ("show", "mergehash:tools/run_codex62.sh"): "kept\n",
+        ("diff", "-U0", "basehash", "p1", "--", "tools/run_codex62.sh"): (
+            "diff --git a/tools/run_codex62.sh b/tools/run_codex62.sh\n"
+            "--- a/tools/run_codex62.sh\n"
+            "+++ b/tools/run_codex62.sh\n"
+            "@@ -0,0 +1,2 @@\n"
+            "+kept\n"
+            "+lost launcher line\n"
+        ),
+    }
+
+    monkeypatch.setattr(landcheck, "git", lambda *args: responses[args])
+    assert landcheck.merge_drops("main") == ["merge m123 dropped tools/run_codex62.sh: lost launcher line"]
+
+
 def test_merge_drops_checks_every_octopus_parent(monkeypatch):
     responses = {
         ("log", "--merges", "--format=%H %h", "main..HEAD"): "mergehash m123\n",

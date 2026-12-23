@@ -18,7 +18,7 @@ PAGE = "results/report/page.html"
 ERGO_PAGE = "results/report/ergo.html"
 USED = "results/report/facts_used.json"
 ALLOW = "docs/landcheck_allow.json"
-SRC = re.compile(r"^(docs/.*\.tmpl\.md|docs/page/.*|analysis/.*\.py|bench/.*\.py|tests/.*\.py|tools/.*\.py|Makefile)$")
+SRC = re.compile(r"^(docs/.*\.tmpl\.md|docs/page/.*|analysis/.*\.py|bench/.*\.py|tests/.*\.py|tools/.*|Makefile)$")
 
 
 def _git_env():
