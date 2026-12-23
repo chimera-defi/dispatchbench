@@ -72,7 +72,12 @@ def redact_secret(text, key):
                 literal_json.replace("/", "\\/"), key.replace("/", "\\/")}
     for variant in sorted((v for v in variants if v), key=len, reverse=True):
         text = text.replace(variant, "[REDACTED]")
-    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote(key), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}:
+    try:
+        key.encode("utf-8")
+        quoted = {urllib.parse.quote(key, safe=""), urllib.parse.quote(key), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}
+    except UnicodeEncodeError:  # an env value can carry undecodable bytes (lone surrogates); quote() cannot encode them
+        quoted = set()
+    for form in quoted:
         if form: text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
     for echo in _encoded_echoes(key):
         text = text.replace(echo, "[REDACTED]")

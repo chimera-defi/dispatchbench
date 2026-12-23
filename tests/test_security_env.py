@@ -196,6 +196,12 @@ def test_env_secret_scrub_handles_encoded_forms(monkeypatch):
         assert key not in out and enc not in out and enc.lower() not in out and text not in out and "[REDACTED]" in out, out
 
 
+def test_env_secret_scrub_survives_non_utf8_secret_values():
+    key = b"\xff\xfeSECRET".decode("utf-8", "surrogateescape")
+    out = sandbox_env.scrub_secrets("leak " + key + " end", {"FAKE_API_KEY": key})
+    assert key not in out and "[REDACTED]" in out
+
+
 def test_env_secret_scrub_handles_astral_unicode_escapes():
     key = "\U0001f600secret!"
     variants = (key, json.dumps(key)[1:-1], "\\U%08x" % ord(key[0]) + key[1:],
