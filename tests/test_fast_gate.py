@@ -82,6 +82,26 @@ def test_batch_exec_does_not_signal_reaped_child_when_group_is_gone(tmp_path):
     assert marker.read_text() == "[]"
 
 
+def test_batch_exec_preload_keeps_module_chatter_off_stdout(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from bench.sandbox_env import sandbox_env
+
+    script = str(Path(__file__).resolve().parents[1] / "bench" / "batch_exec.py")
+    jobs = tmp_path / "jobs.json"
+    work = tmp_path / "work"
+    work.mkdir()
+    # `import this` prints the Zen of Python at import time; preload imports it
+    # once, so without the redirect its chatter lands ahead of the JSON result.
+    jobs.write_text(json.dumps([{"code": "import this\ndef f(x):\n    return x + 1\n", "func": "f", "cases": [[1]], "wall_s": 5}]))
+    r = subprocess.run([sys.executable, "-I", script, str(jobs), str(work)], capture_output=True, text=True, check=True, env=sandbox_env())
+    data = json.loads(r.stdout)
+    assert data[0]["status"] == "ok" and data[0]["results"][0]["out"] == 2
+
+
 def test_visible_verdict_compares_exact_json_types():
     pid = "p01_overlap_minutes"
     ok = [{"out": 5, "s": 0.0}, {"out": 0, "s": 0.0}, {"out": 5, "s": 0.0}]

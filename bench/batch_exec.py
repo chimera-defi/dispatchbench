@@ -132,11 +132,25 @@ def preload(jobs):
                 names.update(a.name.split(".")[0] for a in node.names)
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 names.add(node.module.split(".")[0])
-    for name in sorted(names & sys.stdlib_module_names):
-        try:
-            __import__(name)
-        except Exception:
-            pass
+    # Importing a module runs its top-level code: keep module chatter (this,
+    # antigravity, ...) off the result stream and away from inherited pipes.
+    saved = [os.dup(1), os.dup(2)]
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(devnull, 1)
+        os.dup2(devnull, 2)
+        for name in sorted(names & sys.stdlib_module_names):
+            try:
+                __import__(name)
+            except Exception:
+                pass
+        sys.stdout.flush()
+        sys.stderr.flush()
+    finally:
+        os.close(devnull)
+        for fd in (1, 2):
+            os.dup2(saved[fd - 1], fd)
+            os.close(saved[fd - 1])
     json.dumps([])
     warm = os.path.join(work_dir, "_warm.py")
     with open(warm, "w") as f:
