@@ -57,6 +57,49 @@ def test_merge_drops_covers_tools_scripts(monkeypatch):
     monkeypatch.setattr(landcheck, "git", lambda *args: responses[args])
     assert landcheck.merge_drops("main") == ["merge m123 dropped tools/probe.py: lost probe line"]
 
+
+def test_merge_drops_covers_non_python_tools_files(monkeypatch):
+    responses = {
+        ("log", "--merges", "--format=%H %h", "main..HEAD"): "mergehash m123\n",
+        ("rev-list", "--parents", "-n1", "mergehash"): "mergehash p1 p2",
+        ("merge-base", "p1", "p2"): "basehash",
+        ("diff", "--name-only", "basehash", "p1"): "tools/run_codex62.sh\n",
+        ("diff", "--name-only", "basehash", "p2"): "",
+        ("show", "mergehash:tools/run_codex62.sh"): "kept\n",
+        ("diff", "-U0", "basehash", "p1", "--", "tools/run_codex62.sh"): (
+            "diff --git a/tools/run_codex62.sh b/tools/run_codex62.sh\n"
+            "--- a/tools/run_codex62.sh\n"
+            "+++ b/tools/run_codex62.sh\n"
+            "@@ -0,0 +1,2 @@\n"
+            "+kept\n"
+            "+lost launcher line\n"
+        ),
+    }
+
+    monkeypatch.setattr(landcheck, "git", lambda *args: responses[args])
+    assert landcheck.merge_drops("main") == ["merge m123 dropped tools/run_codex62.sh: lost launcher line"]
+
+
+def test_merge_drops_reads_past_a_binary_tools_file(monkeypatch, tmp_path):
+    def run(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args],
+                       cwd=tmp_path, check=True, capture_output=True)
+
+    tools = tmp_path / "tools"; tools.mkdir()
+    run("init", "-q", "-b", "main")
+    (tools / "run.sh").write_text("first line\n"); run("add", "."); run("commit", "-qm", "base")
+    run("checkout", "-qb", "side")
+    (tools / "icon.png").write_bytes(b"\x89PNG\x00\xff\xfe\n")
+    (tools / "latin.txt").write_bytes(b"caf\xe9 kept\n")
+    (tools / "run.sh").write_text("first line\nlost launcher line\n"); run("add", "."); run("commit", "-qm", "side")
+    run("checkout", "-q", "main"); run("commit", "-qm", "main", "--allow-empty")
+    run("merge", "-q", "--no-ff", "--no-commit", "side")
+    (tools / "run.sh").write_text("first line\n"); run("add", "."); run("commit", "-qm", "merge")
+    monkeypatch.chdir(tmp_path)
+    drops = landcheck.merge_drops("main~1")
+    assert len(drops) == 1 and drops[0].endswith("dropped tools/run.sh: lost launcher line")
+
+
 def test_merge_drops_checks_every_octopus_parent(monkeypatch):
     responses = {
         ("log", "--merges", "--format=%H %h", "main..HEAD"): "mergehash m123\n",

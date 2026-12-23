@@ -1,0 +1,30 @@
+"""Edge cases in analysis/page.py found in review: a render must not crash on a valid but unusual dataset."""
+from analysis import dataset, page
+
+
+def view():
+    return dataset.view(dataset.read())
+
+
+def test_grid_renders_when_the_l7_set_is_empty():
+    s = view()
+    s["hard"] = {}
+    out = page.grid(s)
+    assert 'class="grid"' in out and "L7 set" not in out
+
+
+def test_speed_cost_renders_a_very_slow_config():
+    s = view()
+    slow = dict(s["configs"]["haiku-low"])
+    slow["latency_s"] = dict(slow["latency_s"], median=500.0)
+    s["configs"] = {**s["configs"], "haiku-low": slow}
+    svg, frontier = page.speed_cost(s, free=False)
+    assert svg.startswith("<div") and frontier
+
+
+def test_short_table_inkling_block_with_no_finished_calls():
+    s = view()
+    s["inkling"] = {k: dict(v) if isinstance(v, dict) else v for k, v in s["inkling"].items()}
+    s["inkling"]["colab"] = dict(s["inkling"]["colab"], finished=0, finished_passes=0)
+    out = page.short_table(s, dataset.need)
+    assert "0/0" in out

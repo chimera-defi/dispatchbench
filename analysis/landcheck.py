@@ -18,7 +18,7 @@ PAGE = "results/report/page.html"
 ERGO_PAGE = "results/report/ergo.html"
 USED = "results/report/facts_used.json"
 ALLOW = "docs/landcheck_allow.json"
-SRC = re.compile(r"^(docs/.*\.tmpl\.md|docs/page/.*|analysis/.*\.py|bench/.*\.py|tests/.*\.py|tools/.*\.py|Makefile)$")
+SRC = re.compile(r"^(docs/.*\.tmpl\.md|docs/page/.*|analysis/.*\.py|bench/.*\.py|tests/.*\.py|tools/.*|Makefile)$")
 
 
 def _git_env():
@@ -44,7 +44,7 @@ def git(*a):
         cmd += ["show", "--no-textconv", *a[1:]]
     else:
         cmd += list(a)
-    p = subprocess.run(cmd, capture_output=True, text=True, env=_git_env())
+    p = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", env=_git_env())  # a binary file is not an error
     if p.returncode != 0:
         raise GitError(a, p.returncode, p.stderr)
     return p.stdout

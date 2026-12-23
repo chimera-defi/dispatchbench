@@ -570,7 +570,8 @@ def speed_cost(s, free=None, problem_set="main"):
         p["on"] = p in fr
         p["quiet"] = p["y"] == 0 and not p["on"] and not pick(p["c"])
     d = (f"M{X(fr[0]['x']):.1f} {Y(fr[0]['y']):.1f}" + "".join(f" H{X(p['x']):.1f} V{Y(p['y']):.1f}" for p in fr[1:]) + f" H{W - R}") if fr else ""
-    step = next(v for v in (5, 10, 20, 25, 50) if len(range(xmin, xmax + 1, v)) <= 8)
+    step = next((v for v in (5, 10, 20, 25, 50, 100, 200, 250, 500) if len(range(xmin, xmax + 1, v)) <= 8),
+                max(5, math.ceil((xmax - xmin) / 8)))
     xt = [(v, f"{v} s") for v in range(xmin, xmax + 1, step)]
     # Keep unlabelled 5 s gridlines alongside the existing 1 s minor grid.
     minor = sorted(({v for v in range(xmin + 1, xmax) if v % 5}
@@ -627,7 +628,7 @@ def grid(s, grok=None):
     out += [f'<div style="color:{FAM(c)}" class="h{" fast" if c.endswith("-fast") else " devin" if c in configs.DEVIN_CONFIGS + configs.DEVIN_FLASH else " hetzner" if c in configs.HETZNER_CONFIGS else " inkling" if c in inkling else ""}"'
             + (f' title="{esc(s["facts"]["devin_group"])}"' if c in configs.DEVIN_CONFIGS else f' title="{esc(configs.HETZNER_NOTE)}"' if c in configs.HETZNER_CONFIGS else "") + f'>{esc(DISP(c))}</div>' for c in cols]
     for p in probs + hard:
-        if p == hard[0]: out.append('<div class="set-separator" style="grid-column:1 / -1">L7 set</div>')
+        if hard and p == hard[0]: out.append('<div class="set-separator" style="grid-column:1 / -1">L7 set</div>')
         rung = s["problems"][p]["rung"] if p in main else 7
         out.append(f'<div class="m">{plabel_html(p, rung)}'
                    f'<span class="lc {LC[p].lower()}" title="{LC[p]}: my LeetCode difficulty guess">{LC[p][0]}</span></div>')
@@ -959,7 +960,7 @@ def short_table(s, need):
     # One rule for every lane: a call cut at the cap is not measured, so the pill counts finished calls and names what was cut.
     ink_cut = lambda b: {"passes": b["finished_passes"], "n": b["finished"], "not_measured": b["cut"], "not_measured_problems": b["cut_problems"]}
     ink_rows = [row(DISP(c) + extra, FAM(configs.COLAB_CONFIG if extra else c), b["finished_passes"], b["finished"], None, None, b["median_s"],
-                    f"cap-limited: {b['cut']} of {ink['n']} cut" if b["cut"] > 1 else verdict, rate=b["finished_passes"] / b["finished"], key=s["facts"]["verdict_key"],
+                    f"cap-limited: {b['cut']} of {ink['n']} cut" if b["cut"] > 1 else verdict, rate=b["finished_passes"] / b["finished"] if b["finished"] else 0.0, key=s["facts"]["verdict_key"],
                     cost_label=f"est. {s['facts'][fact]}" + (dataset.FINISHED_ONLY if b["cut"] else "") + " from " + ("compute units" if c == configs.COLAB_CONFIG else "box-hours"), set_name=name, pass_label=pill_label(ink_cut(b)))
                 for c, extra, b, name, verdict, fact in (
                     (configs.INKLING_PRIMARY, "", ink.get("primary"), "primary, frozen", "primary, no retries", "inkling_pp_primary"),
