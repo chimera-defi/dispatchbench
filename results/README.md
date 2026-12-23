@@ -67,7 +67,7 @@ Rows = non-empty lines, as in [docs/RAW_RUNS.md](../docs/RAW_RUNS.md), which add
 | `results/appendix/isolation/harness_bias.jsonl` | 60 | 1 | 2026-10-25 |  | Clean-home harness-bias cells | [bench/isolated.py](https://github.com/chimera-defi/dispatchbench/blob/b9fc17b/bench/isolated.py) | dataset |
 | `results/appendix/isolation/main.jsonl` | 60 | 1 | 2026-10-25 |  | Clean-home main-ladder cells | [bench/isolated.py](https://github.com/chimera-defi/dispatchbench/blob/b9fc17b/bench/isolated.py) | dataset |
 | `results/appendix/isolation/rescue.jsonl` | 258 | 8 |  |  | Clean-home rescue cells | [bench/isolated.py](https://github.com/chimera-defi/dispatchbench/blob/b9fc17b/bench/isolated.py) | dataset |
-| `results/appendix/luna_rescue.jsonl` | 525 | 15 |  | rescue | Rescue pipeline arms on the hard problems luna missed | appendix arm runners (B1 to E not kept; F and G removed, see PLAN.md) | luna_rescue |
+| `results/appendix/luna_rescue.jsonl` | 525 | 15 |  | rescue | Rescue pipeline arms on the hard problems luna missed | appendix arm runners (B to E in tools/codex_prune/; F and G removed, see PLAN.md) | luna_rescue |
 | `results/quality.jsonl` | 1140 | 16 |  |  | Code-quality measurements of passing solutions, scored once | [bench/quality/](https://github.com/chimera-defi/dispatchbench/blob/b9fc17b/bench/quality/run.py) (removed; PLAN.md deviation 17) | dataset (quality table) |
 
 ### Other files and folders (30)
