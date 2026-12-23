@@ -119,6 +119,22 @@ def test_manifest_rejects_a_fixture_archive_of_the_wrong_type(value):
         plan.validate_manifest(manifest)
 
 
+def test_jobs_must_carry_the_committed_fixture_archive_digests():
+    manifest = plan.build_manifest("opencode-go-fast")
+    def tamper(mutate):
+        changed = copy.deepcopy(manifest)
+        fixture_id = changed["jobs"][0]["fixture_id"]
+        for job in changed["jobs"]:
+            if job["fixture_id"] == fixture_id:
+                mutate(job)
+            job["cache_key"] = plan.digest(plan.manifest_cache_identity(changed, job))
+        with pytest.raises(ValueError, match="fixture archive digests"):
+            plan.validate_manifest(changed)
+    tamper(lambda job: job.update(fixture_id="ghost-" + job["fixture_id"]))
+    tamper(lambda job: job["checkout"].update(fixture_sha256="f" * 64))
+    tamper(lambda job: job["tests"].update(test_sha256="e" * 64))
+
+
 def test_offline_analysis_reports_paired_changes_failures_and_unmeasured_cost():
     manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
     rows = []
