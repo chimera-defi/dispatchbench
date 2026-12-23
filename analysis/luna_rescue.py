@@ -74,5 +74,7 @@ def main(output=None):
 
 
 if __name__ == "__main__":
-    import sys
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", help="write the table to this file instead of stdout")
+    main(parser.parse_args().output)
