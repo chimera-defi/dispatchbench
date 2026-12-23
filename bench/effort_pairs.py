@@ -99,6 +99,54 @@ def cache_identity(provider_name, provider, fixture, arm):
     }
 
 
+def fixed_policy(provider_name, fixture_archive):
+    """Everything in a manifest except its jobs: build_manifest writes it, validate_manifest pins it."""
+    provider = PROVIDERS[provider_name]
+    return {
+        "schema_version": 1,
+        "experiment": "db-effort-pairs-1222",
+        "issue": 28020,
+        "provider_name": provider_name,
+        "status": "blocked",
+        "mode": "plan-only",
+        "requested": {k: provider[k] for k in ("provider", "provider_model", "model", "revision", "speed")},
+        "harness": {
+            "cli": "opencode",
+            "cli_version": "1.19.6",
+            "low_args": ["--variant", "low"],
+            "default_args": [],
+            "display_only_flag_forbidden": "--thinking",
+            "effective_fields_required": ["model", "revision", "speed", "thinking"],
+            "id_fields_required": ["request", "session", "checkout", "grade"]
+        },
+        "fixture_archive": fixture_archive,
+        "order": {
+            "design": "randomized complete blocks with five low-first and five default-first pairs",
+            "seed": f"28020:{provider_name}",
+            "low_first_blocks": 5,
+            "default_first_blocks": 5
+        },
+        "cache": {
+            "root": "cache/effort_pairs",
+            "identity": "sha256 of fixed request, fixture, tests, timeouts, grader, CLI, and checkout identity",
+            "successful_hit": "reuse without a model call",
+            "infrastructure_retry_limit": 1,
+            "retain_previous_attempts": True
+        },
+        "execution": {
+            "executable": "swarm-tuner",
+            "commands": [],
+            "command_status": "not emitted: executable unavailable and command syntax unverified",
+            "existing_plan_capacity_only": True,
+            "paid_api": False,
+            "external_publishing": False,
+            "source_checkout_mutations": False,
+            "quota_bypass": False
+        },
+        "blockers": provider["blockers"]
+    }
+
+
 def build_manifest(provider_name, archive_path=FIXTURES):
     if provider_name not in PROVIDERS:
         raise ValueError(f"unknown provider: {provider_name}")
@@ -134,55 +182,13 @@ def build_manifest(provider_name, archive_path=FIXTURES):
                     "timeout_s": fixture["test_timeout_s"]
                 }
             })
-    manifest = {
-        "schema_version": 1,
-        "experiment": "db-effort-pairs-1222",
-        "issue": 28020,
-        "provider_name": provider_name,
-        "status": "blocked",
-        "mode": "plan-only",
-        "requested": {k: provider[k] for k in ("provider", "provider_model", "model", "revision", "speed")},
-        "harness": {
-            "cli": "opencode",
-            "cli_version": "1.19.6",
-            "low_args": ["--variant", "low"],
-            "default_args": [],
-            "display_only_flag_forbidden": "--thinking",
-            "effective_fields_required": ["model", "revision", "speed", "thinking"],
-            "id_fields_required": ["request", "session", "checkout", "grade"]
-        },
-        "fixture_archive": {
-            "path": Path(archive_path).resolve().relative_to(ROOT).as_posix(),
-            "archive_id": archive["archive_id"],
-            "sha256": hashlib.sha256(Path(archive_path).read_bytes()).hexdigest(),
-            "fixtures_per_arm": 10
-        },
-        "order": {
-            "design": "randomized complete blocks with five low-first and five default-first pairs",
-            "seed": f"28020:{provider_name}",
-            "low_first_blocks": 5,
-            "default_first_blocks": 5
-        },
-        "cache": {
-            "root": "cache/effort_pairs",
-            "identity": "sha256 of fixed request, fixture, tests, timeouts, grader, CLI, and checkout identity",
-            "successful_hit": "reuse without a model call",
-            "infrastructure_retry_limit": 1,
-            "retain_previous_attempts": True
-        },
-        "execution": {
-            "executable": "swarm-tuner",
-            "commands": [],
-            "command_status": "not emitted: executable unavailable and command syntax unverified",
-            "existing_plan_capacity_only": True,
-            "paid_api": False,
-            "external_publishing": False,
-            "source_checkout_mutations": False,
-            "quota_bypass": False
-        },
-        "blockers": provider["blockers"],
-        "jobs": jobs
+    fixture_archive = {
+        "path": Path(archive_path).resolve().relative_to(ROOT).as_posix(),
+        "archive_id": archive["archive_id"],
+        "sha256": hashlib.sha256(Path(archive_path).read_bytes()).hexdigest(),
+        "fixtures_per_arm": 10
     }
+    manifest = {**fixed_policy(provider_name, fixture_archive), "jobs": jobs}
     validate_manifest(manifest)
     return manifest
 
@@ -241,23 +247,14 @@ def validate_manifest(manifest):
     first = [job["arm"] for job in sorted(jobs, key=lambda j: j["position"])[::2]]
     if first.count("low") != 5 or first.count("default") != 5:
         raise ValueError("arm-first order is not balanced")
-    if manifest.get("schema_version") != 1 or manifest.get("experiment") != "db-effort-pairs-1222" or manifest.get("issue") != 28020:
-        raise ValueError("invalid manifest header")
-    harness = manifest.get("harness") or {}
-    if (harness.get("cli") != "opencode" or harness.get("low_args") != ["--variant", "low"]
-            or harness.get("default_args") != [] or harness.get("display_only_flag_forbidden") != "--thinking"):
-        raise ValueError("invalid harness variant settings")
-    execution = manifest.get("execution") or {}
-    if (execution.get("commands") != [] or execution.get("paid_api") is not False
-            or execution.get("external_publishing") is not False or execution.get("source_checkout_mutations") is not False
-            or execution.get("quota_bypass") is not False or execution.get("existing_plan_capacity_only") is not True):
-        raise ValueError("blocked plan may not emit commands, spend, publish, mutate sources, or bypass quota")
-    cache = manifest.get("cache") or {}
-    if cache.get("infrastructure_retry_limit") != 1 or cache.get("retain_previous_attempts") is not True:
-        raise ValueError("invalid retry or failure-history policy")
-    order = manifest.get("order") or {}
-    if order.get("low_first_blocks") != 5 or order.get("default_first_blocks") != 5:
-        raise ValueError("arm-first order is not balanced")
+    provider_name = manifest.get("provider_name")
+    if not isinstance(provider_name, str) or provider_name not in PROVIDERS:
+        raise ValueError(f"unknown provider: {provider_name}")
+    policy = fixed_policy(provider_name, manifest.get("fixture_archive"))
+    changed = sorted(k for k in policy.keys() | (manifest.keys() - {"jobs"})
+                     if k not in policy or k not in manifest or canonical(manifest[k]) != canonical(policy[k]))
+    if changed:
+        raise ValueError(f"fixed policy altered: {', '.join(changed)}")
     archive = manifest.get("fixture_archive") or {}
     if archive.get("fixtures_per_arm") != 10:
         raise ValueError("ten fixtures per arm are required")

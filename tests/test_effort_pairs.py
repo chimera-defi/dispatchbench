@@ -96,8 +96,17 @@ def test_manifest_rejects_tampered_cache_key_and_policy():
         plan.validate_manifest(tampered)
     unlocked = copy.deepcopy(manifest)
     unlocked["execution"]["commands"] = ["swarm-tuner run"]
-    with pytest.raises(ValueError, match="may not emit commands"):
+    with pytest.raises(ValueError, match="fixed policy altered: execution"):
         plan.validate_manifest(unlocked)
+    for section, field, value in [("requested", "speed", "slow"), ("harness", "cli_version", "9.9.9"),
+                                  ("harness", "id_fields_required", []), ("execution", "paid_api", 0),
+                                  ("order", "seed", "other"), ("cache", "root", "elsewhere")]:
+        changed = copy.deepcopy(manifest)
+        changed[section][field] = value
+        for job in changed["jobs"]:   # keys recomputed to match the edit must not hide it
+            job["cache_key"] = plan.digest(plan.manifest_cache_identity(changed, job))
+        with pytest.raises(ValueError, match=f"fixed policy altered: {section}"):
+            plan.validate_manifest(changed)
 
 
 def test_offline_analysis_reports_paired_changes_failures_and_unmeasured_cost():

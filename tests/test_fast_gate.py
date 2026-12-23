@@ -100,6 +100,11 @@ def test_batch_exec_preload_keeps_module_chatter_off_stdout(tmp_path):
     r = subprocess.run([sys.executable, "-I", script, str(jobs), str(work)], capture_output=True, text=True, check=True, env=sandbox_env())
     data = json.loads(r.stdout)
     assert data[0]["status"] == "ok" and data[0]["results"][0]["out"] == 2
+    again = tmp_path / "again"
+    again.mkdir()
+    r = subprocess.run(["sh", "-c", 'exec "$@" 2>&-', "sh", sys.executable, "-I", script, str(jobs), str(again)],
+                       stdout=subprocess.PIPE, text=True, check=True, env=sandbox_env())
+    assert json.loads(r.stdout)[0]["status"] == "ok"   # a caller that closed stderr still gets its result
 
 
 def test_visible_verdict_compares_exact_json_types():
