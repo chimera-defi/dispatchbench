@@ -99,6 +99,64 @@ def cache_identity(provider_name, provider, fixture, arm):
     }
 
 
+def fixed_policy(provider_name, fixture_archive):
+    """Everything in a manifest except its jobs: build_manifest writes it, validate_manifest pins it."""
+    provider = PROVIDERS[provider_name]
+    return {
+        "schema_version": 1,
+        "experiment": "db-effort-pairs-1222",
+        "issue": 28020,
+        "provider_name": provider_name,
+        "status": "blocked",
+        "mode": "plan-only",
+        "requested": {k: provider[k] for k in ("provider", "provider_model", "model", "revision", "speed")},
+        "harness": {
+            "cli": "opencode",
+            "cli_version": "1.19.6",
+            "low_args": ["--variant", "low"],
+            "default_args": [],
+            "display_only_flag_forbidden": "--thinking",
+            "effective_fields_required": ["model", "revision", "speed", "thinking"],
+            "id_fields_required": ["request", "session", "checkout", "grade"]
+        },
+        "fixture_archive": fixture_archive,
+        "order": {
+            "design": "randomized complete blocks with five low-first and five default-first pairs",
+            "seed": f"28020:{provider_name}",
+            "low_first_blocks": 5,
+            "default_first_blocks": 5
+        },
+        "cache": {
+            "root": "cache/effort_pairs",
+            "identity": "sha256 of fixed request, fixture, tests, timeouts, grader, CLI, and checkout identity",
+            "successful_hit": "reuse without a model call",
+            "infrastructure_retry_limit": 1,
+            "retain_previous_attempts": True
+        },
+        "execution": {
+            "executable": "swarm-tuner",
+            "commands": [],
+            "command_status": "not emitted: executable unavailable and command syntax unverified",
+            "existing_plan_capacity_only": True,
+            "paid_api": False,
+            "external_publishing": False,
+            "source_checkout_mutations": False,
+            "quota_bypass": False
+        },
+        "blockers": provider["blockers"]
+    }
+
+
+def archive_identity(archive_path=FIXTURES):
+    path = Path(archive_path)
+    return {
+        "path": path.resolve().relative_to(ROOT).as_posix(),
+        "archive_id": load_archive(path)["archive_id"],
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "fixtures_per_arm": 10
+    }
+
+
 def build_manifest(provider_name, archive_path=FIXTURES):
     if provider_name not in PROVIDERS:
         raise ValueError(f"unknown provider: {provider_name}")
@@ -134,64 +192,41 @@ def build_manifest(provider_name, archive_path=FIXTURES):
                     "timeout_s": fixture["test_timeout_s"]
                 }
             })
-    manifest = {
-        "schema_version": 1,
-        "experiment": "db-effort-pairs-1222",
-        "issue": 28020,
-        "provider_name": provider_name,
-        "status": "blocked",
-        "mode": "plan-only",
-        "requested": {k: provider[k] for k in ("provider", "provider_model", "model", "revision", "speed")},
-        "harness": {
-            "cli": "opencode",
-            "cli_version": "1.19.6",
-            "low_args": ["--variant", "low"],
-            "default_args": [],
-            "display_only_flag_forbidden": "--thinking",
-            "effective_fields_required": ["model", "revision", "speed", "thinking"],
-            "id_fields_required": ["request", "session", "checkout", "grade"]
-        },
-        "fixture_archive": {
-            "path": Path(archive_path).resolve().relative_to(ROOT).as_posix(),
-            "archive_id": archive["archive_id"],
-            "sha256": hashlib.sha256(Path(archive_path).read_bytes()).hexdigest(),
-            "fixtures_per_arm": 10
-        },
-        "order": {
-            "design": "randomized complete blocks with five low-first and five default-first pairs",
-            "seed": f"28020:{provider_name}",
-            "low_first_blocks": 5,
-            "default_first_blocks": 5
-        },
-        "cache": {
-            "root": "cache/effort_pairs",
-            "identity": "sha256 of fixed request, fixture, tests, timeouts, grader, CLI, and checkout identity",
-            "successful_hit": "reuse without a model call",
-            "infrastructure_retry_limit": 1,
-            "retain_previous_attempts": True
-        },
-        "execution": {
-            "executable": "swarm-tuner",
-            "commands": [],
-            "command_status": "not emitted: executable unavailable and command syntax unverified",
-            "existing_plan_capacity_only": True,
-            "paid_api": False,
-            "external_publishing": False,
-            "source_checkout_mutations": False,
-            "quota_bypass": False
-        },
-        "blockers": provider["blockers"],
-        "jobs": jobs
-    }
-    validate_manifest(manifest)
+    manifest = {**fixed_policy(provider_name, archive_identity(archive_path)), "jobs": jobs}
+    validate_manifest(manifest, archive_path)
     return manifest
 
 
-def validate_manifest(manifest):
+def manifest_cache_identity(manifest, job):
+    requested = manifest["requested"]
+    harness = manifest["harness"]
+    return {
+        "schema_version": 1,
+        "experiment": manifest["experiment"],
+        "provider": manifest["provider_name"],
+        "provider_model": requested["provider_model"],
+        "revision": requested["revision"],
+        "speed": requested["speed"],
+        "cli": harness["cli"],
+        "cli_version": harness["cli_version"],
+        "arm": job["arm"],
+        "request_args": job["request_args"],
+        "fixture_sha256": job["checkout"]["fixture_sha256"],
+        "test_sha256": job["tests"]["test_sha256"],
+        "timeout_s": job["timeout_s"],
+        "test_timeout_s": job["tests"]["timeout_s"],
+        "grader": job["tests"]["grader"],
+        "checkout": job["checkout"]["mode"]
+    }
+
+
+def validate_manifest(manifest, archive_path=FIXTURES):
+    if not isinstance(manifest, dict):
+        raise ValueError("manifest must be a JSON object")
     jobs = manifest.get("jobs", [])
     if manifest.get("status") != "blocked" or manifest.get("mode") != "plan-only":
         raise ValueError("this offline manifest must remain blocked and plan-only")
-    if len(jobs) != 20 or len({j["job_id"] for j in jobs}) != 20 or len({j["cache_key"] for j in jobs}) != 20:
+    if not isinstance(jobs, list) or len(jobs) != 20 or len({j["job_id"] for j in jobs}) != 20 or len({j["cache_key"] for j in jobs}) != 20:
         raise ValueError("manifest must contain twenty unique jobs and cache keys")
     for arm in ARMS:
         selected = [j for j in jobs if j["arm"] == arm]
@@ -216,6 +251,26 @@ def validate_manifest(manifest):
     first = [job["arm"] for job in sorted(jobs, key=lambda j: j["position"])[::2]]
     if first.count("low") != 5 or first.count("default") != 5:
         raise ValueError("arm-first order is not balanced")
+    provider_name = manifest.get("provider_name")
+    if not isinstance(provider_name, str) or provider_name not in PROVIDERS:
+        raise ValueError(f"unknown provider: {provider_name}")
+    policy = fixed_policy(provider_name, archive_identity(archive_path))
+    changed = sorted(k for k in policy.keys() | (manifest.keys() - {"jobs"})
+                     if k not in policy or k not in manifest or canonical(manifest[k]) != canonical(policy[k]))
+    if changed:
+        raise ValueError(f"fixed policy altered: {', '.join(changed)}")
+    for job in jobs:
+        checkout = job.get("checkout") or {}
+        tests = job.get("tests") or {}
+        if job.get("timeout_s") != 900 or tests.get("timeout_s") != 300:
+            raise ValueError("trial and test timeouts must remain fixed")
+        if (checkout.get("mode") != "isolated-ephemeral" or checkout.get("source_checkout_read_only") is not True
+                or checkout.get("cleanup_required") is not True):
+            raise ValueError("every job requires an isolated read-only ephemeral checkout with cleanup")
+        if tests.get("grader") != "bench.agentic.run.hidden_pytest":
+            raise ValueError("the existing DispatchBench hidden pytest grader is required")
+        if job.get("cache_key") != digest(manifest_cache_identity(manifest, job)):
+            raise ValueError("cache key does not match the fixed job identity")
     return True
 
 

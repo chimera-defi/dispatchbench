@@ -776,9 +776,10 @@ def parse_codex(stdout):
             err = clean if re.search(r"\b(?:429|403)\b", clean) else clean[:300]
         it = ev.get("item") if isinstance(ev.get("item"), dict) else {}
         if ev.get("type") == "item.completed":
-            if it.get("type") == "agent_message":
+            kind = it.get("type")
+            if kind == "agent_message":
                 if isinstance(it.get("text"), str): text = scrub_secrets(it["text"])
-            elif it.get("type") != "reasoning": tools += 1
+            elif isinstance(kind, str) and kind != "reasoning": tools += 1
     return dict(in_tok=_token_sum(*i), cached_tok=_token_sum(*c), cache_write_tok=0,
                 out_tok=_token_sum(*o), reasoning_tok=_token_sum(*rs), tool_items=tools, error=err, text=text)
 

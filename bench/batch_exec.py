@@ -4,7 +4,7 @@ Usage: python3 -I bench/batch_exec.py <jobs.json> <work_dir>
 Each job is {"code": str, "func": str, "cases": [...], "wall_s": float}. Prints a JSON
 list of {"results": list | None, "status": "ok" | "timeout" | "crash:..."} to stdout.
 """
-import ast, json, os, resource, runpy, shutil, signal, stat, sys, time, traceback
+import ast, fcntl, json, os, resource, runpy, shutil, signal, stat, sys, time, traceback
 
 MEM_BYTES = 2 * 1024 ** 3
 _, jobs_path, work_dir = sys.argv[:3]
@@ -132,11 +132,35 @@ def preload(jobs):
                 names.update(a.name.split(".")[0] for a in node.names)
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 names.add(node.module.split(".")[0])
-    for name in sorted(names & sys.stdlib_module_names):
+    # Importing a module runs its top-level code: keep what it prints (`import this`)
+    # off the result stream. Copies go above fd 2, so a closed stdout or stderr stays closed.
+    saved = {}
+    for fd in (1, 2):
         try:
-            __import__(name)
-        except Exception:
-            pass
+            saved[fd] = fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 3)
+        except OSError:
+            saved[fd] = None
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(devnull, 1)
+        os.dup2(devnull, 2)
+        for name in sorted(names & sys.stdlib_module_names):
+            try:
+                __import__(name)
+            except Exception:
+                pass
+        for stream in (sys.stdout, sys.stderr):
+            if stream is not None:
+                stream.flush()
+    finally:
+        if devnull not in saved:
+            os.close(devnull)
+        for fd, copy in saved.items():
+            if copy is None:
+                os.close(fd)
+            else:
+                os.dup2(copy, fd)
+                os.close(copy)
     json.dumps([])
     warm = os.path.join(work_dir, "_warm.py")
     with open(warm, "w") as f:
