@@ -7,6 +7,7 @@ The earlier runner took only a fenced block and called anything else no_code; th
 import glob, hashlib, json, math, os, sys
 
 from bench import grade, grade_all, problems, run
+from bench.fsutil import jsonl_lines
 
 ROOT = run.ROOT
 OLD = [("results/2026-11-22-inkling-function.jsonl", "results/inkling/raw-primary"),
@@ -52,8 +53,7 @@ def new(folder, config, ctx, output):
     rows = []
     for fp in files:
         try:
-            with open(fp) as src:
-                d = json.load(src)
+            d = json.loads(run.read_regular(fp))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"inkling_grade: cannot read reply {fp}: {exc}")
         if not isinstance(d, dict):
@@ -94,8 +94,7 @@ def old():
     n = same = 0
     for results, raw in OLD:
         try:
-            with open(os.path.join(ROOT, results)) as src:
-                lines = list(src)
+            lines = jsonl_lines(run.read_regular(os.path.join(ROOT, results)))
         except OSError as exc:
             raise SystemExit(f"inkling_grade: cannot read {results}: {exc}")
         for no, line in enumerate(lines, 1):
@@ -109,18 +108,17 @@ def old():
             missing = [k for k in ("problem", "outcome", "config") if k not in r]
             if missing:
                 raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: row in {results} misses {', '.join(missing)}")
-            if not isinstance(r["problem"], str) or not isinstance(r["outcome"], str):
-                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: problem and outcome must be strings (row in {results} has non-string problem or outcome)")
+            if not isinstance(r["problem"], str) or r["problem"] not in problems.IDS or not isinstance(r["outcome"], str):
+                raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: problem must be a known problem id and outcome must be a string")
             try:
                 base = raw or RETRY_RAW.get(r.get("config"))
             except TypeError:
                 base = None
             if not base:
                 raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: malformed row in {results}: no raw directory for config {r.get('config')!r}")
-            fp = os.path.join(ROOT, base, str(r.get("problem")) + ".raw.txt")
+            fp = os.path.join(ROOT, base, r["problem"] + ".raw.txt")
             try:
-                with open(fp) as src:
-                    content = src.read().split("=== CONTENT ===\n", 1)[1]
+                content = run.read_regular(fp).split("=== CONTENT ===\n", 1)[1]
             except (OSError, IndexError) as exc:
                 raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: cannot read raw output {fp}: {type(exc).__name__}: {exc}")
             g, _ = grade_content(r["problem"], content); n += 1; same += g["outcome"] == r["outcome"]

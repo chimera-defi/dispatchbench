@@ -48,6 +48,17 @@ def _simple_id(value):
     return isinstance(value, str) and bool(value) and value not in (".", "..") and not any(ch in value for ch in ("/", "\\", "\0"))
 
 
+def _answer_path(rel, base=None):
+    if not isinstance(rel, str) or not rel or "\0" in rel:
+        return None
+    base = os.path.realpath(base or ROOT)
+    path = os.path.realpath(os.path.join(ROOT, rel))
+    try:
+        return path if os.path.commonpath([path, base]) == base else None
+    except ValueError:
+        return None
+
+
 def _finite_nonnegative(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
         return False
@@ -82,7 +93,11 @@ def _write_pair(files):
 
 def answers(pid):
     """(outcome, grade detail, path) for every listed answer whose author is not a reviewer in this track."""
-    for line in open(os.path.join(SOL, pid, "index.md")):
+    try:
+        text = run.read_regular(os.path.join(SOL, pid, "index.md"))
+    except OSError as exc:
+        raise SystemExit(f"review_track: cannot read answer index for {pid}: {exc}")
+    for line in text.splitlines():
         c = [x.strip() for x in line.split("|")]
         m = re.search(r"\]\(([^)]+\.py)\)", line)
         if len(c) > 6 and m and not c[1].startswith("haiku") and "+" not in c[1]:
@@ -106,8 +121,11 @@ def pick():
     os.makedirs(OUT, exist_ok=True); prompts, key = [], {}
     for i, it in enumerate(items, 1):
         m = problems.load(it["problem"]); rid = f"rv{i:02d}"
+        path = _answer_path(it["file"], SOL)
+        if path is None:
+            raise SystemExit(f"review_track: answer file is outside results/solutions: {it['file']!r}")
         try:
-            code = open(os.path.join(ROOT, it["file"])).read().strip()
+            code = run.read_regular(path).strip()
         except OSError as exc:
             raise SystemExit(f"review_track: cannot read answer {it['file']}: {exc}")
         prompts.append({"id": rid, "prompt": PROMPT.format(statement=m.STATEMENT.strip(), signature=m.SIGNATURE, code=code)})
@@ -133,6 +151,9 @@ def check(it, v):
     rel = it.get("file")
     if not isinstance(rel, str) or not rel:
         return False, "review item has no answer file", None
+    path = _answer_path(rel)
+    if path is None:
+        return False, "answer file is outside the repository", None
     try:
         m = problems.load(it["problem"])
     except (KeyError, ModuleNotFoundError, TypeError):
@@ -147,7 +168,7 @@ def check(it, v):
     except Exception as e: return False, f"ref() rejects the input: {type(e).__name__}", None
     try: said = grade._same(grade._norm(ast.literal_eval(str(v.get("expected")))), want)
     except Exception: said = False
-    res, st = grade.run_sandbox(os.path.join(ROOT, rel), m.FUNC, [grade._norm(args)], 20)
+    res, st = grade.run_sandbox(path, m.FUNC, [grade._norm(args)], 20)
     if st != "ok": return True, st[:80], said
     r = res[0]
     if "err" in r: return True, "raises " + r["err"][:60], said
@@ -163,7 +184,7 @@ def grade_replies(name, folder):
     if os.path.exists(folder) and not os.path.isdir(folder):
         raise SystemExit(f"review_track: REPLIES is not a directory: {folder}")
     try:
-        key = json.load(open(KEY))
+        key = json.loads(run.read_regular(KEY))
         if not isinstance(key, dict):
             raise ValueError("review key is not a JSON object")
         if not all(isinstance(it, dict) and isinstance(it.get("problem"), str) and isinstance(it.get("outcome"), str) for it in key.values()):
@@ -179,7 +200,7 @@ def grade_replies(name, folder):
         d = {}; malformed = None
         if present:
             try:
-                raw = json.load(open(fp))
+                raw = json.loads(run.read_regular(fp))
                 if isinstance(raw, dict):
                     d = raw
                 else:
@@ -222,7 +243,7 @@ def ask_bedrock(mid, folder, stop_at):
     if not _finite_nonnegative(stop_at):
         raise SystemExit("review_track: STOP_AT_USD must be a finite non-negative number")
     try:
-        prompts = json.load(open(SET))
+        prompts = json.loads(run.read_regular(SET))
         if not isinstance(prompts, list) or not all(isinstance(p, dict) and _simple_id(p.get("id")) and isinstance(p.get("prompt"), str) for p in prompts):
             raise ValueError("review set is not a list of {id, prompt} objects with simple ids")
         if len({p["id"] for p in prompts}) != len(prompts):
@@ -236,7 +257,7 @@ def ask_bedrock(mid, folder, stop_at):
 
     def cost_file(path):
         try:
-            with open(path) as src: d = json.load(src)
+            d = json.loads(run.read_regular(path))
         except (OSError, ValueError) as exc:
             raise SystemExit(f"review_track: cannot read reply {path}: {exc}")
         if not isinstance(d, dict):

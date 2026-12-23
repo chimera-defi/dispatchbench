@@ -1,4 +1,5 @@
 """File reads shared by the harness and the grader."""
+import io
 import os
 import stat
 
@@ -17,3 +18,8 @@ def read_regular(path, binary=False):
         if fd is not None:
             try: os.close(fd)
             except OSError: pass
+
+
+def jsonl_lines(text):
+    """Split JSONL text on real line endings, keeping Unicode separators inside JSON strings."""
+    return io.StringIO(text, newline=None).readlines()

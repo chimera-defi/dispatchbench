@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from bench import run as _bench_run
 from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _token_sum, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, ensure_dir, ensure_private_dir, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _token_sum, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -502,7 +502,7 @@ def one(config, task, rep, lanes, regrade=False):
                     _git_run(w, "add", "-f", "-A", gitdir=gitdir)
                     diff = scrub_data(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--stat", base_ref, gitdir=gitdir).stdout.strip().splitlines())
                     patch = scrub_secrets(_git_run(w, "diff", "--no-ext-diff", "--no-textconv", "--cached", "--binary", base_ref, gitdir=gitdir).stdout)
-                os.makedirs(PATCHES, mode=0o700, exist_ok=True); os.chmod(PATCHES, 0o700)
+                ensure_private_dir(PATCHES)
                 write_file_atomic(os.path.join(PATCHES, key + ".patch"), patch.encode("utf-8", "surrogateescape"), mode=0o600)
         shutil.rmtree(w, ignore_errors=True)
         if _snapshot_tree(t) != snapshot:
@@ -522,8 +522,7 @@ def one(config, task, rep, lanes, regrade=False):
     if stop_message(entry): entry["quota_error"] = True
     entry = scrub_data(entry)
     raw = scrub_secrets(raw)
-    os.makedirs(CACHE, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
-    os.chmod(RAW, 0o700)
+    ensure_dir(CACHE); ensure_private_dir(RAW)
     write_file_atomic(fp, json.dumps(entry, indent=1))
     write_file_atomic(os.path.join(RAW, "agentic-" + key + ".out"), raw, mode=0o600)
     return stop_message(entry) or f"{'ERR ' if entry['is_error'] else ''}{wall:.0f}s hidden={hid['passed']}/{hid['passed'] + hid['failed']} visible={vis['ok']}"

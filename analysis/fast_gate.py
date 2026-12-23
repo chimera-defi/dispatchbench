@@ -15,8 +15,10 @@ import sys
 import tempfile
 
 from analysis.luna_rescue import PIDS
+from analysis.rawindex import read_bytes
 from analysis.summarize import cost
 from bench import problems
+from bench.fsutil import read_regular
 from bench.grade import _norm, _same, run_sandbox
 from bench.grade_all import extract
 from bench.sandbox_env import sandbox_env
@@ -124,15 +126,31 @@ def _visible_batch(pairs):
     return verdicts
 
 
+def _cache_path(key):
+    if not isinstance(key, str) or not key or key in (".", "..") or any(ch in key for ch in ("/", "\\", "\0")):
+        raise SystemExit(f"fast_gate: invalid cache key {key!r}")
+    return ROOT / "cache" / "calls" / (key + ".json")
+
+
 @functools.lru_cache(maxsize=1)
 def summary():
-    rows = [json.loads(line) for line in (ROOT / "results/2026-10-22b-function.jsonl").read_text().split("\n") if line.strip()]
+    name = "results/2026-10-22b-function.jsonl"
+    try:
+        raw = read_bytes(ROOT / name)
+        rows = [json.loads(line) for line in raw.decode("utf-8").split("\n") if line.strip()]
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        raise SystemExit(f"fast_gate: cannot read {name}: {exc}")
     by_config = {config: [r for r in rows if r["config"] == config] for config in CONFIGS}
     samples = {}
     for rr in by_config.values():
         for r in rr:
             if r["key"] not in samples:
-                cached = json.loads((ROOT / "cache/calls" / (r["key"] + ".json")).read_text())
+                try:
+                    cached = json.loads(read_regular(_cache_path(r["key"])))
+                except (OSError, ValueError) as exc:
+                    raise SystemExit(f"fast_gate: cannot read cache row {r['key']}: {exc}")
+                if not isinstance(cached, dict):
+                    raise SystemExit(f"fast_gate: cannot read cache row {r['key']}: expected a JSON object")
                 samples[r["key"]] = (r["problem"], extract(cached.get("text")))
     unique = list(dict.fromkeys((pid, code) for pid, code in samples.values()))
     verdicts = _visible_batch(unique)

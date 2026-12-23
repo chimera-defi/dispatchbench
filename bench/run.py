@@ -153,17 +153,31 @@ Reply with only the code in a single ```python block. Do not run any commands or
 _versions = {}
 
 
-def write_file_atomic(path, data, mode=0o644):
-    """Write a fresh regular file and atomically replace path, never following a symlink there."""
-    directory = os.path.dirname(os.path.abspath(path)) or "."
-    cur = directory
+def _refuse_symlinked_dirs(path):
+    cur = os.path.abspath(path)
     while True:
         if os.path.islink(cur):
             raise OSError(f"refusing to write through symlinked directory {cur}")
         parent = os.path.dirname(cur)
         if parent == cur:
-            break
+            return
         cur = parent
+
+
+def ensure_dir(path):
+    _refuse_symlinked_dirs(path)
+    os.makedirs(path, exist_ok=True)
+
+
+def ensure_private_dir(path):
+    ensure_dir(path)
+    os.chmod(path, 0o700)
+
+
+def write_file_atomic(path, data, mode=0o644):
+    """Write a fresh regular file and atomically replace path, never following a symlink there."""
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    _refuse_symlinked_dirs(directory)
     os.makedirs(directory, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=directory)
     try:
@@ -194,6 +208,7 @@ def write_rows(path, lines):
         return fd
 
     try:
+        _refuse_symlinked_dirs(os.path.dirname(os.path.abspath(path)) or ".")
         with open(path, "a+", opener=no_follow) as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
@@ -829,8 +844,7 @@ def one(config, pid, rep, phase, lanes):
     stop = stop_message(entry)
     if stop: entry["quota_error"] = True
     entry = scrub_data(entry)
-    os.makedirs(CALLS, exist_ok=True); os.makedirs(RAW, mode=0o700, exist_ok=True)
-    os.chmod(RAW, 0o700)
+    ensure_dir(CALLS); ensure_private_dir(RAW)
     write_file_atomic(fp, json.dumps(entry, indent=1))
     write_file_atomic(os.path.join(RAW, key + ".out"), raw, mode=0o600)
     if stop: return stop
