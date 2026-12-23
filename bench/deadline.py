@@ -45,7 +45,7 @@ def targets(path=BASE):
             if not isinstance(config, str): continue
             family = config.split("-")[0]
             wall = r.get("wall_s")
-            if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or r.get("is_error")
+            if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or isinstance(r.get("repeat"), bool) or r.get("is_error")
                     or r.get("phase") not in ("main", "exploratory", "hard")
                     or not _finite_seconds(wall) or wall <= 0):
                 continue

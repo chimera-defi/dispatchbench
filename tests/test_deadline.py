@@ -132,3 +132,11 @@ def test_deadline_targets_skips_nonfinite_walls(tmp_path, bad_wall):
             dict(config="haiku-low", problem="p", phase="main", repeat=1, wall_s=45, is_error=False)]
     path.write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert deadline.targets(path) == {}
+
+
+def test_deadline_targets_skips_bool_repeat(tmp_path):
+    path = tmp_path / "source.jsonl"
+    rows = [dict(config="sonnet-medium", problem="p", phase="main", repeat=True, wall_s=30, is_error=False),
+            dict(config="haiku-low", problem="p", phase="main", repeat=1, wall_s=45, is_error=False)]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert deadline.targets(path) == {}
