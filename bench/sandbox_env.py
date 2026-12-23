@@ -1,5 +1,5 @@
 """Environment allowlists for untrusted candidate code and model CLIs (shared by bench/grade.py too)."""
-import json, os, re, urllib.parse
+import base64, json, os, re, urllib.parse
 
 SAFE_ENV_KEYS = {"PATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "SYSTEMROOT", "WINDIR", "PYTHONIOENCODING"}
 MODEL_ENV_KEYS = SAFE_ENV_KEYS | {
@@ -49,8 +49,22 @@ def _unicode_echo_pattern(key):
     return "".join(parts)
 
 
+def _encoded_echoes(key):
+    try:
+        raw = key.encode("utf-8")
+    except UnicodeEncodeError:
+        return []
+    std = base64.b64encode(raw).decode("ascii")
+    safe = base64.urlsafe_b64encode(raw).decode("ascii")
+    hexes = raw.hex()
+    echoes = [std, std.rstrip("="), safe, safe.rstrip("="), hexes, hexes.upper(),
+              "".join("\\x%02x" % c for c in raw), "".join("\\x%02X" % c for c in raw),
+              "".join("\\%03o" % c for c in raw), "".join("\\%o" % c for c in raw), key[::-1]]
+    return [e for e in echoes if e]
+
+
 def redact_secret(text, key):
-    """Remove a secret and its common encoded echoes (JSON, URL percent/plus, unicode escapes)."""
+    """Remove a secret and its common encoded echoes (JSON, URL percent/plus, unicode escapes, base64/hex/byte-escape/reversed)."""
     if not isinstance(text, str) or not key: return text
     escaped_json = json.dumps(key)[1:-1]
     literal_json = json.dumps(key, ensure_ascii=False)[1:-1]
@@ -58,8 +72,15 @@ def redact_secret(text, key):
                 literal_json.replace("/", "\\/"), key.replace("/", "\\/")}
     for variant in sorted((v for v in variants if v), key=len, reverse=True):
         text = text.replace(variant, "[REDACTED]")
-    for form in {urllib.parse.quote(key, safe=""), urllib.parse.quote(key), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}:
+    try:
+        key.encode("utf-8")
+        quoted = {urllib.parse.quote(key, safe=""), urllib.parse.quote(key), urllib.parse.quote_plus(key, safe=""), urllib.parse.quote(key, safe="-_.!~*'()")}
+    except UnicodeEncodeError:  # an env value can carry undecodable bytes (lone surrogates); quote() cannot encode them
+        quoted = set()
+    for form in quoted:
         if form: text = re.sub(re.escape(form), "[REDACTED]", text, flags=re.IGNORECASE)
+    for echo in _encoded_echoes(key):
+        text = text.replace(echo, "[REDACTED]")
     if "\\u" in text or "\\U" in text:
         text = re.sub(_unicode_echo_pattern(key), "[REDACTED]", text, flags=re.IGNORECASE)
     return text
