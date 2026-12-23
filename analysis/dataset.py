@@ -33,7 +33,7 @@ from decimal import Decimal
 from analysis import fast_gate, harness_bias, luna_rescue, rawindex, summarize
 from analysis.labels import pshort, plabel, DISP
 from analysis.summarize import FAST_CONFIGS, FUNC, calls_made, ci_text, cost_uncached, finished_text, pct
-from bench.fsutil import read_regular
+from bench.fsutil import jsonl_lines, read_regular
 
 HOST_AGENTS_MD = "1.3k"  # host AGENTS.md, measured once by hand (bytes / 4)
 MIN_PASS = 0.90
@@ -62,7 +62,7 @@ def _file_json(path):
 
 
 def _jsonl_file(path):
-    return [json.loads(line) for line in _file_text(path).splitlines() if line.strip()]
+    return [json.loads(line) for line in jsonl_lines(_file_text(path)) if line.strip()]
 
 
 def _mult(r):
@@ -2113,7 +2113,7 @@ def _ergo(ds, s):
         f"and {corrected['pass_l7']}/{len(hard) - cut_l7} on L7. Mean main-ladder cost rose from ${ps.stats(ladder)['usd']:.4f} to ${ps.stats(swapped)['usd']:.4f} per task. "
         f"The tables use only the first {len(ps.REPS)} tries. See reruns/2026-12-03/ergo-corrected.json for both sets.")
     spend = sum((r["in_tok"] * pi + r["out_tok"] * po) / 1e6 for r in raw)
-    rr = sum(json.loads(ln)["in_tok"] * pi / 1e6 + json.loads(ln)["out_tok"] * po / 1e6 for ln in _file_text(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")).splitlines())
+    rr = sum(json.loads(ln)["in_tok"] * pi / 1e6 + json.loads(ln)["out_tok"] * po / 1e6 for ln in jsonl_lines(_file_text(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl"))))
     F["ergo_cost"] = f"First-run calls, warm-up included: {usd(spend)} at US CRIS list price (${pi:g} in / ${po:g} out per 1M), 2026-12-03, from stored tokens. The {len(again)} reruns add {usd(rr)}. Not an invoice."
     F["ergo_verdict"] = (f"In the first {len(ps.REPS)} tries per problem, the original cap stopped {first_cut} of {len(first)} calls. "
                          f"After reruns, Ergo passed {main['k']}/{main['fin']} finished main calls and {l7['k']}/{l7['fin']} on L7.")
@@ -2368,7 +2368,7 @@ def _agy(ds, s):
     hh_old = old["hydrogen-high"]; hh_quota = per["hydrogen-high"]
     need(hh_old[2] and hh_quota[0] > 3 * hh_old[0], "Hydrogen high round-3 reading exceeds shared average")
     hh_calls = next(b["calls"] for b in q3["batches"] if "hydrogen-high" in b["configs"] and "L7" not in b["slice"])
-    k = sum(json.loads(line)["config"] == "hydrogen-high" for line in _file_text(os.path.join(RES, "2026-11-25-agy-function.jsonl")).splitlines())
+    k = sum(json.loads(line)["config"] == "hydrogen-high" for line in jsonl_lines(_file_text(os.path.join(RES, "2026-11-25-agy-function.jsonl"))))
     need(k < hh["n"], "round 3 finished Hydrogen high")
     F["agy_for"] = "For anyone on a Google AI Pro plan choosing which Gemini model to send coding tasks to through the Antigravity CLI (agy)."
     F["agy_answer"] = f"Neon low is the Gemini pick: {nl['passes']}/{nl['n']} at {med(nl)} s a call, the quickest Gemini model with no misses. A Codex reference is quicker: terra61-low passed {tl['passes']}/{tl['n']} at {med(tl)} s."

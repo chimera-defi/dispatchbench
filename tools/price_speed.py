@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path: sys.path.insert(0, ROOT)
 from analysis.stats import p90
 from analysis.labels import span
-from bench.fsutil import read_regular
+from bench.fsutil import jsonl_lines, read_regular
 REPS = {1, 2, 3}
 PRICES = json.loads(read_regular(os.path.join(ROOT, "results", "prices.json")))["models"]
 # model id in the rows -> (in, out) list $ per 1M and the source line
@@ -62,7 +62,7 @@ ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 re
 def _json_rows(path):
     rel = os.path.relpath(path, ROOT)
     try:
-        lines = read_regular(path).splitlines()
+        lines = jsonl_lines(read_regular(path))
     except OSError as exc:
         raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
     rows = []
@@ -187,7 +187,7 @@ def bedrock_spend_note():
         for path in glob.glob(os.path.join(ROOT, folder, "**", "*-function.jsonl"), recursive=True):
             rel = os.path.relpath(path, ROOT)
             try:
-                lines = read_regular(path).splitlines()
+                lines = jsonl_lines(read_regular(path))
             except OSError as exc:
                 raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
             for no, line in enumerate(lines, 1):

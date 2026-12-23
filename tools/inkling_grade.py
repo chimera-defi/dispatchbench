@@ -7,6 +7,7 @@ The earlier runner took only a fenced block and called anything else no_code; th
 import glob, hashlib, json, math, os, sys
 
 from bench import grade, grade_all, problems, run
+from bench.fsutil import jsonl_lines
 
 ROOT = run.ROOT
 OLD = [("results/2026-11-22-inkling-function.jsonl", "results/inkling/raw-primary"),
@@ -93,7 +94,7 @@ def old():
     n = same = 0
     for results, raw in OLD:
         try:
-            lines = run.read_regular(os.path.join(ROOT, results)).splitlines()
+            lines = jsonl_lines(run.read_regular(os.path.join(ROOT, results)))
         except OSError as exc:
             raise SystemExit(f"inkling_grade: cannot read {results}: {exc}")
         for no, line in enumerate(lines, 1):
