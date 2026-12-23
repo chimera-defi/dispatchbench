@@ -1,0 +1,214 @@
+# LANDING_LEDGER_1223 main=9ccc9b17aba0 branches=212
+branch	sha	class	evidence
+land/dispatchbench-1223012810804	c9fd4ed2561dd229fe2847a3b215b5d710694cb3	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/audit-dispatchbench-cont-rs	a94c5c8c17d841951da22b9d719aeef7f53bb70a	UNSURE	merge-tree conflicts with main; 3 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/audit-dispatchbench-cont-swarm	a94c5c8c17d841951da22b9d719aeef7f53bb70a	copy-of:lane/audit-dispatchbench-cont-rs	same tree b2c978bff27e as lane/audit-dispatchbench-cont-rs
+lane/audit-dispatchbench-r2-swarm	52ca1be4cf9f15e1054c9b0d89673b62830c64d3	UNSURE	merge-tree conflicts with main; 7 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/audit-dispatchbench-r3-1221c-rs	9586da6f2883907134a433f93447b6dfc9a0df6d	LAND	merge-tree into main clean; brings tests/test_data.py
+lane/audit-dispatchbench-r3-1221c-swarm	7294013e136e15b031d5f0b89e8b9320e657f4b1	LAND	merge-tree into main clean; brings tests/test_data.py
+lane/audit-dispatchbench-r3-1221c-train	99c6956a6dabe1ddd10949a5dc56d41373ffb49b	LAND	merge-tree into main clean; brings tests/test_data.py
+lane/audit-model-routing-bench-cont-again-train	1f3ce266f4aac686e5343833c50d8bbc9e11ea67	copy-of:lane/res-dispatchbench-land-stuck-1222-swarm	same tree 24c949457adf as lane/res-dispatchbench-land-stuck-1222-swarm
+lane/audit-model-routing-bench-r2-cont-swarm	cc347997197bcca0044206eee470085149a61a53	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/grade_all.py
+lane/audit-model-routing-bench-r2-swarm	1a2c4ea9d4530706a7577d8b13a709e793bb12cf	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/grade.py
+lane/bugs-dispatchbench-swarm	f48685874ddffec68b3fda0f9621b34127b49ead	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/bundle-dispatchbench-12210834-rs	6a22e4aac0f8e8440ae7d30ea5879163f8fccff5	UNSURE	merge-tree conflicts with main; 10 commit(s) not patch-equivalent; touches REPORT-bundle-dispatchbench-12210834.md
+lane/bundle-dispatchbench-12210834-swarm	6a22e4aac0f8e8440ae7d30ea5879163f8fccff5	copy-of:lane/bundle-dispatchbench-12210834-rs	same tree 49ec1dbeff48 as lane/bundle-dispatchbench-12210834-rs
+lane/clean-model-routing-bench-swarm	08d73c395ea6eff34a429e4fc2b957a331247ef2	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/codex-prune-1215	405e2740425b284baeedc3b57cb62e81eb07e57e	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches PLAN.md
+lane/db-argv-guard-1222-train	5e747ca0317518f43f05c09b7eb034e83f2e13b4	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/db-bench-decode-1222-train	f5e5175ea5f1c8e3ca94027b207805a9ee174278	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/db-ci-audit-1222-swarm	dc68dc79aed3005253da9fa623006b3768a853da	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/db-ci-audit-1222-train	d7caeb44558e42026b2e65efe46b94e8703fa22f	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/db-converge-redo-1222-train	868850239713c058767a854f9d26367238fd0426	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/db-converge-sol-1222-swarm	1adcc7b2b33d234547673f5bb85aff189d42ecab	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches .claude/workflows/page-converge.js
+lane/db-converge-sol-1222-train	f3e7394ebd92aa8a1516c97b0e7c51ba0451e2a5	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/db-deadline-guard-1222-swarm	51d7cf8331f02b7827d836eefeb926206109bc15	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches PLAN.md
+lane/db-deadline-guard-1222-train	515abac1d6233bc00566dc35d08a872e35389bdf	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches PLAN.md
+lane/db-effort-pairs-1222-swarm	f77f111e99d8f4a61d11571a7e5646c99c9eaae6	superseded-by:d5c225e0a340c83e431782f0a66f3f59044f2082	lane/reconcile2-dispatchbench-1222-swarm contains all 10 changed blobs; PLAN.md:263
+lane/db-effort-pairs-1222-train	bcc77ce1ad1f28515529402b948cc194a7d8931e	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches PLAN.md
+lane/db-landcheck-failopen-1222-train	cc8e0b89936b5bbdcf16dcc2ea3eef143006a2c7	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/db-pass-charts-1222-again-train	0c8715eb5fc5e6b7f83b5b1ccfeac84136c7c16d	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/db-pass-charts-1222-train	828e6d56d08173ab12d69209ba43278206f49956	superseded-by:d5c225e0a340c83e431782f0a66f3f59044f2082	lane/reconcile2-dispatchbench-1222-swarm contains all 4 changed blobs; analysis/charts.py:5
+lane/db-pass-configs-1222-train	8a4e67400e6c5e451c67153eedc133984988a077	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/db-pass-grok-1222-train	bd874254e4032ad9f9dbb3776db292f5cb4e32ef	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/grok.py
+lane/db-pass-index-1222-train	f7ff5c32bec041793607c0224e73175d384813e9	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/docs_index.py
+lane/db-pass-page-1222-train	bd2ab0bfa755cb44ac5717f34e5f3db69534151c	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/db-pass-stats-1222-train	aaae4dc30d8bc4d094d8eebace03043322169d5a	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/db-pass-track-1222-train	03da32899c4c9984a190167d7dabb8b3c3c67ea5	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches tests/test_review_track.py
+lane/db-slim-dataset-1222-rs	34db74b05e6cb3895e1601a880c8c0f2c357e619	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/db-slim-dataset-1222-swarm	25303919b346f317e4d3d0f649ee2c18d584ff8d	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/deps-dispatchbench-1223-swarm	c085d73a8f8febd8624969eb94f950f57f9d9179	superseded-by:c3d2250c66648ace40b19fe6f9ef2b3fb735c5d4	lane/rv-deps-dispatchbench-1223-swarm contains all 1 changed blobs; uv.lock:58
+lane/deps-dispatchbench-1223-train	c085d73a8f8febd8624969eb94f950f57f9d9179	copy-of:lane/deps-dispatchbench-1223-swarm	same tree 18ca2b3110f8 as lane/deps-dispatchbench-1223-swarm
+lane/dispatchbench-land-stuck-1222-swarm	beb7a88c424a0c4ae97336068910f89996deb351	copy-of:lane/res-dispatchbench-land-stuck-1222-swarm	same tree 24c949457adf as lane/res-dispatchbench-land-stuck-1222-swarm
+lane/dispatchbench-land-stuck-1222-train	beb7a88c424a0c4ae97336068910f89996deb351	copy-of:lane/res-dispatchbench-land-stuck-1222-swarm	same tree 24c949457adf as lane/res-dispatchbench-land-stuck-1222-swarm
+lane/docs-dispatchbench-t12170-swarm	543740f864e50e28c2b8e20fa3f9d912810e81b3	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/docs2-dispatchbench-1221b-train	14e152999a418ab16aa8d864ffbaf2e23bddcf0f	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/docs2-model-routing-bench-1221b-train	59d591311419f6317227245d583f21c032a12b92	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/edge-dispatchbench-r3-1221c-swarm	d192f70578506c98510a71b1170e76da603362d4	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/edge-dispatchbench-t12170-swarm	c24990af5abcc56232a7dea423d55828ad967cbe	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/edge-model-routing-bench-swarm	e786fa354aa9da59796b0f76639280a46fb914a5	UNSURE	merge-tree conflicts with main; 9 commit(s) not patch-equivalent; touches analysis/rawindex.py
+lane/edge-model-routing-bench-t12170-swarm	b28675b45b31ed0973cc73f0491cd3d69773142d	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/gaps-dispatchbench-t12170-rs	ef90a827fcaeaaa2fa2f7d019759bb1363dfa7c9	LAND	merge-tree into main clean; brings bench/deadline.py
+lane/gaps-dispatchbench-t12170-swarm	55cc1e8ecf0cb7c635c7a3a963c496fca730a4f9	LAND	merge-tree into main clean; brings bench/deadline.py
+lane/gaps-model-routing-bench-r2-cont-cont-swarm	ecffb3b0c6aa277aa492d85f5e5cfdee5e5ddf00	UNSURE	merge-tree conflicts with main; 7 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/gaps-model-routing-bench-r2-cont-swarm	6eb44143789bc14237fd4f41d99913f0213a4f66	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches bench/run.py
+lane/hunt-model-routing-bench-r2-cont-cont-cont-cont-cont-cont-retry-swarm	2ce745f8867771131cb95fa1dd7c5033488e983b	UNSURE	merge-tree conflicts with main; 13 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/hunt-model-routing-bench-r2-cont-cont-cont-cont-cont-swarm	933894bb6fd38fccc87ddd999b28747ad893e0e6	UNSURE	merge-tree conflicts with main; 10 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/hunt-model-routing-bench-r2-cont-cont-swarm	72b41748e8cf2ad040f5e76c0aa35441392ef718	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/hunt-model-routing-bench-r2-cont-retry-swarm	4664e221b30136e6c0e820b958f13388caac9283	UNSURE	merge-tree conflicts with main; 13 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/hunt-model-routing-bench-r2-cont-swarm	88cfe837519c63e1801272aee7cd8cab14c08fc0	UNSURE	merge-tree conflicts with main; 10 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/hunt-model-routing-bench-r2-train	dbc493af32806a4c1c316ee23fe0dcb7982fa729	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/hunt-model-routing-bench-t122217-swarm	689d4a3f31513c91517922e1b5be28af5fba3b30	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches tests/test_output_symlinks.py
+lane/hunt-model-routing-bench-t122217-train	689d4a3f31513c91517922e1b5be28af5fba3b30	copy-of:lane/hunt-model-routing-bench-t122217-swarm	same tree d2f236c4b890 as lane/hunt-model-routing-bench-t122217-swarm
+lane/hunt-model-routing-bench-t1222c-train	9b6e47c310198fb338fd4ec5ae1e193706e83add	superseded-by:811d89769b35b76020ede6f047748e236a20ab14	lane/rv-hunt-model-routing-bench-t1222c-swarm contains all 2 changed blobs; analysis/fast_gate.py:20
+lane/land-dispatchbench-12221208-ci-swarm	eb413766bd0dcf6e67fcbace69e34d077e4c52dd	UNSURE	merge-tree conflicts with main; 43 commit(s) not patch-equivalent; touches .claude/workflows/page-review.js
+lane/land-dispatchbench-12221208-ci-train	eb413766bd0dcf6e67fcbace69e34d077e4c52dd	copy-of:lane/land-dispatchbench-12221208-ci-swarm	same tree ef7a55572694 as lane/land-dispatchbench-12221208-ci-swarm
+lane/land-dispatchbench-12221701-swarm	7fb467098c7b25a5567c1843e5de81d91f22a1cd	superseded-by:5b28dd107e3ad9687c7888605d98eddab91bcac0	lane/rv-land-dispatchbench-12221701-swarm contains all 12 changed blobs; analysis/agy_slice.py:9
+lane/land-dispatchbench-12221701-train	7fb467098c7b25a5567c1843e5de81d91f22a1cd	copy-of:lane/land-dispatchbench-12221701-swarm	same tree c648fc3f6442 as lane/land-dispatchbench-12221701-swarm
+lane/land-fresh-dispatchbench-1221-swarm	20238c9f8f722cf0848d0eb1d9acb2703a4c47d4	report-only	all 1 changed blobs already in main except report paths
+lane/merged-sw-dispatchbench-6ffae2-train	1f8cf1416fbd86c100423763958c746521058337	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches .claude/workflows/page-converge.js
+lane/mrb-inkling-id-1222-swarm	37e0bbf8671b5e17919e79ead52a85292c86d3ca	report-only	all 1 changed blobs already in main except report paths
+lane/mrb-inkling-id-1222-train	20ed81837c9da048257e938f310bf2b306a81908	report-only	all 1 changed blobs already in main except report paths
+lane/mrb-subq-rows-1222-train	3a004608b5ca294f2afc61c08cfa3d2433a3ea34	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches tests/test_core_coverage.py
+lane/perf-model-routing-bench-t12170-swarm	a8adbcd61620c0df7d0a468172f224d90356fb6f	UNSURE	merge-tree conflicts with main; 4 commit(s) not patch-equivalent; touches analysis/docs_index.py
+lane/pr-db2a-strictzip-1222-swarm	ac3c578624933a80f794f08c405ce4c385321e76	superseded-by:466ce35267351cfec716ba3eb75a476050506480	lane/rbb-dispatchbench-904c43-cont-swarm contains all 1 changed blobs; bench/grade.py:147
+lane/rb-dispatchbench-audit-model-routing-bench-r2-cont-swarm	5161842f6e6ed46997f440a346e25e66299ed65a	superseded-by:d5c225e0a340c83e431782f0a66f3f59044f2082	lane/reconcile2-dispatchbench-1222-swarm contains all 1 changed blobs; tests/test_review_track.py:60
+lane/rb-dispatchbench-bundle-dispatchbench-12210834-2-cont-swarm	6a22e4aac0f8e8440ae7d30ea5879163f8fccff5	copy-of:lane/bundle-dispatchbench-12210834-rs	same tree 49ec1dbeff48 as lane/bundle-dispatchbench-12210834-rs
+lane/rb-dispatchbench-db-slim-dataset-1222-swarm	34db74b05e6cb3895e1601a880c8c0f2c357e619	copy-of:lane/db-slim-dataset-1222-rs	same tree db4be9169144 as lane/db-slim-dataset-1222-rs
+lane/rb-dispatchbench-gaps-dispatchbench-t12170-swarm	ef90a827fcaeaaa2fa2f7d019759bb1363dfa7c9	copy-of:lane/gaps-dispatchbench-t12170-rs	same tree 151bc229a322 as lane/gaps-dispatchbench-t12170-rs
+lane/rb-land-dispatchbench-hunt-model-routing-bench-t122217-d9cf7233-swarm	4e659000978504bb290bc60c36640c56825c100b	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches tests/test_output_symlinks.py
+lane/rb5-sec-model-routing-bench-1218-swarm	6d164151ccbee26b67d804cd97dc257f1adcc7a5	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rbb-dispatchbench-3-35714-swarm	e36e848beb50a87741d1a133f0900517809c5d7b	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/rbb-dispatchbench-6b2c44-cont-swarm	0e8fa3b085fc8158f749fb87f588ec0dbdcf0c8f	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/rbb-dispatchbench-904c43-cont-swarm	466ce35267351cfec716ba3eb75a476050506480	superseded-by:1f7e1eaf46f0ec0e541dabe969e3ff4dc2baa160	lane/rv-ul-dispatchbench-2a-1221-retry-swarm contains all 2 changed blobs; bench/grade.py:147
+lane/rebase-dispatchbench-edge2-1217-cont-cont-swarm	3ca2b7a98b1e8a43498a7a72565a95f602400303	UNSURE	merge-tree conflicts with main; 33 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/rebase-dispatchbench-edge2-1217-cont-swarm	e53b55ac6cc09dfc97bd8810420c38caf4cd8dc1	UNSURE	merge-tree conflicts with main; 29 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/rebase-mrb-slim-1217-cont-cont-retry-swarm	d7ce5e303c2df3525ac61aae1a8a944b7da65474	UNSURE	merge-tree conflicts with main; 41 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/reconcile-dispatchbench-1222-swarm	0ad1a3000f4c7890fe227ce1f86ea681c2ea307f	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches .github/workflows/ci.yml
+lane/reconcile2-dispatchbench-1222-swarm	d5c225e0a340c83e431782f0a66f3f59044f2082	UNSURE	merge-tree conflicts with main; 9 commit(s) not patch-equivalent; touches .github/workflows/ci.yml
+lane/redo-dispatchbench-env-1222-train	1beab45beab5105295501d2d6458e4ae92158e99	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches tests/test_security_env.py
+lane/res-audit-dispatchbench-r3-1221c-swarm	99c6956a6dabe1ddd10949a5dc56d41373ffb49b	copy-of:lane/audit-dispatchbench-r3-1221c-train	same tree 6adebb11cbd6 as lane/audit-dispatchbench-r3-1221c-train
+lane/res-audit-model-routing-bench-cont-again-swarm	1f3ce266f4aac686e5343833c50d8bbc9e11ea67	copy-of:lane/res-dispatchbench-land-stuck-1222-swarm	same tree 24c949457adf as lane/res-dispatchbench-land-stuck-1222-swarm
+lane/res-audit-model-routing-bench-cont-cont-swarm	8d80167ac51dd141046b026be4c2ba42751b490f	UNSURE	merge-tree conflicts with main; 3 commit(s) not patch-equivalent; touches analysis/summarize.py
+lane/res-bundle-dispatchbench-12210834-cont-swarm	8ef8543e9233b798c9c72c398c7d04382242e24b	UNSURE	merge-tree conflicts with main; 16 commit(s) not patch-equivalent; touches REPORT-bundle-dispatchbench-12210834.md
+lane/res-db-bench-decode-1222-swarm	f5e5175ea5f1c8e3ca94027b207805a9ee174278	copy-of:lane/db-bench-decode-1222-train	same tree e9c245b65122 as lane/db-bench-decode-1222-train
+lane/res-db-converge-sol-1222-swarm	f3e7394ebd92aa8a1516c97b0e7c51ba0451e2a5	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/res-db-landcheck-failopen-1222-swarm	cc8e0b89936b5bbdcf16dcc2ea3eef143006a2c7	copy-of:lane/db-landcheck-failopen-1222-train	same tree c6894e5a4c08 as lane/db-landcheck-failopen-1222-train
+lane/res-db-pass-configs-1222-swarm	8a4e67400e6c5e451c67153eedc133984988a077	copy-of:lane/db-pass-configs-1222-train	same tree 1e369d8f9c2f as lane/db-pass-configs-1222-train
+lane/res-db-pass-grok-1222-swarm	bd874254e4032ad9f9dbb3776db292f5cb4e32ef	copy-of:lane/db-pass-grok-1222-train	same tree f01689dcb3d1 as lane/db-pass-grok-1222-train
+lane/res-db-pass-index-1222-swarm	f7ff5c32bec041793607c0224e73175d384813e9	copy-of:lane/db-pass-index-1222-train	same tree f3504479d633 as lane/db-pass-index-1222-train
+lane/res-db-pass-stats-1222-swarm	aaae4dc30d8bc4d094d8eebace03043322169d5a	copy-of:lane/db-pass-stats-1222-train	same tree 2c356d16556d as lane/db-pass-stats-1222-train
+lane/res-db-pass-track-1222-swarm	03da32899c4c9984a190167d7dabb8b3c3c67ea5	copy-of:lane/db-pass-track-1222-train	same tree c75343b93fc5 as lane/db-pass-track-1222-train
+lane/res-dispatchbench-land-stuck-1222-swarm	3be2e2bd838f52587d263bbcf02f57e1928f196d	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches REPORT-audit-model-routing-bench-cont-again.md
+lane/res-edge-dispatchbench-r3-1221c-swarm	12dec602d3c6af3664b1427b39bb8d46b40e2011	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches bench/agentic/pytest_runner.py
+lane/res-hunt-model-routing-bench-r2-swarm	dbc493af32806a4c1c316ee23fe0dcb7982fa729	copy-of:lane/hunt-model-routing-bench-r2-train	same tree 057d58682379 as lane/hunt-model-routing-bench-r2-train
+lane/res-hunt-model-routing-bench-t1222c-swarm	3dfce98e75d8c874bfff9dcfb744ae6e64daf050	superseded-by:811d89769b35b76020ede6f047748e236a20ab14	lane/rv-hunt-model-routing-bench-t1222c-swarm contains all 2 changed blobs; analysis/fast_gate.py:20
+lane/res-mrb-subq-rows-1222-swarm	3a004608b5ca294f2afc61c08cfa3d2433a3ea34	copy-of:lane/mrb-subq-rows-1222-train	same tree d6e5e2b0eeee as lane/mrb-subq-rows-1222-train
+lane/res-reconcile2-dispatchbench-1222-swarm	f46bdd7c0c1d22382fa49cbf6b89b6b68267cfe4	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches .github/workflows/ci.yml
+lane/res-redo-dispatchbench-env-1222-swarm	1beab45beab5105295501d2d6458e4ae92158e99	copy-of:lane/redo-dispatchbench-env-1222-train	same tree 08419a4a11c9 as lane/redo-dispatchbench-env-1222-train
+lane/res-sec-dispatchbench-r3-1221c-swarm	38b4187546ae0767873936d9b5c9d5291f388dc0	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches Makefile
+lane/res-sec-model-routing-bench-1218z-again-swarm	4584b06bf974a70de11ba9ae222de2455a3ec7cd	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/docs_index.py
+lane/res-sec-model-routing-bench-r2-swarm	4d6a5a708d917c8a4e9e41ba6c1a4008e9757045	superseded-by:2ab6b6bfc28629e9b66392f8f59816b634d250c5	lane/sec-model-routing-bench-r2-train contains all 6 changed blobs; bench/agentic/pytest_runner.py:19
+lane/res-sec-model-routing-bench-t12181-swarm	b032038015248437e46617b8bea5ee84a98ce893	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/res-slim-dispatchbench-cont-cont-rq-swarm	625d313a408fb026c55b5c2987a3ff5484c8e37b	UNSURE	merge-tree conflicts with main; 4 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/res-slim-dispatchbench-cont-cont-swarm	3530dc37fe908a57145c44553898dc267014011e	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/res-ul-dispatchbench-4b-1221-swarm	2a52663c9c41aed1e7b884c057e854eb0ec57da7	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/res-ul-dispatchbench-7b-1221-swarm	6a1b89fc35ea8647797573e0242aa93ee26ec2f7	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/res-ul-dispatchbench-8a-1221-swarm	185d9b2a3245dfb4d41d00e1ef78dae728b74e1b	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-audit-dispatchbench-cont-swarm	dd9721d81bd57eb974ec5cf424a92a6424e279d9	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches REVIEW.md
+lane/rv-audit-dispatchbench-t12170-swarm	af5ddb60a242633fb32fbb699584fa03257ccd55	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/grade_all.py
+lane/rv-audit-model-routing-bench-r2-swarm	49aa372ac5a5080ae0b28c4e44d9fc81280590f1	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches bench/grade.py
+lane/rv-bugs-dispatchbench-swarm	42840a14204ef263fbd42770f473fdb72ce53113	UNSURE	merge-tree conflicts with main; 5 commit(s) not patch-equivalent; touches PLAN.md
+lane/rv-bugs-model-routing-bench-swarm	b295674e9082aa67ce74faf1f1f2aa8296750be1	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-bundle-dispatchbench-12182253-swarm	ae37dbb825dd6ad67725239b999b873eb805af34	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/docs_index.py
+lane/rv-bundle-dispatchbench-12210834-swarm	d0dfce86f97c34e5bf6b6ae521f02bd9000f6ea2	UNSURE	merge-tree conflicts with main; 12 commit(s) not patch-equivalent; touches Makefile
+lane/rv-clean-dispatchbench-swarm	8cdc913822a4d66f458c6822294de1ac97c98af8	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/stats.py
+lane/rv-clean-model-routing-bench-swarm	e23c48a1b51ccb1910520fc3ec21470cd6a17414	UNSURE	merge-tree conflicts with main; 4 commit(s) not patch-equivalent; touches README.md
+lane/rv-db-argv-1222-swarm	e04b98f22626b1936d2e32ddfddd7d0b046953b0	report-only	all 1 changed blobs already in main except report paths
+lane/rv-db-argv-guard-1222-swarm	6a38de1f38a50883e5d386f3e2b74d0861339fca	report-only	merge into main only adds report paths: REPORT-rv-db-argv-guard-1222.md
+lane/rv-db-ci-audit-1222-swarm	ab6932953e37ce530be030790498891b67b76362	report-only	merge into main only adds report paths: REPORT-db-ci-audit-1222.md
+lane/rv-db-converge-sol-1222-swarm	333995f12b2a359d67a7666b0aacc241597b254f	report-only	merge into main only adds report paths: REVIEW.md
+lane/rv-db-effort-pairs-1222-swarm	bd33cbe5081a638054da99c86c2b96773437b9e7	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches PLAN.md
+lane/rv-db-pass-charts-1222-again-swarm	c6d6e26b90a4668dc5200e0399cfdf4c77a0e696	report-only	merge into main only adds report paths: REPORT-rv-db-pass-charts-1222-again.md
+lane/rv-db-pass-page-1222-again-swarm	09753883c93b01632b4fe706371e25e0f29bf619	report-only	merge into main only adds report paths: REVIEW-db-pass-page-1222-again.md
+lane/rv-deps-dispatchbench-1223-swarm	c3d2250c66648ace40b19fe6f9ef2b3fb735c5d4	LAND	merge-tree into main clean; brings REPORT-rv-deps-dispatchbench-1223.md, uv.lock
+lane/rv-docs-model-routing-bench-t12170-swarm	d602f4afa3cc761ac2a3e399a56a80f4355d860c	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/run.py
+lane/rv-edge-dispatchbench-r3-1221c-swarm	ccfb2aa2f5dc691e2298f87b5748075c2fea94c1	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/rv-edge-dispatchbench-swarm	93955a9168b10715cbb70ef938d56c607147384d	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-edge-model-routing-bench-r3-1221c-rq-cont-swarm	cc115313d7b2644c1d0002765deb47c355cf8e15	report-only	all 1 changed blobs already in main except report paths
+lane/rv-edge-model-routing-bench-swarm	7399fa9c8d3d8718cdc957812c83c1ecb35396c6	UNSURE	merge-tree conflicts with main; 10 commit(s) not patch-equivalent; touches analysis/rawindex.py
+lane/rv-edge-model-routing-bench-t12170-swarm	57721dd0aa535ceba4236a7f8d582df40338542d	UNSURE	merge-tree conflicts with main; 25 commit(s) not patch-equivalent; touches analysis/summarize.py
+lane/rv-gaps-model-routing-bench-r2-cont-cont-swarm	0725d986914c55ef09542a734e3fb9a6ca9a81b0	UNSURE	merge-tree conflicts with main; 8 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-gaps-model-routing-bench-r2-cont-swarm	6f2e3cf5aaa109f251069317476e596b41b398f8	UNSURE	merge-tree conflicts with main; 3 commit(s) not patch-equivalent; touches bench/run.py
+lane/rv-hunt-dispatchbench---help-swarm	d02f1cc0eef2d790ca82339d602b719505ef9816	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/grade_all.py
+lane/rv-hunt-dispatchbench-20261221-swarm	066e1f4bca4c447999855135912223118ac1831c	report-only	merge into main only adds report paths: REVIEW-rv-hunt-dispatchbench-20261221.md
+lane/rv-hunt-dispatchbench-swarm	4f25af0f73eb97b23eef56b321c4db04adee0b38	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-hunt-model-routing-bench-r2-cont-cont-cont-cont-cont-cont-retry-swarm	e3c6598c09ad4a65a899dc32507088ac8eecd186	UNSURE	merge-tree conflicts with main; 3 commit(s) not patch-equivalent; touches analysis/summarize.py
+lane/rv-hunt-model-routing-bench-r2-cont-cont-cont-swarm	25a5f299e9c02720feee0e3fc81eba5725a93f66	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/summarize.py
+lane/rv-hunt-model-routing-bench-r2-cont-retry-swarm	730b784734a7133374bda58f60474ac66680ba2a	UNSURE	merge-tree conflicts with main; 10 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/rv-hunt-model-routing-bench-r2-cont-swarm	a3147a04e563b61cefa24a1fe852278732815631	UNSURE	merge-tree conflicts with main; 9 commit(s) not patch-equivalent; touches analysis/landcheck.py
+lane/rv-hunt-model-routing-bench-swarm	8c3861202963995eff2a89606937c1f2a16321f0	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-hunt-model-routing-bench-t122217-swarm	942345c0036d0d0dcefaa04f1953031f77543b46	report-only	all 1 changed blobs already in main except report paths
+lane/rv-hunt-model-routing-bench-t1222c-swarm	811d89769b35b76020ede6f047748e236a20ab14	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches REPORT-rv-hunt-model-routing-bench-t1222c.md
+lane/rv-land-analysis-1222-swarm	fe25cf099f98f14d1887d184fb16c30351ee1b18	report-only	all 1 changed blobs already in main except report paths
+lane/rv-land-dispatchbench-1215-swarm	15f9d8fd75e3d280b56de35a0e9abd20f50b4d0b	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/summarize.py
+lane/rv-land-dispatchbench-12221701-swarm	5b28dd107e3ad9687c7888605d98eddab91bcac0	UNSURE	merge-tree conflicts with main; 6 commit(s) not patch-equivalent; touches REVIEW-land-dispatchbench-12221701.md
+lane/rv-land-harness-1222-swarm	7e4d8ad089b48926ee8183a6be6c9b709a3ed00d	report-only	all 1 changed blobs already in main except report paths
+lane/rv-land-tools-1222-swarm	e0ddde91d8abe601fedf619df97439700c07e35b	report-only	all 1 changed blobs already in main except report paths
+lane/rv-lp-12-1220-cont-swarm	9f7b8ebe1434f6175be7743ee74da9b62c2ff6cc	report-only	all 1 changed blobs already in main except report paths
+lane/rv-mrb-inkling-id-1222-swarm	767c3fc8224e4b2de49ce27e9d6ce577703eb996	report-only	all 2 changed blobs already in main except report paths
+lane/rv-mrb-rebuild-1215-swarm	f0b2126ec85cc2e78f08018510880cabc24b8325	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/rawindex.py
+lane/rv-perf-dispatchbench-r3-1221c-rq-cont-cont-swarm	5a5ca69846c6d22f7e87d039fae211b80bf1aad4	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/rv-perf-dispatchbench-swarm	a1e0df900f661838fa7a6ce13258b566b80b29d0	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/rv-perf-dispatchbench-t12170-swarm	16318c35f19e6ba9f0ad84792c95eaeac7b4cb51	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/rv-perf-model-routing-bench-swarm	ea5d827af38744bd8adca8f103fab2b479a177a8	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/summarize.py
+lane/rv-pooltest-dispatchbench-1220-swarm	d3f6f98d63f08a9fd01f1cc5768447f42a345477	LAND	merge-tree into main clean; brings README.md, docs/readme.tmpl.md
+lane/rv-pooltest-model-routing-bench-1220-cont-swarm	a48ab5bea235757b9a9290af3d63cba6b5fb8301	report-only	all 1 changed blobs already in main except report paths
+lane/rv-rbb-dispatchbench-3-35714-swarm	401d0a2ea4c0beeab755cf58988ad969e840bacc	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/fast_gate.py
+lane/rv-rbb-dispatchbench-6b2c44-cont-swarm	599bfa9a4c1a500bd856365646522cacfbbb387f	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/dataset.py
+lane/rv-rebase-dispatchbench-edge-1217-swarm	b113745bc3dacd055030be810b9d47d031dd4e3f	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/rv-rebase-mrb-slim-1217-cont-cont-retry-swarm	aad4a11f6e02fc1929a5516a2d0c53c52bcdb274	UNSURE	merge-tree conflicts with main; 42 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/rv-reconcile-dispatchbench-1222-swarm	e228691b85181f73a7c92d16332d179048a1e054	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches .github/workflows/ci.yml
+lane/rv-reconcile767-dispatchbench-1222-swarm	aa967161efc69cef7456cfb418a7ffb1c337e2b6	report-only	all 1 changed blobs already in main except report paths
+lane/rv-res-db-effort-1222-swarm	300ca0946b1b2224f8a068ad6ec03e6377f270d7	report-only	all 1 changed blobs already in main except report paths
+lane/rv-res-dispatchbench-land-stuck-1222-swarm	c5c70817fc187bbd68ac625072f36c1e98ad199c	report-only	all 1 changed blobs already in main except report paths
+lane/rv-sec-dispatchbench-1218z-swarm	37215c7403a638b3b42612c6c7e708f65205f55a	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches analysis/docs_index.py
+lane/rv-sec-dispatchbench-r2-swarm	61166ce9b3c0a15df7590f074a29f2f85a6eed53	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches REPORT-rv-sec-dispatchbench-r2.md
+lane/rv-sec-dispatchbench-r3-1221c-swarm	5ced117cd2333c9d6c61f3382facf796051e8cd4	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches Makefile
+lane/rv-sec-dispatchbench-swarm	aafc43928ffb9ea687092e46de45d1cefd6d2f5c	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-sec-dispatchbench-t12182-swarm	b61f34f82787dbc601a91610e9d60c22ff046847	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/docs_index.py
+lane/rv-sec-model-routing-bench-1218z-swarm	fb1e85784f2cc000dc26b88791e433b69d24f39e	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-sec-model-routing-bench-r2-swarm	23ab841d0b9c932153b368f2c526de827fd20afb	UNSURE	merge-tree conflicts with main; 6 commit(s) not patch-equivalent; touches REVIEW-28392b52a8..HEAD.md
+lane/rv-sec-model-routing-bench-swarm	758dc1c01079825999b796f336121285c5b232cc	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-sec-model-routing-bench-t12170-swarm	ea90c789d62b67f980964202dac5521f5409cbb5	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-sec-model-routing-bench-t12181-swarm	7a5abb8ba71fd6196e7688c46629f051ad7c9a5a	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches bench/agentic/pytest_runner.py
+lane/rv-sec-model-routing-bench-t12182-swarm	70f5ccc236c562d57895622d6bdb463c670f4168	UNSURE	merge-tree conflicts with main; 10 commit(s) not patch-equivalent; touches analysis/og.py
+lane/rv-slim-dispatchbench-cont-swarm	8b91fc4a3cc55581a966bac1e339670a9bf3141f	UNSURE	merge-tree conflicts with main; 3 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/rv-trim-dispatchbench-80-1215-swarm	8c9adce1d7f047f3183c753d8415bdf9ba379ccc	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/rv-ul-dispatchbench-2a-1221-retry-swarm	1f7e1eaf46f0ec0e541dabe969e3ff4dc2baa160	UNSURE	merge-tree conflicts with main; 2 commit(s) not patch-equivalent; touches REPORT-rv-ul-dispatchbench-2a-1221.md
+lane/rv2-land-analysis-1222-swarm	88b586c819a66cdca6e767c225e13d572e0beb62	report-only	all 1 changed blobs already in main except report paths
+lane/rv2-land-harness-1222-swarm	32f81335bd185763a53005cc379e2360e5e6e530	report-only	all 1 changed blobs already in main except report paths
+lane/rv2-land-tools-1222-swarm	58d8aed00cb22e2e8176b14eec2908fac5248d94	report-only	all 1 changed blobs already in main except report paths
+lane/rvb-dispatchbench-1-70879-swarm	c673c78f2f6f164791b255fd19e158c04d4d85bf	report-only	all 1 changed blobs already in main except report paths
+lane/sec-dispatchbench-1218z-again-train	0fb4de563b6aafd230902f1e37db377ebcb4e9cb	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches bench/run.py
+lane/sec-dispatchbench-1218z-again2-train	547ce4d92d593610da5e2f36094ff7113ad5d3cd	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/sec-dispatchbench-1218z-swarm	127353c58d73b843f4bf211baa90d8dfd932ff9d	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches analysis/docs_index.py
+lane/sec-dispatchbench-r3-1221c-swarm	a3d5970e48f7603d6c412b4df11a70bdbb4aed24	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches Makefile
+lane/sec-model-routing-bench-1218z-again-train	4584b06bf974a70de11ba9ae222de2455a3ec7cd	copy-of:lane/res-sec-model-routing-bench-1218z-again-swarm	same tree b7252c17c55f as lane/res-sec-model-routing-bench-1218z-again-swarm
+lane/sec-model-routing-bench-1218z-swarm	c6c19ff6b74fc8c264b1c504b8a4a46c00aaa376	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/sec-model-routing-bench-r2-train	2ab6b6bfc28629e9b66392f8f59816b634d250c5	superseded-by:23ab841d0b9c932153b368f2c526de827fd20afb	lane/rv-sec-model-routing-bench-r2-swarm contains all 7 changed blobs; bench/agentic/pytest_runner.py:19
+lane/sec-model-routing-bench-swarm	fb36eba3e33dabc00508fc03a2e4ae643284196f	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/sec-model-routing-bench-t12181-cont-swarm	8b2b7255681259cca5ac58ac30445c0ccb562cb5	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/sec-model-routing-bench-t12181-swarm	841141b02a82689303eed7a19a8aee599204c779	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/pytest_runner.py
+lane/sec-model-routing-bench-t12181-train	d0d3f16a7592a5ecc7c3f83fbe5adf7f1356c141	UNSURE	merge-tree conflicts with main; 1 commit(s) not patch-equivalent; touches bench/agentic/run.py
+lane/sec-model-routing-bench-t12182-swarm	0ceeb087d21bf09bde4b68cf72f9b1fcba5f237a	UNSURE	merge-tree conflicts with main; 8 commit(s) not patch-equivalent; touches analysis/og.py
+lane/slim-dispatchbench-cont-train	85b1c6a56285bc76ab90533494c8e33dda8717f9	UNSURE	merge-tree conflicts with main; 3 commit(s) not patch-equivalent; touches analysis/configs.py
+lane/slim-model-routing-bench-t12170-swarm	01a964f42ffdca7e3564c632c3c0419f2e88c37c	UNSURE	merge-tree conflicts with main; 3 commit(s) not patch-equivalent; touches analysis/astra_neon.py
+lane/supply-dispatchbench-claude-workflows-page-review-js-20261222-train	c654721e8a0d97b971e8b5d503b3d4834cdc4145	in-main	merge-tree leaves main tree 3531433657d6 unchanged; git cherry has no +
+lane/sweepland-dispatchbench-1223-swarm	27f66378666d47286191ff206954ec9abe661eef	report-only	all 1 changed blobs already in main except report paths
+lane/sweepland-dispatchbench-1223-train	27f66378666d47286191ff206954ec9abe661eef	report-only	all 1 changed blobs already in main except report paths
+lane/ul-dispatchbench-2a-1221-swarm	fbabe3a68d48eebae9eb3071ddcba8c683ca98f7	copy-of:lane/pr-db2a-strictzip-1222-swarm	same tree 31b94575b842 as lane/pr-db2a-strictzip-1222-swarm
+lane/ul-dispatchbench-2a-1221-train	bacc05beee6935fe65a1e43494c8773036c1b3c5	UNSURE	merge-tree conflicts with main; 0 commit(s) not patch-equivalent; touches bench/grade.py
+lane/ul-dispatchbench-4b-1221-train	2a52663c9c41aed1e7b884c057e854eb0ec57da7	copy-of:lane/res-ul-dispatchbench-4b-1221-swarm	same tree ec446e189ebd as lane/res-ul-dispatchbench-4b-1221-swarm
+lane/ul-dispatchbench-7b-1221-train	6a1b89fc35ea8647797573e0242aa93ee26ec2f7	copy-of:lane/res-ul-dispatchbench-7b-1221-swarm	same tree 15a5e9606e27 as lane/res-ul-dispatchbench-7b-1221-swarm
+lane/ul-dispatchbench-8a-1221-train	185d9b2a3245dfb4d41d00e1ef78dae728b74e1b	copy-of:lane/res-ul-dispatchbench-8a-1221-swarm	same tree 67c5032d12e6 as lane/res-ul-dispatchbench-8a-1221-swarm
