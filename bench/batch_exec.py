@@ -4,10 +4,34 @@ Usage: python3 -I bench/batch_exec.py <jobs.json> <work_dir>
 Each job is {"code": str, "func": str, "cases": [...], "wall_s": float}. Prints a JSON
 list of {"results": list | None, "status": "ok" | "timeout" | "crash:..."} to stdout.
 """
-import ast, fcntl, json, os, resource, runpy, shutil, signal, stat, sys, time, traceback
+import ast, fcntl, json, math, os, resource, runpy, shutil, signal, stat, sys, time, traceback
 
 MEM_BYTES = 2 * 1024 ** 3
 _, jobs_path, work_dir = sys.argv[:3]
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def check_jobs(jobs):
+    """Refuse a malformed job list up front instead of crashing or killing on a zero budget."""
+    if not isinstance(jobs, list):
+        raise SystemExit("batch_exec: jobs must be a JSON list")
+    for i, job in enumerate(jobs):
+        if not isinstance(job, dict):
+            raise SystemExit(f"batch_exec: job {i} must be a JSON object")
+        for key in ("code", "func", "cases", "wall_s"):
+            if key not in job:
+                raise SystemExit(f"batch_exec: job {i} misses {key}")
+        if not isinstance(job["code"], str):
+            raise SystemExit(f"batch_exec: job {i}: code must be a string")
+        if not isinstance(job["func"], str) or not job["func"]:
+            raise SystemExit(f"batch_exec: job {i}: func must be a non-empty string")
+        if not isinstance(job["cases"], list):
+            raise SystemExit(f"batch_exec: job {i}: cases must be a list")
+        if not _number(job["wall_s"]) or job["wall_s"] <= 0:
+            raise SystemExit(f"batch_exec: job {i}: wall_s must be a positive finite number")
 
 
 def write_output(data, out_dir, out_name):
@@ -174,6 +198,7 @@ def preload(jobs):
 def main():
     with open(jobs_path) as f:
         jobs = json.load(f)
+    check_jobs(jobs)
     preload(jobs)
     out = []
     for i, job in enumerate(jobs):
