@@ -71,4 +71,4 @@ Return: the commit hash, each finding as fixed/partial/not fixed, and one line o
     { label: `r${round}:fix`, phase: 'Fix', agentType: 'builder' })
   log2.push({ round, fix })
 }
-return { converged: clean >= 1, rounds: log2 }
+return { converged: clean >= 2, rounds: log2 }
