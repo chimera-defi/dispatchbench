@@ -14,6 +14,11 @@ def test_run_date_ignores_keys_that_merely_contain_date(tmp_path):
     assert rawindex.run_date(tmp_path / "rows.jsonl", rows) == "2026-05-01"
 
 
+def test_run_date_ignores_an_invalid_date_in_the_filename(tmp_path):
+    rows = [{"ts": "2026-05-02T10:00:00Z"}]
+    assert rawindex.run_date(tmp_path / "2026-02-30-rows.jsonl", rows) == "2026-05-02"
+
+
 def test_file_index_hashes_the_bytes_it_parses(tmp_path, monkeypatch):
     results = tmp_path / "results"
     results.mkdir()

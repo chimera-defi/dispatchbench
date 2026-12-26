@@ -44,7 +44,10 @@ def cell(value):
 def run_date(path, rows):
     match = re.search(r"\d{4}-\d{2}-\d{2}", path.name)
     if match:
-        return match[0]
+        try:
+            return date.fromisoformat(match[0]).isoformat()
+        except ValueError:
+            pass
     dates = []
     for row in rows:
         for key, value in row.items():
