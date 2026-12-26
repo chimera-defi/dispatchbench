@@ -12,6 +12,7 @@ def _fake_home(monkeypatch, tmp_path):
 
 def test_env_is_allowlisted_and_home_points_at_auth(monkeypatch, tmp_path):
     host = _fake_home(monkeypatch, tmp_path)
+    (host / ".codex" / "auth.json").write_text("{}")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-fake")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid:1")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
@@ -38,8 +39,9 @@ def test_home_is_removed_when_the_body_raises(monkeypatch, tmp_path):
     assert not seen["home"].exists()
 
 def test_missing_auth_is_not_read(monkeypatch, tmp_path):
-    host = _fake_home(monkeypatch, tmp_path)  # no auth.json on the host: the link dangles, nothing is opened
+    host = _fake_home(monkeypatch, tmp_path)  # no auth.json on the host: nothing is linked, nothing is opened
     with codex_env.isolated_codex_env() as env:
         auth = Path(env["CODEX_HOME"]) / "auth.json"
-        assert auth.is_symlink() and not auth.exists()
+        assert not auth.exists() and not auth.is_symlink()
+        auth.write_text("must stay isolated")
     assert not (host / ".codex" / "auth.json").exists()
