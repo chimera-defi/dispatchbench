@@ -422,6 +422,13 @@ def test_scrub_escaped_surrogates_are_writable_and_redacted():
     assert secret not in leaked and "[REDACTED]" in leaked
 
 
+def test_scrub_text_guard_redacts_key_and_env_secrets(monkeypatch):
+    from bench import run
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "envvalue999")
+    out = run._scrub_text("key KEYVAL-123 env envvalue999", "KEYVAL-123")
+    assert "KEYVAL-123" not in out and "envvalue999" not in out and "[REDACTED]" in out
+
+
 def test_env_secret_scrub_handles_encodeURIComponent_form(monkeypatch):
     import urllib.parse
     key = "abc!def/ghi+jkl"
@@ -462,6 +469,18 @@ def test_agentic_pytest_does_not_write_through_symlinked_receipt(tmp_path):
     assert not result["ok"]
 
 
+def test_visible_pytest_rejects_candidate_source_symlink(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_x.py").write_text("def test_x():\n    assert True\n")
+    victim = tmp_path / "victim.txt"
+    victim.write_text("ORIGINAL")
+    (repo / "linked.py").symlink_to(victim)
+    result = agentic_run.visible_pytest(str(repo))
+    assert result["ok"] is False and "candidate source contains a symlink" in result["tail"]
+
+
 def test_direct_provider_outputs_scrub_env_secrets(monkeypatch, tmp_path):
     import json
 
@@ -494,6 +513,21 @@ def test_direct_provider_outputs_scrub_env_secrets(monkeypatch, tmp_path):
     monkeypatch.setattr(run.urllib.request, "urlopen", lambda *a, **k: Stream())
     res, raw = run.call_subq_stream("subq-savant-1.4", "hi")
     assert secret not in json.dumps(res) and secret not in raw
+
+
+def test_probe_outputs_scrub_env_secrets(monkeypatch, tmp_path):
+    import json
+
+    from tools import subq_probes
+    secret = "super-secret-probe-direct-value-000"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    body = json.dumps({"is_error": False, "result": "ok", "usage": {"input_tokens": 1, "output_tokens": 2},
+                       "total_cost_usd": secret, "stop_reason": "stop " + secret})
+    monkeypatch.setattr(subq_probes.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res = subq_probes.haiku("hi")
+    assert res["finish_reason"] == "stop [REDACTED]"
+    assert secret not in json.dumps(res)
 
 
 def test_run_one_does_not_write_through_candidate_symlink(monkeypatch, tmp_path):

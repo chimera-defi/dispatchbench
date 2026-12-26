@@ -745,9 +745,11 @@ def call_subq_stream(mid, prompt):
         detail = stream_error if isinstance(stream_error, str) else json.dumps(stream_error, ensure_ascii=False, sort_keys=True)
         res.update(text=_scrub_text("".join(parts), key), finish_reason=None, is_error=True,
                    error=_scrub_text(detail, key)[:300], error_type="infrastructure")
+        res = scrub_data(res)
         return res, _scrub_text(json.dumps({"error": stream_error}), key)
-    fin = _scrub_text(fin, key) if isinstance(fin, str) else None
+    fin = _scrub(fin, key) if isinstance(fin, str) else None
     res.update(text=_scrub_text("".join(parts), key), finish_reason=fin)  # a model that echoes the key must not get it into the cache
+    res = scrub_data(res)
     valid = _usage_tokens(usage)
     if valid is None:
         res.update(is_error=False, error=None, error_type="model", usage_missing=True); return res, ""

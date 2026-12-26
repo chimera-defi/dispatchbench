@@ -141,6 +141,9 @@ def test_impossible_usage_stays_unpriced(tmp_path, monkeypatch):
         {"prompt_tokens": 1.5, "completion_tokens": 10},
         {"prompt_tokens": 1, "completion_tokens": 10.5},
         {"prompt_tokens": 1, "completion_tokens": 10, "completion_tokens_details": {"reasoning_tokens": 0.5}},
+        {"prompt_tokens": 1, "completion_tokens": 10, "prompt_tokens_details": {"cached_tokens": 2}},
+        {"prompt_tokens": 1, "completion_tokens": 10, "prompt_tokens_details": {"cached_tokens": 0.5}},
+        {"prompt_tokens": 1, "completion_tokens": 10, "prompt_tokens_details": {"cached_tokens": "bad"}},
     ]
     for usage in cases:
         body = json.dumps({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}], "usage": usage})

@@ -99,7 +99,10 @@ def cost(r, fam=None):
     if r.get("model") in PUBLIC and r.get("in_tok") is not None:
         pi, po, _ = PUBLIC[r["model"]]
         cached = r.get("cached_tok") or 0
-        pci = PRICES.get(r["model"], {}).get("cached_input", pi) if r["model"].startswith("subq") else pi
+        p = PRICES.get(r["model"], {})
+        # Reuse prices.json's cached rate only on the same price basis: Ergo's entry is the unverified $1.00
+        # operator price, while the run is priced at the US $1.10 list price, so its cached tokens stay at $1.10.
+        pci = p["cached_input"] if p.get("input") == pi and p.get("cached_input") is not None else pi
         return ((r["in_tok"] - cached) * pi + cached * pci + r["out_tok"] * po) / 1e6
     if fam in PRICES and r.get("in_tok") is not None:
         p = PRICES[fam]; k = 2.0 if "fast" in r["config"] else 1.0
