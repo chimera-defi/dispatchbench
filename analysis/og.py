@@ -48,6 +48,8 @@ def card_key(facts, ds):
 
 
 def png_chunks(data):
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return []
     i, out = 8, []
     while i + 12 <= len(data):
         (ln,) = struct.unpack(">I", data[i:i + 4])
@@ -62,9 +64,15 @@ def png_chunks(data):
 
 
 def stored_key(data):
-    for typ, body in png_chunks(data):
-        if typ == b"tEXt" and body.split(b"\x00", 1)[0] == KEYWORD:
-            return body.split(b"\x00", 1)[1].decode("utf-8", "replace")
+    chunks = png_chunks(data)
+    types = [typ for typ, _ in chunks]
+    if not types or types[0] != b"IHDR" or types[-1] != b"IEND" or b"IDAT" not in types:
+        return None
+    for typ, body in chunks:
+        if typ == b"tEXt":
+            keyword, sep, value = body.partition(b"\x00")
+            if sep and keyword == KEYWORD:
+                return value.decode("utf-8", "replace")
     return None
 
 
@@ -101,9 +109,9 @@ def build():
         if r.returncode or not os.path.exists(png):
             print("og.png: Chrome failed; kept the existing file:", r.stderr.strip()[-200:]); return 0
         data = open(png, "rb").read()
+    data = with_key(data, key)
     if len(data) > MAX_BYTES:
         print(f"og.png: {len(data):,} bytes is over {MAX_BYTES:,}; kept the existing file"); return 1
-    data = with_key(data, key)
     write_file_atomic(OUT, data, mode=0o644)
     print(f"og.png: {len(data):,} bytes -> {os.path.relpath(OUT, ROOT)}"); return 0
 
