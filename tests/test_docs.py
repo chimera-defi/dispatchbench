@@ -82,3 +82,17 @@ def test_entries_skip_symlinked_appendix_and_rerun_directories(tmp_path, monkeyp
     monkeypatch.setattr(docs_index, "ROOT", str(tmp_path))
     monkeypatch.setattr(docs_index, "RES", str(results))
     assert docs_index.entries() == []
+
+
+def test_entries_skip_symlinked_results_and_reruns_roots(tmp_path, monkeypatch):
+    outside = tmp_path / "outside"
+    (outside / "day").mkdir(parents=True)
+    (outside / "secret.jsonl").write_text("{}\n")
+    (outside / "day" / "leak.jsonl").write_text("{}\n")
+    root = tmp_path / "repo"
+    root.mkdir()
+    os.symlink(outside, root / "results")
+    os.symlink(outside, root / "reruns")
+    monkeypatch.setattr(docs_index, "ROOT", str(root))
+    monkeypatch.setattr(docs_index, "RES", str(root / "results"))
+    assert docs_index.entries() == []
