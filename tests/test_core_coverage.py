@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from analysis import astra_neon, landcheck, raw_runs
 from bench import grade_all
 from tools import review_track
@@ -60,6 +62,15 @@ def test_astra_neon_cells_split_main_and_hard():
             {"problem": "p01_x", "repeat": 1, "wall_s": 2.0, "passed": False, "config": "a", "out_tok": 5}]
     assert astra_neon.cell(rows, "a", True) == [rows[0]]
     assert astra_neon.cell(rows, "a", False) == [rows[1]]
+
+
+def test_astra_neon_refuses_linked_result_rows(tmp_path, monkeypatch):
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text("{}\n")
+    (tmp_path / "leak-function.jsonl").symlink_to(victim)
+    monkeypatch.setattr(astra_neon, "RES", str(tmp_path))
+    with pytest.raises(SystemExit, match="cannot read"):
+        astra_neon.all_rows()
 
 
 def test_report_chain_cli_tools_reject_unknown_arguments():
