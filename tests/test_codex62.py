@@ -65,3 +65,9 @@ def test_all_driver_records_pids_without_a_shots_directory(tmp_path):
     assert sum("--configs sol62-xhigh-fast" in l for l in launches) == 4
     assert sum("--configs sol62-ultra-fast" in l for l in launches) == 4
     assert sum("--configs astra62-high-fast" in l for l in launches) == 2
+
+
+def test_cells_ignores_error_rows():
+    good = {"config": "sol62-high-fast", "problem": "p01_x", "repeat": 1, "passed": True, "is_error": False}
+    error = dict(good, passed=False, is_error=True)
+    assert codex62.cells([good, error], "sol62-high-fast", {"p01_x"}) == [good]

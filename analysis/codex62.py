@@ -22,7 +22,7 @@ def cells(rows, config, pids):
     """One graded row per (problem, repeat 1-5) of one config on one problem set."""
     seen = {}
     for r in rows:
-        if r["config"] == config and r["problem"] in pids and r["repeat"] in range(1, 6): seen[(r["problem"], r["repeat"])] = r
+        if r["config"] == config and r["problem"] in pids and r["repeat"] in range(1, 6) and not r.get("is_error"): seen[(r["problem"], r["repeat"])] = r
     return list(seen.values())
 
 
