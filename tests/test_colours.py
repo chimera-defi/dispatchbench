@@ -47,6 +47,15 @@ def test_real_page_has_no_colour_literals_outside_tokens(tmp_path):
     assert not colours.check_file(path)
 
 
+def test_theme_values_accept_formatted_css():
+    css = (' :root {\n --bg: #ffffff;\n --fg: #000000;\n }\n'
+           ' @media (prefers-color-scheme: dark) {\n :root:not([data-theme="light"]) {\n --bg: #000000;\n --fg: #ffffff;\n }\n }\n'
+           ' :root[data-theme="dark"] {\n --bg: #000000;\n --fg: #ffffff;\n }\n'.lstrip())
+    results = list(contrast.check(css, (('text', '--fg', '--bg', 4.5),)))
+    assert len(results) == 4
+    assert all(ratio >= 4.5 for _, ratio, _ in results)
+
+
 def test_accessibility_pairs_meet_contrast():
     css = (ROOT / 'docs/page/tokens.css').read_text()
     results = list(contrast.check(css))
