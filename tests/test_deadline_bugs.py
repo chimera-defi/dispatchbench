@@ -50,3 +50,17 @@ def test_targets_skips_non_finite_and_zero_baselines(tmp_path):
             dict(config="haiku-low", problem="good", phase="main", repeat=1, wall_s=45, is_error=False)]
     path.write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert deadline.targets(path) == {"good": dict(sonnet_s=30, haiku_s=45, limit_s=60)}
+
+
+def test_targets_refuses_symlinked_or_linked_baseline(tmp_path):
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text(json.dumps(dict(config="sonnet-medium", problem="p", phase="main", repeat=1, wall_s=30, is_error=False))
+                       + "\n" + json.dumps(dict(config="haiku-low", problem="p", phase="main", repeat=1, wall_s=45, is_error=False)) + "\n")
+    link = tmp_path / "baseline.jsonl"
+    link.symlink_to(victim)
+    with pytest.raises(SystemExit, match="cannot read deadline baseline"):
+        deadline.targets(link)
+    hard = tmp_path / "hard.jsonl"
+    hard.hardlink_to(victim)
+    with pytest.raises(SystemExit, match="cannot read deadline baseline"):
+        deadline.targets(hard)
