@@ -34,25 +34,33 @@ def pname(p):
     return p.split("_", 1)[1] if "_" in p else p
 
 
+def _pshort(p):
+    return f"{p[:3]} {pname(p)}"
+
+
 def pshort(p):
     """"p12 sheet": number and short name, no rung."""
-    return f"{p[:3]} {pname(p)}"
+    return html.escape(_pshort(p), quote=False)
+
+
+def _plabel(p, rung=None):
+    if rung is None: rung = RUNG.get(p[:3])
+    return _pshort(p) + (f" (L{rung})" if rung else "")
 
 
 def plabel(p, rung=None):
     """Plain text: "p12 sheet (L6)"; the rung is read from the problem's own module when not given."""
-    if rung is None: rung = RUNG.get(p[:3])
-    return pshort(p) + (f" (L{rung})" if rung else "")
+    return html.escape(_plabel(p, rung), quote=False)
 
 
 def plabel_html(p, rung=None):
     """The same label with a hover title carrying the one-line description."""
-    return f'<span class="pl" title="{html.escape(TESTS.get(p, ""))}">{html.escape(plabel(p, rung))}</span>'
+    return f'<span class="pl" title="{html.escape(TESTS.get(p, ""))}">{html.escape(_plabel(p, rung))}</span>'
 
 
 def DISP(c):
     """Display name of a config: fast mode (priority tier) gets a lightning suffix."""
-    return configs.display(c)
+    return html.escape(configs.display(c), quote=False)
 
 
 # Rung of each problem: 2 per rung, p01-p12 on L1-L6, then p13-p15 on L7.
