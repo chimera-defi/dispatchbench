@@ -345,6 +345,13 @@ def test_generated_side_reports_are_current():
     assert (ROOT / 'results/report/terra_priority.md').read_text() == terra_priority.render()
 
 
+def test_agy_slice_table_handles_an_empty_slice():
+    from analysis import agy_slice
+    out = agy_slice.table([], [], "Empty", ["hydrogen-low"])
+    assert out[0] == "### Empty"
+    assert not any(line.startswith("| hydrogen-low |") for line in out)
+
+
 def test_retired_caller_constants_match_the_commit_that_held_them():
     """docs/SETUP.md and the conditions table quote the retired callers from configs.RETIRED_CALLERS; this checks them against git history."""
     gone = configs.RETIRED_CALLERS
