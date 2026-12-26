@@ -1,3 +1,5 @@
+import pytest
+
 from analysis import configs, grok
 
 
@@ -148,3 +150,10 @@ def test_full_note_handles_no_full_run_config():
     rows = [{"config": "grok47-medium", "phase": "main", "problem": "p01", "repeat": 1, "passed": True}]
     note = grok.full_note(comparison, lane, rows)
     assert "full-run config ran" not in note and "no rung" not in note and "0 of the 1 Grok calls" in note
+
+
+def test_build_rejects_non_string_config(monkeypatch):
+    monkeypatch.setattr(grok.summarize, "function_rows", lambda: [lane_row(123, "p01", cli="grok")])
+    summary = {"grok_first": {"grok47-high": {"by_problem": {"p01": 1}, "by_rung": {}, "usd_total": 0}}}
+    with pytest.raises(SystemExit, match="config must be a non-empty string"):
+        grok.build({"rows": []}, summary, "grok_first", first=True)
