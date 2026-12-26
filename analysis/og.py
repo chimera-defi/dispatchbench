@@ -2,9 +2,11 @@
 Skipped with a message, keeping the committed PNG, when Chrome is missing or fails. Run by `make report`."""
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from html import escape
 from analysis import dataset
 from bench.run import write_file_atomic
@@ -12,6 +14,7 @@ from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "report", "og.png")
+KEYWORD = b"og-input-key"
 TITLE = "DispatchBench: which model should a coding task go to?"
 MAX_BYTES = 300_000
 
@@ -38,12 +41,56 @@ h1{{font-size:40px;line-height:1.12;margin:0 0 22px;font-weight:700}}p{{font-siz
 <div class="chart">{svg}</div></div>"""
 
 
+def card_key(facts, ds):
+    """Hash of exactly what the card draws: the HTML Chrome renders."""
+    import hashlib
+    return hashlib.sha256(card_html(facts, ds).encode("utf-8")).hexdigest()
+
+
+def png_chunks(data):
+    i, out = 8, []
+    while i + 12 <= len(data):
+        (ln,) = struct.unpack(">I", data[i:i + 4])
+        typ = data[i + 4:i + 8]
+        if i + 12 + ln > len(data):
+            break
+        out.append((typ, data[i + 8:i + 8 + ln]))
+        i += 12 + ln
+        if typ == b"IEND":
+            break
+    return out
+
+
+def stored_key(data):
+    for typ, body in png_chunks(data):
+        if typ == b"tEXt" and body.split(b"\x00", 1)[0] == KEYWORD:
+            return body.split(b"\x00", 1)[1].decode("utf-8", "replace")
+    return None
+
+
+def with_key(data, key):
+    """The PNG plus a tEXt chunk naming the input key it was drawn from."""
+    (ihdr_ln,) = struct.unpack(">I", data[8:12])
+    ihdr_end = 8 + 12 + ihdr_ln
+    body = KEYWORD + b"\x00" + key.encode()
+    chunk = struct.pack(">I", len(body)) + b"tEXt" + body
+    chunk += struct.pack(">I", zlib.crc32(b"tEXt" + body) & 0xFFFFFFFF)
+    return data[:ihdr_end] + chunk + data[ihdr_end:]
+
+
 def build():
+    ds = dataset.read()
+    facts = ds["facts"]
+    key = card_key(facts, ds)
+    try:
+        existing = open(OUT, "rb").read()
+    except OSError:
+        existing = b""
+    if existing and stored_key(existing) == key:
+        print("og.png: card inputs unchanged; kept the existing file"); return 0
     chrome = next((p for p in (shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser")) if p), None)
     if not chrome:
         print("og.png: Chrome not found; kept the existing file"); return 0
-    ds = dataset.read()
-    facts = ds["facts"]
     with tempfile.TemporaryDirectory() as d:
         src, png = os.path.join(d, "card.html"), os.path.join(d, "og.png")
         open(src, "w").write(card_html(facts, ds))
@@ -56,6 +103,7 @@ def build():
         data = open(png, "rb").read()
     if len(data) > MAX_BYTES:
         print(f"og.png: {len(data):,} bytes is over {MAX_BYTES:,}; kept the existing file"); return 1
+    data = with_key(data, key)
     write_file_atomic(OUT, data, mode=0o644)
     print(f"og.png: {len(data):,} bytes -> {os.path.relpath(OUT, ROOT)}"); return 0
 
