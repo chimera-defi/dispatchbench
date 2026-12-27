@@ -282,7 +282,7 @@ def _scores_hier(lens, sigs):
 
 
 def _hier_shape_job(job):
-    (nk, lens), g = job
+    (_nk, lens), g = job
     scores, totals = _scores_hier(lens, g["sigs"])
     out = []
     for ck, point, si in g["items"]:
