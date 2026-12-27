@@ -34,32 +34,40 @@ def check_jobs(jobs):
             raise SystemExit(f"batch_exec: job {i}: wall_s must be a positive finite number")
 
 
-def write_output(data, out_dir, out_name):
+def write_output(data, out_dir, out_name,
+                 _dump=json.dump, _fdopen=os.fdopen, _replace=os.replace, _stat=os.stat,
+                 _open=os.open, _urandom=os.urandom, _getpid=os.getpid, _isreg=stat.S_ISREG):
     out_dir_fd = os.open(out_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     try:
         try:
-            st = os.stat(out_name, dir_fd=out_dir_fd, follow_symlinks=False)
+            st = _stat(out_name, dir_fd=out_dir_fd, follow_symlinks=False)
         except FileNotFoundError:
             st = None
-        if st is not None and (not stat.S_ISREG(st.st_mode) or st.st_nlink > 1):
+        if st is not None and (not _isreg(st.st_mode) or st.st_nlink > 1):
             data = {"load_error": "refusing to write through an unsafe output path"}
         for _ in range(100):
-            tmp = f".{out_name}.{os.getpid()}.{os.urandom(8).hex()}.tmp"
+            tmp = f".{out_name}.{_getpid()}.{_urandom(8).hex()}.tmp"
             try:
-                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=out_dir_fd)
+                fd = _open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=out_dir_fd)
                 break
             except FileExistsError:
                 continue
         else:
             raise OSError("cannot create a temporary output file")
-        with os.fdopen(fd, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, out_name, src_dir_fd=out_dir_fd, dst_dir_fd=out_dir_fd)
+        with _fdopen(fd, "w") as f:
+            _dump(data, f)
+        _replace(tmp, out_name, src_dir_fd=out_dir_fd, dst_dir_fd=out_dir_fd)
     finally:
         os.close(out_dir_fd)
 
 
 def run_job(job, d):
+    # Pins captured before any candidate code runs: candidate code in this process
+    # can rewrite module globals, so the trusted writer, clock and json keep refs.
+    _dumps, _loads = json.dumps, json.loads
+    _pf = time.perf_counter
+    _fe = traceback.format_exc
+    _wo = write_output
     src = os.path.join(d, "src.py")
     sys.argv = [src]
     cases = job["cases"]
@@ -67,17 +75,17 @@ def run_job(job, d):
         ns = runpy.run_path(src, run_name="candidate")
         f = ns[job["func"]]
     except BaseException as e:
-        write_output({"load_error": f"{type(e).__name__}: {e}"[:300]}, d, "out.json")
+        _wo({"load_error": f"{type(e).__name__}: {e}"[:300]}, d, "out.json")
         return
     res = []
     for args in cases:
-        t = time.perf_counter()
+        t = _pf()
         try:
             out = f(*args)
-            res.append({"out": json.loads(json.dumps(out, default=list)), "s": time.perf_counter() - t})
+            res.append({"out": _loads(_dumps(out, default=list)), "s": _pf() - t})
         except BaseException as e:
-            res.append({"err": f"{type(e).__name__}: {e}"[:200], "tb": traceback.format_exc()[-300:], "s": time.perf_counter() - t})
-    write_output(res, d, "out.json")
+            res.append({"err": f"{type(e).__name__}: {e}"[:200], "tb": _fe()[-300:], "s": _pf() - t})
+    _wo(res, d, "out.json")
 
 
 def wait_child(pid, deadline):
@@ -130,6 +138,9 @@ def read_result(d, dirfd, errfd, wst, timed_out):
         if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
             raise OSError("refusing to read a linked or non-regular sandbox output")
         fd = os.open("out.json", os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), dir_fd=dirfd)
+        fst = os.fstat(fd)
+        if not stat.S_ISREG(fst.st_mode) or fst.st_nlink > 1:
+            raise OSError("refusing to read a linked or non-regular sandbox output")
         with os.fdopen(fd) as src:
             res = json.load(src)
     except FileNotFoundError:
@@ -199,6 +210,7 @@ def main():
     with open(jobs_path) as f:
         jobs = json.load(f)
     check_jobs(jobs)
+    _wo_fallback = write_output  # bound before any candidate code runs (forked children inherit it)
     preload(jobs)
     out = []
     for i, job in enumerate(jobs):
@@ -230,7 +242,7 @@ def main():
                 run_job(job, d)
             except BaseException as e:
                 try:
-                    write_output({"load_error": f"{type(e).__name__}: {e}"[:300]}, d, "out.json")
+                    _wo_fallback({"load_error": f"{type(e).__name__}: {e}"[:300]}, d, "out.json")
                 except BaseException:
                     pass
             os._exit(0)
