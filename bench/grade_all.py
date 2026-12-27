@@ -100,6 +100,28 @@ def check_row(row, label, required=REQUIRED_FIELDS):
         raise SystemExit(f"cannot read cache row {label}: limit fields must be all present or all absent")
 
 
+def _call_of(row):
+    """Identity of one call: its cache key when it has one, else the recorded instance fields."""
+    key = row.get("key") if isinstance(row, dict) else None
+    if isinstance(key, str) and key:
+        return ("key", key)
+    return ("instance", row.get("config"), row.get("problem"), row.get("repeat"), row.get("phase"), row.get("ts"))
+
+
+def _recorded(text):
+    recorded = set()
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            recorded.add(_call_of(row))
+    return recorded
+
+
 def main(entries, output=None):
     if output is not None:
         try:
@@ -122,6 +144,19 @@ def main(entries, output=None):
                 entries[i] = e = {**e, **fixed}
         check_row(e, "entry", required=("ts", "config", "problem"))
     entries = sorted(entries, key=lambda e: (e["ts"] or "", e["config"]))
+    output = output or OUT
+    try:
+        existing = read_regular(output)
+    except OSError:
+        existing = ""
+    recorded = _recorded(existing)
+    kept = []
+    for e in entries:
+        if e.get("previous_attempt") is None and _call_of(e) in recorded:
+            continue
+        recorded.add(_call_of(e))
+        kept.append(e)
+    entries = kept
     os.makedirs(GRADES, exist_ok=True)
     for e in entries:
         code = extract(e.get("text"))

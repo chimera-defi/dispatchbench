@@ -200,6 +200,32 @@ def test_main_carries_previous_attempt_for_bedrock_reruns(tmp_path, monkeypatch)
                                      ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
 
 
+def test_main_skips_calls_already_recorded(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    graded = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: graded.append(code) or {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    grade_all.main([entry(key="k1")], out)
+    before = out.read_text().splitlines()
+    grade_all.main([entry(key="k1", codex_home="isolated")], out)  # the same call regraded; its row bytes drift
+    after = out.read_text().splitlines()
+    assert after == before
+    assert len(graded) == 1  # the regrade never reached the grader
+
+
+def test_main_still_records_reruns_of_recorded_calls(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    prev = {"ts": "t0", "phase": "main", "max_tokens": 32000, "finish_reason": "length",
+            "out_tok": 32000, "reasoning_tok": 1, "wall_s": 9.0, "cost_usd": 0.01, "is_error": False}
+    out = tmp_path / "rows.jsonl"
+    grade_all.main([entry(key="k1")], out)
+    grade_all.main([entry(key="k1", cli="bedrock", previous_attempt=prev)], out)
+    rows = [json.loads(l) for l in out.read_text().splitlines()]
+    assert len(rows) == 2
+    assert rows[1]["previous_attempt"]["ts"] == "t0"
+
+
 def test_main_keeps_optional_call_fields(tmp_path, monkeypatch):
     monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
     monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
