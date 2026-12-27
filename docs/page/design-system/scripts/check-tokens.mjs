@@ -1,5 +1,5 @@
 // Fails if a colour literal appears outside the token files. Run from the repo root:
-//   node design-system/scripts/check-tokens.mjs
+//   node docs/page/design-system/scripts/check-tokens.mjs docs/page/design-system
 // Token files (tokens/*.css, any tokens.css) and guidelines/ specimen sheets may hold literals.
 import { readdirSync, readFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
