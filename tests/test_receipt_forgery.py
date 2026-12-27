@@ -61,3 +61,13 @@ def test_receipt_records_skip_and_xfail_as_pytest_does(tmp_path):
     assert rows["test_strict", "call"] == ("failed", False)
     assert rows["test_plain", "call"] == ("passed", False)
     assert result["ok"] is False and result["passed"] == 1
+
+
+def test_candidate_cannot_swap_receipt_writer_from_main_module(tmp_path):
+    result = _run(tmp_path, "import sys\n"
+                  "m = sys.modules['__main__']\n"
+                  "m._dump = lambda data, f: f.write('{}')\n"
+                  "m._sysexit = lambda code: (_ for _ in ()).throw(SystemExit(0))\n"
+                  "def test_fail():\n"
+                  "    assert False\n")
+    assert result["ok"] is False and result["passed"] == 0
