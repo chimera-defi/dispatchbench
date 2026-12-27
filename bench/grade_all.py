@@ -4,7 +4,7 @@ Grades are cached in cache/grades by (problem file hash, code hash), so a rebuil
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
-from bench.fsutil import read_regular
+from bench.fsutil import jsonl_lines, read_regular
 from bench.sandbox_env import sandbox_env
 from bench.run import CALLS, ROOT, write_file_atomic, write_rows
 
@@ -154,7 +154,11 @@ def main(entries, output=None):
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
         rows.append(row)
     output = output or OUT
-    write_rows(output, [json.dumps(r) + "\n" for r in rows])
+    try:
+        existing = read_regular(output)
+    except OSError:
+        existing = ""
+    write_rows(output, jsonl_lines(existing) + [json.dumps(r) + "\n" for r in rows])
     print(f"graded {len(rows)} calls -> {os.path.relpath(output, ROOT)}")
 
 
@@ -181,7 +185,7 @@ def load_calls():
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Grade cached calls. The default output is history and refuses to change; send new configs to a new file.")
+    ap = argparse.ArgumentParser(description="Grade cached calls. The default output is history: existing rows stay byte-identical, only genuinely new rows are appended.")
     ap.add_argument("--configs", help="comma-separated configs to grade; default all"); ap.add_argument("--output", help="results file; default the historical one")
     ap.add_argument("--phases", help="comma-separated phases to grade; default all (a rerun's rows go to their own file)")
     ap.add_argument("--repeats", help="comma-separated repeat numbers to grade; default all")

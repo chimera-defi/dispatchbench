@@ -6,6 +6,7 @@ Runner code (trim_probe, plan_first, gated_repair) was removed in the 2026-11 sh
 python3 -m bench.arms export-trim    # cache/trim/*.json -> results/2026-10-22b-trim.jsonl (make grade)"""
 import json, os, sys
 
+from bench.fsutil import jsonl_lines
 from bench.run import CODEX_FLAGS, read_regular, write_rows
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -62,7 +63,11 @@ def export():
             raise SystemExit(f"cannot read trim cache row {label}: round must be an integer")
         rows.append(row)
     rows.sort(key=lambda r: (r["step"], r["config"], r["problem"], r["round"]))
-    write_rows(OUT, [json.dumps({k: v for k, v in r.items() if k != "text"}, sort_keys=True) + "\n" for r in rows])
+    try:
+        existing = read_regular(OUT)
+    except OSError:
+        existing = ""
+    write_rows(OUT, jsonl_lines(existing) + [json.dumps({k: v for k, v in r.items() if k != "text"}, sort_keys=True) + "\n" for r in rows])
     print(f"{len(rows)} trim rows -> {os.path.relpath(OUT, ROOT)}")
 
 

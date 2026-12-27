@@ -363,7 +363,7 @@ def vs(s, c, b):
 
 def fairness_facts():
     """Page facts from committed appendix rows; never regenerate or grade the experiment."""
-    rows = _harness_rows()
+    rows = harness_bias.dedupe(_harness_rows())
     result = harness_bias.pass_summary(rows)
     lo, hi = result['ci']
     need(result['missing'] == 0, "harness comparison has complete pairs")
