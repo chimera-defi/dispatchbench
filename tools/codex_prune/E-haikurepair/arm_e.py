@@ -1,7 +1,8 @@
 import json, os, shutil, subprocess, sys, time, tempfile, re
 sys.path.insert(0, ".")
 from bench import problems
-from bench.run import CALLS, call_claude, CLAUDE
+from bench.fsutil import jsonl_lines
+from bench.run import CALLS, CLAUDE, read_regular, write_rows
 from bench.sandbox_env import model_env
 from bench.grade import grade_text
 from bench.grade_all import extract
@@ -12,11 +13,16 @@ for f in os.listdir(CALLS):
     d = json.load(open(os.path.join(CALLS, f)))
     if d["config"] == "luna-low": cache[(d["problem"], d["repeat"])] = d
 OUT = "arm_results.jsonl"
-done = set()
-if os.path.exists(OUT):
-    for l in open(OUT): r = json.loads(l); done.add((r["problem"], r["repeat"]))
-spent = 0.0
-for l in open(OUT) if os.path.exists(OUT) else []: spent += json.loads(l).get("haiku_cost_usd", 0)
+lines = []
+if os.path.lexists(OUT):
+    try:
+        existing = read_regular(OUT)
+    except OSError as exc:
+        raise SystemExit(f"cannot read {OUT}: {exc}")
+    lines = [line if line.endswith("\n") else line + "\n" for line in jsonl_lines(existing) if line.strip()]
+done = set(); spent = 0.0
+for l in lines:
+    r = json.loads(l); done.add((r["problem"], r["repeat"])); spent += r.get("haiku_cost_usd", 0)
 PROMPT = """Here is a Python problem, the required function signature, and a candidate solution.
 
 {statement}
@@ -62,5 +68,6 @@ for rep in range(1, 6):
                    out_tok=e["out_tok"] + u.get("output_tokens", 0), reasoning_tok=e["reasoning_tok"] + (u.get("output_tokens_details") or {}).get("thinking_tokens", 0),
                    wall_s=e["wall_s"] + wall, cost_usd=lc + hc, luna_cost_usd=lc, haiku_cost_usd=hc,
                    passed=g["outcome"] == "pass", luna_passed=og["outcome"] == "pass", check=g["outcome"], haiku_changed=rc.strip() != code.strip())
-        open(OUT, "a").write(json.dumps(row) + "\n")
+        lines.append(json.dumps(row) + "\n")
+        write_rows(OUT, lines)
         print(pid, rep, row["luna_passed"], "->", row["passed"], round(hc, 5), flush=True)

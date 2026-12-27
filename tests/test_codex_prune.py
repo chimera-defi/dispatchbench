@@ -3,6 +3,8 @@ import runpy
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from bench import grade, grade_all, run as bench_run
 
 
@@ -42,6 +44,20 @@ def test_arm_e_claude_subprocess_does_not_inherit_host_secrets_or_leak_tempdir(t
     assert "FAKE_SECRET_TOKEN" not in json.loads(seen.read_text())
     assert list(tmp.iterdir()) == []
     assert len(out.read_text().splitlines()) == 35
+
+
+def test_arm_e_refuses_symlinked_results_output(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text('{"problem": "p03_ledger", "repeat": 1}\n')
+    (work / "arm_results.jsonl").symlink_to(victim)
+    monkeypatch.chdir(work)
+    with pytest.raises(SystemExit, match="cannot read arm_results.jsonl"):
+        runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
+    assert victim.read_text() == '{"problem": "p03_ledger", "repeat": 1}\n'
 
 
 def test_arm_c_refuses_symlinked_results_output(tmp_path):
