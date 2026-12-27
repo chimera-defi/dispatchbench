@@ -135,6 +135,20 @@ def test_jobs_must_carry_the_committed_fixture_archive_digests():
     tamper(lambda job: job["tests"].update(test_sha256="e" * 64))
 
 
+def test_manifest_rejects_altered_block_and_position_layout():
+    manifest = plan.build_manifest("opencode-go-fast")
+    for field, value in (("block", 2), ("position", 1)):
+        changed = copy.deepcopy(manifest)
+        for job in changed["jobs"]:
+            if field == "block":
+                if job["block"] == 1:
+                    job["block"] = value
+            else:
+                job["position"] = value
+        with pytest.raises(ValueError, match="blocks with one low|positions must be"):
+            plan.validate_manifest(changed)
+
+
 def test_offline_analysis_reports_paired_changes_failures_and_unmeasured_cost():
     manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
     rows = []
