@@ -16,6 +16,7 @@ for c in sol62-xhigh-fast sol62-ultra-fast; do
 done
 run exploratory astra62-high-fast "${one_main[@]}"; run hard astra62-high-fast "${one_hard[@]}"
 for c in astra62-xhigh-fast astra62-ultra-fast; do run exploratory "$c" "${one_main[@]}"; done
+mkdir -p shots
 echo "${pids[@]}" > shots/codex62_all.pids
 wait "${pids[@]}"
 python3 tools/codex_limits.py "$Q" "after all" >/dev/null

@@ -39,7 +39,14 @@ def boot(cells, fn, n=10000, seed=1):
 
 def paired_cells(rows):
     """Complete problem/repeat pairs in the pre-registered cell order; no grading or writes."""
-    idx = {(r["harness"], r["config"], r["problem"], r["repeat"]): r for r in rows}
+    idx = {}
+    for r in rows:
+        k = (r["harness"], r["config"], r["problem"], r["repeat"])
+        prev = idx.get(k)
+        ts = r.get("ts") if isinstance(r.get("ts"), str) and r.get("ts") else None
+        prev_ts = prev.get("ts") if isinstance(prev, dict) and isinstance(prev.get("ts"), str) and prev.get("ts") else None
+        if prev is None or (ts is not None and (prev_ts is None or ts < prev_ts)):
+            idx[k] = r
     H = ["claude-one-shot", "codex-tool-loop"]
     cells = {}
     missing = 0

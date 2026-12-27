@@ -1,7 +1,8 @@
-import json, os, subprocess, sys, time, tempfile, re
+import json, os, shutil, subprocess, sys, time, tempfile, re
 sys.path.insert(0, ".")
 from bench import problems
 from bench.run import CALLS, call_claude, CLAUDE
+from bench.sandbox_env import model_env
 from bench.grade import grade_text
 from bench.grade_all import extract
 PIDS = "p03_ledger,p04_taller_within,p08_recur,p09_k_machine_schedule,p10_avoid_count,p11_best_average,p12_sheet".split(",")
@@ -39,9 +40,12 @@ for rep in range(1, 6):
         code = extract(e.get("text"))
         pr = PROMPT.format(statement=m.STATEMENT.strip(), signature=m.SIGNATURE, code=code)
         cwd = tempfile.mkdtemp(prefix="armE-")
-        t = time.monotonic()
-        r = subprocess.run([CLAUDE, "-p", pr, "--model", "claude-haiku-5-5", "--effort", "low", "--tools", "", "--setting-sources", "", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config"], stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=600)
-        wall = time.monotonic() - t
+        try:
+            t = time.monotonic()
+            r = subprocess.run([CLAUDE, "-p", pr, "--model", "claude-haiku-5-5", "--effort", "low", "--tools", "", "--setting-sources", "", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config"], stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=cwd, timeout=600, env=model_env("claude"))
+            wall = time.monotonic() - t
+        finally:
+            shutil.rmtree(cwd, ignore_errors=True)
         try:
             d = json.loads(r.stdout); u = d.get("usage", {})
             text = d.get("result", ""); hc = d.get("total_cost_usd") or 0.0

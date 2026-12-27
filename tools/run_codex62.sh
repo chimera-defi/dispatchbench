@@ -16,7 +16,10 @@ slices() {  # one process per slice, all in flight together; lanes records how m
 for cfg in "${CFGS[@]}"; do
   case $cfg in astra*) k=2;; *) k=4;; esac
   u=$(used "before $cfg"); echo "== $cfg: weekly used ${u}% ($k in flight) =="
-  [ "$u" -ge 90 ] && { echo "STOP: weekly window at ${u}% (>= 90)"; exit 3; }
+  stop=$(python3 -c 'import sys
+try: print(1 if float(sys.argv[1]) >= 90 else 0)
+except ValueError: sys.exit(2)' "$u") || { echo "STOP: cannot read weekly window (${u})"; exit 3; }
+  [ "$stop" = 1 ] && { echo "STOP: weekly window at ${u}% (>= 90)"; exit 3; }
   read -ra main_parts < <(split MAIN "$k")
   slices exploratory "$cfg" "${main_parts[@]}"
   read -ra hard_parts < <(split HARD "$k")
