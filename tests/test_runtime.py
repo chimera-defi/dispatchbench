@@ -71,6 +71,31 @@ const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
     assert routed == {'verify:1': ['A-wrong'], 'verify:2': ['B-wrong'], 'verify:3': ['C-merge']}
 
 
+def test_page_review_runs_operator_changes_without_reviewer_findings():
+    script = r'''
+const fs = require('fs');
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+const src = fs.readFileSync('.claude/workflows/page-review.js', 'utf8').replace(/^export const meta/m, 'const meta');
+const calls = [];
+const agent = async (prompt, opts) => {
+  calls.push(opts.label);
+  if (opts.label.startsWith('review:')) return {findings: [], screenshots: []};
+  if (opts.label === 'triage') return 'brief';
+  if (opts.label === 'fix:codex') return 'fixed';
+  return {findings: [], screenshots: []};
+};
+const args = {repo: '/tmp/repo', scratch: '/tmp/scratch', sections: ['Part A'], extra: 'Fix a typo'};
+const parallel = async (fns) => Promise.all(fns.map(f => f()));
+const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
+(async () => {
+  const result = await run(args, agent, () => {}, () => {}, parallel);
+  console.log(JSON.stringify({result, calls}));
+})();
+'''
+    out = json.loads(node('-e', script))
+    assert out['result'] == {'plan': 'brief', 'fix': 'fixed', 'remaining': [], 'screenshots': []}
+    assert 'triage' in out['calls'] and 'fix:codex' in out['calls']
+
 def test_deep_links_in_chrome():
     found = [os.environ.get('NODE_PATH', ''), str(ROOT / 'node_modules')]
     found += sorted(glob.glob(os.path.expanduser('~/.npm/_npx/*/node_modules')), key=os.path.getmtime, reverse=True)

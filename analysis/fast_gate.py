@@ -140,6 +140,16 @@ def summary():
         rows = [json.loads(line) for line in raw.decode("utf-8").split("\n") if line.strip()]
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         raise SystemExit(f"fast_gate: cannot read {name}: {exc}")
+    for i, r in enumerate(rows, 1):
+        if not isinstance(r, dict):
+            raise SystemExit(f"fast_gate: {name} row {i} is not a JSON object")
+        for field in ("config", "phase", "problem", "key"):
+            if not isinstance(r.get(field), str):
+                raise SystemExit(f"fast_gate: {name} row {i} {field} must be a string")
+        if not isinstance(r.get("repeat"), int) or isinstance(r.get("repeat"), bool):
+            raise SystemExit(f"fast_gate: {name} row {i} repeat must be an integer")
+        if r["problem"] not in problems.IDS:
+            raise SystemExit(f"fast_gate: {name} row {i} unknown problem {r['problem']!r}")
     by_config = {config: [r for r in rows if r["config"] == config] for config in CONFIGS}
     samples = {}
     for rr in by_config.values():

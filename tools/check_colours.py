@@ -6,8 +6,10 @@ for a focused check. Generated report HTML is checked when present.
 """
 import argparse
 from html.parser import HTMLParser
+import os
 from pathlib import Path
 import re
+import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,26 +85,48 @@ def js_errors(text):
     return errors
 
 
+def read_regular(path):
+    """Read a regular, unlinked file without following a symlink or blocking on a FIFO."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+            raise OSError('refusing a linked or non-regular file')
+        with os.fdopen(fd, 'r') as source:
+            fd = None
+            return source.read()
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
 def check_file(path):
-    path = Path(path).resolve()
-    if path.parent == VENDORED_TOKENS.resolve() and path.suffix == '.css':
+    path = Path(path)
+    if path.is_symlink():
+        return [f'{path}: refusing symlink']
+    resolved = path.resolve()
+    if resolved.parent == VENDORED_TOKENS.resolve() and resolved.suffix == '.css':
         return []
     try:
-        text = path.read_text()
+        text = read_regular(path)
     except (OSError, UnicodeDecodeError) as exc:
         return [f'{path}: cannot read: {exc}']
     block_errors = []
-    if path == TOKENS.resolve():
+    if resolved == TOKENS.resolve():
         if text.count(BEGIN) != 1 or text.count(END) != 1 or not TOKEN_BLOCK.search(text):
             block_errors.append((1, 'expected exactly one complete FABLE token block'))
         # Preserve line positions for any declarations after the token block.
         text = TOKEN_BLOCK.sub(lambda m: '\n' * m[0].count('\n'), text)
-    if path.suffix in ('.html', '.svg'):
+    if resolved.suffix in ('.html', '.svg'):
         # The integrator may inline the runtime block. Accept only an exact copy
         # of the trusted bundle, never an arbitrary marker in an HTML template.
         blocks = TOKEN_BLOCK.findall(text)
         if blocks:
-            trusted = TOKEN_BLOCK.search(TOKENS.read_text())
+            try:
+                trusted = TOKEN_BLOCK.search(read_regular(TOKENS))
+            except (OSError, UnicodeDecodeError) as exc:
+                block_errors.append((1, f'cannot read runtime tokens: {exc}'))
+                trusted = None
             if len(blocks) == 1 and trusted and blocks[0] == trusted[0]:
                 text = TOKEN_BLOCK.sub(lambda m: '\n' * m[0].count('\n'), text)
             else:
@@ -110,7 +134,7 @@ def check_file(path):
         parser = PageColours()
         parser.feed(text)
         errors = parser.errors
-    elif path.suffix in ('.js', '.mjs'):
+    elif resolved.suffix in ('.js', '.mjs'):
         errors = js_errors(text)
     else:
         errors = css_errors(text)
@@ -120,6 +144,7 @@ def check_file(path):
 def files(paths):
     for path in paths:
         if path.is_symlink():
+            yield path
             continue
         if path.is_dir():
             yield from files(sorted(p for p in path.iterdir() if not p.name.startswith('.') and p.name != 'node_modules'))

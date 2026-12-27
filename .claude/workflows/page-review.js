@@ -80,7 +80,7 @@ reviews.forEach((r, i) => {
   }
 })
 log(`${all.length} findings from ${reviews.filter(Boolean).length} reviewers`)
-if (!all.length) return { findings: 0 }
+if (!all.length && !A.extra) return { findings: 0 }
 
 phase('Triage')
 const plan = await agent(
