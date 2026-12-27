@@ -102,9 +102,11 @@ def test_arm_c_appends_all_rows_and_resumes(tmp_path):
     lines = out.read_text().splitlines()
     assert len(lines) == 35
     kept = lines[:-1]
-    out.write_text("\n".join(kept) + "\n")
+    # a row holding a raw U+2028 inside a string is one JSONL line, not two
+    kept[0] = json.dumps(dict(json.loads(kept[0]), error="a\u2028b"), ensure_ascii=False)
+    out.write_text("\n".join(kept) + "\n", encoding="utf-8")
     result = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    resumed = out.read_text().splitlines()
+    resumed = out.read_text(encoding="utf-8").rstrip("\n").split("\n")
     assert len(resumed) == 35 and resumed[:34] == kept
     assert list(scratch.iterdir()) == []

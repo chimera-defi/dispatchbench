@@ -31,7 +31,7 @@ if os.path.exists(OUT):
         existing = run.read_regular(OUT)
     except OSError as exc:
         raise SystemExit(f"cannot read {OUT}: {exc}")
-    for l in existing.splitlines(): d = json.loads(l); done.add((d["problem"], d["repeat"]))
+    for l in jsonl_lines(existing): d = json.loads(l); done.add((d["problem"], d["repeat"]))
 def job(a):
     pid, rep = a
     if (pid, rep) in done: return
