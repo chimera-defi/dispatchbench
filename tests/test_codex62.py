@@ -13,3 +13,55 @@ def test_table_keeps_the_cut_and_complete_ladders():
     for c, (mk, hk) in cut.items():
         m, h = tab[c]
         assert (m["k"], h["k"]) == (mk, hk), c
+
+
+def test_driver_stops_on_fractional_weekly_usage(tmp_path):
+    import json, os, shutil, subprocess
+    from pathlib import Path
+
+    repo = tmp_path / "repo"
+    (repo / "tools").mkdir(parents=True)
+    (repo / "bench").mkdir()
+    shutil.copy(Path(__file__).resolve().parents[1] / "tools" / "run_codex62.sh", repo / "tools" / "run_codex62.sh")
+    (repo / "tools" / "codex_limits.py").write_text(
+        "import json\nprint(json.dumps({'primary': {'used_percent': 90.5}}))\n")
+    (repo / "bench" / "__init__.py").write_text("")
+    (repo / "bench" / "problems.py").write_text("MAIN = ['p01', 'p02']\nHARD = ['p13']\n")
+    marker = tmp_path / "launched"
+    (repo / "bench" / "run.py").write_text(
+        "import os, pathlib, sys\n"
+        f"pathlib.Path({str(marker)!r}).write_text(' '.join(sys.argv[1:]))\n")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    proc = subprocess.run(["bash", str(repo / "tools" / "run_codex62.sh"), "sol62-high-fast"],
+                          env=env, capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 3 and "STOP:" in proc.stdout
+    assert not marker.exists()
+
+
+def test_all_driver_records_pids_without_a_shots_directory(tmp_path):
+    import json, os, shutil, subprocess
+    from pathlib import Path
+
+    repo = tmp_path / "repo"
+    (repo / "tools").mkdir(parents=True)
+    (repo / "bench").mkdir()
+    shutil.copy(Path(__file__).resolve().parents[1] / "tools" / "run_codex62_all.sh", repo / "tools" / "run_codex62_all.sh")
+    (repo / "tools" / "codex_limits.py").write_text("import json\nprint(json.dumps({'primary': {'used_percent': 71}}))\n")
+    (repo / "bench" / "__init__.py").write_text("")
+    (repo / "bench" / "problems.py").write_text(
+        "MAIN = [f'p{i:02d}' for i in range(1, 13)]\nHARD = ['p13', 'p14', 'p15']\n")
+    log = tmp_path / "launches"
+    (repo / "bench" / "run.py").write_text(
+        "import sys\n"
+        f"open({str(log)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    proc = subprocess.run(["bash", str(repo / "tools" / "run_codex62_all.sh")],
+                          env=env, capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 0 and "No such file" not in proc.stderr
+    pids = (repo / "shots" / "codex62_all.pids").read_text().split()
+    assert len(pids) == 12 and all(p.isdigit() for p in pids)
+    launches = log.read_text().splitlines()
+    assert len(launches) == 12
+    assert sum("--configs sol62-xhigh-fast" in l for l in launches) == 4
+    assert sum("--configs sol62-ultra-fast" in l for l in launches) == 4
+    assert sum("--configs astra62-high-fast" in l for l in launches) == 2
