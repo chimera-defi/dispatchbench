@@ -73,6 +73,14 @@ def test_astra_neon_refuses_linked_result_rows(tmp_path, monkeypatch):
         astra_neon.all_rows()
 
 
+@pytest.mark.parametrize("row", ["{}", '{"config": null}'])
+def test_astra_neon_refuses_rows_without_a_config(tmp_path, monkeypatch, row):
+    (tmp_path / "x-function.jsonl").write_text(row + "\n")
+    monkeypatch.setattr(astra_neon, "RES", str(tmp_path))
+    with pytest.raises(SystemExit, match="row has no config"):
+        astra_neon.all_rows()
+
+
 def test_report_chain_cli_tools_reject_unknown_arguments():
     import subprocess, sys
     root = Path(__file__).resolve().parents[1]

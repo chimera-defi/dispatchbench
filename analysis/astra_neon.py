@@ -31,7 +31,9 @@ def all_rows():
                 raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: invalid JSON row: {exc}")
             if not isinstance(r, dict):
                 raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: invalid JSON row: expected a JSON object")
-            if r.get("config") in configs and r.get("phase") != "warmup":
+            if not isinstance(r.get("config"), str):
+                raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has no config")
+            if r["config"] in configs and r.get("phase") != "warmup":
                 if not isinstance(r.get("key"), str) or not r["key"]:
                     raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has no key")
                 if r["key"] not in seen:

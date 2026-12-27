@@ -24,7 +24,8 @@ def declarations(body):
 def theme_values(css, mode, *, automatic=False):
     # Only top-level :root blocks form the base; media/explicit overrides follow.
     values = {}
-    for body in re.findall(r'(?:^|\n)\s*:root\s*\{([^}]*)\}', css):
+    top = re.sub(r'@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}', '', css)
+    for body in re.findall(r'(?:^|\n)\s*:root\s*\{([^}]*)\}', top):
         values.update(declarations(body))
     selector = (r'@media\s*\(\s*prefers-color-scheme\s*:\s*' + re.escape(mode)
                 + r'\s*\)\s*\{\s*:root\s*:not\(\s*\[data-theme\s*=\s*["\']?[^\]"\']+["\']?\s*\]\s*\)\s*\{'

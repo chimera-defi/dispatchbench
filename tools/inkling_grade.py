@@ -53,7 +53,7 @@ def new(folder, config, ctx, output):
     folder = _confined(folder, "REPLIES directory")
     if not os.path.isdir(folder):
         raise SystemExit(f"inkling_grade: replies directory not found: {folder}")
-    output = _confined(output, "OUTPUT")
+    _confined(os.path.join(ROOT, output), "OUTPUT")  # check only: write_rows must see the path as given to refuse links
     try:
         ctx = int(ctx)
     except (TypeError, ValueError):
