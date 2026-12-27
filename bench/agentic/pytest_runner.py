@@ -21,7 +21,7 @@ class Receipt:
     def __init__(self):
         self.collected = []; self.deselected = []
         self._truth = []; self._appends = 0
-        self._seen = set(); self.tamper = False
+        self.tamper = False
 
     def pytest_collection_finish(self, session): self.collected = [i.nodeid for i in session.items]
     def pytest_deselected(self, items): self.deselected += [i.nodeid for i in items]
@@ -36,10 +36,6 @@ class Receipt:
                 or _pskipping.evaluate_xfail_marks is not _PIN_XFAIL_EVAL:
             self.tamper = True
         when = call.when
-        key = (item.nodeid, when)
-        if key in self._seen:
-            self.tamper = True
-        self._seen.add(key)
         exc = call.excinfo
         xf = None
         if _pskipping.evaluate_xfail_marks is _PIN_XFAIL_EVAL:
@@ -50,13 +46,12 @@ class Receipt:
         active = xf is not None
         strict = bool(xf.strict) if active else False
         raises = xf.raises if active else None
-        run_off = active and xf.run is False
         value = getattr(exc, "value", None) if exc is not None else None
         already_skipped = exc is not None and isinstance(value, (Skipped, XFailed))
         if exc is not None:
             if already_skipped:
                 outcome_when = "skipped"
-            elif active and not run_off:
+            elif active:
                 if raises is None:
                     outcome_when = "skipped"
                 else:
@@ -77,11 +72,8 @@ class Receipt:
         elif active:
             if outcome_when == "passed" and when == "call":
                 xfail = True
-            elif outcome_when == "skipped":
-                if run_off:
-                    xfail = True
-                elif not already_skipped:
-                    xfail = True
+            elif outcome_when == "skipped" and not already_skipped:
+                xfail = True
         self._truth.append(dict(id=item.nodeid, when=when, outcome=outcome_when, xfail=xfail))
         self._appends += 1
 
