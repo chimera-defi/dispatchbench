@@ -71,3 +71,12 @@ def test_candidate_cannot_swap_receipt_writer_from_main_module(tmp_path):
                   "def test_fail():\n"
                   "    assert False\n")
     assert result["ok"] is False and result["passed"] == 0
+
+
+def test_candidate_cannot_forge_callinfo_excinfo_with_a_class_property(tmp_path):
+    result = _run(tmp_path, "import _pytest.runner as _r\n"
+                  "def _set(self, v): self._e = v\n"
+                  "_r.CallInfo.excinfo = property(lambda self: None, _set)\n"
+                  "def test_fail():\n"
+                  "    assert False\n")
+    assert result["ok"] is False and result["passed"] == 0
