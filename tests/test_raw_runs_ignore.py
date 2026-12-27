@@ -25,3 +25,18 @@ def test_published_files_prunes_unanchored_ignored_directory(tmp_path):
     (data / "skip.log").write_text("c")
     files = raw_runs.published_files(data, tmp_path)
     assert [p.relative_to(data).as_posix() for p in files] == ["keep.txt"]
+
+
+def test_double_star_ignores_files_across_any_depth(tmp_path):
+    (tmp_path / ".gitignore").write_text("docs/**/secret.txt\na/**/b/\n")
+    for rel in ("docs/secret.txt", "docs/x/secret.txt", "docs/x/y/secret.txt", "docs/x/keep.txt",
+                "a/b/drop.txt", "a/x/y/b/drop.txt", "a/x/y/keep.txt"):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    found = [p.relative_to(tmp_path).as_posix() for p in raw_runs.published_files(tmp_path, tmp_path)]
+    assert found == [".gitignore", "a/x/y/keep.txt", "docs/x/keep.txt"]
+    assert raw_runs.ignored(Path("tmp/x"), False, ["**/tmp/"])
+    assert raw_runs.ignored(Path("cache/tmp/x"), False, ["**/tmp/"])
+    assert not raw_runs.ignored(Path("foo"), False, ["foo/**"])
+    assert raw_runs.ignored(Path("foo/x"), False, ["foo/**"])

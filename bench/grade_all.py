@@ -95,6 +95,9 @@ def check_row(row, label, required=REQUIRED_FIELDS):
         raise SystemExit(f"cannot read cache row {label}: error must be a string or null")
     if row.get("previous_attempt") is not None and not isinstance(row["previous_attempt"], dict):
         raise SystemExit(f"cannot read cache row {label}: previous_attempt must be an object or null")
+    limit_fields = ("sonnet_s", "haiku_s", "limit_s", "within_limit")
+    if any(k in row for k in limit_fields) and not all(k in row for k in limit_fields):
+        raise SystemExit(f"cannot read cache row {label}: limit fields must be all present or all absent")
 
 
 def main(entries, output=None):

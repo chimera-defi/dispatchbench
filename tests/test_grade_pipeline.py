@@ -211,6 +211,13 @@ def test_main_keeps_optional_call_fields(tmp_path, monkeypatch):
         assert row[k] == e[k]
 
 
+def test_grade_all_rejects_partial_deadline_fields(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda *a: {"outcome": "pass"})
+    with pytest.raises(SystemExit, match="limit fields"):
+        grade_all.main([entry(limit_s=60)], tmp_path / "rows.jsonl")
+
+
 # --- tools.codex_limits.read_limits: quota parsing, no account data kept ---
 
 class _FakeStdin:

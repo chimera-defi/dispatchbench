@@ -174,7 +174,9 @@ def main():
         allow = json.load(open(ALLOW))
         if not isinstance(allow, list) or any(not isinstance(a, dict) or not isinstance(a.get("name"), str) or not isinstance(a.get("regex"), str) for a in allow):
             raise ValueError("expected a list of {name, regex} objects")
-    except (OSError, ValueError) as exc:
+        for a in allow:
+            re.compile(a["regex"])
+    except (OSError, ValueError, re.error) as exc:
         fails.append(f"docs/audit_allow.json: cannot read: {exc}")
         allow = None
     if allow is None:

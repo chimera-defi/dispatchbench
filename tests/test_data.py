@@ -138,6 +138,16 @@ def test_page_javascript_does_no_aggregation_over_rows():
         assert '.reduce(' not in js and not re.search(r'/\s*[\w.\]\[]+\.length\b|\.length\s*\)?\s*/', js)
 
 
+def test_audit_reports_malformed_allow_regex_cleanly(tmp_path, monkeypatch, capsys):
+    bad = tmp_path / "audit_allow.json"
+    bad.write_text(json.dumps([{"name": "broken", "regex": "("}]))
+    monkeypatch.setattr(audit, "ALLOW", str(bad))
+    with pytest.raises(SystemExit) as exc:
+        audit.main()
+    assert exc.value.code == 1
+    assert "docs/audit_allow.json: cannot read" in capsys.readouterr().out
+
+
 def test_stray_number_in_template_is_caught(tmp_path):
     allow = json.loads((ROOT / 'docs/audit_allow.json').read_text())
     for name in ('report.tmpl.md', 'page.tmpl.md', 'readme.tmpl.md', 'ergo.tmpl.md'):
