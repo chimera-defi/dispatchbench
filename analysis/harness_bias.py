@@ -17,12 +17,14 @@ def boot(cells, fn, n=10000, seed=1):
     append = out.append
     if fn is interaction:
         total = sum(lp for _, lp in groups)
+        prepared = [([(t[0]["passed"], t[1]["passed"], t[2]["passed"], t[3]["passed"]) for t in pairs], lp)
+                    for pairs, lp in groups]
         for _ in range(n):
             s0 = s1 = s2 = s3 = 0
-            for pairs, lp in groups:
+            for vals, lp in prepared:
                 for _ in range(lp):
-                    t = pairs[randrange(lp)]
-                    s0 += t[0]["passed"]; s1 += t[1]["passed"]; s2 += t[2]["passed"]; s3 += t[3]["passed"]
+                    a, b, c, d = vals[randrange(lp)]
+                    s0 += a; s1 += b; s2 += c; s3 += d
             a0 = s0 / total; a1 = s1 / total; a2 = s2 / total; a3 = s3 / total
             append((a1 - a0) - (a3 - a2))
         out.sort()
