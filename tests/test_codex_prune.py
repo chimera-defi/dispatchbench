@@ -43,7 +43,9 @@ def test_arm_e_claude_subprocess_does_not_inherit_host_secrets_or_leak_tempdir(t
     runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
     assert "FAKE_SECRET_TOKEN" not in json.loads(seen.read_text())
     assert list(tmp.iterdir()) == []
-    assert len([line for line in out.read_text().splitlines() if line]) == 35  # the blank line in the history stays
+    lines = out.read_text().splitlines()
+    assert len(lines) == 36 and len([line for line in lines if line]) == 35
+    assert lines[34] == ""  # the blank line in the history stays
 
 
 def test_arm_e_refuses_symlinked_results_output(tmp_path, monkeypatch):
