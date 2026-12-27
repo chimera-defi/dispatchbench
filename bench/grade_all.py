@@ -61,9 +61,9 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "dce635b479b2bd2d52b25ce64518e530247f828a60f94200ca22878f5e888303",
+GRADER_SHA = {"grade.py": "b14422ad3a37257948f169c00b179b2a78ee753204e94da9e0ab6b991c249c75",
               "sandbox_env.py": "41d595b1471143c0c4982c7e1dcb73be0f9d5ec45a818d737e6057c62c2fce08",
-              "sandbox_exec.py": "6ce444a7cdfe54ef36b0514939fdaab3e1e2e914fd3649ec763298d1eef2632a"}
+              "sandbox_exec.py": "33431bbfd39c90c7982553a5bbdcab3736994c5bd0d09547c01e399d8cef7b72"}
 
 
 def check_grader():
@@ -158,6 +158,10 @@ def main(entries, output=None):
         kept.append(e)
     entries = kept
     os.makedirs(GRADES, exist_ok=True)
+    try:
+        os.chmod(GRADES, 0o700)
+    except OSError:
+        pass
     for e in entries:
         code = extract(e.get("text"))
         ph = hashlib.sha256(open(problems.path(e["problem"]), "rb").read()).hexdigest()[:16]
@@ -172,12 +176,15 @@ def main(entries, output=None):
             except (OSError, ValueError):
                 g = None
         if e.get("is_error"):
-            g = {"outcome": e.get("outcome", "harness_error"), "detail": str(e.get("error") or "")[:300]}
+            # An errored call is never graded: its row carries only the harness's own
+            # error outcomes, never a pass verdict taken from the cached row.
+            outcome = e.get("outcome") if e.get("outcome") in ("timeout", "harness_error") else "harness_error"
+            g = {"outcome": outcome, "detail": str(e.get("error") or "")[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
             if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                 raise SystemExit(f"bench.grade returned a malformed result for {e['problem']}")
-            write_file_atomic(gp, json.dumps(g))
+            write_file_atomic(gp, json.dumps(g), mode=0o600)
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
         row.update({k: e[k] for k in ("finish_reason", "max_tokens", "http_status") if k in e})  # Bedrock rows only; older rows keep their exact shape
