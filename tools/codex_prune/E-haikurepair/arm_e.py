@@ -19,9 +19,10 @@ if os.path.lexists(OUT):
         existing = read_regular(OUT)
     except OSError as exc:
         raise SystemExit(f"cannot read {OUT}: {exc}")
-    lines = [line if line.endswith("\n") else line + "\n" for line in jsonl_lines(existing) if line.strip()]
+    lines = [line if line.endswith("\n") else line + "\n" for line in jsonl_lines(existing)]
 done = set(); spent = 0.0
 for l in lines:
+    if not l.strip(): continue  # kept in lines: write_rows refuses to drop any existing line
     r = json.loads(l); done.add((r["problem"], r["repeat"])); spent += r.get("haiku_cost_usd", 0)
 PROMPT = """Here is a Python problem, the required function signature, and a candidate solution.
 
