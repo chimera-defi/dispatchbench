@@ -373,7 +373,15 @@ def unregistered_runs(res_dir):
                         raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: {exc}")
                     if not isinstance(r, dict):
                         raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: expected a JSON object")
-                    seen.add(r["config"] if "config" in r else f"pipeline {r['pipeline']}")
+                    if "config" in r:
+                        name = r["config"]
+                    elif isinstance(r.get("pipeline"), str) and r["pipeline"].strip():
+                        name = f"pipeline {r['pipeline']}"
+                    else:
+                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: missing config or pipeline")
+                    if not isinstance(name, str) or not name:
+                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: config must be a non-empty string")
+                    seen.add(name)
         except OSError as exc:
             raise SystemExit(f"configs: cannot read results/{f}: {exc}")
         fails += [f"configs: {c} has graded rows in results/{f} but is not in the registry (analysis/configs.py)" for c in sorted(seen - names)]

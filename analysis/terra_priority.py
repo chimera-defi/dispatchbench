@@ -49,7 +49,7 @@ def main_ladder(rs, config, reps=None):
     seen = {}
     for r in rs:
         if r["config"] != config or r["problem"] not in problems.MAIN: continue
-        if reps and r["repeat"] not in reps: continue
+        if reps is not None and r["repeat"] not in reps: continue
         seen[(r["problem"], r["repeat"])] = r
     return list(seen.values())
 

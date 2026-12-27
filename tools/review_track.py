@@ -270,7 +270,7 @@ def ask_bedrock(mid, folder, stop_at):
         mt = d.get("max_tokens")  # no usage = worst case
         if not _finite_nonnegative(mt):
             raise SystemExit(f"review_track: reply {path} has neither cost_usd nor max_tokens")
-        return run.BEDROCK_PRICE[mid][1] * mt / 1e6
+        return run.BEDROCK_PRICE[mid][1] * mt / 1e6 + 0.01  # match bench.run.bedrock_spend worst case
 
     def spent_usd():
         # Every saved reply counts, also one whose prompt has since left the set.

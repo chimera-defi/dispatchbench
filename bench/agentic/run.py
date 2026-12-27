@@ -112,7 +112,7 @@ def run_claude(mid, eff, prompt, w):
                 out_tok=_token_count(u, "output_tokens"), cost_usd=_cost_or_none(res.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)",
                 turns=_whole_number(res.get("num_turns")), tool_calls=tools, is_error=bool(res.get("is_error")) or not res or r.returncode != 0,
                 error=None if res and not res.get("is_error") and not r.returncode else err_text[-300:],
-                error_type="infrastructure" if r.returncode or not res else "model", delegate_calls=0)), scrub_secrets(r.stdout)
+                error_type="infrastructure" if r.returncode or not res or res.get("is_error") else "model", delegate_calls=0)), scrub_secrets(r.stdout)
 
 
 def codex_flags(config):

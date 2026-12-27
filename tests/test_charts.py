@@ -248,3 +248,10 @@ def test_explorer_names_and_keys_are_escaped_in_svg_attributes():
     assert row["display"] in point.get("aria-label")
     assert point.find("s:title", NS).text.startswith(row["display"] + ":")
     assert any(t.get("data-key") == row["key"] for t in root.findall(".//s:text", NS))
+
+def test_explorer_colours_escape_untrusted_family_names_and_cover_opus():
+    assert charts.FAMILY("opus-medium") == "var(--claude)"
+    row = {"family": 'x" onload="alert(1)', "mode": "normal", "model_short": "m"}
+    assert charts.explorer_colour(row) == "var(--data-other)"
+    assert charts.explorer_colour({"family": "SubQ", "mode": "normal", "model_short": "m"}) == "var(--data-other)"
+    assert charts.explorer_colour({"family": "Open weights", "mode": "normal", "model_short": "m"}) == "var(--data-other)"

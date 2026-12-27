@@ -79,8 +79,7 @@ _DERIVED_CACHE = {}
 
 def _stat_key(p):
     try:
-        with open(os.path.join(RES, p), "rb") as src:
-            return hashlib.sha256(src.read()).digest()
+        return hashlib.sha256(read_bytes(os.path.join(RES, p))).digest()
     except OSError:
         return None
 
@@ -211,7 +210,15 @@ def harness_rows(rows=None):
     return rows
 
 
-PRICES_ALL = json.load(open(os.path.join(RES, "prices.json")))
+def _prices():
+    path = os.path.join(RES, "prices.json")
+    try:
+        return json.loads(read_bytes(path))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"cannot read {os.path.relpath(path, ROOT)}: {exc}")
+
+
+PRICES_ALL = _prices()
 PRICES = PRICES_ALL["models"]
 
 
@@ -468,7 +475,7 @@ def priority_codex(r):
 
 def pilot_reprice():
     """The pilot priced priority-tier Codex rows at 1.5x list; the published multiplier is 2x. Recompute both."""
-    mult = json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]
+    mult = _prices()["fast_mode_multiplier"]
     rows = [r for r in load(PILOT) if priority_codex(r)]
     base = sum(list_cost(r) for r in rows)
     # Before F, dataset._mult applied the multiplier only to phase == "pilot".
@@ -480,7 +487,7 @@ def pilot_reprice():
 def pilot_block():
     """Pilot (2026-10-22) per config. Each cell carries its n; n differs between configs (3 to 19 runs), so the table flags n != 9."""
     rows = load(PILOT); out = {}
-    mult = json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]
+    mult = _prices()["fast_mode_multiplier"]
     for c in dict.fromkeys(r["config"] for r in rows):
         rr = [r for r in rows if r["config"] == c]
         dollars = [r["cost_usd"] if r["cli"].startswith("claude") else scale(cost(r), mult if priority_codex(r) else 1) for r in rr]
@@ -493,7 +500,7 @@ def pilot_block():
 
 def pilot_fast():
     """Codex fast mode (priority tier) against the default tier: same model, harness and pilot problems, 3 rounds each."""
-    rows = load(PILOT); mult = json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]
+    rows = load(PILOT); mult = _prices()["fast_mode_multiplier"]
     probs = {r["problem"] for r in rows if r["config"] == "sol61-low-defa"}; out = {}
     for name, d, f in (("sol61-low", "sol61-low-defa", "sol61-low-prio"), ("luna-low", "luna-low-defa", "luna-low")):
         for tier, c, m in (("default", d, 1), ("fast", f, mult)):

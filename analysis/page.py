@@ -11,6 +11,7 @@ from analysis import charts, configs, dataset
 from html.parser import HTMLParser
 from analysis.charts import FAMILY, MIN_PASS
 from analysis.labels import TESTS, DISP, plabel, plabel_html, span
+from bench.fsutil import read_regular
 
 # Plot order and family colour (a CSS variable of the page). luna-high is the exploratory full-ladder run.
 ORDER = ["haiku-low", "haiku-medium", "haiku-high", "sonnet-medium", "sol61-medium", "luna-high", "luna-medium", "luna-low", "luna-low-bare",
@@ -25,7 +26,7 @@ NS = 'xmlns="http://www.w3.org/2000/svg"'
 def styles():
     """Bundle CSS in cascade order for the single-file deployment."""
     page_dir = os.path.join(os.path.dirname(__file__), "..", "docs", "page")
-    return "\n".join(open(os.path.join(page_dir, name)).read().strip()
+    return "\n".join(read_regular(os.path.join(page_dir, name)).strip()
                      for name in ("tokens.css", "topbar.css", "style.css", "disclose.css"))
 
 
@@ -731,7 +732,7 @@ def any_pair(s):
     """Render interactive geometry around the embedded measurements and dollar labels."""
     src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "page", "any_pair.html")
     options = '<option value="0">all shown</option>' + "".join(f'<option value="{f}">pass rate ≥ {round(100 * f)}%</option>' for f in s["design"]["explorer"]["floors"])
-    body = open(src).read().replace("__FLOOR_OPTIONS__", options)
+    body = read_regular(src).replace("__FLOOR_OPTIONS__", options)
     # Reuse the historical speed chart, including server-rendered main/rescue and list/free variants.
     speed, _ = speed_cost(s)
     link = heading_link("speed-vs-per-pass", "Speed vs $ per pass")
@@ -838,7 +839,7 @@ def explorer(s):
                                    for k,label in [("mode:"+m,m) for m in ("normal","fast","bare","pipeline")]
                                    + [("generation:5.6","gpt-5.6")]) + '<button class="btn" data-facet="prereg" aria-pressed="false">Pre-registered only</button>',
     }
-    body = open(os.path.join(os.path.dirname(__file__), "..", "docs", "page", "explorer.html")).read()
+    body = read_regular(os.path.join(os.path.dirname(__file__), "..", "docs", "page", "explorer.html"))
     for key,value in tokens.items(): body = body.replace(key,value)
     return body
 

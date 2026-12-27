@@ -78,6 +78,16 @@ def test_call_claude_rejects_non_object_json(monkeypatch, tmp_path):
     assert res["is_error"] and res["error_type"] == "infrastructure"
 
 
+def test_call_claude_is_error_with_exit_zero_is_infrastructure(monkeypatch, tmp_path):
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    body = json.dumps({"is_error": True, "result": "boom", "usage": {}})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert res["is_error"] and res["error_type"] == "infrastructure"
+    fp = tmp_path / "row.json"; fp.write_text(json.dumps(res))
+    assert run.cache_state(str(fp))[0] is None
+
+
 @pytest.mark.parametrize("usage", ["bad", ["x"], {"input_tokens": None}, {"output_tokens_details": "bad"}])
 def test_call_claude_tolerates_malformed_usage(monkeypatch, tmp_path, usage):
     monkeypatch.setattr(run, "check_claude_budget", lambda: None)
