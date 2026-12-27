@@ -3,6 +3,8 @@ import runpy
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from bench import grade, grade_all, run as bench_run
 
 
@@ -20,7 +22,7 @@ def test_arm_e_claude_subprocess_does_not_inherit_host_secrets_or_leak_tempdir(t
         in_tok=10, cached_tok=0, out_tok=5, reasoning_tok=0, wall_s=1.0)))
     out = work / "arm_results.jsonl"
     out.write_text("".join(json.dumps(dict(problem=p, repeat=r, haiku_cost_usd=0.0)) + "\n"
-                           for r in range(1, 6) for p in pids if (p, r) != missing))
+                           for r in range(1, 6) for p in pids if (p, r) != missing) + "\n")
     seen = tmp_path / "seen.json"
     fake = tmp_path / "fake_claude.py"
     fake.write_text(
@@ -41,7 +43,21 @@ def test_arm_e_claude_subprocess_does_not_inherit_host_secrets_or_leak_tempdir(t
     runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
     assert "FAKE_SECRET_TOKEN" not in json.loads(seen.read_text())
     assert list(tmp.iterdir()) == []
-    assert len(out.read_text().splitlines()) == 35
+    assert len([line for line in out.read_text().splitlines() if line]) == 35  # the blank line in the history stays
+
+
+def test_arm_e_refuses_symlinked_results_output(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text('{"problem": "p03_ledger", "repeat": 1}\n')
+    (work / "arm_results.jsonl").symlink_to(victim)
+    monkeypatch.chdir(work)
+    with pytest.raises(SystemExit, match="cannot read arm_results.jsonl"):
+        runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
+    assert victim.read_text() == '{"problem": "p03_ledger", "repeat": 1}\n'
 
 
 def test_arm_c_refuses_symlinked_results_output(tmp_path):

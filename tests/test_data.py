@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from analysis import audit, configs, dataset, page, raw_runs, report, summarize
+from bench.fsutil import jsonl_lines
 
 ROOT = Path(__file__).resolve().parents[1]
 ANALYSIS = ROOT / 'analysis'
@@ -93,7 +94,7 @@ def test_generated_from_lists_every_jsonl_with_hash_and_rows(ds):
     for g in ds['generated_from']:
         path = ROOT / g['path']
         assert g['sha256'] == hashlib.sha256(path.read_bytes()).hexdigest(), g['path']
-        assert g['rows'] == sum(1 for line in path.read_text().splitlines() if line.strip()), g['path']
+        assert g['rows'] == sum(1 for line in jsonl_lines(path.read_text()) if line.strip()), g['path']
 
 
 def test_manifest_is_independent_of_head_and_matches_published(monkeypatch):
@@ -249,7 +250,7 @@ def test_run_file_in_subdirectory_cannot_hide_a_config(tmp_path):
 
 
 def test_pilot_display_aliases_match_recorded_tier():
-    rows = [json.loads(line) for line in (ROOT / "results/2026-10-22-pilot.jsonl").read_text().splitlines() if line.strip()]
+    rows = [json.loads(line) for line in jsonl_lines((ROOT / "results/2026-10-22-pilot.jsonl").read_text()) if line.strip()]
     tier = {r["config"]: r.get("service_tier", "") for r in rows}
     assert "priority" in tier["codex-low"] and "priority" not in tier["codex-low-lean"]
     assert configs.display("codex-low-lean") == "sol61-low-lean"
@@ -257,7 +258,7 @@ def test_pilot_display_aliases_match_recorded_tier():
 
 
 def test_agy_model_labels_match_recorded_model_ids():
-    rows = [json.loads(line) for line in (ROOT / "results/2026-11-25-agy-function.jsonl").read_text().splitlines() if line.strip()]
+    rows = [json.loads(line) for line in jsonl_lines((ROOT / "results/2026-11-25-agy-function.jsonl").read_text()) if line.strip()]
     model = next(r["model"] for r in rows if r["config"] == "agy-sonnet46-default")
     assert model == "claude-sonnet-4-6"
     assert configs.AGY_NAMES["agy-sonnet46"] == "Claude Sonnet 4.6"
