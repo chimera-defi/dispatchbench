@@ -26,6 +26,15 @@ def test_truncated_or_malformed_png_has_no_key():
     assert og.stored_key(bare) is None
 
 
+def test_incomplete_png_is_refused_not_stamped():
+    """A truncated or header-only screenshot cannot be stamped, so the good card stays."""
+    assert og.with_key(b"", "abc") is None
+    assert og.with_key(b"\x89PNG\r\n\x1a\n", "abc") is None
+    assert og.with_key(PNG[:-12], "abc") is None
+    assert og.with_key(b"not a png", "abc") is None
+    assert og.stored_key(og.with_key(PNG, "abc")) == "abc"
+
+
 def test_committed_card_is_current():
     ds = og.dataset.read()
     with open(og.OUT, "rb") as f:

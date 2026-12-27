@@ -63,10 +63,15 @@ def png_chunks(data):
     return out
 
 
+def whole_png(chunks):
+    """True when the chunks are a complete PNG: IHDR first, image data, and the IEND terminator."""
+    types = [typ for typ, _ in chunks]
+    return bool(types) and types[0] == b"IHDR" and types[-1] == b"IEND" and b"IDAT" in types
+
+
 def stored_key(data):
     chunks = png_chunks(data)
-    types = [typ for typ, _ in chunks]
-    if not types or types[0] != b"IHDR" or types[-1] != b"IEND" or b"IDAT" not in types:
+    if not whole_png(chunks):
         return None
     for typ, body in chunks:
         if typ == b"tEXt":
@@ -77,7 +82,9 @@ def stored_key(data):
 
 
 def with_key(data, key):
-    """The PNG plus a tEXt chunk naming the input key it was drawn from."""
+    """The PNG plus a tEXt chunk naming the input key it was drawn from; None if data is not a whole PNG."""
+    if not whole_png(png_chunks(data)):
+        return None
     (ihdr_ln,) = struct.unpack(">I", data[8:12])
     ihdr_end = 8 + 12 + ihdr_ln
     body = KEYWORD + b"\x00" + key.encode()
@@ -110,6 +117,8 @@ def build():
             print("og.png: Chrome failed; kept the existing file:", r.stderr.strip()[-200:]); return 0
         data = open(png, "rb").read()
     data = with_key(data, key)
+    if data is None:
+        print("og.png: Chrome wrote no complete PNG; kept the existing file"); return 0
     if len(data) > MAX_BYTES:
         print(f"og.png: {len(data):,} bytes is over {MAX_BYTES:,}; kept the existing file"); return 1
     write_file_atomic(OUT, data, mode=0o644)
