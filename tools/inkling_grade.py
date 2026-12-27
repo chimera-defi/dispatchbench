@@ -100,7 +100,12 @@ def new(folder, config, ctx, output):
                      "cut_off": cut, "grade_detail": g.get("detail"), "code_lines": code.count("\n"), "finish_reason": d.get("finish_reason"), "max_tokens": d["max_tokens"],
                      "context": int(ctx), "gen_tok_per_s": d.get("gen_tps"), "over_1200_s": d["wall_s"] > 1200, "host": "Colab L4", "extractor": "bench.grade_all.extract"}))
     rows.sort(key=lambda r: r["ts"])
-    run.write_rows(os.path.join(ROOT, output), [json.dumps(r) + "\n" for r in rows])
+    path = os.path.join(ROOT, output)
+    try:
+        existing = run.read_regular(path)
+    except OSError:
+        existing = ""
+    run.write_rows(path, jsonl_lines(existing) + [json.dumps(r) + "\n" for r in rows])
     print(f"{len(rows)} rows -> {os.path.relpath(output, ROOT)}:", {o: sum(r['outcome'] == o for r in rows) for o in sorted({r['outcome'] for r in rows})}, "cut off:", sum(r["cut_off"] for r in rows))
 
 

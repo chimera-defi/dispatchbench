@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from bench import run as _bench_run
 from bench.grade import _kill_group
 from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
+from bench.fsutil import jsonl_lines
 from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, ensure_dir, ensure_private_dir, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _token_sum, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
 from bench.codex_env import isolated_codex_env
 
@@ -597,7 +598,11 @@ def export(output=None, keys=None, cli_filter=None):
     rows.sort(key=lambda r: (version(r), text(r, "ts"), text(r, "key")))
     latest = {(r["config"], r["task"], r["repeat"]): r for r in rows}
     rows = [latest[k] for k in sorted(latest, key=lambda k: tuple(cell(v) for v in k))]
-    write_rows(output, [json.dumps(r, sort_keys=True) + "\n" for r in rows])
+    try:
+        existing = read_regular(output)
+    except OSError:
+        existing = ""
+    write_rows(output, jsonl_lines(existing) + [json.dumps(r, sort_keys=True) + "\n" for r in rows])
     print(f"{len(rows)} agentic runs -> {os.path.relpath(output, ROOT)}")
 
 
