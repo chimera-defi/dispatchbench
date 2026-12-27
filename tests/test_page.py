@@ -6,6 +6,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
+
 from analysis import configs, dataset, labels, page
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +28,21 @@ def test_first_choice_fonts_are_requested():
         if family not in {'system-ui', 'ui-monospace', 'monospace', 'sans-serif', 'serif'}:
             assert family in requested, (token, family, requested)
     assert {'Archivo', 'Hanken Grotesk', 'IBM Plex Mono'} <= requested
+
+
+def test_page_assets_refuse_symlinks(tmp_path, monkeypatch):
+    (tmp_path / "analysis").mkdir()
+    page_dir = tmp_path / "docs" / "page"
+    page_dir.mkdir(parents=True)
+    victim = tmp_path / "victim.css"
+    victim.write_text("SECRET")
+    for name in ("tokens.css", "topbar.css", "style.css", "disclose.css"):
+        (page_dir / name).write_text(name)
+    (page_dir / "tokens.css").unlink()
+    (page_dir / "tokens.css").symlink_to(victim)
+    monkeypatch.setattr(page, "__file__", str(tmp_path / "analysis" / "page.py"))
+    with pytest.raises(OSError):
+        page.styles()
 
 
 def test_page_is_self_contained():

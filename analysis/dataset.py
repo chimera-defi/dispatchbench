@@ -3189,9 +3189,8 @@ def fact_object(key, display, constants):
 def read():
     """The dataset as the renderers use it: facts reduced to their display strings (the file keeps value, unit and source)."""
     try:
-        with open(PATH) as src:
-            ds = json.load(src)
-    except (OSError, ValueError) as exc:
+        ds = json.loads(_file_text(PATH))
+    except ValueError as exc:
         raise SystemExit(f"dataset: cannot read {PATH}: {exc}")
     if not isinstance(ds, dict) or not isinstance(ds.get("facts"), dict):
         raise SystemExit(f"dataset: {PATH} is not a dataset object with facts")

@@ -34,6 +34,16 @@ def test_renderers_never_name_a_jsonl_or_summary_json():
     assert not (ROOT / 'results/summary.json').exists()
 
 
+def test_dataset_read_refuses_symlinked_file(tmp_path, monkeypatch):
+    victim = tmp_path / "victim.json"
+    victim.write_text(json.dumps({"facts": {}}))
+    link = tmp_path / "dataset.json"
+    link.symlink_to(victim)
+    monkeypatch.setattr(dataset, "PATH", str(link))
+    with pytest.raises(SystemExit, match="cannot read"):
+        dataset.read()
+
+
 def test_load_cache_invalidates_when_same_size_rewrite_keeps_mtime(tmp_path):
     p = tmp_path / "rows.jsonl"
     p.write_text('{"v": 0}\n')
@@ -153,6 +163,16 @@ def test_renderers_read_only_dataset_json(monkeypatch):
         return opened
     monkeypatch.setattr(builtins, 'open', guard(builtins.open))
     monkeypatch.setattr(io, 'open', guard(io.open))
+    real_os_open = os.open
+
+    def guard_os_open(path, flags, *a, **kw):
+        if isinstance(path, (str, bytes, Path)) and not (flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND)):
+            resolved = Path(path).resolve()
+            if resolved.is_relative_to(ROOT / 'results'):
+                assert resolved == Path(dataset.PATH), f'renderer read {resolved}'
+                reads.append(resolved)
+        return real_os_open(path, flags, *a, **kw)
+    monkeypatch.setattr(os, 'open', guard_os_open)
     charts.build(); report.render()
     assert len(reads) == 2
 
