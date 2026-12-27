@@ -38,7 +38,7 @@ def FAMILY(c):
     if "+" in c or c.startswith("pipeline "): return "var(--pipeline)"
     if c.startswith("ergo"): return "var(--data-other)"  # Amazon: its own vendor, so the neutral data colour rather than another family's
     for prefix, token in (("hetzner", "hetzner"), ("inkling", "inkling"), ("grok", "grok"), ("devin", "devin"), ("hydrogen", "gemini"), ("neon", "gemini"), ("carbon", "gemini"), ("argon", "gemini"), ("orch-neon", "gemini"), ("gemini", "gemini"), ("agy-", "gemini"),
-                          ("haiku", "claude"), ("sonnet", "sonnet"),
+                          ("haiku", "claude"), ("sonnet", "sonnet"), ("opus", "claude"),
                           (("sol56", "luna56", "terra56", "terra/"), "codex56")):
         if c.startswith(prefix): return f"var(--{token})"
     return "var(--codex)"
@@ -621,7 +621,10 @@ def explorer_cost_label(r):
 
 
 def explorer_colour(r):
-    return "var(--data-" + ("other" if r["family"] == "Amazon" else explorer_family_label(r).lower().replace("codex 5.6", "codex-old")) + ")"
+    token = explorer_family_label(r).lower().replace("codex 5.6", "codex-old")
+    if r["family"] in ("Amazon", "SubQ", "Open weights") or not re.fullmatch(r"[a-z0-9-]+", token):
+        token = "other"
+    return "var(--data-" + token + ")"
 
 
 def explorer_family_label(r):
@@ -632,7 +635,7 @@ def explorer_family_label(r):
 def explorer_marker(r, x, y, radius=6):
     """Vendor shape, effort size, mode fill. All paint comes from tokens."""
     col = explorer_colour(r)
-    attrs = f'fill="{PLATE if r["mode"] in ("fast", "bare") else col}" stroke="{col}" stroke-width="2"'
+    attrs = f'fill="{PLATE if r["mode"] in ("fast", "bare") else attr(col)}" stroke="{attr(col)}" stroke-width="2"'
     if r["mode"] == "bare": attrs += ' stroke-dasharray="3 2"'
     if r["mode"] == "pipeline": return f'<rect x="{x-radius:.2f}" y="{y-radius:.2f}" width="{2*radius}" height="{2*radius}" {attrs}/>'
     if r["family"] == "Codex": return f'<path d="M{x:.2f} {y-radius:.2f}l{radius} {radius}l{-radius} {radius}l{-radius} {-radius}Z" {attrs}/>'
@@ -719,9 +722,9 @@ def explorer_svg(exp, width=760):
         x,y=positions[r['config']]; col=explorer_colour(r)
         if r['fast_twin'] in positions:
             tx,ty=positions[r['fast_twin']]
-            b.append(f'<path class="ex-trail" stroke="{col}" stroke-dasharray="3 3" d="M{tx:.2f} {ty:.2f}L{x:.2f} {y:.2f}"/>')
+            b.append(f'<path class="ex-trail" stroke="{attr(col)}" stroke-dasharray="3 3" d="M{tx:.2f} {ty:.2f}L{x:.2f} {y:.2f}"/>')
         ci=r['ci95_plot']
-        b.append(f'<path class="ex-ci" stroke="{col}" d="M{x:.2f} {Y(ci[0]):.2f}V{Y(ci[1]):.2f}"/>')
+        b.append(f'<path class="ex-ci" stroke="{attr(col)}" d="M{x:.2f} {Y(ci[0]):.2f}V{Y(ci[1]):.2f}"/>')
         passed = dataset.finished_text(r, f'{r["passes"]}/{r["n"]}')
         title=f'{r["display"]}: {passed}, {dataset.usd(r["usd_per_pass"])} per pass ({explorer_cost_label(r)}), {r["median_s"]:g} s; {r["coverage_note"]}'
         b.append(f'<g class="ex-point" data-key="{attr(r["key"])}" data-x="{x:.2f}" data-y="{y:.2f}" tabindex="0" role="button" aria-label="{attr(title)}"><title>{escape(title)}</title>')

@@ -203,6 +203,12 @@ def test_run_file_outside_sources_cannot_hide_a_config(tmp_path):
     assert not any('quality' in f for f in fails)
 
 
+def test_unregistered_runs_rejects_rows_without_config_or_pipeline(tmp_path):
+    (tmp_path / "2026-12-05-ghost-function.jsonl").write_text(json.dumps({"problem": "p01"}) + "\n")
+    with pytest.raises(SystemExit, match="missing config or pipeline"):
+        configs.unregistered_runs(str(tmp_path))
+
+
 def test_run_file_in_subdirectory_cannot_hide_a_config(tmp_path):
     nested = tmp_path / "appendix"
     nested.mkdir()

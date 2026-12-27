@@ -572,7 +572,7 @@ def call_claude(mid, eff, prompt, cwd):
     stderr = scrub_secrets(r.stderr if isinstance(r.stderr, str) else "")
     return scrub_data(dict(wall_s=wall, text=result, is_error=bool(d.get("is_error")) or r.returncode != 0,
                 error=(stderr or result)[-300:] if r.returncode or d.get("is_error") else None,
-                error_type="infrastructure" if r.returncode else "model",
+                error_type="infrastructure" if r.returncode or d.get("is_error") else "model",
                 api_duration_ms=duration_ms(d.get("duration_api_ms")),
                 in_tok=_token_sum(_token_count(u, "input_tokens"), _token_count(u, "cache_creation_input_tokens"), _token_count(u, "cache_read_input_tokens")),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
