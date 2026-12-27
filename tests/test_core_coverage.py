@@ -91,6 +91,23 @@ def test_landcheck_allowed_reasons_expands_groups_and_removal_findings(monkeypat
     assert landcheck.removal_findings(["x", "y", "z"]) == ["z"]
 
 
+def test_subq_probe_build_keeps_plan_questions_inside_prompt(monkeypatch, tmp_path):
+    from tools import subq_probes
+    row = {"config": "a", "problem": "p", "repeat": 1, "wall_s": 1.0, "outcome": "pass", "finish_reason": None, "out_tok": 1, "error": None}
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    monkeypatch.setattr(subq_probes, "files", lambda globs: ["bench/run.py", "tools/subq_probes.py", "PLAN.md"] if globs[0] == "bench/" else [])
+    monkeypatch.setattr(subq_probes, "rows", lambda path: [row])
+    def fake_blob(paths):
+        parts = []
+        for p in paths:
+            body = "40. SubQ Savant" if p == "PLAN.md" else ("CLAUDE_BUDGET_USD = 8.00" if p == "bench/run.py" else "")
+            parts.append(f"=== FILE {p} ===\n" + body + "x" * (400000 if p == "bench/run.py" else 100000 if p == "tools/subq_probes.py" else 10))
+        return "\n".join(parts)
+    monkeypatch.setattr(subq_probes, "blob", fake_blob)
+    subq_probes.build()
+    assert "40. SubQ Savant" in (tmp_path / "A.txt").read_text()
+
+
 def test_subq_probe_build_keeps_every_log_row_when_not_truncated(monkeypatch, tmp_path):
     from tools import subq_probes
     rows = [

@@ -16,8 +16,8 @@ def _boot_bounds(out, n_boot):
 
 
 def _require_n_boot(n_boot):
-    if n_boot < 1:
-        raise ValueError("n_boot must be positive")
+    if not isinstance(n_boot, int) or isinstance(n_boot, bool) or n_boot < 1:
+        raise ValueError("n_boot must be a positive integer")
 
 
 def _require_cells(cells, n_boot):

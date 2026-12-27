@@ -67,17 +67,20 @@ def _show_path(ref, path, allow_missing=False):
 
 class Text(HTMLParser):
     def __init__(self):
-        super().__init__(); self.skip = 0; self.lines = set(); self.heads = []; self.cur = []; self.th = None
+        super().__init__(); self.skip = 0; self.lines = set(); self.heads = []; self.cur = []; self.th = None; self.th_parts = []; self.in_th = False
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style"): self.skip += 1
         if tag == "tr": self.th = []
+        if tag == "th": self.in_th = False; self.th_parts = []; self.flush(); self.in_th = True
         if tag in ("p", "li", "td", "th", "h1", "h2", "h3", "h4", "summary", "figcaption", "caption", "tr", "br"): self.flush()
 
     def handle_endtag(self, tag):
         if tag in ("script", "style"): self.skip -= 1
         if tag in ("p", "li", "td", "th", "h1", "h2", "h3", "h4", "summary", "figcaption", "caption"): self.flush()
-        if tag == "th" and self.th is not None: self.th.append(self.last)
+        if tag == "th":
+            self.in_th = False
+            if self.th is not None: self.th.append(" ".join(part for part in self.th_parts if part))
         if tag == "tr" and self.th: self.heads.append(" | ".join(self.th)); self.th = None
 
     def handle_data(self, d):
@@ -85,6 +88,7 @@ class Text(HTMLParser):
 
     def flush(self):
         t = " ".join("".join(self.cur).split()); self.cur = []; self.last = t
+        if self.in_th: self.th_parts.append(t)
         if len(t) > 3: self.lines.add(t)
 
 

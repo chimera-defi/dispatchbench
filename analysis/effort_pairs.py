@@ -138,8 +138,8 @@ def analyze(manifest, rows):
     for fixture_id in sorted({job["fixture_id"] for job in manifest["jobs"]}):
         pair = {}
         for arm in ARMS:
-            job = next(job for job in manifest["jobs"] if job["fixture_id"] == fixture_id and job["arm"] == arm)
-            pair[arm] = next((row for row in rows if row["job_id"] == job["job_id"]), None)
+            job = next((job for job in manifest["jobs"] if job["fixture_id"] == fixture_id and job["arm"] == arm), None)
+            pair[arm] = next((row for row in rows if job is not None and row["job_id"] == job["job_id"]), None)
         if all(pair.values()):
             pairs.append(pair)
     low_cells = {pair["low"]["fixture_id"]: [int(solved(pair["low"]))] for pair in pairs}

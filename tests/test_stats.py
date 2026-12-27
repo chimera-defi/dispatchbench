@@ -118,7 +118,7 @@ def test_paired_boot_rejects_empty_inputs(a, b):
         stats.paired_boot(a, b)
 
 
-@pytest.mark.parametrize("n_boot", [0, -1])
+@pytest.mark.parametrize("n_boot", [0, -1, 2.0, True, "2"])
 def test_bootstraps_reject_nonpositive_resample_counts(n_boot):
     with pytest.raises(ValueError):
         stats.hier_boot({"a": [1]}, n_boot)
