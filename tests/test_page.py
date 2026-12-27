@@ -474,6 +474,16 @@ def test_ergo_recompute_p90_uses_the_interpolated_rule():
     assert er.p90(walls) == interpolated(walls)
 
 
+def test_ergo_recompute_cut_rows_are_not_counted_as_wrong_or_crash():
+    from tools import ergo_recompute as er
+    base = {"wall_s": 10.0, "out_tok": 100, "cost_usd": 0.01, "in_tok": 10}
+    rows = [dict(base, rung=1, passed=True, finish_reason="length"),
+            dict(base, rung=2, passed=True, finish_reason="stop"),
+            dict(base, rung=7, passed=False, finish_reason="stop")]
+    s = er.stats(rows)
+    assert s["cut_off"] == 1 and s["wrong_or_crash"] == 1
+
+
 def test_more_rows_summary_counts_match_rendered_groups():
     block = re.search(r'<details class="more-rows"><summary>More rows: ([^<]+)</summary>(.*?)</details>', HTML, re.S)
     summary, table = block[1], block[2]

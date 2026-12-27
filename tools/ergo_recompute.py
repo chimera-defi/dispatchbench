@@ -36,7 +36,7 @@ def stats(rows):
                 "mean_out_tok": round(st.mean(r["out_tok"] for r in rs)), "max_out_tok": max(r["out_tok"] for r in rs),
                 "usd_per_task_stored": round(st.mean(r["cost_usd"] for r in rs), 4), "usd_per_task_us_price": round(st.mean(usd(r) for r in rs), 4)}
     return {"n_main": len(main), "pass_main": sum(r["passed"] for r in main), "n_l7": len(hard), "pass_l7": sum(r["passed"] for r in hard),
-            "cut_off": len(cut), "wrong_or_crash": sum(not r["passed"] for r in rows) - len(cut), **part(main), "l7": part(hard),
+            "cut_off": len(cut), "wrong_or_crash": sum(not r["passed"] and r.get("finish_reason") != "length" for r in rows), **part(main), "l7": part(hard),
             "usd_total_us_price": round(sum(usd(r) for r in rows), 4)}
 
 

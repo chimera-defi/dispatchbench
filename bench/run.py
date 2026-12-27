@@ -638,6 +638,32 @@ def _json_request(url, body, key):
     return req
 
 
+class _SameHostRedirect(urllib.request.HTTPRedirectHandler):
+    """A gateway may redirect inside its own origin; never follow a redirect off it."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        from urllib.parse import urlsplit
+        here, there = urlsplit(req.full_url), urlsplit(newurl)
+        def _origin(netloc, scheme):
+            hostport = netloc.rsplit("@", 1)[-1]
+            if hostport.startswith("["):
+                host, _, rest = hostport.partition("]")
+                port = rest.lstrip(":")
+            else:
+                host, _, port = hostport.partition(":")
+            default = {"http": "80", "https": "443", "ftp": "21"}.get(scheme)
+            if port == "":
+                port = default or ""
+            return (scheme, host.lower(), int(port) if port.isdigit() else port)
+        if here.scheme != there.scheme or _origin(here.netloc, here.scheme) != _origin(there.netloc, there.scheme):
+            raise urllib.error.HTTPError(newurl, code, f"{code} redirect to {there.netloc or there.scheme} refused", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_API_OPENER = urllib.request.build_opener(_SameHostRedirect())
+urllib.request.install_opener(_API_OPENER)
+
+
 def _http_error_body(exc, scrub):
     try:
         return scrub(exc.read().decode(errors="replace")), None

@@ -1,6 +1,58 @@
-"""The recovered codex-prune arm D runner must not follow a symlinked results file."""
-import json, os, shutil, subprocess, sys
+"""Codex-prune arm output-safety tests."""
+import importlib.util
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import types
 from pathlib import Path
+
+import pytest
+
+from bench import run as R
+
+
+def _load_arm(monkeypatch):
+    fake = types.SimpleNamespace(flags=lambda _name: [])
+    import bench
+    monkeypatch.setattr(bench, "trim_probe", fake, raising=False)
+    monkeypatch.setitem(sys.modules, "bench.trim_probe", fake)
+    monkeypatch.chdir(R.ROOT)
+    path = Path(R.ROOT) / "tools/codex_prune/B-think/arm_run.py"
+    spec = importlib.util.spec_from_file_location("arm_run_b_test", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_job_refuses_linked_output_and_writes_private(tmp_path, monkeypatch):
+    mod = _load_arm(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(R, "prompt_for", lambda pid: "prompt")
+    monkeypatch.setattr(mod, "extract", lambda text: "def f():\n    return 1\n")
+    monkeypatch.setattr(mod, "grade_text", lambda pid, code: {"outcome": "pass"})
+    monkeypatch.setattr(R, "parse_codex", lambda out: {
+        "text": "answer", "in_tok": 1, "cached_tok": 0, "out_tok": 1, "reasoning_tok": 0,
+        "error": None})
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: types.SimpleNamespace(
+        returncode=0, stdout="answer", stderr=""))
+
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text("ORIGINAL\n")
+    out = tmp_path / "arm_results.jsonl"
+    out.symlink_to(victim)
+    monkeypatch.setattr(mod, "OUT", str(out))
+    with pytest.raises(OSError):
+        mod.job("B1", "p03_ledger", 1)
+    assert victim.read_text() == "ORIGINAL\n"
+
+    out.unlink()
+    mod.job("B1", "p03_ledger", 1)
+    assert out.is_file() and not out.is_symlink()
+    assert stat.S_IMODE(out.stat().st_mode) == 0o600
+    assert len(out.read_text().splitlines()) == 1
 
 
 def test_arm_d_run_refuses_symlinked_results(tmp_path):
