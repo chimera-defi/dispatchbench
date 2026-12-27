@@ -481,6 +481,18 @@ def test_visible_pytest_rejects_candidate_source_symlink(tmp_path):
     assert result["ok"] is False and "candidate source contains a symlink" in result["tail"]
 
 
+def test_visible_pytest_rejects_candidate_source_hardlink(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_x.py").write_text("def test_x():\n    assert True\n")
+    victim = tmp_path / "victim.txt"
+    victim.write_text("ORIGINAL")
+    (repo / "linked.py").hardlink_to(victim)
+    result = agentic_run.visible_pytest(str(repo))
+    assert result["ok"] is False and "candidate source contains a hard link" in result["tail"]
+
+
 def test_direct_provider_outputs_scrub_env_secrets(monkeypatch, tmp_path):
     import json
 

@@ -8,6 +8,7 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 from analysis.summarize import cost, pct, ROOT
 from analysis.terra_priority import wilson, newcombe
+from bench.fsutil import jsonl_lines, read_regular
 
 RES = os.path.join(ROOT, "results")
 QUOTA = os.path.join(RES, "2026-12-02-agy-quota-astra-neon.json")
@@ -17,11 +18,26 @@ HARD = ("p13", "p14", "p15")
 
 def all_rows():
     seen, out = set(), []
+    configs = {c for _, a, n in PAIRS for c in (a, n)}
     for f in sorted(glob.glob(os.path.join(RES, "*function*.jsonl"))):
-        for line in open(f):
-            r = json.loads(line)
-            if r["config"] in {c for _, a, n in PAIRS for c in (a, n)} and r.get("phase") != "warmup" and r["key"] not in seen:
-                seen.add(r["key"]); out.append(r)
+        try:
+            text = read_regular(f)
+        except OSError as exc:
+            raise SystemExit(f"astra_neon: cannot read {f}: {exc}")
+        for no, line in enumerate(jsonl_lines(text), 1):
+            if not line.strip(): continue
+            try: r = json.loads(line)
+            except ValueError as exc:
+                raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: invalid JSON row: {exc}")
+            if not isinstance(r, dict):
+                raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: invalid JSON row: expected a JSON object")
+            if not isinstance(r.get("config"), str):
+                raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has no config")
+            if r["config"] in configs and r.get("phase") != "warmup":
+                if not isinstance(r.get("key"), str) or not r["key"]:
+                    raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has no key")
+                if r["key"] not in seen:
+                    seen.add(r["key"]); out.append(r)
     return out
 
 
@@ -85,8 +101,15 @@ def main(argv=None):
     print("Astra: gpt-6-astra on the Codex priority tier; $ is a proxy (list price × tokens × 2 for priority), not money spent: Codex bills the subscription. "
           "Neon: gemini-4-neon via agy on the Google AI Pro subscription; no dollar price, so its cost shows as output tokens and quota points below. "
           "Effort labels are vendor settings, not equal budgets. Stalled = a call over 300 s (post hoc, not pre-registered): 32 Astra low/high calls on L1–L6 repeats 1–3 between 00:42 and 03:02Z took 430–615 s yet returned a normal one-turn answer; no Neon call and no later Astra call did. Medium Astra rows are from 2026-10-24 (Codex 0.163.0); low and high from 2026-12-02 (Codex 0.167.0).")
-    if os.path.exists(QUOTA):
-        q = json.load(open(QUOTA))
+    try:
+        q = json.loads(read_regular(QUOTA))
+    except FileNotFoundError:
+        q = None
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"astra_neon: cannot read quota file {QUOTA}: {exc}")
+    if q is not None:
+        if not isinstance(q, dict) or not isinstance(q.get("readings"), dict):
+            raise SystemExit(f"astra_neon: bad quota file {QUOTA}: expected a readings object")
         print("\nNeon quota (Gemini pool, percent remaining, read with agy /usage):\n")
         print("| time (UTC) | weekly | five-hour | note |\n|---|---|---|---|")
         for t, v in q["readings"].items():

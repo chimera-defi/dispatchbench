@@ -59,7 +59,7 @@ MODELS = [
 ONE_PASS_CFG = {m[1] for m in MODELS if m[4] == "bopen"}  # one pass: p01-p15 repeat 1 only (PLAN.md deviation 37c)
 
 
-def _json_rows(path):
+def _json_rows(path, *, parse_float=None):
     rel = os.path.relpath(path, ROOT)
     try:
         lines = jsonl_lines(read_regular(path))
@@ -70,9 +70,11 @@ def _json_rows(path):
         if not line.strip():
             continue
         try:
-            row = json.loads(line)
+            row = json.loads(line) if parse_float is None else json.loads(line, parse_float=parse_float)
         except ValueError as exc:
             raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: {exc}")
+        if not isinstance(row, dict):
+            raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: expected an object")
         rows.append(row)
     return rows
 
@@ -188,18 +190,7 @@ def bedrock_spend_note():
     total = Decimal(0)
     for folder in ("results", "reruns"):
         for path in glob.glob(os.path.join(ROOT, folder, "**", "*-function.jsonl"), recursive=True):
-            rel = os.path.relpath(path, ROOT)
-            try:
-                lines = jsonl_lines(read_regular(path))
-            except OSError as exc:
-                raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
-            for no, line in enumerate(lines, 1):
-                if not line.strip():
-                    continue
-                try:
-                    row = json.loads(line, parse_float=Decimal)
-                except ValueError as exc:
-                    raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: {exc}")
+            for row in _json_rows(path, parse_float=Decimal):
                 if row.get("cli") == "bedrock":
                     calls += 1
                     total += row["cost_usd"]

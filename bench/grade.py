@@ -37,23 +37,27 @@ def run_sandbox(src_path, func, cases, wall_s):
     with tempfile.TemporaryDirectory(prefix="grade-") as d:
         cp, op = os.path.join(d, "cases.json"), os.path.join(d, "out.json")
         json.dump(cases, open(cp, "w"))
+        so = open(os.path.join(d, "sandbox.out"), "w+")
+        se = open(os.path.join(d, "sandbox.err"), "w+")
         p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op], cwd=d, env=sandbox_env(),
-                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             stdin=subprocess.DEVNULL, stdout=so, stderr=se, text=True,
                              preexec_fn=_limits(wall_s), start_new_session=True)
         try:
             try:
-                stdout, stderr = p.communicate(timeout=wall_s)
+                p.communicate(timeout=wall_s)
             except subprocess.TimeoutExpired:
                 _kill_group(p)
                 try: p.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     p.kill(); p.wait()
-                for stream in (p.stdout, p.stderr):
-                    if stream: stream.close()
+                so.close(); se.close()
                 return None, "timeout"
+            so.seek(0); stdout = so.read()
+            se.seek(0); stderr = se.read()
             r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
         finally:
             _kill_group(p)
+            so.close(); se.close()
         if r.returncode in (-9, -24) or "CPU time limit" in r.stderr:  # SIGKILL / SIGXCPU from RLIMIT_CPU
             return None, "timeout"
         if not os.path.exists(op):

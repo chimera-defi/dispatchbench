@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from bench import problems
+from bench.fsutil import jsonl_lines, read_regular
 
 BASE = Path(__file__).resolve().parents[1] / "results" / "2026-10-22b-function.jsonl"
 ARMS = {f"astra63-{effort}-timed": effort for effort in ("low", "medium", "high", "xhigh", "ultra")}
@@ -30,28 +31,27 @@ def targets(path=BASE):
     path = Path(path)
     best = {}
     try:
-        src = path.open()
+        src = read_regular(path)
     except (OSError, TypeError) as exc:
         raise SystemExit(f"cannot read deadline baseline {path}: {exc}")
-    with src:
-        for line in src:
-            if not line.strip(): continue
-            try: r = json.loads(line)
-            except ValueError: continue
-            if not isinstance(r, dict): continue
-            pid = r.get("problem")
-            if not isinstance(pid, str) or not pid: continue
-            config = r.get("config") or ""
-            if not isinstance(config, str): continue
-            family = config.split("-")[0]
-            wall = r.get("wall_s")
-            if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or isinstance(r.get("repeat"), bool) or r.get("is_error")
-                    or r.get("phase") not in ("main", "exploratory", "hard")
-                    or not isinstance(wall, (int, float)) or isinstance(wall, bool)
-                    or not _finite_seconds(wall) or wall <= 0):
-                continue
-            pair = best.setdefault(pid, {})
-            pair[family] = min(pair.get(family, math.inf), wall)
+    for line in jsonl_lines(src):
+        if not line.strip(): continue
+        try: r = json.loads(line)
+        except ValueError: continue
+        if not isinstance(r, dict): continue
+        pid = r.get("problem")
+        if not isinstance(pid, str) or not pid: continue
+        config = r.get("config") or ""
+        if not isinstance(config, str): continue
+        family = config.split("-")[0]
+        wall = r.get("wall_s")
+        if (family not in ("sonnet", "haiku") or r.get("repeat") != 1 or isinstance(r.get("repeat"), bool) or r.get("is_error")
+                or r.get("phase") not in ("main", "exploratory", "hard")
+                or not isinstance(wall, (int, float)) or isinstance(wall, bool)
+                or not _finite_seconds(wall) or wall <= 0):
+            continue
+        pair = best.setdefault(pid, {})
+        pair[family] = min(pair.get(family, math.inf), wall)
     return {pid: dict(sonnet_s=p["sonnet"], haiku_s=p["haiku"],
                       limit_s=60 * math.ceil(min(p.values()) / 60))
             for pid, p in best.items() if "sonnet" in p and "haiku" in p}

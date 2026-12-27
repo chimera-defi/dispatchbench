@@ -19,7 +19,8 @@ def isolated_codex_env():
     with tempfile.TemporaryDirectory(prefix="mrb-codex-home-") as home:
         codex = Path(home) / ".codex"
         codex.mkdir()
-        (codex / "auth.json").symlink_to(auth)
+        if auth.is_file():
+            (codex / "auth.json").symlink_to(auth)
         env = {k: os.environ[k] for k in ENV_KEYS if k in os.environ}
         env.update(HOME=home, CODEX_HOME=str(codex), SHELL="/bin/bash", LANG="C.UTF-8", TMPDIR="/tmp")
         yield env

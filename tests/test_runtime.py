@@ -95,6 +95,31 @@ const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
     out = json.loads(node('-e', script))
     assert out['result'] == {'plan': 'brief', 'fix': 'fixed', 'remaining': [], 'screenshots': []}
     assert 'triage' in out['calls'] and 'fix:codex' in out['calls']
+def test_page_converge_requires_two_clean_rounds():
+    script = r'''
+const fs = require('fs');
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+const src = fs.readFileSync('.claude/workflows/page-converge.js', 'utf8').replace(/^export const meta/m, 'const meta');
+const finding = {key: 'adhd:x', severity: 'wrong', what: 'w', where: 'f:1', fix: 'f'};
+async function runWith(reportingRound) {
+  const agent = async (prompt, opts) => {
+    if (opts.label.endsWith(':fix')) return 'fixed';
+    if (opts.label === `r${reportingRound}:adhd`) return {findings: [finding]};
+    return {findings: []};
+  };
+  const args = {repo: '/tmp/repo', scratch: '/tmp/scratch', ledger: '/tmp/ledger.md', maxRounds: 3};
+  const parallel = async (fns) => Promise.all(fns.map(f => f()));
+  const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
+  return run(args, agent, () => {}, () => {}, parallel);
+}
+(async () => {
+  const capped = await runWith(2);
+  const clean = await runWith(1);
+  console.log(JSON.stringify({capped: capped.converged, clean: clean.converged}));
+})();
+'''
+    assert json.loads(node('-e', script)) == {'capped': False, 'clean': True}
+
 
 def test_deep_links_in_chrome():
     found = [os.environ.get('NODE_PATH', ''), str(ROOT / 'node_modules')]

@@ -47,15 +47,28 @@ def build(ds, summary, key="grok", first=False):
     problems = sorted({p for v in lane.values() for p in v["by_problem"]})
     grouped = defaultdict(list)
     for r in summarize.function_rows():
-        if r["phase"] in ("main", "exploratory") and r["problem"] in problems:
-            if r["config"] in configs.DEVIN_CONFIGS + configs.DEVIN_FLASH + configs.AGY_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS:  # Devin and Gemini: free-tier lanes with no $; Ergo: raw API, HTTP latency; GPT-6.2: separate section (not an equivalent for Grok)
-                continue
-            grok_row = r["config"] in configs.GROK_CONFIGS
-            if first and (r["config"].startswith("terra") or (grok_row and r.get("_file", configs.FIRST_GROK_FILE) != configs.FIRST_GROK_FILE)):
-                continue
-            if r["repeat"] > 5:
-                continue
-            grouped[r["config"]].append(r)
+        if r.get("phase") not in ("main", "exploratory"):
+            continue
+        problem = r.get("problem")
+        if not isinstance(problem, str):
+            raise SystemExit(f"grok: malformed row: problem must be a string, got {problem!r}")
+        if problem not in problems:
+            continue
+        config = r.get("config")
+        if not isinstance(config, str) or not config:
+            raise SystemExit(f"grok: malformed row: config must be a non-empty string, got {config!r}")
+        if config in configs.DEVIN_CONFIGS + configs.DEVIN_FLASH + configs.AGY_CONFIGS + configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS:  # Devin and Gemini: free-tier lanes with no $; Ergo: raw API, HTTP latency; GPT-6.2: separate section (not an equivalent for Grok)
+            continue
+        grok_row = config in configs.GROK_CONFIGS
+        if first and (config.startswith("terra") or (grok_row and r.get("_file", configs.FIRST_GROK_FILE) != configs.FIRST_GROK_FILE)):
+            continue
+        if not isinstance(r.get("repeat"), int) or isinstance(r.get("repeat"), bool):
+            raise SystemExit(f"grok: malformed row for {config}: repeat must be an integer")
+        if not isinstance(r.get("rung"), int) or isinstance(r.get("rung"), bool):
+            raise SystemExit(f"grok: malformed row for {config}: rung must be an integer")
+        if r["repeat"] > 5:
+            continue
+        grouped[config].append(r)
     metrics = {c: measurements(rr) for c, rr in grouped.items()}
     ladder = {r["config"]: r for r in ds["rows"] if r["source"] == "main" and r["set"] == "main ladder"}
     profiles = {c: profile(r["by_rung"]) for c, r in ladder.items()}

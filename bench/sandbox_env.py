@@ -45,7 +45,8 @@ def _unicode_echo_pattern(key):
             wide = ch.encode("utf-16-be")
             escaped = "".join(rf"\\[uU]{int.from_bytes(wide[i:i + 2], 'big'):04x}" for i in range(0, len(wide), 2))
             escaped = rf"(?:{escaped}|\\[uU]{code:08x})"
-        parts.append(f"(?:{re.escape(ch)}|{escaped})")
+        brace = rf"\\[uU]\{{0*{code:x}\}}"
+        parts.append(f"(?:{re.escape(ch)}|{escaped}|{brace})")
     return "".join(parts)
 
 

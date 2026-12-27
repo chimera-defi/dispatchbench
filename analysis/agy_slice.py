@@ -29,7 +29,7 @@ def table(rows, probs, title, cfgs):
            "| config | pass | median s | mean in tok | mean out tok |", "|---|---|---|---|---|"]
     for c in cfgs + REF:
         rs = [r for r in rows if r["config"] == c and r["repeat"] == 1 and r["problem"] in probs]
-        if len(rs) != len(probs): continue
+        if not rs or len(rs) != len(probs): continue
         ws = sorted(r["wall_s"] for r in rs); med = ws[len(ws) // 2] if len(ws) % 2 else (ws[len(ws) // 2 - 1] + ws[len(ws) // 2]) / 2
         tok = lambda k, rs=rs: f"{sum(r[k] or 0 for r in rs) / len(rs):,.0f}"
         out.append(f"| {c} | {sum(r['passed'] for r in rs)}/{len(rs)} | {med:.1f} | {tok('in_tok')} | {tok('out_tok')} |")

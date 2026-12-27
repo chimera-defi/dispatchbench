@@ -30,17 +30,31 @@ def _number(value):
         return False
 
 
+def _confined(path, label):
+    """Refuse paths that leave the checkout, absolute or by traversal."""
+    real = os.path.realpath(os.path.abspath(path))
+    root = os.path.realpath(ROOT)
+    if real != root and not real.startswith(root + os.sep):
+        raise SystemExit(f"inkling_grade: {label} must stay inside the checkout: {path}")
+    return real
+
+
 def new(folder, config, ctx, output):
     try:
         folder, output = os.fspath(folder), os.fspath(output)
     except TypeError:
         raise SystemExit("inkling_grade: REPLIES and OUTPUT must be paths")
-    if not isinstance(folder, str) or not folder.strip() or not os.path.isdir(folder):
-        raise SystemExit(f"inkling_grade: replies directory not found: {folder}")
+    if not isinstance(folder, str) or not folder.strip():
+        raise SystemExit("inkling_grade: REPLIES must not be empty")
     if not isinstance(config, str) or not config.strip():
         raise SystemExit("inkling_grade: CONFIG must not be empty")
     if not isinstance(output, str) or not output.strip():
         raise SystemExit("inkling_grade: OUTPUT must not be empty")
+    folder = _confined(folder, "REPLIES directory")
+    if not os.path.isdir(folder):
+        raise SystemExit(f"inkling_grade: replies directory not found: {folder}")
+    output = os.path.abspath(os.path.join(ROOT, output))
+    _confined(output, "OUTPUT")  # check only: write_rows must see an unresolved link to refuse it
     try:
         ctx = int(ctx)
     except (TypeError, ValueError):
@@ -87,7 +101,7 @@ def new(folder, config, ctx, output):
                      "context": int(ctx), "gen_tok_per_s": d.get("gen_tps"), "over_1200_s": d["wall_s"] > 1200, "host": "Colab L4", "extractor": "bench.grade_all.extract"}))
     rows.sort(key=lambda r: r["ts"])
     run.write_rows(os.path.join(ROOT, output), [json.dumps(r) + "\n" for r in rows])
-    print(f"{len(rows)} rows -> {output}:", {o: sum(r['outcome'] == o for r in rows) for o in sorted({r['outcome'] for r in rows})}, "cut off:", sum(r["cut_off"] for r in rows))
+    print(f"{len(rows)} rows -> {os.path.relpath(output, ROOT)}:", {o: sum(r['outcome'] == o for r in rows) for o in sorted({r['outcome'] for r in rows})}, "cut off:", sum(r["cut_off"] for r in rows))
 
 
 def old():

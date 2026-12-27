@@ -117,15 +117,19 @@ def rel(path): return os.path.relpath(path, ROOT).replace(os.sep, "/")
 
 def entries():
     """Every path the index must name: the entries of results/, the files under results/appendix/, the entries of each reruns/ day."""
-    out = [p for p in glob.glob(os.path.join(RES, "*"), include_hidden=True) if os.path.basename(p) not in SKIP + ("appendix",) and not os.path.islink(p)]
-    appendix = os.path.join(RES, "appendix")
-    if os.path.isdir(appendix) and not os.path.islink(appendix):
-        for b, dirs, fs in os.walk(appendix):
-            dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(b, d))]
-            out += [os.path.join(b, f) for f in fs if not os.path.islink(os.path.join(b, f))]
-    for day in glob.glob(os.path.join(ROOT, "reruns", "*"), include_hidden=True):
-        if not os.path.isdir(day) or os.path.islink(day): continue
-        out += [p for p in glob.glob(os.path.join(day, "*"), include_hidden=True) if os.path.basename(p) not in SKIP and not os.path.islink(p)]
+    out = []
+    if not os.path.islink(RES):
+        out = [p for p in glob.glob(os.path.join(RES, "*"), include_hidden=True) if os.path.basename(p) not in SKIP + ("appendix",) and not os.path.islink(p)]
+        appendix = os.path.join(RES, "appendix")
+        if os.path.isdir(appendix) and not os.path.islink(appendix):
+            for b, dirs, fs in os.walk(appendix):
+                dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(b, d))]
+                out += [os.path.join(b, f) for f in fs if not os.path.islink(os.path.join(b, f))]
+    reruns = os.path.join(ROOT, "reruns")
+    if not os.path.islink(reruns):
+        for day in glob.glob(os.path.join(reruns, "*"), include_hidden=True):
+            if not os.path.isdir(day) or os.path.islink(day): continue
+            out += [p for p in glob.glob(os.path.join(day, "*"), include_hidden=True) if os.path.basename(p) not in SKIP and not os.path.islink(p)]
     return sorted(rel(p) for p in out if "__pycache__" not in p)
 
 

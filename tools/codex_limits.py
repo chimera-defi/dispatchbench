@@ -31,7 +31,13 @@ def read_limits():
                 send({"method": "initialized"})
                 send({"id": 2, "method": "account/rateLimits/read", "params": {}})
                 reply = recv(2)
+                err = reply.get("error") if isinstance(reply, dict) else None
+                if err:
+                    msg = err.get("message") if isinstance(err, dict) else err
+                    raise SystemExit(f"codex_limits: codex app-server error {err.get('code') if isinstance(err, dict) else ''}: {scrub_secrets(msg)}")
                 result = reply.get("result") if isinstance(reply, dict) else None
+                if not isinstance(result, dict):
+                    raise SystemExit("codex_limits: codex app-server returned no result for account/rateLimits/read")
                 rl = result.get("rateLimits") if isinstance(result, dict) else None
                 if not isinstance(rl, dict):
                     rl = {}

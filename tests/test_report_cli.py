@@ -16,3 +16,9 @@ def test_a_flag_is_not_an_output_filename(tmp_path, module, flag, code):
     assert p.returncode == code, p.stderr
     assert "usage:" in (p.stdout if code == 0 else p.stderr)
     assert not list(tmp_path.iterdir())
+
+
+def test_luna_rescue_runs_as_a_script_without_pythonpath(tmp_path):
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    p = subprocess.run([sys.executable, str(ROOT / "analysis/luna_rescue.py"), "--help"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert p.returncode == 0 and "usage:" in p.stdout

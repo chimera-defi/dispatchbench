@@ -397,6 +397,17 @@ def test_no_zero_dollar_labels_for_subscription_models():
     assert buf.getvalue() == ps
 
 
+def test_price_speed_rejects_non_object_result_row(tmp_path, monkeypatch):
+    import pytest
+    from tools import price_speed as ps
+    root = tmp_path / "root"
+    (root / "results").mkdir(parents=True)
+    (root / "results" / "bad.jsonl").write_text("[1, 2]\n")
+    monkeypatch.setattr(ps, "ROOT", str(root))
+    with pytest.raises(SystemExit, match="expected an object"):
+        ps.rows()
+
+
 def test_price_speed_subq_cost_uses_the_cached_input_rate():
     from tools import price_speed as ps
     row = {"config": "subq-savant14-default", "model": "subq-savant-1.4", "cost_kind": "list price x tokens",

@@ -11,7 +11,7 @@ def read_regular(path, binary=False):
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
             raise OSError("refusing to read a linked or non-regular file")
-        with os.fdopen(fd, "rb" if binary else "r") as f:
+        with os.fdopen(fd, "rb" if binary else "r", encoding=None if binary else "utf-8") as f:
             fd = None
             return f.read()
     finally:
