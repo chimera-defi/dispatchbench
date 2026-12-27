@@ -229,3 +229,16 @@ def test_ask_bedrock_counts_a_reply_whose_prompt_left_the_set(tmp_path, monkeypa
     monkeypatch.setattr(review_track.run, "call_bedrock", lambda *a, **k: calls.append(a))
     review_track.ask_bedrock("us.amazon.ergo-1.0", str(replies), 0.5)
     assert calls == []
+
+
+def test_ask_bedrock_worst_case_reply_counts_input_allowance(tmp_path, monkeypatch):
+    review_set = tmp_path / "set.json"
+    review_set.write_text(json.dumps([{"id": "q2", "prompt": "second"}]))
+    replies = tmp_path / "replies"
+    replies.mkdir()
+    (replies / "q1.json").write_text(json.dumps({"max_tokens": 131072}))
+    calls = []
+    monkeypatch.setattr(review_track, "SET", str(review_set))
+    monkeypatch.setattr(review_track.run, "call_bedrock", lambda *a, **k: calls.append(a))
+    review_track.ask_bedrock("us.amazon.ergo-1.0", str(replies), 0.44)
+    assert calls == []

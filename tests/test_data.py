@@ -244,6 +244,14 @@ def test_every_results_run_file_is_marked_used(ds):
     assert unused == []
 
 
+def test_terra_main_ladder_empty_repeats_filter_returns_no_rows():
+    from analysis import terra_priority
+    from bench import problems
+    rs = [{"config": "c", "problem": problems.MAIN[0], "repeat": 1}]
+    assert terra_priority.main_ladder(rs, "c", []) == []
+    assert terra_priority.main_ladder(rs, "c", None) == rs
+
+
 def test_terra_l7_rows_join_the_l7_set_without_the_p04_repeats(ds):
     for config, passes in (('terra61-low', 14), ('terra61-high', 15)):
         row = dataset.get(ds, config, 'L7 set')
@@ -293,6 +301,12 @@ def test_results_table_claude_dollars_come_from_the_dataset(ds):
 
 def test_unrun_grid_cells_are_dashes_not_zero_tries():
     assert '>0/0<' not in HTML
+
+
+def test_report_fill_handles_chart_with_nonzero_viewbox_origin():
+    svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -12 360 120'><text>1</text></svg>"
+    out = report.fill("{{chart:x.svg|cap}}", {}, {}, "page", {"x.svg": svg})
+    assert "--natural-width:360px" in out and "cap" in out
 
 
 def test_generated_side_reports_are_current():
