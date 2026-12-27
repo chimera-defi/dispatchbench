@@ -91,6 +91,11 @@ def test_trim_export_rejects_malformed_rows(tmp_path, monkeypatch):
     (cache / "a.json").write_text("[1]")
     with pytest.raises(SystemExit, match="missing required fields"):
         arms.export()
+    outside = tmp_path / "outside.json"
+    outside.write_text(json.dumps({"step": "s", "config": "c", "problem": "p", "round": 1}))
+    (cache / "a.json").unlink(); (cache / "a.json").symlink_to(outside)
+    with pytest.raises(SystemExit, match="cannot read trim cache row"):
+        arms.export()
     assert not (tmp_path / "out.jsonl").exists()
 
 

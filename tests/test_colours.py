@@ -55,3 +55,13 @@ def test_accessibility_pairs_meet_contrast():
         assert ratio >= minimum, (name, ratio, minimum)
     broken = css.replace('--color-input-ink:#000000', '--color-input-ink:var(--color-text)')
     assert any(ratio < minimum for _, ratio, minimum in contrast.check(broken))
+
+
+def test_symlinked_and_nonregular_inputs_are_refused(tmp_path):
+    victim = tmp_path / 'victim.css'
+    victim.write_text('.x{color:#123456}')
+    link = tmp_path / 'page.css'
+    link.symlink_to(victim)
+    assert colours.check_file(link)
+    run = subprocess.run([sys.executable, str(ROOT / 'tools/check_colours.py'), str(link)], capture_output=True, text=True)
+    assert run.returncode == 1 and 'refusing symlink' in run.stdout

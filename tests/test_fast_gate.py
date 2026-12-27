@@ -3,6 +3,8 @@ import os
 import signal
 import time
 
+import pytest
+
 from analysis import fast_gate
 from bench import problems
 
@@ -114,3 +116,10 @@ def test_visible_verdict_compares_exact_json_types():
     for wrong in ([{"out": 5.0, "s": 0.0}, {"out": 0, "s": 0.0}, {"out": 5, "s": 0.0}],
                   [{"out": 5, "s": 0.0}, {"out": False, "s": 0.0}, {"out": 5, "s": 0.0}]):
         assert fast_gate._verdict(pid, wrong, "ok")[0] is False
+
+
+def test_summary_rejects_malformed_results_row(monkeypatch):
+    fast_gate.summary.cache_clear()
+    monkeypatch.setattr(fast_gate, "read_bytes", lambda path: b'{"config":"sol61-high","phase":"exploratory","repeat":1,"key":"x","problem":"../outside"}\n')
+    with pytest.raises(SystemExit, match="unknown problem"):
+        fast_gate.summary()

@@ -42,13 +42,40 @@ def _parse_patterns(patterns):
     return hit
 
 
+def _anchored_match_lengths(parts, pparts):
+    n = len(parts)
+    seen = {(0, 0)}
+    todo = [(0, 0)]
+    lengths = set()
+    while todo:
+        i, j = todo.pop()
+        if j == len(pparts):
+            lengths.add(i)
+            continue
+        glob = pparts[j]
+        if glob == "**":
+            start = i + (1 if j == len(pparts) - 1 else 0)
+            for k in range(start, n + 1):
+                state = (k, j + 1)
+                if state not in seen:
+                    seen.add(state); todo.append(state)
+        elif i < n and fnmatchcase(parts[i], glob):
+            state = (i + 1, j + 1)
+            if state not in seen:
+                seen.add(state); todo.append(state)
+    return lengths
+
+
 def _ignored_parts(parts, is_dir, specs):
     if "__pycache__" in parts:
         return True
     excluded = False
     n = len(parts)
     for negate, directory_only, anchored, name, pparts in specs:
-        if anchored:
+        if anchored and "**" in pparts:
+            lengths = _anchored_match_lengths(parts, pparts)
+            match = any(length < n or is_dir for length in lengths) if directory_only else bool(lengths)
+        elif anchored:
             k = len(pparts)
             if directory_only and k == n and not is_dir:
                 match = False
