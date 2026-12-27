@@ -30,3 +30,15 @@ def test_committed_card_is_current():
     ds = og.dataset.read()
     with open(og.OUT, "rb") as f:
         assert og.stored_key(f.read()) == og.card_key(ds["facts"], ds)
+
+
+def test_bad_chunk_crc_has_no_key():
+    keyed = bytearray(og.with_key(PNG, "abc"))
+    i = 8
+    while i < len(keyed):
+        ln = struct.unpack(">I", keyed[i:i + 4])[0]
+        if keyed[i + 4:i + 8] == b"tEXt":
+            keyed[i + 8 + ln] ^= 0xFF
+            break
+        i += 12 + ln
+    assert og.stored_key(bytes(keyed)) is None

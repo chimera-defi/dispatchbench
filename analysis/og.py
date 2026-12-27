@@ -56,7 +56,11 @@ def png_chunks(data):
         typ = data[i + 4:i + 8]
         if i + 12 + ln > len(data):
             break
-        out.append((typ, data[i + 8:i + 8 + ln]))
+        body = data[i + 8:i + 8 + ln]
+        (crc,) = struct.unpack(">I", data[i + 8 + ln:i + 12 + ln])
+        if crc != (zlib.crc32(typ + body) & 0xFFFFFFFF):
+            return []
+        out.append((typ, body))
         i += 12 + ln
         if typ == b"IEND":
             break
