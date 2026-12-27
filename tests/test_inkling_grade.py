@@ -33,6 +33,14 @@ def test_new_refuses_an_output_link_inside_the_checkout(replies, tmp_path):
     assert history.read_text() == ""
 
 
+def test_new_never_writes_through_a_link_and_parent_step(replies, tmp_path, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "sub").mkdir()
+    (tmp_path / "link").symlink_to(outside / "sub")
+    inkling_grade.new(str(replies), "cfg", "1024", "link/../out.jsonl")
+    assert not (outside / "out.jsonl").exists() and (tmp_path / "out.jsonl").exists()
+
+
 def test_new_refuses_an_output_outside_the_checkout(replies, tmp_path):
     with pytest.raises(SystemExit, match="must stay inside the checkout"):
         inkling_grade.new(str(replies), "cfg", "1024", "../out.jsonl")

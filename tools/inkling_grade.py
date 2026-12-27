@@ -53,7 +53,8 @@ def new(folder, config, ctx, output):
     folder = _confined(folder, "REPLIES directory")
     if not os.path.isdir(folder):
         raise SystemExit(f"inkling_grade: replies directory not found: {folder}")
-    _confined(os.path.join(ROOT, output), "OUTPUT")  # check only: write_rows must see the path as given to refuse links
+    output = os.path.abspath(os.path.join(ROOT, output))
+    _confined(output, "OUTPUT")  # check only: write_rows must see an unresolved link to refuse it
     try:
         ctx = int(ctx)
     except (TypeError, ValueError):
@@ -100,7 +101,7 @@ def new(folder, config, ctx, output):
                      "context": int(ctx), "gen_tok_per_s": d.get("gen_tps"), "over_1200_s": d["wall_s"] > 1200, "host": "Colab L4", "extractor": "bench.grade_all.extract"}))
     rows.sort(key=lambda r: r["ts"])
     run.write_rows(os.path.join(ROOT, output), [json.dumps(r) + "\n" for r in rows])
-    print(f"{len(rows)} rows -> {output}:", {o: sum(r['outcome'] == o for r in rows) for o in sorted({r['outcome'] for r in rows})}, "cut off:", sum(r["cut_off"] for r in rows))
+    print(f"{len(rows)} rows -> {os.path.relpath(output, ROOT)}:", {o: sum(r['outcome'] == o for r in rows) for o in sorted({r['outcome'] for r in rows})}, "cut off:", sum(r["cut_off"] for r in rows))
 
 
 def old():
