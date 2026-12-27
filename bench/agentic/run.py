@@ -378,13 +378,6 @@ def _restore_tree(root, snap):
             f.write(data)
 
 
-def _has_symlink(root):
-    for base, dirs, files in os.walk(root, followlinks=False):
-        if any(os.path.islink(os.path.join(base, name)) for name in dirs + files):
-            return True
-    return False
-
-
 def visible_pytest(w):
     # Run the delivered visible tests, including added tests, without loading their hooks/config.
     tests = os.path.join(w, "tests")
@@ -394,8 +387,9 @@ def visible_pytest(w):
     unsafe = _unsafe_tree_entry(tests)
     if unsafe:
         return {**failed, "tail": f"visible tests directory contains a {unsafe}"}
-    if _has_symlink(w):
-        return {**failed, "tail": "candidate source contains a symlink"}
+    unsafe = _unsafe_tree_entry(w)
+    if unsafe:
+        return {**failed, "tail": f"candidate source contains a {unsafe}"}
     with tempfile.TemporaryDirectory(prefix="mrb-visible-") as clean:
         try:
             shutil.copytree(tests, os.path.join(clean, "tests"))
