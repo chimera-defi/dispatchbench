@@ -213,6 +213,28 @@ def test_main_skips_calls_already_recorded(tmp_path, monkeypatch):
     assert len(graded) == 1  # the regrade never reached the grader
 
 
+def test_main_skips_calls_recorded_in_the_appendix(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    graded = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: graded.append(code) or {"outcome": "pass"})
+    app = tmp_path / "appendix"
+    app.mkdir()
+    monkeypatch.setattr(grade_all, "APPENDIX", app)
+    out = tmp_path / "rows.jsonl"
+    (app / "harness_bias.jsonl").write_text(json.dumps({"key": "k1"}) + "\n")
+    grade_all.main([entry(key="k1")], out)  # recorded by key: skipped, never graded
+    assert out.read_text() == ""
+    assert not graded
+    (app / "harness_bias.jsonl").write_text(json.dumps(
+        {"config": "haiku-low", "phase": "main", "problem": PID, "repeat": 1, "prompt_sha": "ps"}) + "\n")
+    grade_all.main([entry(key="k2", prompt_sha="ps")], out)  # re-fired: fresh key, same cell
+    assert out.read_text() == ""
+    assert not graded
+    grade_all.main([entry(key="k2", prompt_sha="ps", previous_attempt={"ts": "t0"})], out)  # a rerun still grades
+    assert len(graded) == 1
+    assert len(out.read_text().splitlines()) == 1
+
+
 def test_main_still_records_reruns_of_recorded_calls(tmp_path, monkeypatch):
     monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
     monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})

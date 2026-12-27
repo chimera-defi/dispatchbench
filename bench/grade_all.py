@@ -122,6 +122,46 @@ def _recorded(text):
     return recorded
 
 
+APPENDIX = os.path.join(ROOT, "results", "appendix")
+
+
+def _cell_of(row):
+    """The cell one call fills: config, phase, problem, repeat and the prompt it drew."""
+    return (row.get("config"), row.get("phase"), row.get("problem"), row.get("repeat"), row.get("prompt_sha"))
+
+
+def appendix_calls():
+    """Every call already recorded under results/appendix/, by key and by cell.
+
+    The appendix repeats calls whose graded rows live there (harness_bias.jsonl re-fires whole cells, so a
+    re-fired call carries a fresh key and timestamp for the same prompt); regrading them into main history would
+    count each call twice, so both identities count as recorded."""
+    calls, cells = set(), set()
+    if not os.path.isdir(APPENDIX):
+        return calls, cells
+    for dirpath, _dirs, files in os.walk(APPENDIX):
+        for f in sorted(files):
+            if not f.endswith(".jsonl"):
+                continue
+            try:
+                text = read_regular(os.path.join(dirpath, f))
+            except OSError:
+                continue
+            for line in text.splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                calls.add(_call_of(row))
+                if row.get("prompt_sha"):
+                    cells.add(_cell_of(row))
+    return calls, cells
+
+
 def main(entries, output=None):
     if output is not None:
         try:
@@ -150,9 +190,11 @@ def main(entries, output=None):
     except OSError:
         existing = ""
     recorded = _recorded(existing)
+    appendix_calls_seen, appendix_cells = appendix_calls()
     kept = []
     for e in entries:
-        if e.get("previous_attempt") is None and _call_of(e) in recorded:
+        if e.get("previous_attempt") is None and (_call_of(e) in recorded or _call_of(e) in appendix_calls_seen
+                                                  or _cell_of(e) in appendix_cells):
             continue
         recorded.add(_call_of(e))
         kept.append(e)
