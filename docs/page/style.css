@@ -449,9 +449,9 @@ details>summary{cursor:pointer;color:var(--color-muted)}
 body{font:400 17px/26px var(--body)}
 .head{gap:var(--space-4);max-width:46rem}
 .head .muted{margin:0}
-.head>h1,h2:not(.eyebrow),h3{font-family:var(--display);font-weight:800;word-spacing:.15em;text-wrap:balance;overflow-wrap:anywhere;letter-spacing:-.03em}
+.head>h1,h2,h3{font-family:var(--display);font-weight:800;word-spacing:.15em;text-wrap:balance;overflow-wrap:anywhere;letter-spacing:-.03em}
 .head>h1{font-size:clamp(2.25rem,7vw,3.5rem);font-stretch:68%;line-height:.95}
-h2:not(.eyebrow){font-size:clamp(1.5rem,4vw,1.875rem);font-stretch:82%;line-height:1.1}
+h2{font-size:clamp(1.5rem,4vw,1.875rem);font-stretch:82%;line-height:1.1}
 h3{font-stretch:90%;font-weight:700;letter-spacing:-.02em}
 .head .ds-kicker{display:block;margin:0;font:500 12px/16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text)}
 .contents .toc a{font-size:14px;color:var(--fg)}
@@ -532,7 +532,7 @@ figure{margin:8px 0 12px}
 .verdict{border-inline-start:1px solid var(--line);border-block-start:3px solid var(--accent);padding:clamp(var(--space-4),2vw,var(--space-8))}
 .verdict>:is(p,b){max-width:72ch}
 #winner{padding:0;border:0;background:none;box-shadow:none;gap:0}
-#winner>h2{font-size:1rem;margin:0}
+#winner>h2{margin:0}
 #winner .winner-context{font-size:1rem}
 .wpicks{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:var(--space-4);margin:var(--space-4) 0}
 .wpick{display:grid;gap:var(--space-2);align-content:start;min-width:0;padding:var(--space-6);border-top:3px solid var(--line);background:var(--panel)}
