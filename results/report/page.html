@@ -239,6 +239,11 @@
 .ds-topbar a { font-size: 14px; color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
 .ds-topbar a:hover { color: var(--accent-text); }
 .ds-topbar .gh { display: none; }
+.ds-footer { border-top: 1px solid var(--line); margin-top: var(--space-8); padding-block: var(--space-6); }
+.ds-footer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; max-width: var(--ds-max); margin: 0 auto; padding-inline: var(--ds-pad-left) var(--ds-pad-right); }
+.ds-footer span { font: 12px var(--mono); letter-spacing: .05em; color: var(--muted); }
+.ds-footer nav { display: flex; gap: 24px; }
+.ds-footer a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font-size: 12px; color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 639px) {
   :root { --ds-pad: 16px; }
   .ds-header .nav { gap: 8px; }
@@ -705,9 +710,9 @@ details>summary{cursor:pointer;color:var(--color-muted)}
 body{font:400 17px/26px var(--body)}
 .head{gap:var(--space-4);max-width:46rem}
 .head .muted{margin:0}
-.head>h1,h2:not(.eyebrow),h3{font-family:var(--display);font-weight:800;word-spacing:.15em;text-wrap:balance;overflow-wrap:anywhere;letter-spacing:-.03em}
+.head>h1,h2,h3{font-family:var(--display);font-weight:800;word-spacing:.15em;text-wrap:balance;overflow-wrap:anywhere;letter-spacing:-.03em}
 .head>h1{font-size:clamp(2.25rem,7vw,3.5rem);font-stretch:68%;line-height:.95}
-h2:not(.eyebrow){font-size:clamp(1.5rem,4vw,1.875rem);font-stretch:82%;line-height:1.1}
+h2{font-size:clamp(1.5rem,4vw,1.875rem);font-stretch:82%;line-height:1.1}
 h3{font-stretch:90%;font-weight:700;letter-spacing:-.02em}
 .head .ds-kicker{display:block;margin:0;font:500 12px/16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text)}
 .contents .toc a{font-size:14px;color:var(--fg)}
@@ -788,7 +793,7 @@ figure{margin:8px 0 12px}
 .verdict{border-inline-start:1px solid var(--line);border-block-start:3px solid var(--accent);padding:clamp(var(--space-4),2vw,var(--space-8))}
 .verdict>:is(p,b){max-width:72ch}
 #winner{padding:0;border:0;background:none;box-shadow:none;gap:0}
-#winner>h2{font-size:1rem;margin:0}
+#winner>h2{margin:0}
 #winner .winner-context{font-size:1rem}
 .wpicks{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:var(--space-4);margin:var(--space-4) 0}
 .wpick{display:grid;gap:var(--space-2);align-content:start;min-width:0;padding:var(--space-6);border-top:3px solid var(--line);background:var(--panel)}
@@ -877,7 +882,7 @@ details > summary:hover { text-decoration: underline; text-underline-offset: 3px
 <nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#astra63">GPT-6.3</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Other models</a><a href="ergo.html">Ergo-1.0 page</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems: try them yourself</a><a href="#tokens">Baseline input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality and evidence</a><a href="#credits">Credits</a></nav>
 </div>
 <section class="verdict" id="winner">
-<h2 class="eyebrow"><span class="num"></span>WINNER<a class="hlink" href="#winner" aria-label="Link to this section: WINNER">#</a></h2>
+<h2><span class="num"></span>Winner<a class="hlink" href="#winner" aria-label="Link to this section: Winner">#</a></h2>
 <p class="small winner-context">LeetCode-style problems, written fresh for this bench.</p>
 <div class="wpicks">
 <div class="wpick wpick-default"><p class="wpick-role">Default</p><p class="wpick-say"><b>With Codex quota, use sol61-high <abbr class="notation-use" data-notation="⚡" title="Fast mode: 2× list price at the same model and effort.">⚡</abbr>.</b></p><p class="wpick-what">Codex · gpt-6.1-sol · high · fast mode</p><p class="wpick-num">60/60 passed · <abbr class="notation-use" data-notation="~" title="Codex cost estimated from tokens and list prices.">~</abbr>$0.036 per pass · 17.4 s median</p></div>
@@ -1678,7 +1683,7 @@ var rt,lw=0,bx=document.getElementById("xplot");function re(){var w=bx.clientWid
 </details>
 </section>
 <section class="verdict conclusion" id="conclusion">
-<h2 class="eyebrow"><span class="num"></span>CONCLUSION<a class="hlink" href="#conclusion" aria-label="Link to this section: CONCLUSION">#</a></h2>
+<h2><span class="num"></span>Conclusion<a class="hlink" href="#conclusion" aria-label="Link to this section: Conclusion">#</a></h2>
 <p><b>For anyone routing coding tasks: send them to sol61-high <abbr class="notation-use" data-notation="⚡" title="Fast mode: 2× list price at the same model and effort.">⚡</abbr> while Codex quota lasts, and to haiku-high when it is gone.</b></p>
 <ol class="tight">
 <li>With Codex quota left, send each task to sol61-high ⚡.</li>
@@ -2257,6 +2262,10 @@ Constraints: `1 &lt;= n &lt;= 10**9`, `1 &lt;= len(ops) &lt;= 10**5`, `1 &lt;= l
 </section>
 
 </main>
+<footer class="ds-footer"><div><span>ChimericLabs LLC · Wyoming</span>
+<nav aria-label="Footer"><a href="https://chimericlabs.xyz/">Home</a>
+<a href="https://github.com/chimera-defi" rel="noreferrer">GitHub</a>
+<a href="https://github.com/chimera-defi/dispatchbench">Source</a></nav></div></footer>
 <div class="link-status" role="status" aria-live="polite"></div>
 <script>
 // Activate a column header button to sort its table; activate again to reverse. Numbers sort as numbers ("95% (57/60)" sorts by 95,
