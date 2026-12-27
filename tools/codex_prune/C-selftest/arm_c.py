@@ -1,6 +1,7 @@
-import json, os, re, shutil, tempfile, sys, time
+import json, os, re, shutil, tempfile, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from bench import run
+from bench.fsutil import jsonl_lines
 from bench.grade import grade_text
 from bench.grade_all import extract
 from bench import problems
@@ -13,9 +14,24 @@ assert "workspace-write" in FLAGS and "service_tier=default" in FLAGS
 T = run.TEMPLATE.replace(" Do not run any commands or tools.", "") + (" Write the function to solution.py, test it in python against the examples in the statement plus 3 edge cases you invent, "
     "fix any failure, then reply with only the final code in one python block.")
 assert "Do not run" not in T
+LOCK = threading.Lock()
+
+def append_row(row):
+    line = json.dumps(row) + "\n"
+    with LOCK:
+        try:
+            existing = run.read_regular(OUT)
+        except FileNotFoundError:
+            existing = ""
+        run.write_rows(OUT, jsonl_lines(existing) + [line])
+
 done = set()
 if os.path.exists(OUT):
-    for l in open(OUT): d = json.loads(l); done.add((d["problem"], d["repeat"]))
+    try:
+        existing = run.read_regular(OUT)
+    except OSError as exc:
+        raise SystemExit(f"cannot read {OUT}: {exc}")
+    for l in existing.splitlines(): d = json.loads(l); done.add((d["problem"], d["repeat"]))
 def job(a):
     pid, rep = a
     if (pid, rep) in done: return
@@ -32,6 +48,6 @@ def job(a):
     row = dict(arm="C-selftest", config="luna-low-selftest", problem=pid, repeat=rep, in_tok=res["in_tok"], cached_tok=res["cached_tok"],
         out_tok=res["out_tok"], reasoning_tok=res["reasoning_tok"], wall_s=round(res["wall_s"],2), cost_usd=cost, passed=g["outcome"]=="pass",
         check=g["outcome"], tool_items=res["tool_items"], is_error=res["is_error"], error=res.get("error"))
-    open(OUT,"a").write(json.dumps(row)+"\n"); print(pid, rep, row["check"], row["tool_items"], row["wall_s"], flush=True)
+    append_row(row); print(pid, rep, row["check"], row["tool_items"], row["wall_s"], flush=True)
 jobs = [(p, r) for r in range(1,6) for p in PIDS]
 with ThreadPoolExecutor(2) as ex: list(ex.map(job, jobs))
