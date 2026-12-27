@@ -33,6 +33,11 @@
 .ds-topbar a { font-size: 14px; color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
 .ds-topbar a:hover { color: var(--accent-text); }
 .ds-topbar .gh { display: none; }
+.ds-footer { border-top: 1px solid var(--line); margin-top: var(--space-8); padding-block: var(--space-6); }
+.ds-footer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; max-width: var(--ds-max); margin: 0 auto; padding-inline: var(--ds-pad-left) var(--ds-pad-right); }
+.ds-footer span { font: 12px var(--mono); letter-spacing: .05em; color: var(--muted); }
+.ds-footer nav { display: flex; gap: 24px; }
+.ds-footer a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font-size: 12px; color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 639px) {
   :root { --ds-pad: 16px; }
   .ds-header .nav { gap: 8px; }

@@ -7,7 +7,7 @@
 <nav class="toc" aria-label="Contents" tabindex="0"><a href="#winner">Winner</a><a href="#pareto">Cost vs accuracy</a><a href="#results">Results</a><a href="#fail">Where they fail</a><a href="#pipes">Pipelines</a><a href="#equiv">Codex vs Claude</a><a href="#astra63">GPT-6.3</a><a href="#gpt62">GPT-6.2</a><a href="#gemini">Gemini</a><a href="#grok">Other models</a><a href="ergo.html">Ergo-1.0 page</a><a href="#extras">Other measures</a><a href="#fair">Whose bench?</a><a href="#interesting">Interesting findings</a><a href="#conclusion">Conclusion</a><a href="#method">How it was run</a><a href="#problems">Problems: try them yourself</a><a href="#tokens">Baseline input tokens</a><a href="#limits">Limitations</a><a href="#notes">Code quality and evidence</a><a href="#credits">Credits</a></nav>
 </div>
 <section class="verdict" id="winner">
-<h2 class="eyebrow"><span class="num"></span>WINNER</h2>
+<h2><span class="num"></span>Winner</h2>
 <p class="small winner-context">LeetCode-style problems, written fresh for this bench.</p>
 {{w_picks}}
 <p class="winner-checks">{{winner_checks}}</p>
@@ -384,7 +384,7 @@
 </details>
 </section>
 <section class="verdict conclusion" id="conclusion">
-<h2 class="eyebrow"><span class="num"></span>CONCLUSION</h2>
+<h2><span class="num"></span>Conclusion</h2>
 <p><b>For anyone routing coding tasks: send them to sol61-high ⚡ while Codex quota lasts, and to haiku-high when it is gone.</b></p>
 <ol class="tight">
 <li>With Codex quota left, send each task to sol61-high ⚡.</li>
