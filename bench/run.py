@@ -6,13 +6,13 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request
+import base64, codecs, html, http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
 from bench.fsutil import read_regular
 from bench.codex_env import isolated_codex_env
-from bench.sandbox_env import model_env, redact_secret, scrub_secrets
+from bench.sandbox_env import model_env, redact_secret, secret_values, scrub_secrets as _sandbox_scrub_secrets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CALLS = os.path.join(ROOT, "cache", "calls")
@@ -346,13 +346,160 @@ def redact(text, key):
     return redact_secret(text, key)
 
 
+_ENT = re.compile(r"&#[xX]?[0-9a-fA-F]+;?")
+_PCT = re.compile(r"%[0-9a-fA-F]{2}")
+_B64 = re.compile(r"[A-Za-z0-9+/_=\-]{8,}")
+_B85 = re.compile(r"[0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{8,}")
+
+
+def _entity_text(span):
+    out = []
+    for m in _ENT.finditer(span):
+        body = m.group(0)[2:].rstrip(";")
+        try:
+            if body[:1] in ("x", "X"):
+                out.append(chr(int(body[1:], 16)))
+            else:
+                out.append(chr(int(body)))
+        except ValueError:
+            return None
+    return "".join(out)
+
+
+def _percent_bytes(span):
+    try:
+        return bytes.fromhex("".join(m.group(0)[1:] for m in _PCT.finditer(span)))
+    except ValueError:
+        return None
+
+
+def _runs(text, pattern):
+    out, cur = [], None
+    for m in pattern.finditer(text):
+        if cur is not None and m.start() != cur[1]:
+            out.append(cur); cur = None
+        cur = (m.start(), m.end()) if cur is None else (cur[0], m.end())
+    if cur is not None:
+        out.append(cur)
+    return out
+
+
+def _printable(text):
+    return not any(ord(c) < 32 or 0x7f <= ord(c) < 0xa0 or c == "\ufffd" for c in text)
+
+
+def _b64_text(text, urlsafe):
+    t = text.strip()
+    if not t: return None
+    pad = "=" * (-len(t) % 4)
+    try:
+        raw = base64.b64decode(t + pad, altchars=b"-_" if urlsafe else None, validate=True)
+        return raw.decode("utf-8")
+    except Exception:
+        return None
+
+
+def _b32_text(text):
+    t = re.sub(r"[^A-Z2-7=]", "", text.upper()).rstrip("=")
+    if not t: return None
+    try:
+        return base64.b32decode(t + "=" * (-len(t) % 8)).decode("utf-8")
+    except Exception:
+        return None
+
+
+def _b85_text(text):
+    try:
+        return base64.b85decode(text.encode("ascii")).decode("utf-8")
+    except Exception:
+        return None
+
+
+def _decoded_variants(text):
+    out = []
+    try:
+        out.append(urllib.parse.unquote(text, errors="strict"))
+    except Exception:
+        pass
+    out.append(html.unescape(text))
+    out.append(codecs.encode(text, "rot13"))
+    for urlsafe in (False, True):
+        out.append(_b64_text(text, urlsafe))
+    out.append(_b32_text(text))
+    out.append(_b85_text(text))
+    for cand in out:
+        if cand and cand != text and _printable(cand):
+            yield cand
+
+
+def _chain_hits(plain, key):
+    if key in plain:
+        return True
+    seen, frontier = {plain}, [plain]
+    for _ in range(64):
+        nxt = []
+        for cur in frontier:
+            for cand in _decoded_variants(cur):
+                if key in cand:
+                    return True
+                if cand not in seen and len(seen) < 512:
+                    seen.add(cand)
+                    nxt.append(cand)
+        if not nxt:
+            break
+        frontier = nxt
+    return False
+
+
+def _redact_pattern(text, key, pattern):
+    spans = sorted(_runs(text, pattern))
+    out, pos = [], 0
+    for a, b in spans:
+        if a < pos:
+            continue
+        span = text[a:b]
+        if pattern is _ENT:
+            plain = _entity_text(span)
+        elif pattern is _PCT:
+            raw = _percent_bytes(span)
+            plain = None if raw is None else raw.decode("utf-8", "replace")
+        else:
+            plain = span
+        if plain is None:
+            continue
+        if key in plain or _chain_hits(plain, key):
+            out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def _redact_runs(text, key):
+    for pattern in (_ENT, _PCT, _B64, _B85):
+        text = _redact_pattern(text, key, pattern)
+    return text
+
+
+def _echo_runs(text, values):
+    for value in values:
+        if value:
+            text = _redact_runs(text, value)
+    return text
+
+
+def scrub_secrets(text, environ=None):
+    if not isinstance(text, str): return text
+    out = _sandbox_scrub_secrets(text, environ)
+    return _echo_runs(out, secret_values(environ))
+
+
 def _scrub_text(text, key):
     if not isinstance(text, str):
         return redact(text, key)
     # Lone surrogates from unpaired or cut \udXXX escapes cannot be written as UTF-8:
     # join valid pairs and replace strays with U+FFFD before writing or redacting.
     text = text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
-    return scrub_secrets(redact(text, key))
+    out = scrub_secrets(redact(text, key))
+    return _echo_runs(out, [key]) if key else out
 
 
 def _scrub(text, key):

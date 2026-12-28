@@ -11,7 +11,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from bench.codex_env import isolated_codex_env
 from bench.run import read_regular, write_file_atomic
-from bench.sandbox_env import scrub_secrets
+from bench.run import scrub_secrets
 
 
 

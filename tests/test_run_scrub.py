@@ -255,3 +255,40 @@ def test_cli_text_normalizes_lone_surrogates(monkeypatch, tmp_path):
     assert "\ud83d" not in res["text"]
     assert "\U0001f600" in res["text"]
     res["text"].encode("utf-8")
+
+
+def _encoders():
+    import base64, codecs
+    return {
+        "b64": lambda s: base64.b64encode(s.encode()).decode(),
+        "ub64": lambda s: base64.urlsafe_b64encode(s.encode()).decode(),
+        "b32": lambda s: base64.b32encode(s.encode()).decode(),
+        "b85": lambda s: base64.b85encode(s.encode()).decode(),
+        "pct": lambda s: "".join(f"%{b:02x}" for b in s.encode()),
+        "ent": lambda s: "".join(f"&#{ord(c)};" for c in s),
+        "rot13": lambda s: codecs.encode(s, "rot13"),
+    }
+
+
+def test_scrub_secrets_redacts_single_and_nested_encodings():
+    enc = _encoders()
+    for key in ("ABSK-test-secret/key+123", "ABSK-secret?key"):
+        env = {"SUBQ_API_KEY": key}
+        chains = [(a,) for a in enc] + [(a, b) for a in enc for b in enc if (a, b) != ("rot13", "rot13")]
+        missed = []
+        for chain in chains:
+            echo = key
+            for name in chain:
+                echo = enc[name](echo)
+            if echo in run.scrub_secrets(f"x {echo} y", env):
+                missed.append(chain)
+        assert not missed, (key, missed)
+
+
+def test_scrub_secrets_keeps_ordinary_text_and_non_strings():
+    env = {"SUBQ_API_KEY": "ABSK-test-secret/key+123"}
+    enc = _encoders()
+    for text in ["def add(a, b):\n    return a + b", "50% off &amp; more"] + [f("an ordinary sentence") for f in enc.values()]:
+        assert run.scrub_secrets(text, env) == text
+    for value in (None, 7, ["x"], {"a": 1}):
+        assert run.scrub_secrets(value, env) is value
