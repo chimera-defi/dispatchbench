@@ -19,6 +19,15 @@ def main():
     pin_call_when = _prunner.CallInfo.__dict__.get("when")
     pin_excinfo_value = ExceptionInfo.__dict__.get("value")
     pin_node_nodeid = _pnodes.Node.__dict__.get("nodeid")
+    import weakref
+    pin_callinfo_init = _prunner.CallInfo.__init__
+    trusted_calls = {}
+
+    def record_callinfo(instance, *args, **kwargs):
+        pin_callinfo_init(instance, *args, **kwargs)
+        trusted_calls[id(instance)] = (weakref.ref(instance), instance.when, instance.excinfo)
+
+    _prunner.CallInfo.__init__ = record_callinfo
 
     class Receipt:
         def __init__(self):
@@ -47,13 +56,17 @@ def main():
             raises = xf.raises if active else None
             value = getattr(exc, "value", None) if exc is not None else None
             outcome = yield
+            recorded = trusted_calls.pop(id(call), None)
             if _prunner.TestReport.from_item_and_call.__func__ is not pin_testreport \
                     or _prunner.CallInfo.from_call.__func__ is not pin_callinfo \
+                    or _prunner.CallInfo.__init__ is not record_callinfo \
                     or _pskipping.evaluate_xfail_marks is not pin_xfail \
                     or _prunner.CallInfo.__dict__.get("excinfo") is not pin_call_excinfo \
                     or _prunner.CallInfo.__dict__.get("when") is not pin_call_when \
                     or ExceptionInfo.__dict__.get("value") is not pin_excinfo_value \
                     or _pnodes.Node.__dict__.get("nodeid") is not pin_node_nodeid \
+                    or recorded is None or recorded[0]() is not call \
+                    or recorded[1] != call.when or recorded[2] is not call.excinfo \
                     or call.excinfo is not exc or call.when != when:
                 self.tamper = True
             already_skipped = exc is not None and isinstance(value, (Skipped, XFailed))
@@ -103,6 +116,7 @@ def main():
     if receipt.tamper or len(receipt._truth) != receipt._appends \
             or _prunner.TestReport.from_item_and_call.__func__ is not pin_testreport \
             or _prunner.CallInfo.from_call.__func__ is not pin_callinfo \
+            or _prunner.CallInfo.__init__ is not record_callinfo \
             or _pskipping.evaluate_xfail_marks is not pin_xfail \
             or _prunner.CallInfo.__dict__.get("excinfo") is not pin_call_excinfo \
             or _prunner.CallInfo.__dict__.get("when") is not pin_call_when \
