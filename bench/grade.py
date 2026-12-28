@@ -110,7 +110,19 @@ def _valid_expected(data, small, big):
             and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x >= 0 for x in data["ref_s"]))
 
 
+def _refuse_symlinked_dirs(path):
+    cur = os.path.abspath(path)
+    while True:
+        if os.path.islink(cur):
+            raise OSError(f"refusing to write through symlinked directory {cur}")
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return
+        cur = parent
+
+
 def _write_json_atomic(fp, data):
+    _refuse_symlinked_dirs(os.path.dirname(os.path.abspath(fp)) or ".")
     fd, tmp = tempfile.mkstemp(prefix=os.path.basename(fp) + ".", dir=os.path.dirname(fp), text=True)
     try:
         with os.fdopen(fd, "w") as f:
@@ -160,7 +172,7 @@ def _malformed(r, timed=False):
 
 def grade_source(pid, src_path):
     m = problems.load(pid)
-    code = open(src_path).read()
+    code = read_regular(src_path)
     if not re.search(rf"(?m)^[ \t]*(?:async[ \t]+)?def[ \t]+{re.escape(m.FUNC)}[ \t]*\(", code):
         return {"outcome": "no_code", "detail": "function definition not found"}
     exp = expected_for(pid); small, big = cases_for(pid)
@@ -215,6 +227,8 @@ def main(argv):
     pid, src_path = argv[1], argv[2]
     if pid not in problems.IDS:
         print(f"grade: unknown problem {pid!r}\n{USAGE}", file=sys.stderr); return 2
+    if os.path.islink(os.path.abspath(src_path)):
+        print(f"grade: refusing a symlinked source {src_path}", file=sys.stderr); return 2
     if not os.path.isfile(src_path):
         print(f"grade: cannot read source {src_path}", file=sys.stderr); return 2
     try:
