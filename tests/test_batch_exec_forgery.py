@@ -67,3 +67,44 @@ def test_an_error_during_load_is_reported_as_a_crash(tmp_path):
     got = run([{"code": "raise ValueError('boom')\n", "func": "f",
                 "cases": [[1]], "wall_s": 5}], tmp_path)
     assert got["results"] is None and "ValueError: boom" in got["status"]
+
+
+def test_forged_full_payload_on_the_result_pipe_is_rejected(tmp_path):
+    code = ("import os, json\n"
+            "def f(x):\n"
+            "    payload = json.dumps({'results': [{'out': 1, 's': 0}, {'out': 2, 's': 0}]}) + '\\n'\n"
+            "    for fd in range(3, 32):\n"
+            "        try:\n"
+            "            os.write(fd, payload.encode())\n"
+            "        except OSError:\n"
+            "            pass\n"
+            "    os._exit(0)\n")
+    got = run([{"code": code, "func": "f", "cases": [[1], [2]], "wall_s": 5}], tmp_path)
+    assert got["results"] is None and got["status"].startswith("crash:rc=0")
+
+
+def test_a_setsid_fork_cannot_survive_or_hold_the_result_pipe(tmp_path):
+    import os
+    import time
+    pidfile = tmp_path / "escaped.pid"
+    code = ("import os, time, json\n"
+            "pid = os.fork()\n"
+            "if pid == 0:\n"
+            "    os.setsid()\n"
+            f"    open({str(pidfile)!r}, 'w').write(str(os.getpid()))\n"
+            "    time.sleep(30)\n"
+            "    os._exit(0)\n"
+            "def f(x):\n"
+            "    os._exit(0)\n")
+    start = time.monotonic()
+    got = run([{"code": code, "func": "f", "cases": [[1]], "wall_s": 5}], tmp_path)
+    assert got["results"] is None and got["status"].startswith("crash:rc=0")
+    assert time.monotonic() - start < 10
+    for _ in range(40):
+        try:
+            os.kill(int(pidfile.read_text()), 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError("setsid fork escaped the batch sandbox")

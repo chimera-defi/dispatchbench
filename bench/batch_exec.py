@@ -4,7 +4,7 @@ Usage: python3 -I bench/batch_exec.py <jobs.json> <work_dir>
 Each job is {"code": str, "func": str, "cases": [...], "wall_s": float}. Prints a JSON
 list of {"results": list | None, "status": "ok" | "timeout" | "crash:..."} to stdout.
 """
-import ast, fcntl, json, math, os, resource, runpy, select, shutil, signal, sys, time, traceback
+import ast, ctypes, fcntl, hmac, json, math, os, resource, runpy, secrets, select, shutil, signal, sys, time, traceback
 
 MEM_BYTES = 2 * 1024 ** 3
 # Results travel to the parent over a pipe the parent opened, never through a file: the
@@ -39,7 +39,7 @@ def check_jobs(jobs):
             raise SystemExit(f"batch_exec: job {i}: wall_s must be a positive finite number")
 
 
-def send_result(wfd, data, _write=os.write, _close=os.close, _dumps=json.dumps):
+def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.dumps):
     """Hand this job's results to the parent over the pipe the parent opened.
 
     Candidate code shares this interpreter and can reach any descriptor it holds, so
@@ -49,7 +49,7 @@ def send_result(wfd, data, _write=os.write, _close=os.close, _dumps=json.dumps):
     before the candidate ran -- never from a file. What the values are is inherently
     the candidate function's to say; forging the channel buys nothing beyond that.
     """
-    payload = _dumps({"results": data}, default=list).encode() + b"\n"
+    payload = _dumps({"token": token, "results": data}, default=list).encode() + b"\n"
     view = memoryview(payload)
     while view:
         view = view[_write(wfd, view):]
@@ -57,9 +57,22 @@ def send_result(wfd, data, _write=os.write, _close=os.close, _dumps=json.dumps):
     os._exit(0)
 
 
-def finish_payload(rfd, buf):
-    """Return the one payload line, reading the rest of it off the pipe."""
+def finish_payload(rfd, buf, timeout=0.05):
+    """Return the one payload line already written by the child, without blocking on a stray writer."""
+    deadline = time.monotonic() + timeout
     while b"\n" not in buf:
+        if len(buf) > MAX_RESULT_BYTES:
+            del buf[:]
+            return b""
+        wait = deadline - time.monotonic()
+        if wait <= 0:
+            break
+        try:
+            ready, _, _ = select.select([rfd], [], [], wait)
+        except (OSError, ValueError):
+            break
+        if not ready:
+            break
         try:
             chunk = os.read(rfd, 65536)
         except OSError:
@@ -72,10 +85,12 @@ def finish_payload(rfd, buf):
             return b""
     line = bytes(buf).split(b"\n", 1)[0]
     del buf[:]
+    if len(line) > MAX_RESULT_BYTES:
+        return b""
     return line
 
 
-def run_job(job, d, rfd):
+def run_job(job, d, rfd, token):
     # Pins captured before any candidate code runs: candidate code in this process
     # can rewrite module globals, so the clock, json and the writer keep their refs.
     _dumps, _loads = json.dumps, json.loads
@@ -89,7 +104,7 @@ def run_job(job, d, rfd):
         ns = runpy.run_path(src, run_name="candidate")
         f = ns[job["func"]]
     except BaseException as e:
-        _send(rfd, {"load_error": f"{type(e).__name__}: {e}"[:300]})
+        _send(rfd, {"load_error": f"{type(e).__name__}: {e}"[:300]}, token)
         return
     res = []
     for args in cases:
@@ -99,7 +114,7 @@ def run_job(job, d, rfd):
             res.append({"out": _loads(_dumps(out, default=list)), "s": _pf() - t})
         except BaseException as e:
             res.append({"err": f"{type(e).__name__}: {e}"[:200], "tb": _fe()[-300:], "s": _pf() - t})
-    _send(rfd, res)
+    _send(rfd, res, token)
 
 
 def wait_child(pid, deadline, rfd, buf):
@@ -147,7 +162,7 @@ def drain(rfd, buf):
         buf.extend(chunk)
 
 
-def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, n_cases):
+def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, n_cases, token):
     """Decide the status from what reached this process, never from a sandbox file."""
     err_text = ""
     if not timed_out:
@@ -187,7 +202,55 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
     if len(res) != n_cases:
         # The payload must account for every case, so a shortened list cannot pass.
         return None, f"crash:rc={rc} sandbox returned {len(res)} results, expected {n_cases}"
+    claimed = message.get("token")
+    if not isinstance(claimed, str) or not hmac.compare_digest(claimed, token):
+        return None, f"crash:rc={rc} unexpected sandbox output"
     return res, "ok"
+
+
+def _enable_subreaper():
+    """Make orphaned descendants reparent here so an escaped fork can be reaped after a job."""
+    try:
+        ctypes.CDLL(None).prctl(36, 1, 0, 0, 0)
+    except Exception:
+        pass
+
+
+def _kill_orphans():
+    """Kill and reap any children reparented to this process by a candidate that escaped its session."""
+    me = os.getpid()
+    for _ in range(10):
+        found = []
+        try:
+            entries = os.listdir("/proc")
+        except OSError:
+            return
+        for name in entries:
+            if not name.isdigit():
+                continue
+            try:
+                with open(f"/proc/{name}/stat", "rb") as f:
+                    rest = f.read().rsplit(b")", 1)[1].split()
+                if int(rest[1]) == me:
+                    found.append(int(name))
+            except (OSError, IndexError, ValueError):
+                continue
+        if not found:
+            break
+        for pid in found:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except OSError:
+                pass
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+            try:
+                os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                pass
+        time.sleep(0.005)
 
 
 def preload(jobs):
@@ -247,6 +310,7 @@ def main():
         jobs = json.load(f)
     check_jobs(jobs)
     _send_fallback = send_result  # bound before any candidate code runs (forked children inherit it)
+    _enable_subreaper()
     preload(jobs)
     out = []
     for i, job in enumerate(jobs):
@@ -259,6 +323,7 @@ def main():
         dirfd = os.open(d, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
         errfd = os.open("stderr", os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=dirfd)
         rfd, wfd = os.pipe()
+        token = secrets.token_hex(16)
         pid = os.fork()
         if pid == 0:
             try:
@@ -277,10 +342,10 @@ def main():
                 cpu_s = job["wall_s"]
                 resource.setrlimit(resource.RLIMIT_AS, (MEM_BYTES, MEM_BYTES))
                 resource.setrlimit(resource.RLIMIT_CPU, (int(cpu_s) + 1, int(cpu_s) + 2))
-                run_job(job, d, wfd)
+                run_job(job, d, wfd, token)
             except BaseException as e:
                 try:
-                    _send_fallback(wfd, {"load_error": f"{type(e).__name__}: {e}"[:300]})
+                    _send_fallback(wfd, {"load_error": f"{type(e).__name__}: {e}"[:300]}, token)
                 except BaseException:
                     pass
             os._exit(0)
@@ -297,8 +362,9 @@ def main():
             os.killpg(pid, signal.SIGKILL)
         except OSError:
             pass
+        _kill_orphans()
         res, status = read_result(d, dirfd, errfd, rfd, buf, wst, timed_out,
-                                  child_cpu, int(job["wall_s"]) + 1, len(job["cases"]))
+                                  child_cpu, int(job["wall_s"]) + 1, len(job["cases"]), token)
         os.close(errfd)
         os.close(rfd)
         os.close(dirfd)
