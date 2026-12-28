@@ -6,7 +6,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
-import base64, codecs, http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request, urllib.parse
+import base64, codecs, html, http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
@@ -377,7 +377,7 @@ def _b64_text(text, urlsafe):
     if not t: return None
     pad = "=" * (-len(t) % 4)
     try:
-        raw = (base64.urlsafe_b64decode if urlsafe else base64.b64decode)(t + pad, validate=True)
+        raw = base64.b64decode(t + pad, altchars=b"-_" if urlsafe else None, validate=True)
         return raw.decode("utf-8")
     except Exception:
         return None
@@ -405,6 +405,7 @@ def _decoded_variants(text):
         out.append(urllib.parse.unquote(text, errors="strict"))
     except Exception:
         pass
+    out.append(html.unescape(text))
     out.append(codecs.encode(text, "rot13"))
     for urlsafe in (False, True):
         out.append(_b64_text(text, urlsafe))
