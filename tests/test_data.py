@@ -353,6 +353,22 @@ def test_agy_slice_table_handles_an_empty_slice():
     assert not any(line.startswith("| hydrogen-low |") for line in out)
 
 
+def test_agy_slice_rejects_bad_cache_rows_and_escapes_cells(tmp_path, monkeypatch):
+    from analysis import agy_slice
+    calls = tmp_path / "cache" / "calls"
+    calls.mkdir(parents=True)
+    monkeypatch.setattr(agy_slice, "ROOT", str(tmp_path))
+    row = {"cli": "agy", "is_error": True, "ts": "2026-01-01T00:00:00Z", "config": "hydrogen-low",
+           "problem": "p01_overlap_minutes", "repeat": 1, "error": "GY_ERROR: not json"}
+    (calls / "a.json").write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="GY_ERROR payload is not JSON"):
+        agy_slice.stops_and_usage()
+    row["error"] = "bad | cell\nnext"
+    (calls / "a.json").write_text(json.dumps(row))
+    out = agy_slice.stops_and_usage()
+    assert "| hydrogen-low | p01 r1 | 2026-01-01 00:00:00 | bad &#124; cell next |" in out
+
+
 def test_retired_caller_constants_match_the_commit_that_held_them():
     """docs/SETUP.md and the conditions table quote the retired callers from configs.RETIRED_CALLERS; this checks them against git history."""
     gone = configs.RETIRED_CALLERS
