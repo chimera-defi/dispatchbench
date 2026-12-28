@@ -169,11 +169,6 @@ def ensure_dir(path):
     os.makedirs(path, exist_ok=True)
 
 
-def ensure_private_dir(path):
-    ensure_dir(path)
-    os.chmod(path, 0o700)
-
-
 def write_file_atomic(path, data, mode=0o644):
     """Write a fresh regular file and atomically replace path, never following a symlink there."""
     directory = os.path.dirname(os.path.abspath(path)) or "."
@@ -194,8 +189,8 @@ def write_file_atomic(path, data, mode=0o644):
 
 def ensure_private_dir(path, mode=0o700):
     """Create a directory if needed and set its mode without following a symlink at path."""
-    parent = os.path.dirname(os.path.abspath(path))
-    os.makedirs(parent, exist_ok=True)
+    _refuse_symlinked_dirs(path)
+    os.makedirs(os.path.dirname(os.path.abspath(path)) or "/", exist_ok=True)
     try:
         os.mkdir(path, mode)
     except FileExistsError:
