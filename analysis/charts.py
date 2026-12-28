@@ -117,17 +117,6 @@ def dodge(x, y, taken):
     return x + step
 
 
-def nearest_free_spot(x, y, tw, boxes, taken, bottom):
-    candidates = [(lx - x, ly - y, "start")
-                  for ly in range(42, math.floor(bottom - 3) + 1, 3)
-                  for lx in range(96, math.floor(754 - tw) + 1, 3)]
-    candidates.sort(key=lambda p: math.hypot(p[0], p[1]))
-    for pad in (8, 4):
-        spot = free_spot(candidates, x, y, tw, boxes, taken, bottom, pad=pad)
-        if spot is not None: return spot
-    return None
-
-
 def visible(d):
     """The configs of one section that charts do not hide."""
     return {c: v for c, v in (d or {}).items() if c not in configs.CHART_HIDDEN}

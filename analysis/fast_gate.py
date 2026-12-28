@@ -104,7 +104,7 @@ def _visible_batch(pairs):
     for idxs, p, d in procs:
         try:
             data = None
-            stdout, stderr = p.communicate(timeout=max(60, 15 * len(idxs)))
+            stdout, _stderr = p.communicate(timeout=max(60, 15 * len(idxs)))
             if p.returncode == 0:
                 data = json.loads(stdout)
         except (subprocess.TimeoutExpired, ValueError):

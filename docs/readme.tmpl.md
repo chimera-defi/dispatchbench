@@ -62,15 +62,13 @@ suite also needs Google Chrome at `/usr/bin/google-chrome` and the Node.js
 ```bash
 git clone https://github.com/chimera-defi/dispatchbench.git
 cd dispatchbench
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r requirements.txt
+uv sync --frozen
 npm install --no-save --package-lock=false playwright
-make report
-python3 tools/price_speed.py > docs/PRICE_SPEED.md
-make audit
-python3 -m pytest -q tests
-python3 -m analysis.landcheck --base HEAD
+uv run make report
+uv run python tools/price_speed.py > docs/PRICE_SPEED.md
+uv run make audit
+uv run pytest -q tests
+uv run python -m analysis.landcheck --base HEAD
 ```
 
 ## Data layout
