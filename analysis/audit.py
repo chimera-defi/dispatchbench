@@ -40,7 +40,8 @@ PAGE_HTML = [os.path.join(ROOT, "docs", "page", f) for f in ("shell.html", "expl
 
 def visible(text):
     """The words of an HTML template: scripts, styles, tags and attributes dropped."""
-    text = re.sub(r"<(script|style)\b.*?</\1>", " ", text, flags=re.S)
+    # A dropped block keeps its own line breaks, so a literal found later still reports its real line.
+    text = re.sub(r"<(script|style)\b.*?</\1>", lambda m: " " + "\n" * m.group(0).count("\n"), text, flags=re.S)
     return re.sub(r"<[^>]*>", " ", text)
 
 
