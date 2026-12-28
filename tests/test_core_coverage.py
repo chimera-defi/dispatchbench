@@ -81,6 +81,14 @@ def test_astra_neon_refuses_rows_without_a_config(tmp_path, monkeypatch, row):
         astra_neon.all_rows()
 
 
+def test_astra_neon_rejects_null_quota_file(tmp_path, monkeypatch):
+    quota = tmp_path / "quota.json"
+    quota.write_text("null")
+    monkeypatch.setattr(astra_neon, "QUOTA", str(quota))
+    with pytest.raises(SystemExit, match="expected a readings object"):
+        astra_neon.main()
+
+
 def test_report_chain_cli_tools_reject_unknown_arguments():
     import subprocess, sys
     root = Path(__file__).resolve().parents[1]
