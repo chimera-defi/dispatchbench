@@ -90,9 +90,9 @@ def run_job(job, d):
 
 def wait_child(pid, deadline):
     while True:
-        wpid, wst = os.waitpid(pid, os.WNOHANG)
+        wpid, wst, ru = os.wait4(pid, os.WNOHANG)
         if wpid:
-            return wst, False
+            return wst, False, ru.ru_utime + ru.ru_stime
         if time.monotonic() >= deadline:
             try:
                 os.killpg(pid, signal.SIGKILL)
@@ -103,19 +103,19 @@ def wait_child(pid, deadline):
                     pass
             end = time.monotonic() + 5
             while time.monotonic() < end:
-                wpid, wst = os.waitpid(pid, os.WNOHANG)
+                wpid, wst, ru = os.wait4(pid, os.WNOHANG)
                 if wpid:
-                    return wst, True
+                    return wst, True, ru.ru_utime + ru.ru_stime
                 time.sleep(0.01)
             try:
                 os.waitpid(pid, 0)
             except ChildProcessError:
                 pass
-            return None, True
+            return None, True, 0.0
         time.sleep(0.002)
 
 
-def read_result(d, dirfd, errfd, wst, timed_out):
+def read_result(d, dirfd, errfd, wst, timed_out, child_cpu, cpu_soft):
     err_text = ""
     if not timed_out:
         os.lseek(errfd, 0, os.SEEK_SET)
@@ -131,7 +131,9 @@ def read_result(d, dirfd, errfd, wst, timed_out):
     rc = None if wst is None else os.waitstatus_to_exitcode(wst)
     if timed_out:
         return None, "timeout"
-    if rc in (-9, -24) or "CPU time limit" in err_text:
+    # A candidate can raise SIGKILL/SIGXCPU or write to stderr itself, so only the
+    # CPU actually consumed proves the resource limit fired.
+    if rc in (-9, -24) and child_cpu >= cpu_soft:
         return None, "timeout"
     try:
         st = os.stat("out.json", dir_fd=dirfd, follow_symlinks=False)
@@ -247,7 +249,7 @@ def main():
                     pass
             os._exit(0)
         deadline = time.monotonic() + job["wall_s"]
-        wst, timed_out = wait_child(pid, deadline)
+        wst, timed_out, child_cpu = wait_child(pid, deadline)
         # A candidate can leave background children behind after a normal exit too;
         # reap its whole session group, as the single-case sandbox does. The child
         # has already been reaped, so never fall back to os.kill(pid): that pid may
@@ -257,7 +259,7 @@ def main():
             os.killpg(pid, signal.SIGKILL)
         except OSError:
             pass
-        res, status = read_result(d, dirfd, errfd, wst, timed_out)
+        res, status = read_result(d, dirfd, errfd, wst, timed_out, child_cpu, int(job["wall_s"]) + 1)
         os.close(errfd)
         os.close(dirfd)
         shutil.rmtree(d, ignore_errors=True)
