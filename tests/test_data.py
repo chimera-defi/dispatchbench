@@ -149,6 +149,14 @@ def test_audit_reports_malformed_allow_regex_cleanly(tmp_path, monkeypatch, caps
     assert "docs/audit_allow.json: cannot read" in capsys.readouterr().out
 
 
+def test_html_template_literal_reports_its_real_line(tmp_path):
+    """A script or style block dropped from an HTML template must not shift the line numbers below it."""
+    page = tmp_path / "page.html"
+    page.write_text("<style>\n.a{}</style>\n<script>\n" + "var x=1;\n" * 5 + "</script>\n<p>ok</p>\nThe run cost 17 dollars.\n")
+    literals = audit.template_literals([str(page)])
+    assert [(no, lit) for _, no, lit, _, _ in literals] == [(11, "17")]
+
+
 def test_stray_number_in_template_is_caught(tmp_path):
     allow = json.loads((ROOT / 'docs/audit_allow.json').read_text())
     for name in ('report.tmpl.md', 'page.tmpl.md', 'readme.tmpl.md', 'ergo.tmpl.md'):
