@@ -135,6 +135,8 @@ def read_result(d, dirfd, errfd, wst, timed_out, child_cpu, cpu_soft):
     # CPU actually consumed proves the resource limit fired.
     if rc in (-9, -24) and child_cpu >= cpu_soft:
         return None, "timeout"
+    if rc in (-9, -24):
+        return None, f"crash:rc={rc} {err_text.strip()[-200:]}"
     try:
         st = os.stat("out.json", dir_fd=dirfd, follow_symlinks=False)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
