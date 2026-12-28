@@ -104,10 +104,10 @@ def main(argv=None):
     try:
         q = json.loads(read_regular(QUOTA))
     except FileNotFoundError:
-        q = None
+        pass
     except (OSError, ValueError) as exc:
         raise SystemExit(f"astra_neon: cannot read quota file {QUOTA}: {exc}")
-    if q is not None:
+    else:
         if not isinstance(q, dict) or not isinstance(q.get("readings"), dict):
             raise SystemExit(f"astra_neon: bad quota file {QUOTA}: expected a readings object")
         print("\nNeon quota (Gemini pool, percent remaining, read with agy /usage):\n")
