@@ -1,4 +1,4 @@
-"""A candidate cannot forge a result: only the parent's own pipe decides the status."""
+"""Check result transport, job tagging and cleanup in the batch runner."""
 import json
 import subprocess
 import sys
@@ -69,10 +69,12 @@ def test_an_error_during_load_is_reported_as_a_crash(tmp_path):
     assert got["results"] is None and "ValueError: boom" in got["status"]
 
 
-def test_forged_full_payload_on_the_result_pipe_is_rejected(tmp_path):
+@pytest.mark.parametrize("extra", [{}, {"token": "é"}])
+def test_forged_full_payload_on_the_result_pipe_is_rejected(tmp_path, extra):
     code = ("import os, json\n"
             "def f(x):\n"
-            "    payload = json.dumps({'results': [{'out': 1, 's': 0}, {'out': 2, 's': 0}]}) + '\\n'\n"
+            f"    extra = {extra!r}\n"
+            "    payload = json.dumps({**extra, 'results': [{'out': 1, 's': 0}, {'out': 2, 's': 0}]}) + '\\n'\n"
             "    for fd in range(3, 32):\n"
             "        try:\n"
             "            os.write(fd, payload.encode())\n"

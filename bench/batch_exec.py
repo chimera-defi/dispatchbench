@@ -4,7 +4,7 @@ Usage: python3 -I bench/batch_exec.py <jobs.json> <work_dir>
 Each job is {"code": str, "func": str, "cases": [...], "wall_s": float}. Prints a JSON
 list of {"results": list | None, "status": "ok" | "timeout" | "crash:..."} to stdout.
 """
-import ast, ctypes, fcntl, hmac, json, math, os, resource, runpy, secrets, select, shutil, signal, sys, time, traceback
+import ast, ctypes, fcntl, json, math, os, resource, runpy, secrets, select, shutil, signal, sys, time, traceback
 
 MEM_BYTES = 2 * 1024 ** 3
 # Results travel to the parent over a pipe the parent opened, never through a file: the
@@ -42,12 +42,8 @@ def check_jobs(jobs):
 def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.dumps):
     """Hand this job's results to the parent over the pipe the parent opened.
 
-    Candidate code shares this interpreter and can reach any descriptor it holds, so
-    the guarantee is not "the candidate cannot speak" but "the parent believes only
-    its own facts": the status comes from the child's exit status and from whether a
-    complete payload, covering every case, arrived on a descriptor the parent created
-    before the candidate ran -- never from a file. What the values are is inherently
-    the candidate function's to say; forging the channel buys nothing beyond that.
+    The token tags this job's payload. Candidate code shares the interpreter
+    and can access the token, so it provides no authentication.
     """
     payload = _dumps({"token": token, "results": data}, default=list).encode() + b"\n"
     view = memoryview(payload)
@@ -199,8 +195,7 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
     if len(res) != n_cases:
         # The payload must account for every case, so a shortened list cannot pass.
         return None, f"crash:rc={rc} sandbox returned {len(res)} results, expected {n_cases}"
-    claimed = message.get("token")
-    if not isinstance(claimed, str) or not hmac.compare_digest(claimed, token):
+    if message.get("token") != token:
         return None, f"crash:rc={rc} unexpected sandbox output"
     return res, "ok"
 
