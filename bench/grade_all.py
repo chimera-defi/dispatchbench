@@ -34,8 +34,7 @@ def grade_text(pid, code):
         raise SystemExit(f"bench.grade returned invalid JSON for {pid}: {exc}")
 
 
-OPEN_FENCE = re.compile(r"(?m)^[ \t]{0,3}```([^\r\n]*)\r?\n")
-CLOSE_FENCE = re.compile(r"(?m)^[ \t]{0,3}```[ \t]*(?:\r?\n|$)")
+OPEN_FENCE = re.compile(r"(?m)^[ \t]{0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n")
 
 
 def fences(text):
@@ -45,9 +44,11 @@ def fences(text):
     while True:
         opening = OPEN_FENCE.search(text, pos)
         if not opening: return
-        closing = CLOSE_FENCE.search(text, opening.end())
+        marker = opening.group(1)
+        close = re.compile(r"(?m)^[ \t]{0,3}" + re.escape(marker[0]) + "{" + str(len(marker)) + r",}[ \t]*(?:\r?\n|$)")
+        closing = close.search(text, opening.end())
         if not closing: return
-        yield opening.group(1), text[opening.end():closing.start()]
+        yield opening.group(2), text[opening.end():closing.start()]
         pos = closing.end()
 
 

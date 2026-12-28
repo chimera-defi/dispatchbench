@@ -61,6 +61,18 @@ def test_extract_does_not_close_a_fence_at_inline_backticks():
     assert grade_all.extract(text) == "def f():\n    return '```'\n"
 
 
+@pytest.mark.parametrize("text,expected", [
+    ("````python\ndef f():\n    return 1\n````", "def f():\n    return 1\n"),
+    ("````python\ndef f():\n    return 1\n`````", "def f():\n    return 1\n"),
+    ("````python\ns = '```'\ndef f():\n    return 2\n````", "s = '```'\ndef f():\n    return 2\n"),
+    ("~~~python\ndef f():\n    return 3\n~~~", "def f():\n    return 3\n"),
+    ("~~~python\ndef f():\n    return 3\n~~~~", "def f():\n    return 3\n"),
+    ("````python\ndef f():\n    return 4\n```", "````python\ndef f():\n    return 4\n```"),
+])
+def test_extract_accepts_longer_fence_markers_and_tildes(text, expected):
+    assert grade_all.extract(text) == expected
+
+
 def test_run_sandbox_returns_outputs_and_timings(tmp_path):
     src = tmp_path / "cand.py"
     src.write_text("def add(a, b):\n    return a + b\n")
