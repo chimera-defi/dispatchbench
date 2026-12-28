@@ -123,3 +123,22 @@ def test_summary_rejects_malformed_results_row(monkeypatch):
     monkeypatch.setattr(fast_gate, "read_bytes", lambda path: b'{"config":"sol61-high","phase":"exploratory","repeat":1,"key":"x","problem":"../outside"}\n')
     with pytest.raises(SystemExit, match="unknown problem"):
         fast_gate.summary()
+
+
+def test_batch_exec_does_not_trust_candidate_stderr_or_self_signal_as_cpu_timeout(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from bench.sandbox_env import sandbox_env
+
+    script = str(Path(__file__).resolve().parents[1] / "bench" / "batch_exec.py")
+    jobs = tmp_path / "jobs.json"
+    work = tmp_path / "work"
+    work.mkdir()
+    code = "import os, signal, sys\ndef f(x):\n    sys.stderr.write('CPU time limit exceeded\\n')\n    os.kill(os.getpid(), signal.SIGKILL)\n"
+    jobs.write_text(json.dumps([{"code": code, "func": "f", "cases": [[1]], "wall_s": 5}]))
+    r = subprocess.run([sys.executable, "-I", script, str(jobs), str(work)], capture_output=True, text=True, env=sandbox_env())
+    status = json.loads(r.stdout)[0]["status"]
+    assert status.startswith("crash:rc=-9") and status != "timeout"
