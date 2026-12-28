@@ -427,6 +427,7 @@ def _decoded_variants(text):
         out.append(_b64_text(text, urlsafe))
     out.append(_b32_text(text))
     out.append(_b85_text(text))
+    out.append(text[::-1])
     for cand in out:
         if cand and cand != text and _printable(cand):
             yield cand
