@@ -6,7 +6,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from bench import problems
 from bench.fsutil import jsonl_lines, read_regular
 from bench.sandbox_env import sandbox_env
-from bench.run import CALLS, ROOT, write_file_atomic, write_rows
+from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows
 
 GRADES = os.path.join(ROOT, "cache", "grades")
 OUT = os.path.join(ROOT, "results", "2026-10-22b-function.jsonl")
@@ -199,11 +199,7 @@ def main(entries, output=None):
         recorded.add(_call_of(e))
         kept.append(e)
     entries = kept
-    os.makedirs(GRADES, exist_ok=True)
-    try:
-        os.chmod(GRADES, 0o700)
-    except OSError:
-        pass
+    ensure_private_dir(GRADES)
     for e in entries:
         code = extract(e.get("text"))
         ph = hashlib.sha256(open(problems.path(e["problem"]), "rb").read()).hexdigest()[:16]

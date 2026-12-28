@@ -235,6 +235,17 @@ def test_main_skips_calls_recorded_in_the_appendix(tmp_path, monkeypatch):
     assert len(out.read_text().splitlines()) == 1
 
 
+def test_main_refuses_a_symlinked_grade_cache(tmp_path, monkeypatch):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir(mode=0o755)
+    elsewhere.chmod(0o755)
+    (tmp_path / "grades").symlink_to(elsewhere)
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    with pytest.raises(OSError, match="symlinked"):
+        grade_all.main([], tmp_path / "rows.jsonl")
+    assert elsewhere.stat().st_mode & 0o777 == 0o755
+
+
 def test_main_still_records_reruns_of_recorded_calls(tmp_path, monkeypatch):
     monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
     monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
