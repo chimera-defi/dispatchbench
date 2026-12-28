@@ -419,7 +419,7 @@ def _chain_hits(plain, key):
     if key in plain:
         return True
     seen, frontier = {plain}, [plain]
-    for _ in range(4):
+    for _ in range(64):
         nxt = []
         for cur in frontier:
             for cand in _decoded_variants(cur):
@@ -470,6 +470,7 @@ def _echo_runs(text, values):
 
 
 def scrub_secrets(text, environ=None):
+    if not isinstance(text, str): return text
     out = _sandbox_scrub_secrets(text, environ)
     return _echo_runs(out, secret_values(environ))
 
