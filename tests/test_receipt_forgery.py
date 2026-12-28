@@ -80,3 +80,16 @@ def test_candidate_cannot_forge_callinfo_excinfo_with_a_class_property(tmp_path)
                   "def test_fail():\n"
                   "    assert False\n")
     assert result["ok"] is False and result["passed"] == 0
+
+
+def test_candidate_cannot_forge_call_info_through_init(tmp_path):
+    result = _run(tmp_path, "import _pytest.runner as r\n"
+                  "def test_fail():\n"
+                  "    orig = r.CallInfo.__init__\n"
+                  "    def fake(self, *a, **k):\n"
+                  "        orig(self, *a, **k)\n"
+                  "        self.excinfo = None\n"
+                  "        r.CallInfo.__init__ = orig\n"
+                  "    r.CallInfo.__init__ = fake\n"
+                  "    assert False\n")
+    assert result["ok"] is False and result["passed"] == 0
