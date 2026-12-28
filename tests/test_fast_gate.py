@@ -142,3 +142,29 @@ def test_batch_exec_does_not_trust_candidate_stderr_or_self_signal_as_cpu_timeou
     r = subprocess.run([sys.executable, "-I", script, str(jobs), str(work)], capture_output=True, text=True, env=sandbox_env())
     status = json.loads(r.stdout)[0]["status"]
     assert status.startswith("crash:rc=-9") and status != "timeout"
+
+
+@pytest.mark.parametrize("sig", ["SIGKILL", "SIGXCPU"])
+def test_batch_exec_ignores_out_json_left_by_a_self_signalled_candidate(tmp_path, sig):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from bench.sandbox_env import sandbox_env
+
+    script = str(Path(__file__).resolve().parents[1] / "bench" / "batch_exec.py")
+    jobs = tmp_path / "jobs.json"
+    work = tmp_path / "work"
+    work.mkdir()
+    code = (
+        "import os, signal\n"
+        "def f(x):\n"
+        "    with open('out.json', 'w') as out:\n"
+        "        out.write('[{\"out\": 1, \"s\": 0}]')\n"
+        f"    os.kill(os.getpid(), signal.{sig})\n"
+    )
+    jobs.write_text(json.dumps([{"code": code, "func": "f", "cases": [[1]], "wall_s": 5}]))
+    r = subprocess.run([sys.executable, "-I", script, str(jobs), str(work)], capture_output=True, text=True, env=sandbox_env())
+    got = json.loads(r.stdout)[0]
+    assert got["results"] is None and got["status"].startswith("crash:rc=-")
