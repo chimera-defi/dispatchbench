@@ -3,7 +3,7 @@
 Outcomes: pass | wrong | timeout | crash | no_code. Cases are generated from a fixed seed per problem.
 Small cases (fixed + 300 random) run in one sandbox process; each large case runs in its own process with
 limit max(2 s, 10 x reference time measured in the same sandbox)."""
-import hashlib, json, math, os, random, re, resource, signal, stat, subprocess, sys, tempfile, time
+import hashlib, json, math, os, random, re, resource, signal, stat, subprocess, sys, tempfile
 
 from bench import problems
 from bench.fsutil import read_regular
@@ -39,7 +39,7 @@ def run_sandbox(src_path, func, cases, wall_s):
         json.dump(cases, open(cp, "w"))
         so = open(os.path.join(d, "sandbox.out"), "w+")
         se = open(os.path.join(d, "sandbox.err"), "w+")
-        t0 = time.monotonic()
+        rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op], cwd=d, env=sandbox_env(),
                              stdin=subprocess.DEVNULL, stdout=so, stderr=se, text=True,
                              preexec_fn=_limits(wall_s), start_new_session=True)
@@ -59,11 +59,13 @@ def run_sandbox(src_path, func, cases, wall_s):
         finally:
             _kill_group(p)
             so.close(); se.close()
-        # A resource-limit death counts as a timeout only when the sandbox actually reached the
-        # RLIMIT_CPU ceiling we imposed: SIGKILL/SIGXCPU alone can be raised by the candidate itself,
+        # A resource-limit death counts as a timeout only when the sandbox actually consumed the
+        # CPU seconds we allowed it: SIGKILL/SIGXCPU alone can be raised by the candidate itself,
         # and its stderr text is untrusted, so neither proves the limit fired.
         cpu_soft = int(wall_s) + 1
-        if r.returncode in (-9, -24) and time.monotonic() - t0 >= max(cpu_soft - 1.0, 1.0):
+        rusage1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        child_cpu = (rusage1.ru_utime - rusage0.ru_utime) + (rusage1.ru_stime - rusage0.ru_stime)
+        if r.returncode in (-9, -24) and child_cpu >= cpu_soft:
             return None, "timeout"
         if not os.path.exists(op):
             return None, f"crash:rc={r.returncode} {r.stderr.strip()[-200:]}"
