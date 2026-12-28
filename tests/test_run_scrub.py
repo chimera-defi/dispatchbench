@@ -301,3 +301,9 @@ def test_scrub_secrets_redacts_partial_html_entity_encoding():
                  "&#065;" + key[1:], key.replace("+", "&#x002b;")):
         out = run.scrub_secrets(f"x {echo} y", env)
         assert echo not in out and "[REDACTED]" in out
+
+
+def test_scrub_secrets_redacts_mixed_plus_space_encoding():
+    key = "ABSK-Key Secret"
+    out = run.scrub_secrets("x A%42SK-Key+Secret y", {"SUBQ_API_KEY": key})
+    assert out == "x [REDACTED] y"
