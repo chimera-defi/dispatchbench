@@ -105,7 +105,9 @@ def cost(r, fam=None):
         # Reuse prices.json's cached rate only on the same price basis: Ergo's entry is the unverified $1.00
         # operator price, while the run is priced at the US $1.10 list price, so its cached tokens stay at $1.10.
         pci = p["cached_input"] if p.get("input") == pi and p.get("cached_input") is not None else pi
-        return ((r["in_tok"] - cached) * pi + cached * pci + r["out_tok"] * po) / 1e6
+        # agy reports input_tokens apart from cache_read_tokens; other lanes already include cached tokens in in_tok.
+        fresh = r["in_tok"] if r.get("cli") == "agy" else r["in_tok"] - cached
+        return (fresh * pi + cached * pci + r["out_tok"] * po) / 1e6
     if fam in PRICES and r.get("in_tok") is not None:
         p = PRICES[fam]; k = 2.0 if "fast" in r["config"] else 1.0
         fresh = r["in_tok"] - (r.get("cached_tok") or 0)

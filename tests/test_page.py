@@ -418,6 +418,14 @@ def test_price_speed_subq_cost_uses_the_cached_input_rate():
     assert abs(ps.cost(ergo) - (1000 * 1.10 + 500 * 3.30) / 1e6) < 1e-12
 
 
+def test_price_speed_agy_gemini_counts_cached_input_at_full_rate():
+    from tools import price_speed as ps
+    row = {"config": "neon-medium", "model": "gemini-4-neon", "cli": "agy",
+           "in_tok": 2353, "cached_tok": 15786, "out_tok": 1528}
+    want = ((2353 + 15786) * 3.0 + 1528 * 15.0) / 1e6
+    assert abs(ps.cost(row) - want) < 1e-12
+
+
 def test_price_speed_stats_toks_and_edge_cases():
     from tools import price_speed as ps
 
