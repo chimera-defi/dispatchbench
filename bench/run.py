@@ -473,7 +473,19 @@ def _redact_pattern(text, key, pattern):
     return "".join(out)
 
 
+def _encoded_char_pattern(ch):
+    code = ord(ch)
+    ent = rf"&#(?:0*{code}|(?i:x0*{code:x}));?"
+    try:
+        raw = ch.encode("utf-8")
+        pct = "".join(rf"(?i:%{b:02x})" for b in raw)
+        return rf"(?:{re.escape(ch)}|{ent}|{pct})"
+    except UnicodeEncodeError:
+        return rf"(?:{re.escape(ch)}|{ent})"
+
+
 def _redact_runs(text, key):
+    text = re.sub("".join(_encoded_char_pattern(ch) for ch in key), "[REDACTED]", text)
     for pattern in (_ENT, _PCT, _B64, _B85):
         text = _redact_pattern(text, key, pattern)
     return text
