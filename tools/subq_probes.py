@@ -14,7 +14,8 @@ import sys
 import time
 from bench import run
 from bench.fsutil import jsonl_lines
-from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
+from bench.sandbox_env import model_env, sandbox_env
+from bench.run import scrub_secrets
 
 ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl")
 STOP_USD = 2.00

@@ -10,9 +10,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import run as _bench_run
 from bench.grade import _kill_group
-from bench.sandbox_env import model_env, sandbox_env, scrub_secrets
+from bench.sandbox_env import model_env, sandbox_env
 from bench.fsutil import jsonl_lines
-from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, ensure_dir, ensure_private_dir, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _token_sum, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data
+from bench.run import CONFIGS, TIER, CLAUDE, CODEX, AGY, write_file_atomic, read_regular, write_rows, ensure_dir, ensure_private_dir, check_claude_budget, SpendLimit, cache_state, failure, stop_message, parse_reps, _token_count, _token_sum, _cost_or_none, _whole_number, retry_count, duration_ms, scrub_data, scrub_secrets
 from bench.codex_env import isolated_codex_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
