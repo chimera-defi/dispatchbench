@@ -292,3 +292,12 @@ def test_scrub_secrets_keeps_ordinary_text_and_non_strings():
         assert run.scrub_secrets(text, env) == text
     for value in (None, 7, ["x"], {"a": 1}):
         assert run.scrub_secrets(value, env) is value
+
+
+def test_scrub_secrets_redacts_partial_html_entity_encoding():
+    key = "ABSK-test-secret/key+123"
+    env = {"SUBQ_API_KEY": key}
+    for echo in ("&#65;" + key[1:], key.replace("+", "&#43;"),
+                 "&#065;" + key[1:], key.replace("+", "&#x002b;")):
+        out = run.scrub_secrets(f"x {echo} y", env)
+        assert echo not in out and "[REDACTED]" in out
