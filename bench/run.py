@@ -332,7 +332,8 @@ def redact(text, key):
 
 _ENT = re.compile(r"&#[xX]?[0-9a-fA-F]+;?")
 _PCT = re.compile(r"%[0-9a-fA-F]{2}")
-_B64 = re.compile(r"[!-~]{8,}")
+_B64 = re.compile(r"[A-Za-z0-9+/_=\-]{8,}")
+_B85 = re.compile(r"[0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{8,}")
 
 
 def _entity_text(span):
@@ -367,53 +368,70 @@ def _runs(text, pattern):
     return out
 
 
+def _printable(text):
+    return not any(ord(c) < 32 or 0x7f <= ord(c) < 0xa0 or c == "\ufffd" for c in text)
+
+
+def _b64_text(text, urlsafe):
+    t = text.strip()
+    if not t: return None
+    pad = "=" * (-len(t) % 4)
+    try:
+        raw = (base64.urlsafe_b64decode if urlsafe else base64.b64decode)(t + pad, validate=True)
+        return raw.decode("utf-8")
+    except Exception:
+        return None
+
+
+def _b32_text(text):
+    t = re.sub(r"[^A-Z2-7=]", "", text.upper()).rstrip("=")
+    if not t: return None
+    try:
+        return base64.b32decode(t + "=" * (-len(t) % 8)).decode("utf-8")
+    except Exception:
+        return None
+
+
+def _b85_text(text):
+    try:
+        return base64.b85decode(text.encode("ascii")).decode("utf-8")
+    except Exception:
+        return None
+
+
+def _decoded_variants(text):
+    out = []
+    try:
+        out.append(urllib.parse.unquote(text, errors="strict"))
+    except Exception:
+        pass
+    out.append(codecs.encode(text, "rot13"))
+    for urlsafe in (False, True):
+        out.append(_b64_text(text, urlsafe))
+    out.append(_b32_text(text))
+    out.append(_b85_text(text))
+    for cand in out:
+        if cand and cand != text and _printable(cand):
+            yield cand
+
+
 def _chain_hits(plain, key):
-    seen, cur = set(), plain
+    if key in plain:
+        return True
+    seen, frontier = {plain}, [plain]
     for _ in range(4):
-        if cur in seen:
+        nxt = []
+        for cur in frontier:
+            for cand in _decoded_variants(cur):
+                if key in cand:
+                    return True
+                if cand not in seen and len(seen) < 512:
+                    seen.add(cand)
+                    nxt.append(cand)
+        if not nxt:
             break
-        seen.add(cur)
-        step = None
-        try:
-            step = urllib.parse.unquote(cur)
-        except Exception:
-            step = None
-        if step is None or step == cur:
-            try:
-                step = base64.b64decode(re.sub(r"[^A-Za-z0-9+/=]", "", cur)).decode("utf-8", "replace")
-            except Exception:
-                step = None
-        if step is None or step == cur:
-            try:
-                step = base64.urlsafe_b64decode(re.sub(r"[^A-Za-z0-9_=-]", "", cur) + "===").decode("utf-8", "replace")
-            except Exception:
-                step = None
-        try:
-            cand = codecs.encode(cur, "rot13")
-            if key in cand:
-                return True
-        except Exception:
-            pass
-        try:
-            s = re.sub(r"[^A-Za-z2-7=]", "", cur.upper()).rstrip("=")
-            s += "=" * (-len(s) % 8)
-            cand = base64.b32decode(s).decode("utf-8", "replace")
-            if key in cand:
-                return True
-        except Exception:
-            pass
-        try:
-            cand = base64.b85decode(cur.encode("ascii", "ignore")).decode("utf-8", "replace")
-            if key in cand:
-                return True
-        except Exception:
-            pass
-        if step is None or step == cur:
-            break
-        cur = step
-        if key in cur:
-            return True
-    return key in cur
+        frontier = nxt
+    return False
 
 
 def _redact_pattern(text, key, pattern):
@@ -439,7 +457,7 @@ def _redact_pattern(text, key, pattern):
 
 
 def _redact_runs(text, key):
-    for pattern in (_ENT, _PCT, _B64):
+    for pattern in (_ENT, _PCT, _B64, _B85):
         text = _redact_pattern(text, key, pattern)
     return text
 
