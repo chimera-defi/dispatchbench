@@ -169,11 +169,6 @@ def ensure_dir(path):
     os.makedirs(path, exist_ok=True)
 
 
-def ensure_private_dir(path):
-    ensure_dir(path)
-    os.chmod(path, 0o700)
-
-
 def write_file_atomic(path, data, mode=0o644):
     """Write a fresh regular file and atomically replace path, never following a symlink there."""
     directory = os.path.dirname(os.path.abspath(path)) or "."
@@ -190,6 +185,27 @@ def write_file_atomic(path, data, mode=0o644):
         try: os.unlink(tmp)
         except OSError: pass
         raise
+
+
+def ensure_private_dir(path, mode=0o700):
+    """Create a directory if needed and set its mode without following a symlink at path."""
+    _refuse_symlinked_dirs(path)
+    os.makedirs(os.path.dirname(os.path.abspath(path)) or "/", exist_ok=True)
+    try:
+        os.mkdir(path, mode)
+    except FileExistsError:
+        pass
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        raise SystemExit(f"cannot use {path}: {exc}")
+    try:
+        if not stat.S_ISDIR(os.fstat(fd).st_mode):
+            raise SystemExit(f"cannot use {path}: not a directory")
+        os.fchmod(fd, mode)
+    finally:
+        os.close(fd)
 
 
 def write_rows(path, lines):

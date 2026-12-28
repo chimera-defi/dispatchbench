@@ -3,6 +3,7 @@ import argparse
 from fnmatch import fnmatchcase
 import hashlib
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -94,6 +95,17 @@ def ignored(path, is_dir, patterns):
     return _ignored_parts(path.parts, is_dir, _parse_patterns(patterns))
 
 
+def _through_symlink(path, root):
+    try: rel = path.relative_to(root)
+    except ValueError: return False
+    cur = root
+    for part in rel.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return True
+    return False
+
+
 def published_files(directory, root=ROOT):
     """Walk actual files, including untracked files; prune ignored directories."""
     directory = Path(directory)
@@ -107,6 +119,8 @@ def published_files(directory, root=ROOT):
                 if line.strip() and not line.lstrip().startswith("#")]
     specs = _parse_patterns(patterns)
     files = []
+    if _through_symlink(directory, root):
+        return files
     for base, dirs, names in os.walk(directory):
         bpath = Path(base)
         relbase = () if bpath == root else bpath.relative_to(root).parts
@@ -115,7 +129,9 @@ def published_files(directory, root=ROOT):
         for name in names:
             if not _ignored_parts(relbase + (name,), False, specs):
                 path = bpath / name
-                if path.is_file() and not path.is_symlink():
+                try: st = path.lstat()
+                except OSError: continue
+                if stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
                     files.append(path)
     return sorted(files, key=lambda p: p.relative_to(directory).as_posix())
 

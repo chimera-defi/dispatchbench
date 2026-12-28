@@ -6,7 +6,7 @@
 `make report` rewrites the blocks (python3 -m analysis.docs_index); `make audit` compares them and fails on a results entry
 that has no note in NOTES, or a note whose path is gone. The prose outside the markers stays hand-written.
 """
-import argparse, glob, hashlib, json, os, re, sys
+import argparse, glob, hashlib, json, os, re, stat, sys
 
 from analysis import configs
 from analysis.rawindex import cell, read_bytes
@@ -115,21 +115,27 @@ SKIP = ("__pycache__", "README.md")
 def rel(path): return os.path.relpath(path, ROOT).replace(os.sep, "/")
 
 
+def _linked(path):
+    try: st = os.lstat(path)
+    except OSError: return True
+    return stat.S_ISLNK(st.st_mode) or (stat.S_ISREG(st.st_mode) and st.st_nlink > 1)
+
+
 def entries():
     """Every path the index must name: the entries of results/, the files under results/appendix/, the entries of each reruns/ day."""
     out = []
     if not os.path.islink(RES):
-        out = [p for p in glob.glob(os.path.join(RES, "*"), include_hidden=True) if os.path.basename(p) not in SKIP + ("appendix",) and not os.path.islink(p)]
+        out = [p for p in glob.glob(os.path.join(RES, "*"), include_hidden=True) if os.path.basename(p) not in SKIP + ("appendix",) and not _linked(p)]
         appendix = os.path.join(RES, "appendix")
         if os.path.isdir(appendix) and not os.path.islink(appendix):
             for b, dirs, fs in os.walk(appendix):
                 dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(b, d))]
-                out += [os.path.join(b, f) for f in fs if not os.path.islink(os.path.join(b, f))]
+                out += [os.path.join(b, f) for f in fs if not _linked(os.path.join(b, f))]
     reruns = os.path.join(ROOT, "reruns")
     if not os.path.islink(reruns):
         for day in glob.glob(os.path.join(reruns, "*"), include_hidden=True):
-            if not os.path.isdir(day) or os.path.islink(day): continue
-            out += [p for p in glob.glob(os.path.join(day, "*"), include_hidden=True) if os.path.basename(p) not in SKIP and not os.path.islink(p)]
+            if not os.path.isdir(day) or _linked(day): continue
+            out += [p for p in glob.glob(os.path.join(day, "*"), include_hidden=True) if os.path.basename(p) not in SKIP and not _linked(p)]
     return sorted(rel(p) for p in out if "__pycache__" not in p)
 
 

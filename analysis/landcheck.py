@@ -41,7 +41,7 @@ def git(*a):
     if a and a[0] == "diff":
         cmd += ["diff", "--no-ext-diff", "--no-textconv", *a[1:]]
     elif a and a[0] == "show":
-        cmd += ["show", "--no-textconv", *a[1:]]
+        cmd += ["show", "--no-ext-diff", "--no-textconv", *a[1:]]
     else:
         cmd += list(a)
     p = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", env=_git_env())  # a binary file is not an error
