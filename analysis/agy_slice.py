@@ -36,25 +36,68 @@ def table(rows, probs, title, cfgs):
     return out + ["Token counts are each CLI's own report (agy counts its harness prompt in input tokens), so they are not a like-for-like prompt size.", ""]
 
 
+from analysis.rawindex import cell
+
+
+def _check_row(d, rel):
+    if not isinstance(d, dict):
+        raise SystemExit(f"agy_slice: bad cache row {rel}: expected a JSON object")
+    if not isinstance(d.get("config"), str):
+        raise SystemExit(f"agy_slice: bad cache row {rel}: config must be a string")
+    nxt = d.get("previous_attempt")
+    if nxt is not None and not isinstance(nxt, dict):
+        raise SystemExit(f"agy_slice: bad cache row {rel}: previous_attempt must be an object")
+    if d.get("is_error"):
+        for k in ("ts", "config", "problem", "error"):
+            if not isinstance(d.get(k), str):
+                raise SystemExit(f"agy_slice: bad cache row {rel}: {k} must be a string")
+        if not isinstance(d.get("repeat"), int) or isinstance(d.get("repeat"), bool):
+            raise SystemExit(f"agy_slice: bad cache row {rel}: repeat must be an integer")
+    else:
+        for k in ("in_tok", "out_tok", "reasoning_tok", "wall_s"):
+            if not isinstance(d.get(k), (int, float)) or isinstance(d.get(k), bool):
+                raise SystemExit(f"agy_slice: bad cache row {rel}: {k} must be a number")
+    return nxt
+
+
 def stops_and_usage():
     """Each cell that stopped (exact error text, kept in cache/calls) and the tokens each config used before the quota ran out: agy reports tokens, not a quota fraction."""
     calls = []
     for f in sorted(glob.glob(os.path.join(ROOT, "cache", "calls", "*.json"))):
+        rel = os.path.relpath(f, ROOT)
         try:
             d = json.loads(read_regular(f))
         except (OSError, ValueError) as exc:
-            raise SystemExit(f"agy_slice: cannot read cache row {os.path.relpath(f, ROOT)}: {exc}")
+            raise SystemExit(f"agy_slice: cannot read cache row {rel}: {exc}")
         if not isinstance(d, dict):
-            raise SystemExit(f"agy_slice: bad cache row {os.path.relpath(f, ROOT)}: expected a JSON object")
+            raise SystemExit(f"agy_slice: bad cache row {rel}: expected a JSON object")
+        if d.get("cli") != "agy":
+            continue
+        seen = set()
+        cur = d
+        while cur is not None:
+            if id(cur) in seen:
+                raise SystemExit(f"agy_slice: bad cache row {rel}: previous_attempt cycle")
+            seen.add(id(cur))
+            cur = _check_row(cur, rel)
         calls.append(d)
-    calls = [d for d in calls if d.get("cli") == "agy"]
     out = ["### Stopped cells (exact error text)", "", "| config | cell | time (UTC) | error |", "|---|---|---|---|"]
     def chain(d):  # a cell's current row and every earlier attempt kept under previous_attempt
         while d:
             yield d; d = d.get("previous_attempt")
     for d in sorted((x for c0 in calls for x in chain(c0) if x.get("is_error")), key=lambda d: (d["ts"], d["config"], d["problem"], d["repeat"])):
-        short = json.loads(d["error"].split("GY_ERROR: ", 1)[-1].strip().split("\n")[0]).get("short_error", d["error"]) if "GY_ERROR" in d["error"] else d["error"]
-        out.append(f"| {d['config']} | {d['problem'][:3]} r{d['repeat']} | {d['ts'][:10]} {d['ts'][11:19]} | {' '.join(short.split())} |")
+        short = d["error"]
+        if "GY_ERROR" in short:
+            try:
+                payload = json.loads(short.split("GY_ERROR: ", 1)[-1].strip().split("\n")[0])
+            except ValueError as exc:
+                raise SystemExit(f"agy_slice: bad cache row {d['config']}/{d['problem']}: GY_ERROR payload is not JSON: {exc}")
+            if not isinstance(payload, dict):
+                raise SystemExit(f"agy_slice: bad cache row {d['config']}/{d['problem']}: GY_ERROR payload must be an object")
+            short = payload.get("short_error", short)
+            if not isinstance(short, str):
+                raise SystemExit(f"agy_slice: bad cache row {d['config']}/{d['problem']}: short_error must be a string")
+        out.append(f"| {cell(d['config'])} | {cell(d['problem'][:3])} r{d['repeat']} | {cell(d['ts'][:10])} {cell(d['ts'][11:19])} | {cell(' '.join(short.split()))} |")
     out += ["", "### Quota used before the stop (tokens agy reported)", "", "| config | completed calls | stopped cells | input tok | output tok | thinking tok | wall min |", "|---|---|---|---|---|---|---|"]
     for c in [c for c in AGY_CONFIGS if any(d["config"] == c for d in calls)]:  # every agy config with a cached call, rounds 1 to 3 and the Neon L7 run
         ok = [d for d in calls if d["config"] == c and not d["is_error"]]
