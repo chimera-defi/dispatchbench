@@ -421,8 +421,17 @@ def _decoded_variants(text):
         out.append(urllib.parse.unquote(text, errors="strict"))
     except Exception:
         pass
+    try:
+        out.append(urllib.parse.unquote_plus(text, errors="strict"))
+    except Exception:
+        pass
     out.append(html.unescape(text))
     out.append(codecs.encode(text, "rot13"))
+    try:
+        raw = bytes.fromhex(text)
+        out.append(raw.decode("utf-8"))
+    except Exception:
+        pass
     for urlsafe in (False, True):
         out.append(_b64_text(text, urlsafe))
     out.append(_b32_text(text))
