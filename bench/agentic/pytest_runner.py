@@ -13,6 +13,12 @@ def main():
     import _pytest.skipping as _pskipping
     pin_xfail = _pskipping.evaluate_xfail_marks
     from _pytest.outcomes import Skipped, XFailed
+    import _pytest.nodes as _pnodes
+    from _pytest._code.code import ExceptionInfo
+    pin_call_excinfo = _prunner.CallInfo.__dict__.get("excinfo")
+    pin_call_when = _prunner.CallInfo.__dict__.get("when")
+    pin_excinfo_value = ExceptionInfo.__dict__.get("value")
+    pin_node_nodeid = _pnodes.Node.__dict__.get("nodeid")
 
     class Receipt:
         def __init__(self):
@@ -27,11 +33,7 @@ def main():
         def pytest_runtest_makereport(self, item, call):
             # Candidate code runs in this process and may forge TestReport outcomes;
             # record the phase truth from the CallInfo exception instead of the report.
-            outcome = yield
-            if _prunner.TestReport.from_item_and_call.__func__ is not pin_testreport \
-                    or _prunner.CallInfo.from_call.__func__ is not pin_callinfo \
-                    or _pskipping.evaluate_xfail_marks is not pin_xfail:
-                self.tamper = True
+            # Snapshot the truth before yielding so a later hook cannot swap it.
             when = call.when
             exc = call.excinfo
             xf = None
@@ -44,6 +46,16 @@ def main():
             strict = bool(xf.strict) if active else False
             raises = xf.raises if active else None
             value = getattr(exc, "value", None) if exc is not None else None
+            outcome = yield
+            if _prunner.TestReport.from_item_and_call.__func__ is not pin_testreport \
+                    or _prunner.CallInfo.from_call.__func__ is not pin_callinfo \
+                    or _pskipping.evaluate_xfail_marks is not pin_xfail \
+                    or _prunner.CallInfo.__dict__.get("excinfo") is not pin_call_excinfo \
+                    or _prunner.CallInfo.__dict__.get("when") is not pin_call_when \
+                    or ExceptionInfo.__dict__.get("value") is not pin_excinfo_value \
+                    or _pnodes.Node.__dict__.get("nodeid") is not pin_node_nodeid \
+                    or call.excinfo is not exc or call.when != when:
+                self.tamper = True
             already_skipped = exc is not None and isinstance(value, (Skipped, XFailed))
             if exc is not None:
                 if already_skipped:
@@ -91,7 +103,11 @@ def main():
     if receipt.tamper or len(receipt._truth) != receipt._appends \
             or _prunner.TestReport.from_item_and_call.__func__ is not pin_testreport \
             or _prunner.CallInfo.from_call.__func__ is not pin_callinfo \
-            or _pskipping.evaluate_xfail_marks is not pin_xfail:
+            or _pskipping.evaluate_xfail_marks is not pin_xfail \
+            or _prunner.CallInfo.__dict__.get("excinfo") is not pin_call_excinfo \
+            or _prunner.CallInfo.__dict__.get("when") is not pin_call_when \
+            or ExceptionInfo.__dict__.get("value") is not pin_excinfo_value \
+            or _pnodes.Node.__dict__.get("nodeid") is not pin_node_nodeid:
         receipt._truth = []; receipt.collected = []; receipt.deselected = []
         code = 1
     # Candidate code runs in this process and controls output. Refuse to write
