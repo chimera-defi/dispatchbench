@@ -301,3 +301,21 @@ def test_scrub_secrets_redacts_partial_html_entity_encoding():
                  "&#065;" + key[1:], key.replace("+", "&#x002b;")):
         out = run.scrub_secrets(f"x {echo} y", env)
         assert echo not in out and "[REDACTED]" in out
+
+
+def test_scrub_secrets_redacts_reversed_echoes():
+    import base64
+    key = "ABSK-test-secret/key+123"
+    env = {"SUBQ_API_KEY": key}
+    enc = {
+        "b64": lambda s: base64.b64encode(s.encode()).decode(),
+        "ub64": lambda s: base64.urlsafe_b64encode(s.encode()).decode(),
+        "b32": lambda s: base64.b32encode(s.encode()).decode(),
+        "b85": lambda s: base64.b85encode(s.encode()).decode(),
+        "pct": lambda s: "".join(f"%{b:02x}" for b in s.encode()),
+        "ent": lambda s: "".join(f"&#{ord(c)};" for c in s),
+    }
+    for name, f in enc.items():
+        echo = f(key)[::-1]
+        out = run.scrub_secrets(f"x {echo} y", env)
+        assert echo not in out and "[REDACTED]" in out, name
