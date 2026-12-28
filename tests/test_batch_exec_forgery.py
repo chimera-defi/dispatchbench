@@ -17,7 +17,7 @@ def run(jobs, tmp_path):
     work.mkdir()
     jobs_file.write_text(json.dumps(jobs))
     r = subprocess.run([sys.executable, "-I", SCRIPT, str(jobs_file), str(work)],
-                       capture_output=True, text=True, env=sandbox_env())
+                       capture_output=True, text=True, env=sandbox_env(), timeout=15)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)[0]
 
@@ -108,3 +108,19 @@ def test_a_setsid_fork_cannot_survive_or_hold_the_result_pipe(tmp_path):
         time.sleep(0.05)
     else:
         raise AssertionError("setsid fork escaped the batch sandbox")
+
+
+def test_thread_and_subprocess_can_return_more_than_a_pipeful(tmp_path):
+    code = """import subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+
+def f(n):
+    with ThreadPoolExecutor(1) as pool:
+        result = pool.submit(subprocess.check_output,
+                             [sys.executable, '-c', 'print(42)']).result()
+    return result.decode().strip() * n
+"""
+    n = 1024 * 1024
+    got = run([{"code": code, "func": "f", "cases": [[n]], "wall_s": 5}], tmp_path)
+    assert got["status"] == "ok"
+    assert got["results"][0]["out"] == "42" * n

@@ -119,47 +119,44 @@ def run_job(job, d, rfd, token):
 
 def wait_child(pid, deadline, rfd, buf):
     """Wait for the child, reaping it and draining its result pipe as it fills up."""
+    poller = select.poll()
+    poller.register(rfd, select.POLLIN)
     while True:
-        wpid, wst, ru = os.wait4(pid, os.WNOHANG)
-        if wpid:
+        if os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT):
+            # Keep the leader's PID reserved until the group signal is sent.
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            _, wst, ru = os.wait4(pid, 0)
             return wst, False, ru.ru_utime + ru.ru_stime
         if time.monotonic() >= deadline:
             try:
                 os.killpg(pid, signal.SIGKILL)
-            except OSError:
-                try:
-                    os.kill(pid, signal.SIGKILL)
-                except OSError:
-                    pass
+            except ProcessLookupError:
+                os.kill(pid, signal.SIGKILL)
             end = time.monotonic() + 5
             while time.monotonic() < end:
                 wpid, wst, ru = os.wait4(pid, os.WNOHANG)
                 if wpid:
                     return wst, True, ru.ru_utime + ru.ru_stime
                 time.sleep(0.01)
-            try:
-                os.waitpid(pid, 0)
-            except ChildProcessError:
-                pass
             return None, True, 0.0
-        drain(rfd, buf)
-        time.sleep(0.002)
+        # Wait for data only when the pipe is empty. A fixed sleep after
+        # every read charges large results for hundreds of scheduler delays.
+        if poller.poll(2) and not drain(rfd, buf):
+            time.sleep(0.002)  # EOF before exit
 
 
 def drain(rfd, buf):
-    """Pull what the child has written so far; a full pipe would block a large result."""
-    try:
-        ready, _, _ = select.select([rfd], [], [], 0)
-    except (OSError, ValueError):
-        return
-    if not ready:
-        return
+    """Read one ready chunk, then let wait_child check the deadline again."""
     try:
         chunk = os.read(rfd, 65536)
     except OSError:
         return
     if chunk and len(buf) <= MAX_RESULT_BYTES:
         buf.extend(chunk)
+    return bool(chunk)
 
 
 def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, n_cases, token):
@@ -353,15 +350,6 @@ def main():
         buf = bytearray()
         deadline = time.monotonic() + job["wall_s"]
         wst, timed_out, child_cpu = wait_child(pid, deadline, rfd, buf)
-        # A candidate can leave background children behind after a normal exit too;
-        # reap its whole session group, as the single-case sandbox does. The child
-        # has already been reaped, so never fall back to os.kill(pid): that pid may
-        # be recycled. The group id stays reserved while any member is alive, so an
-        # empty group simply raises ESRCH.
-        try:
-            os.killpg(pid, signal.SIGKILL)
-        except OSError:
-            pass
         _kill_orphans()
         res, status = read_result(d, dirfd, errfd, rfd, buf, wst, timed_out,
                                   child_cpu, int(job["wall_s"]) + 1, len(job["cases"]), token)
