@@ -89,13 +89,17 @@ def test_a_setsid_fork_cannot_survive_or_hold_the_result_pipe(tmp_path):
     import os
     import time
     pidfile = tmp_path / "escaped.pid"
-    code = ("import os, time, json\n"
+    code = ("import os, time\n"
+            "reader, writer = os.pipe()\n"
             "pid = os.fork()\n"
             "if pid == 0:\n"
             "    os.setsid()\n"
             f"    open({str(pidfile)!r}, 'w').write(str(os.getpid()))\n"
+            "    os.write(writer, b'1')\n"
             "    time.sleep(30)\n"
             "    os._exit(0)\n"
+            "os.close(writer)\n"
+            "assert os.read(reader, 1) == b'1'\n"
             "def f(x):\n"
             "    os._exit(0)\n")
     start = time.monotonic()

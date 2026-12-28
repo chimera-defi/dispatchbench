@@ -56,29 +56,11 @@ def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.
 def finish_payload(rfd, buf, timeout=0.05):
     """Return the one payload line already written by the child, without blocking on a stray writer."""
     deadline = time.monotonic() + timeout
-    while b"\n" not in buf:
-        if len(buf) > MAX_RESULT_BYTES:
-            del buf[:]
-            return b""
-        wait = deadline - time.monotonic()
-        if wait <= 0:
+    # The job has exited. All of its remaining bytes are already buffered.
+    os.set_blocking(rfd, False)
+    while len(buf) <= MAX_RESULT_BYTES and time.monotonic() < deadline:
+        if b"\n" in buf or not drain(rfd, buf):
             break
-        try:
-            ready, _, _ = select.select([rfd], [], [], wait)
-        except (OSError, ValueError):
-            break
-        if not ready:
-            break
-        try:
-            chunk = os.read(rfd, 65536)
-        except OSError:
-            break
-        if not chunk:
-            break
-        buf.extend(chunk)
-        if len(buf) > MAX_RESULT_BYTES:
-            del buf[:]
-            return b""
     line = bytes(buf).split(b"\n", 1)[0]
     del buf[:]
     if len(line) > MAX_RESULT_BYTES:
