@@ -292,7 +292,8 @@ def at_a_glance(comparison, lane, repository):
         bullets.append(f"{joined(shown)} {reach}. " +
                        ("It was not run further." if miss is None else f"{'Each' if len(group) > 1 else 'It'} first missed at L{miss}."))
         choices = tuple(closest_lanes(m, group[0], comparison["matches"][group[0]]))
-        ranges.append(f"**{joined(shown)} (cleared through L{cleared})**")
+        heading = f"cleared through L{cleared}" if cleared else "did not clear L1"
+        ranges.append(f"**{joined(shown)} ({heading})**")
         core = [c for c in group if c not in configs.GROK_PARTIAL] or group  # grok47-medium (p01-p06 only) is not a like-for-like member of a range
         left_out = [configs.display(c) for c in group if c not in core]
         scope = f" {joined(left_out)} (p01–p06 only) is left out of this range." if left_out else ""
