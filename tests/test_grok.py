@@ -72,7 +72,7 @@ def test_at_a_glance_no_lanes_and_partial_lane_denominators():
             "profiles": {"grok47-low": (0, 1)}, "matches": {"grok47-low": []}, "lanes": ["haiku-low"]}
     lane0 = {"grok47-low": {"by_problem": {"p01": 1}, "usd_total": 1}}
     text0 = grok.at_a_glance(zero, lane0, None)
-    assert "L1–L0" not in text0 and "did not clear L1" in text0
+    assert "L1–L0" not in text0 and "cleared through L0" not in text0 and "did not clear L1" in text0
     assert "Against the closest lanes, Grok is slower" not in text0
 
 
