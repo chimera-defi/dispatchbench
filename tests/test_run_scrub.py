@@ -297,6 +297,7 @@ def test_scrub_secrets_keeps_ordinary_text_and_non_strings():
 def test_scrub_secrets_redacts_partial_html_entity_encoding():
     key = "ABSK-test-secret/key+123"
     env = {"SUBQ_API_KEY": key}
-    for echo in ("&#65;" + key[1:], key.replace("+", "&#43;")):
+    for echo in ("&#65;" + key[1:], key.replace("+", "&#43;"),
+                 "&#065;" + key[1:], key.replace("+", "&#x002b;")):
         out = run.scrub_secrets(f"x {echo} y", env)
         assert echo not in out and "[REDACTED]" in out

@@ -475,7 +475,7 @@ def _redact_pattern(text, key, pattern):
 
 def _encoded_char_pattern(ch):
     code = ord(ch)
-    ent = rf"&#(?:{code}|(?i:x{code:x}));?"
+    ent = rf"&#(?:0*{code}|(?i:x0*{code:x}));?"
     try:
         raw = ch.encode("utf-8")
         pct = "".join(rf"(?i:%{b:02x})" for b in raw)
