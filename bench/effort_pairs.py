@@ -5,6 +5,7 @@ import json
 import random
 from pathlib import Path
 
+from bench.fsutil import read_regular
 from bench.run import cache_state
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +56,7 @@ def digest(value):
 
 
 def load_archive(path=FIXTURES):
-    archive = json.loads(Path(path).read_text())
+    archive = json.loads(read_regular(path))
     if not isinstance(archive, dict):
         raise ValueError("invalid fixture archive header")
     fixtures = archive.get("fixtures")
@@ -152,7 +153,7 @@ def archive_identity(archive_path=FIXTURES):
     return {
         "path": path.resolve().relative_to(ROOT).as_posix(),
         "archive_id": load_archive(path)["archive_id"],
-        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "sha256": hashlib.sha256(read_regular(path, binary=True)).hexdigest(),
         "fixtures_per_arm": 10
     }
 
@@ -302,7 +303,11 @@ def main(argv=None):
         text = manifest_text(build_manifest(provider_name))
         path = args.output_dir / f"{provider_name}.manifest.json"
         if args.check:
-            if not path.exists() or path.read_text() != text:
+            try:
+                current = read_regular(path)
+            except OSError:
+                current = None
+            if current != text:
                 print(f"stale or missing: {path}")
                 failed = True
             else:

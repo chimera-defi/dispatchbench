@@ -5,6 +5,9 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from bench.fsutil import read_regular
 PAIRS = (
     ('card-meta text', '--color-card-meta', '--panel', 4.5),
     ('kicker / tag text', '--color-kicker', '--panel', 4.5),
@@ -80,7 +83,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args([] if argv is None else argv)
     try:
-        css = (ROOT / 'docs/page/tokens.css').read_text()
+        css = read_regular(ROOT / 'docs/page/tokens.css')
         results = list(check(css)) + list(check(css, HETZNER)) + list(check(css, FAMILIES))
     except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError) as exc:
         print(f'check_contrast: cannot check tokens: {exc}', file=sys.stderr)
