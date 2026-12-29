@@ -50,7 +50,7 @@ def new(folder, config, ctx, output):
         raise SystemExit("inkling_grade: CONFIG must not be empty")
     if not isinstance(output, str) or not output.strip():
         raise SystemExit("inkling_grade: OUTPUT must not be empty")
-    folder = _confined(folder, "REPLIES directory")
+    folder = _confined(os.path.join(ROOT, folder), "REPLIES directory")
     if not os.path.isdir(folder):
         raise SystemExit(f"inkling_grade: replies directory not found: {folder}")
     output = os.path.abspath(os.path.join(ROOT, output))
@@ -61,7 +61,7 @@ def new(folder, config, ctx, output):
         raise SystemExit(f"inkling_grade: CONTEXT must be an integer, got {ctx!r}")
     if ctx <= 0:
         raise SystemExit("inkling_grade: CONTEXT must be a positive integer")
-    files = sorted(glob.glob(os.path.join(folder, "p*.json")))
+    files = sorted(glob.glob(os.path.join(glob.escape(folder), "p*.json")))
     if not files:
         raise SystemExit(f"inkling_grade: no pNN.json reply files in {folder}")
     rows = []
@@ -103,6 +103,10 @@ def new(folder, config, ctx, output):
     path = os.path.join(ROOT, output)
     try:
         existing = run.read_regular(path)
+    except FileNotFoundError:
+        existing = ""
+    except UnicodeDecodeError as exc:
+        raise SystemExit(f"inkling_grade: cannot read {os.path.relpath(path, ROOT)}: {exc}")
     except OSError:
         existing = ""
     run.write_rows(path, jsonl_lines(existing) + [json.dumps(r) + "\n" for r in rows])
@@ -114,7 +118,7 @@ def old():
     for results, raw in OLD:
         try:
             lines = jsonl_lines(run.read_regular(os.path.join(ROOT, results)))
-        except OSError as exc:
+        except (OSError, UnicodeDecodeError) as exc:
             raise SystemExit(f"inkling_grade: cannot read {results}: {exc}")
         for no, line in enumerate(lines, 1):
             if not line.strip(): continue
@@ -138,7 +142,7 @@ def old():
             fp = os.path.join(ROOT, base, r["problem"] + ".raw.txt")
             try:
                 content = run.read_regular(fp).split("=== CONTENT ===\n", 1)[1]
-            except (OSError, IndexError) as exc:
+            except (OSError, UnicodeDecodeError, IndexError) as exc:
                 raise SystemExit(f"inkling_grade: cannot re-grade {results}:{no}: cannot read raw output {fp}: {type(exc).__name__}: {exc}")
             g, _ = grade_content(r["problem"], content); n += 1; same += g["outcome"] == r["outcome"]
             if g["outcome"] != r["outcome"] or (r["outcome"] == "no_code" and r.get("finish_reason") != "length"):
