@@ -1,9 +1,19 @@
 """Edge cases in analysis/page.py found in review: a render must not crash on a valid but unusual dataset."""
+import re
+
 from analysis import dataset, page
 
 
 def view():
     return dataset.view(dataset.read())
+
+
+def test_jittered_chart_points_keep_their_plotted_data_f():
+    chart, _ = page.speed_cost(view(), free=False)
+    for c, fx, fy, body in re.findall(
+            r'<g class="pt" data-c="([^"]+)"[^>]*data-f="([\d.]+) ([\d.]+)"[^>]*>(.*?)</g>', chart, re.S):
+        for cx, cy in re.findall(r'<circle[^>]*cx="([\d.]+)"[^>]*cy="([\d.]+)"', body):
+            assert (float(cx), float(cy)) == (float(fx), float(fy)), c
 
 
 def test_grid_renders_when_the_l7_set_is_empty():

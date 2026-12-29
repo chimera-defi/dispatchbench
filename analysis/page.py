@@ -252,7 +252,7 @@ def scatter(pts, fr, X, Y, xt, yt, xlab, ylab, corner, labels, W=560, H=380, L=8
         col = p.get("col") or FAM(p["c"])
         # data-out keeps sort.js from putting a partial series on the frontier. The grok colour rule undoes the fade.
         outside = (not p.get("ok", True)) or p.get("partial")
-        g.append(f'<g class="pt" {point_attrs(p)} data-v="{p["x"]!r} {p["y"]!r}" data-f="{X(p["x"]):.1f} {Y(p["y"]):.1f}"'
+        g.append(f'<g class="pt" {point_attrs(p)} data-v="{p["x"]!r} {p["y"]!r}" data-f="{px:.1f} {py:.1f}"'
                  f'{"" if not outside else " data-out=\"1\""}{" data-best=\"\"" if p["on"] else ""}>')
         if p["w"]:
             ax, lo, hi = p["w"]
