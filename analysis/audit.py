@@ -162,7 +162,7 @@ def main(argv=None):
     except OSError as exc:
         fails.append(f"raw runs: cannot read {os.path.relpath(raw_runs.OUTPUT, ROOT)}: {exc}")
         raw = None
-    if raw != raw_runs.render(): fails.append("raw runs: docs/RAW_RUNS.md differs from what the data give (run make report)")
+    if raw is not None and raw != raw_runs.render(): fails.append("raw runs: docs/RAW_RUNS.md differs from what the data give (run make report)")
     checked += 1
     for path in docs_index.BLOCKS:  # the results/ index and the SETUP lanes tables are rebuilt from the row files
         checked += same("docs index", docs_index.render(path), path, fails)
