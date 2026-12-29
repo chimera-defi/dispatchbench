@@ -1,4 +1,5 @@
 """Edge cases in analysis/page.py found in review: a render must not crash on a valid but unusual dataset."""
+import copy
 import re
 
 from analysis import dataset, page
@@ -38,3 +39,14 @@ def test_short_table_inkling_block_with_no_finished_calls():
     s["inkling"]["colab"] = dict(s["inkling"]["colab"], finished=0, finished_passes=0)
     out = page.short_table(s, dataset.need)
     assert "0/0" in out
+
+
+def test_speed_cost_axis_includes_a_fast_partial_point():
+    s = copy.deepcopy(view())
+    for group in (s["configs"], s["exploratory"]):
+        for v in group.values():
+            v["latency_s"] = dict(v["latency_s"], median=100.0)
+    s["grok"]["grok47-low"]["latency_s"] = dict(s["grok"]["grok47-low"]["latency_s"], median=1.0)
+    svg, _ = page.speed_cost(s, free=False)
+    m = re.search(r'<g class="pt" data-c="grok47-low"[^>]*data-f="([\d.-]+) ([\d.-]+)"', svg)
+    assert m and 84 <= float(m.group(1)) <= 544
