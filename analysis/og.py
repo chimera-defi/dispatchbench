@@ -111,8 +111,11 @@ def build():
         open(src, "w").write(card_html(facts, ds))
         env = sandbox_env(HOME=d, XDG_CONFIG_HOME=os.path.join(d, "config"), XDG_CACHE_HOME=os.path.join(d, "cache"),
                           XDG_DATA_HOME=os.path.join(d, "data"), XDG_STATE_HOME=os.path.join(d, "state"), TMPDIR=d)
-        r = subprocess.run([chrome, "--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--window-size=1200,630", "--virtual-time-budget=10000",
-                            f"--screenshot={png}", "file://" + src], capture_output=True, text=True, timeout=120, env=env)
+        try:
+            r = subprocess.run([chrome, "--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--window-size=1200,630", "--virtual-time-budget=10000",
+                                f"--screenshot={png}", "file://" + src], capture_output=True, text=True, timeout=120, env=env)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            print("og.png: Chrome failed; kept the existing file:", str(exc)[-200:]); return 0
         if r.returncode or not os.path.exists(png):
             print("og.png: Chrome failed; kept the existing file:", r.stderr.strip()[-200:]); return 0
         data = open(png, "rb").read()

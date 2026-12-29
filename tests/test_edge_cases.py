@@ -793,3 +793,25 @@ def test_load_calls_accepts_null_ts_and_still_requires_the_field(monkeypatch, tm
     (tmp_path / "a.json").write_text(json.dumps(row))
     with pytest.raises(SystemExit, match="missing required fields"):
         grade_all.load_calls()
+
+
+def test_parse_codex_keeps_unicode_line_separators_inside_events():
+    sep = "a\u2028b\u2029c"
+    stdout = json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": sep}}, ensure_ascii=False)
+    parsed = run.parse_codex(stdout)
+    assert parsed["text"] == sep
+
+
+def test_agentic_stream_parsers_keep_unicode_line_separators(monkeypatch, tmp_path):
+    from bench.agentic import run as agentic
+    sep = "a\u2028b"
+    body = json.dumps({"type": "result", "usage": {"input_tokens": 3, "output_tokens": 2}, "result": sep}, ensure_ascii=False)
+    monkeypatch.setattr(agentic, "check_claude_budget", lambda: None)
+    monkeypatch.setattr(agentic.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = agentic.run_claude("claude-haiku-5-5", "low", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["in_tok"] == 3 and res["out_tok"] == 2
+    event = json.dumps({"type": "turn.completed", "usage": {"input_tokens": 4, "output_tokens": 5}}, ensure_ascii=False)
+    monkeypatch.setattr(agentic.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=event, stderr="", returncode=0))
+    monkeypatch.setattr(agentic, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
+    res, _ = agentic.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["in_tok"] == 4 and res["out_tok"] == 5

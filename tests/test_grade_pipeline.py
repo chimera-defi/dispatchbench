@@ -379,3 +379,35 @@ def test_main_tolerates_non_string_errors_and_malformed_previous_attempt(tmp_pat
     grade_all.main([e1, e2], out)
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert rows[0]["grade_detail"] == "500" and rows[1]["outcome"] == "pass" and "previous_attempt" not in rows[1]
+
+
+def test_main_skips_recorded_rows_with_unicode_separators(tmp_path, monkeypatch):
+    sep = "a\u2028b"
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "APPENDIX", tmp_path / "no-appendix")
+    graded = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: graded.append(code) or {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    row = entry(key="k1")
+    row["grade_detail"] = sep
+    out.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    before = out.read_text(encoding="utf-8")
+    grade_all.main([entry(key="k1", codex_home="isolated")], out)
+    assert graded == []
+    assert out.read_text(encoding="utf-8") == before
+
+
+def test_main_skips_appendix_rows_with_unicode_separators(tmp_path, monkeypatch):
+    sep = "a\u2028b"
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    app = tmp_path / "appendix"
+    app.mkdir()
+    (app / "harness_bias.jsonl").write_text(
+        json.dumps({"key": "k2", "note": sep}, ensure_ascii=False) + "\n", encoding="utf-8")
+    monkeypatch.setattr(grade_all, "APPENDIX", str(app))
+    graded = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: graded.append(code) or {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    grade_all.main([entry(key="k2")], out)
+    assert graded == []
+    assert not out.exists() or out.read_text() == ""

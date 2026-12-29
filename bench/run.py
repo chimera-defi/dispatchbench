@@ -10,7 +10,7 @@ import base64, codecs, html, http.client, argparse, datetime, hashlib, json, mat
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
-from bench.fsutil import read_regular
+from bench.fsutil import jsonl_lines, read_regular
 from bench.codex_env import isolated_codex_env
 from bench.sandbox_env import model_env, redact_secret, secret_values, scrub_secrets as _sandbox_scrub_secrets
 
@@ -1026,7 +1026,8 @@ def call_subq_stream(mid, prompt):
 
 def parse_codex(stdout):
     i, c, o, rs = [], [], [], []; tools = 0; err = None; text = ""
-    for line in (stdout if isinstance(stdout, str) else "").splitlines():
+    for line in jsonl_lines(stdout if isinstance(stdout, str) else ""):
+        line = line.rstrip("\r\n")
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue

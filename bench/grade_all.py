@@ -111,7 +111,7 @@ def _call_of(row):
 
 def _recorded(text):
     recorded = set()
-    for line in text.splitlines():
+    for line in jsonl_lines(text):
         if not line.strip():
             continue
         try:
@@ -148,7 +148,7 @@ def appendix_calls():
                 text = read_regular(os.path.join(dirpath, f))
             except OSError:
                 continue
-            for line in text.splitlines():
+            for line in jsonl_lines(text):
                 if not line.strip():
                     continue
                 try:
