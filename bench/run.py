@@ -421,12 +421,22 @@ def _decoded_variants(text):
         out.append(urllib.parse.unquote(text, errors="strict"))
     except Exception:
         pass
+    try:
+        out.append(urllib.parse.unquote_plus(text, errors="strict"))
+    except Exception:
+        pass
     out.append(html.unescape(text))
     out.append(codecs.encode(text, "rot13"))
+    try:
+        raw = bytes.fromhex(text)
+        out.append(raw.decode("utf-8"))
+    except Exception:
+        pass
     for urlsafe in (False, True):
         out.append(_b64_text(text, urlsafe))
     out.append(_b32_text(text))
     out.append(_b85_text(text))
+    out.append(text[::-1])
     for cand in out:
         if cand and cand != text and _printable(cand):
             yield cand
@@ -476,12 +486,15 @@ def _redact_pattern(text, key, pattern):
 def _encoded_char_pattern(ch):
     code = ord(ch)
     ent = rf"&#(?:0*{code}|(?i:x0*{code:x}));?"
+    literal = re.escape(ch)
+    if ch == " ":
+        literal = rf"(?:{literal}|\+)"
     try:
         raw = ch.encode("utf-8")
         pct = "".join(rf"(?i:%{b:02x})" for b in raw)
-        return rf"(?:{re.escape(ch)}|{ent}|{pct})"
+        return rf"(?:{literal}|{ent}|{pct})"
     except UnicodeEncodeError:
-        return rf"(?:{re.escape(ch)}|{ent})"
+        return rf"(?:{literal}|{ent})"
 
 
 def _redact_runs(text, key):
