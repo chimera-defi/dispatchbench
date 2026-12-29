@@ -61,6 +61,12 @@ def _encoded_echoes(key):
     echoes = [std, std.rstrip("="), safe, safe.rstrip("="), hexes, hexes.upper(),
               "".join("\\x%02x" % c for c in raw), "".join("\\x%02X" % c for c in raw),
               "".join("\\%03o" % c for c in raw), "".join("\\%o" % c for c in raw), key[::-1]]
+    for enc in ("utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"):
+        try:
+            wide = key.encode(enc)
+        except UnicodeEncodeError:
+            continue
+        echoes += [base64.b64encode(wide).decode("ascii"), base64.urlsafe_b64encode(wide).decode("ascii"), wide.hex()]
     return [e for e in echoes if e]
 
 

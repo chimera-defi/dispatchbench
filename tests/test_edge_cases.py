@@ -71,6 +71,11 @@ def test_parse_codex_rejects_impossible_token_counts(usage):
     assert (parsed["in_tok"], parsed["cached_tok"], parsed["out_tok"], parsed["reasoning_tok"]) == (0, 0, 0, 0)
 
 
+def test_parse_codex_ignores_non_string_message_text():
+    parsed = run.parse_codex(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": None}}))
+    assert parsed["text"] == ""
+
+
 def test_call_claude_rejects_non_object_json(monkeypatch, tmp_path):
     monkeypatch.setattr(run, "check_claude_budget", lambda: None)
     monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="[]", stderr="", returncode=0))
@@ -104,6 +109,21 @@ def test_call_agy_tolerates_malformed_usage(monkeypatch, tmp_path):
     assert not res["is_error"] and res["text"] == "ok" and res["in_tok"] == 0
 
 
+def test_call_claude_tolerates_malformed_result(monkeypatch, tmp_path):
+    monkeypatch.setattr(run, "check_claude_budget", lambda: None)
+    body = json.dumps({"is_error": True, "result": None, "usage": {"input_tokens": 1}})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_claude("claude-haiku-5-5", "low", "hi", str(tmp_path))
+    assert res["is_error"] and res["text"] == "" and res["in_tok"] == 1
+
+
+def test_call_agy_tolerates_malformed_reply_fields(monkeypatch, tmp_path):
+    body = json.dumps({"status": "SUCCESS", "response": 5, "duration_seconds": "bad", "usage": {}})
+    monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=body, stderr="", returncode=0))
+    res, _ = run.call_agy("gemini-4-neon-medium", "medium", "hi", str(tmp_path))
+    assert not res["is_error"] and res["text"] == "" and res["api_duration_ms"] is None
+
+
 def _fake_response(body):
     class Response:
         status = 200
@@ -129,6 +149,10 @@ def test_call_bedrock_malformed_shapes_do_not_raise(monkeypatch, tmp_path):
     res, _ = _bedrock_reply(monkeypatch, tmp_path, {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
                                                     "usage": {"prompt_tokens": 1, "completion_tokens": None}})
     assert not res["is_error"] and res["usage_missing"] and res["cost_usd"] is None
+    res, _ = _bedrock_reply(monkeypatch, tmp_path, {"choices": [{"message": {"content": 5, "reasoning": 7}, "finish_reason": "stop"}],
+                                                    "usage": {"prompt_tokens": 1, "completion_tokens": 2,
+                                                              "prompt_tokens_details": {"cached_tokens": "bad"}}})
+    assert not res["is_error"] and res["text"] == "" and res["cached_tok"] == 0 and res["reasoning_chars"] == 0
 
 
 def test_subq_stream_ignores_non_object_sse_and_null_usage(monkeypatch, tmp_path):
@@ -136,6 +160,7 @@ def test_subq_stream_ignores_non_object_sse_and_null_usage(monkeypatch, tmp_path
     monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf))
     monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
     lines = [b"data: []\n", b"data: null\n",
+             b"data: " + json.dumps({"choices": 5, "usage": None}).encode() + b"\n",
              b"data: " + json.dumps({"choices": [None, {"delta": {"content": "hi"}}], "usage": None}).encode() + b"\n",
              b"data: " + json.dumps({"usage": {"prompt_tokens": 1, "completion_tokens": None}}).encode() + b"\n",
              b"data: [DONE]\n"]

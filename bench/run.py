@@ -388,31 +388,53 @@ def _printable(text):
     return not any(ord(c) < 32 or 0x7f <= ord(c) < 0xa0 or c == "\ufffd" for c in text)
 
 
-def _b64_text(text, urlsafe):
+WIDE = ("utf-8", "utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be")
+
+
+def _first_texts(raw):
+    """Every decoding of raw bytes across UTF-8 and the wide forms; printable ones first, then the first decodable."""
+    out, fallback = [], None
+    for enc in WIDE:
+        try:
+            text = raw.decode(enc)
+        except (UnicodeDecodeError, LookupError):
+            continue
+        if _printable(text):
+            out.append(text)
+        elif fallback is None:
+            fallback = text
+    if fallback is not None:
+        out.append(fallback)
+    return out
+
+
+def _b64_texts(text, urlsafe):
     t = text.strip()
-    if not t: return None
+    if not t: return
     pad = "=" * (-len(t) % 4)
     try:
         raw = base64.b64decode(t + pad, altchars=b"-_" if urlsafe else None, validate=True)
-        return raw.decode("utf-8")
     except Exception:
-        return None
+        return
+    yield from _first_texts(raw)
 
 
-def _b32_text(text):
+def _b32_texts(text):
     t = re.sub(r"[^A-Z2-7=]", "", text.upper()).rstrip("=")
-    if not t: return None
+    if not t: return
     try:
-        return base64.b32decode(t + "=" * (-len(t) % 8)).decode("utf-8")
+        raw = base64.b32decode(t + "=" * (-len(t) % 8))
     except Exception:
-        return None
+        return
+    yield from _first_texts(raw)
 
 
-def _b85_text(text):
+def _b85_texts(text):
     try:
-        return base64.b85decode(text.encode("ascii")).decode("utf-8")
+        raw = base64.b85decode(text.encode("ascii"))
     except Exception:
-        return None
+        return
+    yield from _first_texts(raw)
 
 
 def _decoded_variants(text):
@@ -429,13 +451,14 @@ def _decoded_variants(text):
     out.append(codecs.encode(text, "rot13"))
     try:
         raw = bytes.fromhex(text)
-        out.append(raw.decode("utf-8"))
     except Exception:
-        pass
+        raw = None
+    if raw is not None:
+        out.extend(_first_texts(raw))
     for urlsafe in (False, True):
-        out.append(_b64_text(text, urlsafe))
-    out.append(_b32_text(text))
-    out.append(_b85_text(text))
+        out.extend(_b64_texts(text, urlsafe))
+    out.extend(_b32_texts(text))
+    out.extend(_b85_texts(text))
     out.append(text[::-1])
     for cand in out:
         if cand and cand != text and _printable(cand):
@@ -470,14 +493,17 @@ def _redact_pattern(text, key, pattern):
         span = text[a:b]
         if pattern is _ENT:
             plain = _entity_text(span)
+            if plain is None:
+                continue
+            plains = [plain]
         elif pattern is _PCT:
             raw = _percent_bytes(span)
-            plain = None if raw is None else raw.decode("utf-8", "replace")
+            if raw is None:
+                continue
+            plains = _first_texts(raw) or [raw.decode("utf-8", "replace")]
         else:
-            plain = span
-        if plain is None:
-            continue
-        if key in plain or _chain_hits(plain, key):
+            plains = [span]
+        if any(key in p or _chain_hits(p, key) for p in plains):
             out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     out.append(text[pos:])
     return "".join(out)
@@ -532,7 +558,8 @@ def _scrub(text, key):
     # JSON-escaped, URL-encoded and unicode-escaped forms (escaped surrogates included).
     if isinstance(text, str):
         try: text = json.dumps(json.loads(text), ensure_ascii=False)
-        except (ValueError, TypeError): pass
+        except (ValueError, TypeError):
+            text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
     return _scrub_text(text, key)
 
 
@@ -552,6 +579,7 @@ def _valid_token_count(value):
 
 
 def _token_count(container, key):
+    if not isinstance(container, dict): return 0
     value = container.get(key, 0)
     return value if _valid_token_count(value) else 0
 
@@ -790,9 +818,12 @@ def call_agy(mid, eff, prompt, cwd):
         error = scrub_secrets(" ".join(parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
     else:
         error = None
+    dur_ms = duration_ms(dur_s, 1000)
+    if dur_ms is None:
+        dur_ms = duration_ms(d.get("duration_ms"))
     return scrub_data(dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
                 error=error, error_type="infrastructure" if bad else "model",
-                api_duration_ms=duration_ms(dur_s, 1000),
+                api_duration_ms=dur_ms,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=_whole_number(d.get("num_turns")))), scrub_secrets(r.stdout)
@@ -872,7 +903,8 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
     req = _json_request(SUBQ_URL if subq else BEDROCK_URL, body, key)
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
-               cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
+               cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap,
+               reasoning_chars=0)
     t = time.monotonic(); raw = ""
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
@@ -896,8 +928,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     except (ValueError, KeyError, IndexError, TypeError):
         res["error"] = ("unparseable reply: " + raw)[:300]
         return res, raw
-    msg = ch.get("message") or {}
-    if not isinstance(msg, dict): msg = {}
+    msg = ch.get("message") if isinstance(ch.get("message"), dict) else {}
     content = msg.get("content") if isinstance(msg.get("content"), str) else ""
     usage = _usage_tokens(u)
     if usage is None:
