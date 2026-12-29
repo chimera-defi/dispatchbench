@@ -815,8 +815,10 @@ def subq_key():
     if "SUBQ_API_KEY=" not in text:
         raise SystemExit(f"{SUBQ_KEY_FILE}: missing SUBQ_API_KEY=")
     parts = text.split("SUBQ_API_KEY=", 1)[1].split()
-    key = parts[0].strip("'\"") if parts else ""
-    if not key: raise SystemExit(f"{SUBQ_KEY_FILE}: empty SUBQ_API_KEY")
+    key = parts[0] if parts else ""
+    if len(key) > 1 and key[0] == key[-1] and key[0] in ("'", '"'):
+        key = key[1:-1]  # unwrap one matching pair; a quote inside the key is part of it
+    if not key or set(key) <= {"'", '"'}: raise SystemExit(f"{SUBQ_KEY_FILE}: empty SUBQ_API_KEY")
     return key
 
 
