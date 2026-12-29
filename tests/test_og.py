@@ -42,3 +42,28 @@ def test_bad_chunk_crc_has_no_key():
             break
         i += 12 + ln
     assert og.stored_key(bytes(keyed)) is None
+
+
+import subprocess
+import pytest
+
+
+@pytest.mark.parametrize("exc", [
+    subprocess.TimeoutExpired(["chrome"], 120),
+    OSError("chrome disappeared"),
+])
+def test_build_keeps_the_card_when_chrome_fails_to_run(tmp_path, monkeypatch, exc):
+    out = tmp_path / "og.png"
+    out.write_bytes(b"ORIGINAL")
+    monkeypatch.setattr(og, "OUT", str(out))
+    monkeypatch.setattr(og.dataset, "read", lambda: {"facts": {}})
+    monkeypatch.setattr(og, "card_key", lambda *a: "k")
+    monkeypatch.setattr(og, "card_html", lambda *a: "<html>")
+    monkeypatch.setattr(og.shutil, "which", lambda name: "/usr/bin/chrome")
+
+    def fail(*a, **k):
+        raise exc
+
+    monkeypatch.setattr(og.subprocess, "run", fail)
+    assert og.build() == 0
+    assert out.read_bytes() == b"ORIGINAL"
