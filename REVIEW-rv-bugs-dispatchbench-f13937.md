@@ -1,0 +1,16 @@
+REVIEW rv-bugs-dispatchbench-f13937 — commits 12b47a06..fa0f34a1e85fec8103575756550c1a5f943c3c78 on lane/bugs-dispatchbench-f13937-swarm (3 commits: 9a058309 run.py, 33d30a68 audit.py+report.py, fa0f34a1 charts.py).
+
+Asked thing (bugs-dispatchbench-f13937: hunt t122904 in top-changed file + sec t122905 over the listed files): mostly done.
+- hunt premise holds: at base 12b47a06, `git log --since=1.day --name-only` puts bench/run.py first with 7 commits (tied with bench/batch_exec.py, also 7); hunt fixed run.py.
+- Bug reproduced on base: key file `SUBQ_API_KEY=sk-live-secret'` -> base subq_key() returned 'sk-live-secret' (drops the genuine trailing quote; `uv run --frozen python -c` against checked-out base). Fixed tree returns sk-live-secret' intact; wrapper `SUBQ_API_KEY='sk-abc'` still unwraps to sk-abc.
+- Grid old vs new subq_key on 22 key forms: every changed answer is old `strip("'\"")` deleting quote chars that are part of the key (sk-abc' -> sk-abc, 'sk-abc -> sk-abc, sk-'x' -> sk-'x, ''k'' -> k); new unwraps exactly one matching pair and keeps the rest. All RAISE cases identical old/new (empty, quote-only). No case where old succeeded and new raises.
+- sec flaw reproduced on base: symlinked docs/page/tokens.css -> victim.css, base charts.token_style() returned '<style>VICTIM-CSS</style>' (attacker CSS injected into every chart page); fixed raises OSError refusal. audit ALLOW via symlink same class; FIFO as docs/RAW_RUNS.md: old open() would block, new fails cleanly 'refusing to read a linked or non-regular file', no hang (timeout 60 run).
+- Regular-file grid unchanged: `python -m analysis.audit` OK on base and on fixed tree (25 files, 22 literals) — the swap changes answers only for linked/non-regular inputs: symlink followed->refused, hardlink read->refused (nlink>1 abort/fail by design per commit title), FIFO hang->refuse, dangling symlink traceback->clean fail.
+- Tests run locally (targeted): test_bedrock.py::test_provider_key_files_refuse_links_and_non_regular_files, test_edge_cases.py (104 passed), test_run_scrub.py test_fsutil.py test_output_symlinks.py test_charts.py (49 passed), test_page.py test_data.py test_audit_http_error.py (91 passed). No new tests added in the range, so nothing to run on base; base bug shown another way above. Whole suite not run (boxrun absent on this host).
+- main (12b47a06) does not already have these changes another way (base charts/report/audit still open()); merge would add, not revert, main work.
+
+Defect left (in the diff itself, unfixed here because boxrun is unavailable and the brief forbids landing unverified): analysis/audit.py raw-runs failure path sets raw=None then still evaluates `if raw != raw_runs.render()`, so an unreadable docs/RAW_RUNS.md emits two FAILs, the second ('docs/RAW_RUNS.md differs from what the data give') spurious — reproduced: symlink and FIFO both print the cannot-read FAIL plus the unconditional differs FAIL. One-line fix (skip the comparison when the read failed) verified by reading only; not committed.
+
+Also noted, outside the diff: sec-listed bench/effort_pairs.py:58 load_archive and :305 staleness check still read via Path.read_text (symlink-following); left as-is.
+
+No address, host, user or key file name added by the diff (SUBQ_KEY_FILE reference pre-existing at bench/run.py:44).

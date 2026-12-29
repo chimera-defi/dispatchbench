@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from analysis import dataset
+from bench.fsutil import read_regular
 from bench.run import write_file_atomic
 from bench.sandbox_env import sandbox_env
 OUT = os.path.join(ROOT, "results", "report", "og.png")
@@ -97,7 +98,7 @@ def build():
     facts = ds["facts"]
     key = card_key(facts, ds)
     try:
-        existing = open(OUT, "rb").read()
+        existing = read_regular(OUT, binary=True)
     except OSError:
         existing = b""
     if existing and stored_key(existing) == key:

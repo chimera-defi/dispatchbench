@@ -8,6 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from analysis import charts, configs, dataset, og, page as pagew
+from bench.fsutil import read_regular
 RES = os.path.join(ROOT, "results")
 TEMPLATE = os.path.join(ROOT, "docs", "report.tmpl.md")
 PAGE_TEMPLATE = os.path.join(ROOT, "docs", "page.tmpl.md")
@@ -160,7 +161,7 @@ def data_block(ds, s, used, T, page_tmpl, W, include_widgets=True):
 
 def shell_page(body, *, title, og_title, og_desc, og_url, og_image_alt, script):
     """Wrap rendered body HTML in docs/page/shell.html with page-specific metadata."""
-    shell = open(os.path.join(PAGE_DIR, "shell.html")).read()
+    shell = read_regular(os.path.join(PAGE_DIR, "shell.html"))
     return (shell
             .replace("__TITLE__", html.escape(title))
             .replace("__OG_TITLE__", html.escape(og_title))
@@ -191,10 +192,10 @@ def render(used_facts=None):
     if used_facts is None: used_facts = set()  # the page always tracks the facts it shows: they go into its data block
     F = Facts(ds["facts"]); T = tables_md(ds); chart_bodies = charts.build(ds)
     F.update(set_label=configs.set_label("rescue set"), set_label_title=configs.set_label("rescue set", capital=True))
-    readme = fill(open(README_TEMPLATE).read(), F, T, "readme", chart_bodies).strip() + "\n"
+    readme = fill(read_regular(README_TEMPLATE), F, T, "readme", chart_bodies).strip() + "\n"
     up = lambda m: m.group(0) if re.match(r"https?:|#|mailto:", m.group(2)) else f"{m.group(1)}(../{m.group(2)})"
-    report = re.sub(r"(\]|!\[[^\]]*\])\(([^)\s]+)\)", up, fill(open(TEMPLATE).read(), F, T, "readme", chart_bodies).strip() + "\n")  # it lives in docs/
-    page_tmpl = open(PAGE_TEMPLATE).read()
+    report = re.sub(r"(\]|!\[[^\]]*\])\(([^)\s]+)\)", up, fill(read_regular(TEMPLATE), F, T, "readme", chart_bodies).strip() + "\n")  # it lives in docs/
+    page_tmpl = read_regular(PAGE_TEMPLATE)
     # Track page dependencies only: README/report facts and unused widgets do not count.
     ds["facts"] = Facts(ds["facts"], used=used_facts)
     s["facts"] = ds["facts"]
@@ -209,7 +210,7 @@ def render(used_facts=None):
     body = dated_kicker(body, F)
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
-    script = open(os.path.join(PAGE_DIR, "sort.js")).read().strip().replace("__RESCUE_SET_LABEL__", json.dumps(configs.set_label("rescue set")))
+    script = read_regular(os.path.join(PAGE_DIR, "sort.js")).strip().replace("__RESCUE_SET_LABEL__", json.dumps(configs.set_label("rescue set")))
     block = data_block(ds, s, used_facts, T, page_tmpl, W)
     page = shell_page(
         body.replace("__DATA__", block),
@@ -231,13 +232,13 @@ def render_ergo(used_facts=None, ds=None, s=None):
     T = tables_md(ds)
     ds_facts = Facts(ds["facts"], used=used_facts)
     ds_facts["w_price_speed_chart"] = charts.ergo_chart(ds_facts)
-    tmpl = open(ERGO_TEMPLATE).read()
+    tmpl = read_regular(ERGO_TEMPLATE)
     body = fill(tmpl, ds_facts, T, "page", chart_bodies={})
     body = pagew.notation_tooltips(body, ds)
     body = pagew.deep_links(body)
     block = data_block(ds, s, used_facts, T, tmpl, {}, include_widgets=False)
-    script = ergo_script(open(os.path.join(PAGE_DIR, "sort.js")).read())
-    body += "\n<style>" + open(os.path.join(PAGE_DIR, "ergo.css")).read().strip() + "</style>"
+    script = ergo_script(read_regular(os.path.join(PAGE_DIR, "sort.js")))
+    body += "\n<style>" + read_regular(os.path.join(PAGE_DIR, "ergo.css")).strip() + "</style>"
     return shell_page(
         body.replace("__DATA__", block),
         title="Amazon Ergo-1.0 on a coding benchmark — DispatchBench",

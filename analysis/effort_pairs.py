@@ -9,7 +9,7 @@ from pathlib import Path
 from analysis.stats import p90, paired_boot
 from analysis.terra_priority import wilson
 from bench.effort_pairs import ARMS, OUTPUT, PROVIDERS
-from bench.fsutil import jsonl_lines
+from bench.fsutil import jsonl_lines, read_regular
 
 N_BOOT = 10_000
 
@@ -229,7 +229,7 @@ def render(results):
 
 
 def read_rows(path):
-    return [json.loads(line) for line in jsonl_lines(Path(path).read_text()) if line.strip()]
+    return [json.loads(line) for line in jsonl_lines(read_regular(path)) if line.strip()]
 
 
 def main(argv=None):
@@ -247,7 +247,7 @@ def main(argv=None):
         supplied[provider] = read_rows(path)
     results = []
     for path in manifests:
-        manifest = json.loads(path.read_text())
+        manifest = json.loads(read_regular(path))
         results.append(analyze(manifest, supplied.get(manifest["provider_name"], [])))
     print(json.dumps(results, indent=2) if args.json else render(results))
 

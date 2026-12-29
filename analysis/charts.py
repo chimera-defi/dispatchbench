@@ -10,7 +10,9 @@ from xml.sax.saxutils import escape
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
+from bench.fsutil import read_regular
 from analysis import configs, dataset
+from bench.fsutil import read_regular
 from analysis.labels import DISP, TESTS, plabel
 OUT = os.path.join(ROOT, "results", "report", "charts")
 FONT = "font-family='var(--font-body, Inter, system-ui, sans-serif)'"
@@ -23,8 +25,7 @@ def ergo_chart(facts):
     """The same interactive price/speed scatter on the front and Ergo pages."""
     data = facts["ergo_chart_json"].replace("</", "<\\/")
     note = escape(facts["ergo_chart_note"])
-    with open(os.path.join(ROOT, "docs", "page", "ergo_chart.js")) as f:
-        script = f.read().strip()
+    script = read_regular(os.path.join(ROOT, "docs", "page", "ergo_chart.js")).strip()
     return f'''<script type="application/json" id="ergo-chart">{data}</script>
 <div class="chart"><h3>Pick two axes</h3>
 <p class="sub">{note}</p>
@@ -61,8 +62,7 @@ def grok_mark(x, y, r=10):
 
 def token_style():
     """Exact canonical bundle for standalone charts and the share-card source."""
-    with open(os.path.join(ROOT, "docs", "page", "tokens.css")) as src:
-        return "<style>" + src.read().strip() + "</style>"
+    return "<style>" + read_regular(os.path.join(ROOT, "docs", "page", "tokens.css")).strip() + "</style>"
 
 
 def svg(w, h, body, x=0, y=0):
