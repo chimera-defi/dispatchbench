@@ -236,3 +236,12 @@ def test_zero_dollar_receipt_is_complete_not_missing():
     result = effort_pairs.analyze(manifest, [row])
     assert result["arms"][row["arm"]]["cost_complete"] is True
     assert result["cost_usd_total"] == 0
+
+
+def test_mutating_a_manifest_blockers_list_is_detected_and_does_not_pollute_providers():
+    manifest = plan.build_manifest("opencode-go-fast")
+    original = list(plan.PROVIDERS["opencode-go-fast"]["blockers"])
+    manifest["blockers"].append("tampered")
+    with pytest.raises(ValueError, match="fixed policy altered: blockers"):
+        plan.validate_manifest(manifest)
+    assert plan.PROVIDERS["opencode-go-fast"]["blockers"] == original
