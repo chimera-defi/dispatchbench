@@ -174,7 +174,8 @@ def summary():
                 and 1 <= r["repeat"] <= 5 and 1 <= int(r["problem"][1:3]) <= 12]
         groups = {"all": rr, "main": main,
                   "hard": [r for r in rr if r["phase"] == "hard"],
-                  "rescue": [r for r in main if r["problem"] in PIDS]}
+                  "rescue": [r for r in rr if r["problem"] in PIDS and r["phase"] in ("main", "exploratory", "fastmode")
+                            and r["repeat"] <= 5]}
         out[config] = {}
         for name, group in groups.items():
             failed = sum(not checks[r["key"]] for r in group)
