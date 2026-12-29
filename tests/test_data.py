@@ -342,6 +342,12 @@ def test_unrun_grid_cells_are_dashes_not_zero_tries():
     assert '>0/0<' not in HTML
 
 
+def test_report_to_html_handles_deep_headings_without_looping():
+    from analysis import report
+    assert report.to_html("#### Deep heading") == '<h4 id="deep-heading">Deep heading</h4>'
+    assert report.to_html("#hashtag prose") == '<p>#hashtag prose</p>'
+
+
 def test_report_fill_handles_chart_with_nonzero_viewbox_origin():
     svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -12 360 120'><text>1</text></svg>"
     out = report.fill("{{chart:x.svg|cap}}", {}, {}, "page", {"x.svg": svg})
