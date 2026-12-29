@@ -66,7 +66,9 @@ def _encoded_echoes(key):
             wide = key.encode(enc)
         except UnicodeEncodeError:
             continue
-        echoes += [base64.b64encode(wide).decode("ascii"), base64.urlsafe_b64encode(wide).decode("ascii"), wide.hex()]
+        for form in (base64.b64encode(wide).decode("ascii"), base64.urlsafe_b64encode(wide).decode("ascii")):
+            echoes += [form, form.rstrip("=")]
+        echoes.append(wide.hex())
     return [e for e in echoes if e]
 
 

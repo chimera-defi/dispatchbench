@@ -733,3 +733,14 @@ def test_subq_probes_git_lookup_does_not_inherit_host_secrets(monkeypatch):
     assert "FAKE_SECRET_TOKEN" not in seen["env"]
     assert seen["env"]["GIT_CONFIG_NOSYSTEM"] == "1"
     assert seen["env"]["GIT_TERMINAL_PROMPT"] == "0"
+
+def test_sandbox_env_redacts_unpadded_wide_base64_echoes():
+    import base64
+    from bench.sandbox_env import redact_secret, scrub_secrets
+    key = "ABSK-wide-secret/key+1"
+    for enc in ("utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"):
+        for form in (base64.b64encode(key.encode(enc)).decode().rstrip("="),
+                     base64.urlsafe_b64encode(key.encode(enc)).decode().rstrip("=")):
+            out = scrub_secrets("x " + form + " y", {"BENCH_KEY": key})
+            assert form not in out and "[REDACTED]" in out
+    assert redact_secret("x QQBCAFMASwAtAHcAaQBkAGUALQBzAGUAYwByAGUAdAAvAGsAZQB5ACsAMQA y", key) == "x [REDACTED] y"
