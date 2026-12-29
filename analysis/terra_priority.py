@@ -5,6 +5,7 @@ Prints markdown. Run: python3 -m analysis.terra_priority"""
 import json, math, os, statistics
 from analysis.summarize import cost, ROOT, money as usd, load
 from analysis.stats import p90  # the same slow-call definition as every other table
+from analysis.rawindex import read_bytes
 
 RES = os.path.join(ROOT, "results")
 FAST_FN = "2026-11-02-terra-priority-function.jsonl"   # terra61-{low,high}-fast, repeats 1-5
@@ -146,7 +147,14 @@ def repo_tables():
 
 
 def PR(r):
-    return json.load(open(os.path.join(RES, "prices.json")))["models"][r["model"]]
+    path = os.path.join(RES, "prices.json")
+    try:
+        models = json.loads(read_bytes(path))["models"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"cannot read {os.path.relpath(path, ROOT)}: {exc}")
+    if r["model"] not in models:
+        raise SystemExit(f"prices.json has no model {r['model']!r}")
+    return models[r["model"]]
 
 
 def standard_rows(rs, config, field, items):

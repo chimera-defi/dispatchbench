@@ -149,6 +149,14 @@ def test_audit_reports_malformed_allow_regex_cleanly(tmp_path, monkeypatch, caps
     assert "docs/audit_allow.json: cannot read" in capsys.readouterr().out
 
 
+def test_html_template_literal_reports_its_real_line(tmp_path):
+    """A script or style block dropped from an HTML template must not shift the line numbers below it."""
+    page = tmp_path / "page.html"
+    page.write_text("<style>\n.a{}</style>\n<script>\n" + "var x=1;\n" * 5 + "</script>\n<p>ok</p>\nThe run cost 17 dollars.\n")
+    literals = audit.template_literals([str(page)])
+    assert [(no, lit) for _, no, lit, _, _ in literals] == [(11, "17")]
+
+
 def test_stray_number_in_template_is_caught(tmp_path):
     allow = json.loads((ROOT / 'docs/audit_allow.json').read_text())
     for name in ('report.tmpl.md', 'page.tmpl.md', 'readme.tmpl.md', 'ergo.tmpl.md'):
@@ -332,6 +340,12 @@ def test_results_table_claude_dollars_come_from_the_dataset(ds):
 
 def test_unrun_grid_cells_are_dashes_not_zero_tries():
     assert '>0/0<' not in HTML
+
+
+def test_report_to_html_handles_deep_headings_without_looping():
+    from analysis import report
+    assert report.to_html("#### Deep heading") == '<h4 id="deep-heading">Deep heading</h4>'
+    assert report.to_html("#hashtag prose") == '<p>#hashtag prose</p>'
 
 
 def test_report_fill_handles_chart_with_nonzero_viewbox_origin():

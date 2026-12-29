@@ -72,6 +72,16 @@ def test_summarize_refuses_symlinked_prices_file(tmp_path, monkeypatch):
         summarize.pilot_reprice()
 
 
+def test_terra_priority_refuses_symlinked_prices_file(tmp_path, monkeypatch):
+    from analysis import terra_priority
+    victim = tmp_path / "secret.json"
+    victim.write_text('{"models": {"m": {"input": 1, "cached_input": 1, "output": 1}}}')
+    (tmp_path / "prices.json").symlink_to(victim)
+    monkeypatch.setattr(terra_priority, "RES", str(tmp_path))
+    with pytest.raises(SystemExit, match="cannot read"):
+        terra_priority.PR({"model": "m"})
+
+
 def test_write_rows_and_effort_pairs_refuse_symlinked_parents_and_targets(tmp_path, monkeypatch):
     from bench import effort_pairs, run
     victim = tmp_path / "victim.txt"

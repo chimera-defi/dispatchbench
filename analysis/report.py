@@ -110,7 +110,7 @@ def to_html(md, dots=False):
             j = i + 1
             while not L[j].startswith("```"): j += 1
             out.append("<pre><code>" + html.escape("\n".join(L[i + 1:j])) + "</code></pre>"); i = j + 1; continue
-        m = re.match(r"(#{1,3}) (.*)", line)
+        m = re.match(r"(#{1,6}) (.*)", line)
         if m:
             lv = len(m.group(1)); txt = m.group(2); hid = re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>|`", "", txt.lower())).strip("-")
             out.append(f"<h{lv} id=\"{hid}\">{inline(txt)}</h{lv}>"); i += 1; continue
@@ -134,7 +134,7 @@ def to_html(md, dots=False):
                 j += 1
             out.append(f"<{tag}>" + "".join(f"<li>{inline(t)}</li>" for t in items) + f"</{tag}>"); i = j; continue
         j = i; buf = []
-        while j < len(L) and L[j].strip() and not re.match(r"(#|\||- |\d+\. |```|> |<)", L[j]): buf.append(L[j]); j += 1
+        while j < len(L) and L[j].strip() and not re.match(r"(#{1,6} |\||- |\d+\. |```|> |<)", L[j]): buf.append(L[j]); j += 1
         out.append(f"<p>{inline(' '.join(buf))}</p>"); i = j
     return "\n".join(out)
 
