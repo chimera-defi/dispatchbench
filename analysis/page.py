@@ -555,7 +555,7 @@ def speed_cost(s, free=None, problem_set="main"):
     pts = ladder_points(s, free, "speed", problem_set)
     # Axis spans every median plus a margin, in 5 s blocks, so slower Grok points fit the same 560 px canvas. Whiskers are clipped to it.
     base = [p for p in pts if not p.get("partial")]  # Grok must not set the lowest $ or join the frontier
-    xmin = max(0, math.floor((min(p["x"] for p in base) - 1) / 5) * 5)
+    xmin = max(0, math.floor((min(p["x"] for p in pts) - 1) / 5) * 5)
     xmax = math.ceil((max(p["x"] for p in pts) + 1) / 5) * 5
     X = lambda v: L + (v - xmin) / (xmax - xmin) * (W - R - L)
     for p in pts:
