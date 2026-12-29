@@ -523,8 +523,22 @@ def _encoded_char_pattern(ch):
         return rf"(?:{literal}|{ent})"
 
 
+_SEP = r"(?:%[0-9a-fA-F]{2}|&#[xX]?[0-9a-fA-F]+;?|[^\w]|_|[0-9])*?"
+
+
+def _redact_split(text, key):
+    if not key:
+        return text
+    pat = re.escape(key[0]) + "".join(_SEP + re.escape(ch) for ch in key[1:])
+    try:
+        return re.sub(pat, "[REDACTED]", text)
+    except re.error:
+        return text
+
+
 def _redact_runs(text, key):
     text = re.sub("".join(_encoded_char_pattern(ch) for ch in key), "[REDACTED]", text)
+    text = _redact_split(text, key)
     for pattern in (_ENT, _PCT, _B64, _B85):
         text = _redact_pattern(text, key, pattern)
     return text

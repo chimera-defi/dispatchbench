@@ -179,6 +179,8 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
         return None, f"crash:rc={rc} sandbox returned {len(res)} results, expected {n_cases}"
     if message.get("token") != token:
         return None, f"crash:rc={rc} unexpected sandbox output"
+    if rc != 0:
+        return None, f"crash:rc={rc} {err_text.strip()[-200:]}"
     return res, "ok"
 
 

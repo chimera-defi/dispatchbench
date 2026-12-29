@@ -367,3 +367,11 @@ def test_scrub_secrets_redacts_wide_encoded_echoes():
         assert echo not in out and "[REDACTED]" in out, name
     from bench.sandbox_env import redact_secret
     assert "[REDACTED]" in redact_secret(f"echo {enc['utf16 b64'](key)} end", key)
+
+
+def test_scrub_secrets_redacts_key_echo_split_by_separators():
+    key = "sk-fake-key-123456"
+    for sep in (" ", "\n", "%20", "&#32;", "&#x20;", ":"):
+        echo = sep.join(key)
+        out = run.scrub_secrets(f"echo {echo} end", {"BENCH_KEY": key})
+        assert echo not in out and "[REDACTED]" in out, repr(sep)

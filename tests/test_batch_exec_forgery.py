@@ -130,3 +130,17 @@ def f(n):
     got = run([{"code": code, "func": "f", "cases": [[n]], "wall_s": 5}], tmp_path)
     assert got["status"] == "ok"
     assert got["results"][0]["out"] == "42" * n
+
+
+def test_exit_nonzero_after_complete_tagged_payload_is_crash(tmp_path):
+    code = ("import sys, os, json\n"
+            "def f(x):\n"
+            "    fr = sys._getframe()\n"
+            "    while fr and fr.f_code.co_name != 'run_job':\n"
+            "        fr = fr.f_back\n"
+            "    tok = fr.f_locals['token']; wfd = fr.f_locals['rfd']\n"
+            "    payload = json.dumps({'token': tok, 'results': [{'out': 1, 's': 0}]}) + '\\n'\n"
+            "    os.write(wfd, payload.encode())\n"
+            "    os._exit(7)\n")
+    got = run([{"code": code, "func": "f", "cases": [[1]], "wall_s": 5}], tmp_path)
+    assert got["results"] is None and got["status"].startswith("crash:rc=7")
