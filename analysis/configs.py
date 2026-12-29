@@ -8,6 +8,8 @@ Entry: (source, name, category, what). Family comes from the name (Claude, Codex
 A source is one results file; the same name in two sources is two entries (a pilot haiku-low is not the main-run haiku-low)."""
 import html, json, os, re
 
+from bench.fsutil import jsonl_lines, read_regular
+
 
 SET_LABELS = {"rescue set": "retest set", "rescue arms": "retest pipelines",
               "rescue pipeline": "retest pipeline", "main ladder": "main ladder", "L7 set": "L7 set",
@@ -278,8 +280,8 @@ def _main_keys():
         for name in SOURCES[source]:
             path = os.path.join(root, "results", name)
             if os.path.exists(path):
-                with open(path) as rows:
-                    keys.update((source, json.loads(line)["config"]) for line in rows)
+                rows = jsonl_lines(read_regular(path))
+                keys.update((source, json.loads(line)["config"]) for line in rows)
     return keys
 
 
@@ -364,26 +366,26 @@ def unregistered_runs(res_dir):
             fails.append(f"configs: results/{f} holds graded rows but is in neither SOURCES nor EXTRA_FILES in analysis/configs.py")
         path = os.path.join(res_dir, f)
         try:
-            with open(path) as rows:
-                seen = set()
-                for no, line in enumerate(rows, 1):
-                    if not line.strip(): continue
-                    try: r = json.loads(line)
-                    except ValueError as exc:
-                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: {exc}")
-                    if not isinstance(r, dict):
-                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: expected a JSON object")
-                    if "config" in r:
-                        name = r["config"]
-                    elif isinstance(r.get("pipeline"), str) and r["pipeline"].strip():
-                        name = f"pipeline {r['pipeline']}"
-                    else:
-                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: missing config or pipeline")
-                    if not isinstance(name, str) or not name:
-                        raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: config must be a non-empty string")
-                    seen.add(name)
+            text = read_regular(path)
         except OSError as exc:
             raise SystemExit(f"configs: cannot read results/{f}: {exc}")
+        seen = set()
+        for no, line in enumerate(jsonl_lines(text), 1):
+            if not line.strip(): continue
+            try: r = json.loads(line)
+            except ValueError as exc:
+                raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: {exc}")
+            if not isinstance(r, dict):
+                raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: expected a JSON object")
+            if "config" in r:
+                name = r["config"]
+            elif isinstance(r.get("pipeline"), str) and r["pipeline"].strip():
+                name = f"pipeline {r['pipeline']}"
+            else:
+                raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: missing config or pipeline")
+            if not isinstance(name, str) or not name:
+                raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: config must be a non-empty string")
+            seen.add(name)
         fails += [f"configs: {c} has graded rows in results/{f} but is not in the registry (analysis/configs.py)" for c in sorted(seen - names)]
     return fails
 

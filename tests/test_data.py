@@ -480,3 +480,11 @@ def test_explorer_panel_staircase_is_its_own_frontier(ds):
                     assert len(block["staircase"]) == len(on) == block["on_frontier"], (st["id"], pricing, view, panel)
                     points = {(r["quota_usd_per_pass"] if pricing == "quota" else r["usd_per_pass"], r["pass_rate"], r["median_s"]) for r in on}
                     assert {tuple(p) for p in block["staircase"]} == points
+
+
+def test_unregistered_runs_refuses_linked_result_files(tmp_path):
+    victim = tmp_path / "victim.jsonl"
+    victim.write_text(json.dumps({"config": "ghost-high", "problem": "p01", "passed": True}) + "\n")
+    (tmp_path / "2026-12-05-ghost-function.jsonl").symlink_to(victim)
+    with pytest.raises(SystemExit, match="cannot read"):
+        configs.unregistered_runs(str(tmp_path))

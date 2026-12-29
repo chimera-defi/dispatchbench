@@ -143,7 +143,7 @@ def fixed_policy(provider_name, fixture_archive):
             "source_checkout_mutations": False,
             "quota_bypass": False
         },
-        "blockers": provider["blockers"]
+        "blockers": list(provider["blockers"])
     }
 
 
