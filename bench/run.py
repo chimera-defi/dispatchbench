@@ -477,12 +477,15 @@ def _redact_pattern(text, key, pattern):
 def _encoded_char_pattern(ch):
     code = ord(ch)
     ent = rf"&#(?:0*{code}|(?i:x0*{code:x}));?"
+    literal = re.escape(ch)
+    if ch == " ":
+        literal = rf"(?:{literal}|\+)"
     try:
         raw = ch.encode("utf-8")
         pct = "".join(rf"(?i:%{b:02x})" for b in raw)
-        return rf"(?:{re.escape(ch)}|{ent}|{pct})"
+        return rf"(?:{literal}|{ent}|{pct})"
     except UnicodeEncodeError:
-        return rf"(?:{re.escape(ch)}|{ent})"
+        return rf"(?:{literal}|{ent})"
 
 
 def _redact_runs(text, key):
