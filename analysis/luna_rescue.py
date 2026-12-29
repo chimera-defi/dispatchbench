@@ -2,7 +2,7 @@
 
 Rows for arms B-G are in results/appendix/luna_rescue.jsonl; the baselines are the main run's rows (and the exploratory
 configs' rows) for the same problems and repeats. Prints a markdown table. Run: python3 -m analysis.luna_rescue"""
-import os, sys
+import argparse, os, sys
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
@@ -69,7 +69,15 @@ def table(a):
     return "\n".join(L)
 
 
-def main(output=None):
+def main(argv=None, output=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", help="write the table to this file instead of stdout")
+    if isinstance(argv, (str, os.PathLike)):
+        if output is None:
+            output = os.fspath(argv)
+        argv = None
+    args = parser.parse_args([] if argv is None else argv)
+    output = args.output if output is None else output
     text = table(arms())
     if output:
         from bench.run import write_file_atomic
@@ -79,7 +87,4 @@ def main(output=None):
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", nargs="?", help="write the table to this file instead of stdout")
-    main(parser.parse_args().output)
+    main(sys.argv[1:])
