@@ -157,3 +157,18 @@ def test_build_rejects_non_string_config(monkeypatch):
     summary = {"grok_first": {"grok47-high": {"by_problem": {"p01": 1}, "by_rung": {}, "usd_total": 0}}}
     with pytest.raises(SystemExit, match="config must be a non-empty string"):
         grok.build({"rows": []}, summary, "grok_first", first=True)
+
+
+def test_full_note_ignores_rows_outside_comparison_scope():
+    lane = {"grok47-high": {"by_problem": {"p01": 1}, "by_rung": {"L1": {"passed": 1, "n": 1}}, "usd_total": 1}}
+    comparison = {"problems": ["p01"], "repeat_counts": {"grok47-high": {1: {"p01": 1}}},
+                  "metrics": {"grok47-high": metric(1, 1, 20.0, 0.1)}, "partial_lanes": []}
+    rows = [
+        {"config": "grok47-high", "phase": "main", "problem": "p01", "repeat": 1, "passed": True},
+        {"config": "grok47-high", "phase": "hard", "problem": "p01", "repeat": 1, "passed": False,
+         "is_error": True, "cli": "grok", "error": "wall cap"},
+        {"config": "grok47-high", "phase": "main", "problem": "p02", "repeat": 1, "passed": True},
+    ]
+    note = grok.full_note(comparison, lane, rows)
+    assert "0 of the 1 Grok calls" in note
+    assert "wall limit" not in note

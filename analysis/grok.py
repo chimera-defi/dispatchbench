@@ -496,14 +496,16 @@ def full_note(comparison, lane, rows):
     full = full_run(comparison, lane)
     problems = comparison["problems"]
     repeats = sorted({n for c in full for rung in comparison["repeat_counts"][c].values() for n in rung.values()})
-    grok = [r for r in rows if r["config"] in lane and r["repeat"] <= 5]
+    grok = [r for r in rows if r["config"] in lane and r.get("problem") in problems
+            and r.get("phase") in ("main", "exploratory") and r["repeat"] <= 5]
     carried = sum(r.get("_file") == configs.FIRST_GROK_FILE for r in grok)
     partial = [c for c in lane if c not in full]
     killed = sorted((r["config"], r["problem"], r["repeat"]) for r in grok if summarize.not_measured(r) == "wall limit")
     capped = sorted((r["config"], r["problem"], r["repeat"]) for r in grok
                     if (why := summarize.not_measured(r)) and why != "wall limit")
     repeat_numbers = sorted({r["repeat"] for r in rows if r["config"] in full
-                             and r.get("phase") in (None, "main", "exploratory") and r["repeat"] <= 5})
+                             and r.get("problem") in problems
+                             and r.get("phase") in ("main", "exploratory") and r["repeat"] <= 5})
     repeat_span = (f"{repeat_numbers[0]}–{repeat_numbers[-1]}"
                    if repeat_numbers and repeat_numbers == list(range(repeat_numbers[0], repeat_numbers[-1] + 1))
                    else joined(map(str, repeat_numbers)) if repeat_numbers else "")
