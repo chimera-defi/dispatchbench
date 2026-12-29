@@ -2,11 +2,12 @@
 
 All numeric facts and table cells are prepared by analysis.dataset; this module only formats markup.
 """
-import html, json, os, re
+import argparse, html, json, os, re, sys
 from datetime import date
-from analysis import charts, configs, dataset, og, page as pagew
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from analysis import charts, configs, dataset, og, page as pagew
 RES = os.path.join(ROOT, "results")
 TEMPLATE = os.path.join(ROOT, "docs", "report.tmpl.md")
 PAGE_TEMPLATE = os.path.join(ROOT, "docs", "page.tmpl.md")
@@ -248,7 +249,9 @@ def render_ergo(used_facts=None, ds=None, s=None):
     )
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args([] if argv is None else argv)
     from bench.run import write_file_atomic
     used = set()
     readme, report, page = render(used_facts=used)
@@ -262,4 +265,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

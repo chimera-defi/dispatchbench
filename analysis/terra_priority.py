@@ -2,7 +2,10 @@
 
 Reads results/2026-11-02-terra-*.jsonl plus the earlier Terra and Sol rows. No model calls.
 Prints markdown. Run: python3 -m analysis.terra_priority"""
-import json, math, os, statistics
+import argparse, json, math, os, statistics, sys
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 from analysis.summarize import cost, ROOT, money as usd, load
 from analysis.stats import p90  # the same slow-call definition as every other table
 from analysis.rawindex import read_bytes
@@ -237,7 +240,15 @@ def render():
     return "\n".join(function_tables() + repo_tables() + followup_tables()) + "\n"
 
 
-def main(output=None):
+def main(argv=None, output=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", help="write the report to this file instead of stdout")
+    if isinstance(argv, (str, os.PathLike)):
+        if output is None:
+            output = os.fspath(argv)
+        argv = None
+    args = parser.parse_args([] if argv is None else argv)
+    output = args.output if output is None else output
     text = render()
     if output:
         from bench.run import write_file_atomic
@@ -247,7 +258,4 @@ def main(output=None):
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", nargs="?", help="write the report to this file instead of stdout")
-    main(parser.parse_args().output)
+    main(sys.argv[1:])

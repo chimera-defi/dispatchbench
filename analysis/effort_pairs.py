@@ -202,14 +202,14 @@ def render(results):
             lines += ["No trial receipts exist; solved, tested, timing, throughput, cost, and quota are not measured.", ""]
             continue
         lines += [
-            "| arm | rows | solved | tested | failures | retries | median s | total s | output tokens/s | total cost USD | quota readings |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
+            "| arm | rows | solved | tested | failures | retries | median s | p90 s | total s | output tokens/s | total cost USD | quota readings |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
         ]
         for arm in ARMS:
             summary = result["arms"][arm]
             lines.append(
                 f"| {arm} | {summary['rows']} | {summary['solved']} | {summary['tested']} | {summary['failures']} | {summary['retries']} | "
-                f"{number(summary['wall_s_median'])} | {number(summary['wall_s_total'])} | {number(summary['output_tokens_per_s'])} | "
+                f"{number(summary['wall_s_median'])} | {number(summary['wall_s_p90'])} | {number(summary['wall_s_total'])} | {number(summary['output_tokens_per_s'])} | "
                 f"{number(summary['cost_usd_total'])} | {len(summary['quota'])} |"
             )
         paired = result["paired"]

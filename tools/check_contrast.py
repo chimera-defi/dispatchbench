@@ -1,4 +1,5 @@
 """Check the site's six accessibility pairs against shipped report theme tokens."""
+import argparse
 from pathlib import Path
 import re
 import sys
@@ -75,7 +76,9 @@ def check(css, pairs=PAIRS):
                 yield f'{mode}/{"system" if automatic else "explicit"} {name}', ratio, minimum
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args([] if argv is None else argv)
     try:
         css = (ROOT / 'docs/page/tokens.css').read_text()
         results = list(check(css)) + list(check(css, HETZNER)) + list(check(css, FAMILIES))
@@ -88,4 +91,4 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

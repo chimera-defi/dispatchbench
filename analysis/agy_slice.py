@@ -2,13 +2,17 @@
 `make report` writes results/report/agy_slice.md from render(); `make audit` fails when the file differs from it. No model calls.
 
 The first agy runs stopped on a 429 quota error with uneven repeats, so the older configs are compared on slices every listed config completed (first try, repeat 1). The Hydrogen and Flash rows have since been filled in; the Neon rows are in the main report table, not here."""
+import argparse
 import glob
 import json
 import os
+import sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 from analysis.configs import AGY_CONFIGS
 from analysis.summarize import load as load_rows
 from bench.fsutil import read_regular
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AGY = ["hydrogen-low", "hydrogen-medium", "hydrogen-high", "gemini38flash-low", "agy-sonnet46-default", "agy-opus46-default", "agy-gptoss120b-medium"]
 REF = ["haiku-low", "terra61-low"]
 
@@ -121,7 +125,15 @@ def render():
     return "\n".join(out) + "\n"
 
 
-def main(output=None):
+def main(argv=None, output=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", help="write the report to this file instead of stdout")
+    if isinstance(argv, (str, os.PathLike)):
+        if output is None:
+            output = os.fspath(argv)
+        argv = None
+    args = parser.parse_args([] if argv is None else argv)
+    output = args.output if output is None else output
     text = render()
     if output:
         from bench.run import write_file_atomic
@@ -131,7 +143,4 @@ def main(output=None):
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", nargs="?", help="write the report to this file instead of stdout")
-    main(parser.parse_args().output)
+    main(sys.argv[1:])

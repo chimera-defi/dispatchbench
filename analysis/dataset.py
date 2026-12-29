@@ -15,9 +15,12 @@ Sets (mutually exclusive; every row lands in exactly one, or this module raises)
 A set in DERIVED (rescue set: a main-run config restricted to the 7 rescue problems, repeats 1-5) repeats rows already in another set, is flagged\nderived: true and is excluded from "all runs".\nColumns: id, derived, source, config, display, family, category, what, set, passes, n, pass_rate, ci95, usd_per_pass, claude_usd_per_pass,
 codex_usd_per_pass, usd_per_call, spend, spend_claude, spend_codex, unknown_usd, median_s, median_s_raw (unrounded presentation evidence), p25_s, p75_s, tokens_in_mean, tokens_out_mean,
 cost_kind, by_rung ({L1: [passed, n]}), groups (problems or tasks). No model calls. Run: python3 -m analysis.dataset"""
-import glob, html, json, os, statistics
+import argparse, glob, html, json, os, statistics, sys
 from collections import Counter, defaultdict
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 from analysis import configs, grok, stats
 from analysis.luna_rescue import PIDS, claude_usd
 from analysis.summarize import RES, ROOT, cost, load, scale
@@ -3207,7 +3210,9 @@ def text(ds):
     return json.dumps(out, indent=1, ensure_ascii=False) + "\n"
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args([] if argv is None else argv)
     from bench.run import write_file_atomic
     summary, tables, manifest = summarize.build()
     ds = build(summary); write_file_atomic(PATH, text(ds))
@@ -3218,4 +3223,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

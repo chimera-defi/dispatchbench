@@ -341,6 +341,10 @@ def md(head, rows):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", nargs="?", help="write the report to this file instead of stdout")
+    if isinstance(argv, (str, os.PathLike)):
+        if output is None:
+            output = os.fspath(argv)
+        argv = None
     args = parser.parse_args([] if argv is None else argv)
     output = args.output
     res = tables()

@@ -12,8 +12,11 @@
 5. The templates (README, report, page and docs/page/*.html text) hold no digit of their own outside {{facts}}, code spans and link targets,
    except the categories listed with a reason in docs/audit_allow.json (versions, years, deviation and finding ids, the name pass@1).
 """
-import html, json, os, re, sys
+import argparse, html, json, os, re, sys
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 from analysis import agy_slice, charts, configs, dataset, docs_index, luna_rescue, page as pagew, raw_runs, report, summarize, terra_priority
 from analysis.summarize import ROOT, RES
 
@@ -119,7 +122,9 @@ def page_numbers_missing(page, allow):
     return [f"page: number {n} is visible but not in the embedded data block" for n in sorted(out)]
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args([] if argv is None else argv)
     fails = []; checked = 0
     s, tab, man = summarize.build()
     ds = dataset.build(s)
@@ -196,4 +201,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

@@ -1,14 +1,17 @@
 """Draw the report charts as plain SVG from results/dataset.json. Standard library only; no model calls."""
+import argparse
 import math
 import os
 import re
+import sys
 import textwrap
 from xml.sax.saxutils import escape
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 from analysis import configs, dataset
 from analysis.labels import DISP, TESTS, plabel
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "report", "charts")
 FONT = "font-family='var(--font-body, Inter, system-ui, sans-serif)'"
 INK, MUTED, GRID, PLATE = "var(--fg)", "var(--muted)", "var(--line)", "var(--panel)"
@@ -597,7 +600,9 @@ def build(ds=None, names=None):
     return {name: body.replace(">", ">" + token_style(), 1) if body else body for name, body in charts.items()}
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args([] if argv is None else argv)
     from bench.run import write_file_atomic
     charts = build()
     for name, body in charts.items():
@@ -624,7 +629,7 @@ def explorer_family_label(r):
 def explorer_marker(r, x, y, radius=6):
     """Vendor shape, effort size, mode fill. All paint comes from tokens."""
     col = explorer_colour(r)
-    attrs = f'fill="{PLATE if r["mode"] in ("fast", "bare") else attr(col)}" stroke="{attr(col)}" stroke-width="2"'
+    attrs = f'fill="{attr(PLATE if r["mode"] in ("fast", "bare") else col)}" stroke="{attr(col)}" stroke-width="2"'
     if r["mode"] == "bare": attrs += ' stroke-dasharray="3 2"'
     if r["mode"] == "pipeline": return f'<rect x="{x-radius:.2f}" y="{y-radius:.2f}" width="{2*radius}" height="{2*radius}" {attrs}/>'
     if r["family"] == "Codex": return f'<path d="M{x:.2f} {y-radius:.2f}l{radius} {radius}l{-radius} {radius}l{-radius} {-radius}Z" {attrs}/>'
@@ -726,4 +731,4 @@ def explorer_svg(exp, width=760):
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

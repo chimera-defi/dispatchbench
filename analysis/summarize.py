@@ -3,13 +3,18 @@
 Every number in the README and the report comes from dataset.json, and every summary number is computed here
 from rows in results/. Codex dollar figures are proxies (token counts x list price); Claude and Grok dollar figures are the
 CLI's measured total_cost_usd."""
+import argparse
 import hashlib
 import io
 import json
 import os
 import statistics
+import sys
 from collections import Counter, defaultdict
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 from analysis.stats import hier_boot, paired_boot_many, p90
 from analysis.labels import DISP, plabel, pshort, span
 from analysis.rawindex import read_bytes
@@ -670,7 +675,9 @@ def build():
     return s, tables(s), manifest(rows, agent, s)
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args([] if argv is None else argv)
     from bench.run import write_file_atomic
     s, tab, man = build()
     write_file_atomic(os.path.join(RES, "report", "tables.md"), tab)
@@ -936,4 +943,4 @@ def tables(s):
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

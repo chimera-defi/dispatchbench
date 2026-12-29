@@ -1,5 +1,6 @@
 """Share card: results/report/og.png (1200x630), the hero chart beside the title and the takeaway, drawn by headless Chrome.
 Skipped with a message, keeping the committed PNG, when Chrome is missing or fails. Run by `make report`."""
+import argparse
 import os
 import shutil
 import struct
@@ -8,11 +9,12 @@ import sys
 import tempfile
 import zlib
 from html import escape
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 from analysis import dataset
 from bench.run import write_file_atomic
 from bench.sandbox_env import sandbox_env
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "report", "og.png")
 KEYWORD = b"og-input-key"
 TITLE = "DispatchBench: which model should a coding task go to?"
@@ -120,5 +122,11 @@ def build():
     print(f"og.png: {len(data):,} bytes -> {os.path.relpath(OUT, ROOT)}"); return 0
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args([] if argv is None else argv)
+    return build()
+
+
 if __name__ == "__main__":
-    sys.exit(build())
+    sys.exit(main(sys.argv[1:]))
