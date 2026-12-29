@@ -1,6 +1,7 @@
 """Generated reports refuse linked outputs and linked source rows."""
 import io
 from contextlib import redirect_stdout
+from pathlib import Path
 
 import pytest
 
@@ -184,3 +185,37 @@ def test_audit_raw_runs_unreadable_reports_one_failure(tmp_path, monkeypatch):
     assert buf.getvalue().count("FAIL ") == 1
     assert "cannot read" in buf.getvalue()
     assert "differs from what the data give" not in buf.getvalue()
+
+
+def test_asset_and_manifest_reads_refuse_linked_files(tmp_path, monkeypatch):
+    from analysis import charts, effort_pairs, og
+    from bench import effort_pairs as plan
+    from tools import check_contrast
+    victim = tmp_path / "secret.txt"
+    victim.write_text("SECRET")
+    valid_css = tmp_path / "tokens.css"
+    valid_css.write_text((Path(__file__).resolve().parents[1] / "docs" / "page" / "tokens.css").read_text())
+    root = tmp_path / "repo"
+    (root / "docs" / "page").mkdir(parents=True)
+    (root / "docs" / "page" / "tokens.css").symlink_to(valid_css)
+    monkeypatch.setattr(charts, "ROOT", str(root))
+    with pytest.raises(OSError, match="linked|symbolic"):
+        charts.token_style()
+    monkeypatch.setattr(check_contrast, "ROOT", root)
+    assert check_contrast.main([]) == 2
+    rows = tmp_path / "rows.jsonl"
+    rows.symlink_to(victim)
+    with pytest.raises(OSError, match="linked|symbolic"):
+        effort_pairs.read_rows(rows)
+    fixtures = tmp_path / "fixtures.json"
+    fixtures.symlink_to(victim)
+    with pytest.raises(OSError, match="linked|symbolic"):
+        plan.load_archive(fixtures)
+    out = tmp_path / "og.png"
+    out.symlink_to(victim)
+    monkeypatch.setattr(og, "OUT", str(out))
+    monkeypatch.setattr(og, "card_key", lambda *a: "k")
+    monkeypatch.setattr(og.dataset, "read", lambda: {"facts": {}})
+    monkeypatch.setattr(og.shutil, "which", lambda name: None)
+    assert og.build() == 0
+    assert victim.read_text() == "SECRET"

@@ -12,6 +12,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from bench.fsutil import read_regular
 from analysis import configs, dataset
+from bench.fsutil import read_regular
 from analysis.labels import DISP, TESTS, plabel
 OUT = os.path.join(ROOT, "results", "report", "charts")
 FONT = "font-family='var(--font-body, Inter, system-ui, sans-serif)'"

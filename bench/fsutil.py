@@ -4,8 +4,20 @@ import os
 import stat
 
 
+def _refuse_symlinked_parents(path):
+    cur = os.path.dirname(os.path.abspath(path))
+    while True:
+        if os.path.islink(cur):
+            raise OSError(f"refusing to read through symlinked directory {cur}")
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return
+        cur = parent
+
+
 def read_regular(path, binary=False):
     """Read a regular file only, refusing symlinks and hard links and never blocking on a FIFO."""
+    _refuse_symlinked_parents(path)
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
     try:
         st = os.fstat(fd)
