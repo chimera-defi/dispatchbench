@@ -325,3 +325,11 @@ def test_scrub_secrets_redacts_mixed_plus_space_encoding():
     key = "ABSK-Key Secret"
     out = run.scrub_secrets("x A%42SK-Key+Secret y", {"SUBQ_API_KEY": key})
     assert out == "x [REDACTED] y"
+
+
+def test_scrub_secrets_redacts_encoded_secret_after_equals():
+    import base64, urllib.parse
+    key = "ABSK-test-secret/key+123"
+    echo = base64.b64encode(urllib.parse.quote(key, safe="").encode()).decode()
+    out = run.scrub_secrets(f"token={echo}", {"SUBQ_API_KEY": key})
+    assert echo not in out and out.endswith("[REDACTED]")

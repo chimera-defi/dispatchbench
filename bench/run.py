@@ -348,7 +348,7 @@ def redact(text, key):
 
 _ENT = re.compile(r"&#[xX]?[0-9a-fA-F]+;?")
 _PCT = re.compile(r"%[0-9a-fA-F]{2}")
-_B64 = re.compile(r"[A-Za-z0-9+/_=\-]{8,}")
+_B64 = re.compile(r"[A-Za-z0-9+/_\-]{8,}={0,2}")
 _B85 = re.compile(r"[0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{8,}")
 
 
