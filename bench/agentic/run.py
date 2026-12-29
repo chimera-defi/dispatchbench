@@ -96,7 +96,8 @@ def run_claude(mid, eff, prompt, w):
     cmd = [CLAUDE, "-p", prompt, "--model", mid, "--effort", eff] + CLAUDE_FLAGS
     r = subprocess.run(cmd, env=model_env("claude"), stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=w, timeout=1500)
     res = {}; tools = {}
-    for line in (r.stdout or "").splitlines():
+    for line in jsonl_lines(r.stdout or ""):
+        line = line.rstrip("\r\n")
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
@@ -126,7 +127,8 @@ def run_codex(mid, eff, prompt, w, config=None):
     with isolated_codex_env() as env:
         r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1500)
     i, c, o, rs = [], [], [], []; tools = {}; err = None; turns = 0; deleg = 0
-    for line in (r.stdout or "").splitlines():
+    for line in jsonl_lines(r.stdout or ""):
+        line = line.rstrip("\r\n")
         try: ev = json.loads(line)
         except json.JSONDecodeError: continue
         if not isinstance(ev, dict): continue
