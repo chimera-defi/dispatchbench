@@ -450,6 +450,29 @@ def test_run_codex_retains_first_provider_stop(monkeypatch, tmp_path):
     assert res["error"] == first and B.error_kind(res) == "limit"
 
 
+def test_run_claude_tolerates_malformed_assistant_content(monkeypatch, tmp_path):
+    lines = [json.dumps({"type": "assistant", "message": {"content": 5}}),
+             json.dumps({"type": "result", "usage": {"input_tokens": 3, "output_tokens": 2}, "result": "ok"})]
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    res, _ = A.run_claude("claude-sonnet-5-5", "medium", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["in_tok"] == 3 and res["tool_calls"] == {}
+
+
+def test_run_codex_tolerates_malformed_item_type(monkeypatch, tmp_path):
+    lines = [json.dumps({"type": "item.completed", "item": {"type": ["bad"], "command": ["x"]}})]
+    monkeypatch.setattr(A.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    monkeypatch.setattr(A, "isolated_codex_env", lambda: __import__("contextlib").nullcontext({}))
+    res, _ = A.run_codex("gpt-6.1-sol", "medium", "Solve", str(tmp_path))
+    assert not res["is_error"] and res["tool_calls"] == {}
+
+
+def test_run_agy_tolerates_malformed_reply_fields(monkeypatch, tmp_path):
+    payload = {"status": "SUCCESS", "response": 5, "duration_seconds": "bad", "usage": {"input_tokens": "x"}}
+    monkeypatch.setattr(A.subprocess, "run", lambda cmd, **kw: SimpleNamespace(stdout=json.dumps(payload), stderr="", returncode=0))
+    res, _ = A.run_agy("gemini-4-argon-medium", "medium", "Solve task", str(tmp_path))
+    assert not res["is_error"] and res["in_tok"] == 0 and res["api_duration_ms"] is None
+
+
 def test_one_handles_a_deleted_tests_directory(monkeypatch, isolated_env):
     import shutil
 

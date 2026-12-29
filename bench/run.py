@@ -558,7 +558,8 @@ def _scrub(text, key):
     # JSON-escaped, URL-encoded and unicode-escaped forms (escaped surrogates included).
     if isinstance(text, str):
         try: text = json.dumps(json.loads(text), ensure_ascii=False)
-        except (ValueError, TypeError): pass
+        except (ValueError, TypeError):
+            text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
     return _scrub_text(text, key)
 
 
@@ -578,6 +579,7 @@ def _valid_token_count(value):
 
 
 def _token_count(container, key):
+    if not isinstance(container, dict): return 0
     value = container.get(key, 0)
     return value if _valid_token_count(value) else 0
 
@@ -816,9 +818,12 @@ def call_agy(mid, eff, prompt, cwd):
         error = scrub_secrets(" ".join(parts).strip() or f"agy failed (rc={r.returncode}, status={status})")[:300]
     else:
         error = None
+    dur_ms = duration_ms(dur_s, 1000)
+    if dur_ms is None:
+        dur_ms = duration_ms(d.get("duration_ms"))
     return scrub_data(dict(wall_s=wall, text=scrub_secrets(response_text), is_error=bad,
                 error=error, error_type="infrastructure" if bad else "model",
-                api_duration_ms=duration_ms(dur_s, 1000),
+                api_duration_ms=dur_ms,
                 in_tok=_token_count(u, "input_tokens"), cached_tok=_token_count(u, "cache_read_tokens"), cache_write_tok=0,
                 out_tok=_token_count(u, "output_tokens"), reasoning_tok=_token_count(u, "thinking_tokens"),
                 cost_usd=None, cost_kind="subscription (tokens reported, no dollars)", turns=_whole_number(d.get("num_turns")))), scrub_secrets(r.stdout)
@@ -898,7 +903,8 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     body = json.dumps({"model": mid, "messages": [{"role": "user", "content": prompt}], **({"max_tokens": cap} if cap else {})}).encode()
     req = _json_request(SUBQ_URL if subq else BEDROCK_URL, body, key)
     res = dict(text="", is_error=True, error=None, error_type="infrastructure", in_tok=0, cached_tok=0, cache_write_tok=0, out_tok=0, reasoning_tok=0,
-               cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap)
+               cost_usd=None, cost_kind=f"list price x tokens (${pin:.2f}/${pout:.2f} per 1M)", http_status=None, finish_reason=None, max_tokens=cap,
+               reasoning_chars=0)
     t = time.monotonic(); raw = ""
     try:
         with urllib.request.urlopen(req, timeout=1200) as r:
@@ -922,8 +928,7 @@ def call_bedrock(mid, eff, prompt, cwd, cli="bedrock"):
     except (ValueError, KeyError, IndexError, TypeError):
         res["error"] = ("unparseable reply: " + raw)[:300]
         return res, raw
-    msg = ch.get("message") or {}
-    if not isinstance(msg, dict): msg = {}
+    msg = ch.get("message") if isinstance(ch.get("message"), dict) else {}
     content = msg.get("content") if isinstance(msg.get("content"), str) else ""
     usage = _usage_tokens(u)
     if usage is None:

@@ -25,6 +25,20 @@ def test_stream_http_error_scrubs_escaped_key(tmp_path, monkeypatch):
     assert key not in res["error"] and esc not in res["error"] and "[REDACTED]" in res["error"]
 
 
+def test_stream_plain_text_http_error_scrubs_escaped_key(tmp_path, monkeypatch):
+    key = "ABSK-fake/key+with=chars=="
+    kf = tmp_path / "k.env"; kf.write_text(f"SUBQ_API_KEY={key}\n")
+    monkeypatch.setattr(run, "SUBQ_KEY_FILE", str(kf)); monkeypatch.setattr(run, "subq_spend", lambda *a, **k: 0.0)
+    esc = "\\u%04x" % ord(key[0]) + key[1:]
+    body = ("Forbidden: echo " + esc).encode()
+    def boom(req, timeout):
+        raise urllib.error.HTTPError(run.SUBQ_URL, 403, "Forbidden", {}, io.BytesIO(body))
+    monkeypatch.setattr(run.urllib.request, "urlopen", boom)
+    res, _ = run.call_subq_stream("subq-savant-1.4", "hi")
+    assert res["is_error"] and res["http_status"] == 403
+    assert key not in res["error"] and esc not in res["error"] and "[REDACTED]" in res["error"]
+
+
 def test_subq_spend_counts_previous_attempts(tmp_path):
     row = {"cli": "subq", "cost_usd": 1.25, "previous_attempt": {
         "cli": "subq", "cost_usd": 0.75, "previous_attempt": {"cli": "subq", "cost_usd": 0.5}}}

@@ -107,7 +107,7 @@ def run_claude(mid, eff, prompt, w):
                 if isinstance(c, dict) and c.get("type") == "tool_use" and isinstance(c.get("name"), str): tools[c["name"]] = tools.get(c["name"], 0) + 1
         if ev.get("type") == "result": res = ev
     u = res.get("usage") if isinstance(res.get("usage"), dict) else {}
-    err_text = scrub_secrets(r.stderr or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout)
+    err_text = scrub_secrets((r.stderr or "") or (res.get("result") if isinstance(res.get("result"), str) else "") or r.stdout)
     return scrub_data(dict(in_tok=_token_sum(_token_count(u, "input_tokens"), _token_count(u, "cache_creation_input_tokens"), _token_count(u, "cache_read_input_tokens")),
                 cached_tok=_token_count(u, "cache_read_input_tokens"), cache_write_tok=_token_count(u, "cache_creation_input_tokens"),
                 out_tok=_token_count(u, "output_tokens"), cost_usd=_cost_or_none(res.get("total_cost_usd")), cost_kind="measured (CLI total_cost_usd)",
