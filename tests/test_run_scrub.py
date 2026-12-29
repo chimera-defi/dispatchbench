@@ -375,3 +375,10 @@ def test_scrub_secrets_redacts_key_echo_split_by_separators():
         echo = sep.join(key)
         out = run.scrub_secrets(f"echo {echo} end", {"BENCH_KEY": key})
         assert echo not in out and "[REDACTED]" in out, repr(sep)
+
+def test_scrub_secrets_redacts_key_split_by_separators_with_encoded_chars():
+    key = "sk-fake-key-123456"
+    from urllib.parse import quote
+    for echo in ("%73" + " " + " ".join(key[1:]), quote(key[0]) + " " + " ".join(key[1:])):
+        out = run.scrub_secrets(f"echo {echo} end", {"BENCH_KEY": key})
+        assert echo not in out and "[REDACTED]" in out

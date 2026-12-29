@@ -529,7 +529,7 @@ _SEP = r"(?:%[0-9a-fA-F]{2}|&#[xX]?[0-9a-fA-F]+;?|[^\w]|_|[0-9])*?"
 def _redact_split(text, key):
     if not key:
         return text
-    pat = re.escape(key[0]) + "".join(_SEP + re.escape(ch) for ch in key[1:])
+    pat = _encoded_char_pattern(key[0]) + "".join(_SEP + _encoded_char_pattern(ch) for ch in key[1:])
     try:
         return re.sub(pat, "[REDACTED]", text)
     except re.error:
