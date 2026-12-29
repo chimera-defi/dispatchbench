@@ -333,3 +333,23 @@ def test_scrub_secrets_redacts_encoded_secret_after_equals():
     echo = base64.b64encode(urllib.parse.quote(key, safe="").encode()).decode()
     out = run.scrub_secrets(f"token={echo}", {"SUBQ_API_KEY": key})
     assert echo not in out and out.endswith("[REDACTED]")
+
+
+def test_scrub_secrets_redacts_wide_encoded_echoes():
+    import base64
+    key = "ABSK-wide-secret/key+1"
+    enc = {
+        "utf16 b64": lambda s: base64.b64encode(s.encode("utf-16-le")).decode(),
+        "utf16 hex": lambda s: s.encode("utf-16-le").hex(),
+        "utf16be b64": lambda s: base64.b64encode(s.encode("utf-16-be")).decode(),
+        "utf32 urlsafe": lambda s: base64.urlsafe_b64encode(s.encode("utf-32-le")).decode(),
+        "utf16 b32": lambda s: base64.b32encode(s.encode("utf-16-le")).decode(),
+        "utf16 b85": lambda s: base64.b85encode(s.encode("utf-16-le")).decode(),
+        "pct utf16hex": lambda s: "".join(f"%{b:02x}" for b in s.encode("utf-16-le").hex().encode()),
+    }
+    for name, f in enc.items():
+        echo = f(key)
+        out = run.scrub_secrets(f"x {echo} y", {"SUBQ_API_KEY": key})
+        assert echo not in out and "[REDACTED]" in out, name
+    from bench.sandbox_env import redact_secret
+    assert "[REDACTED]" in redact_secret(f"echo {enc['utf16 b64'](key)} end", key)

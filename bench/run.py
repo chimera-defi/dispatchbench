@@ -388,31 +388,53 @@ def _printable(text):
     return not any(ord(c) < 32 or 0x7f <= ord(c) < 0xa0 or c == "\ufffd" for c in text)
 
 
-def _b64_text(text, urlsafe):
+WIDE = ("utf-8", "utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be")
+
+
+def _first_texts(raw):
+    """Every decoding of raw bytes across UTF-8 and the wide forms; printable ones first, then the first decodable."""
+    out, fallback = [], None
+    for enc in WIDE:
+        try:
+            text = raw.decode(enc)
+        except (UnicodeDecodeError, LookupError):
+            continue
+        if _printable(text):
+            out.append(text)
+        elif fallback is None:
+            fallback = text
+    if fallback is not None:
+        out.append(fallback)
+    return out
+
+
+def _b64_texts(text, urlsafe):
     t = text.strip()
-    if not t: return None
+    if not t: return
     pad = "=" * (-len(t) % 4)
     try:
         raw = base64.b64decode(t + pad, altchars=b"-_" if urlsafe else None, validate=True)
-        return raw.decode("utf-8")
     except Exception:
-        return None
+        return
+    yield from _first_texts(raw)
 
 
-def _b32_text(text):
+def _b32_texts(text):
     t = re.sub(r"[^A-Z2-7=]", "", text.upper()).rstrip("=")
-    if not t: return None
+    if not t: return
     try:
-        return base64.b32decode(t + "=" * (-len(t) % 8)).decode("utf-8")
+        raw = base64.b32decode(t + "=" * (-len(t) % 8))
     except Exception:
-        return None
+        return
+    yield from _first_texts(raw)
 
 
-def _b85_text(text):
+def _b85_texts(text):
     try:
-        return base64.b85decode(text.encode("ascii")).decode("utf-8")
+        raw = base64.b85decode(text.encode("ascii"))
     except Exception:
-        return None
+        return
+    yield from _first_texts(raw)
 
 
 def _decoded_variants(text):
@@ -429,13 +451,14 @@ def _decoded_variants(text):
     out.append(codecs.encode(text, "rot13"))
     try:
         raw = bytes.fromhex(text)
-        out.append(raw.decode("utf-8"))
     except Exception:
-        pass
+        raw = None
+    if raw is not None:
+        out.extend(_first_texts(raw))
     for urlsafe in (False, True):
-        out.append(_b64_text(text, urlsafe))
-    out.append(_b32_text(text))
-    out.append(_b85_text(text))
+        out.extend(_b64_texts(text, urlsafe))
+    out.extend(_b32_texts(text))
+    out.extend(_b85_texts(text))
     out.append(text[::-1])
     for cand in out:
         if cand and cand != text and _printable(cand):
@@ -470,14 +493,17 @@ def _redact_pattern(text, key, pattern):
         span = text[a:b]
         if pattern is _ENT:
             plain = _entity_text(span)
+            if plain is None:
+                continue
+            plains = [plain]
         elif pattern is _PCT:
             raw = _percent_bytes(span)
-            plain = None if raw is None else raw.decode("utf-8", "replace")
+            if raw is None:
+                continue
+            plains = _first_texts(raw) or [raw.decode("utf-8", "replace")]
         else:
-            plain = span
-        if plain is None:
-            continue
-        if key in plain or _chain_hits(plain, key):
+            plains = [span]
+        if any(key in p or _chain_hits(p, key) for p in plains):
             out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     out.append(text[pos:])
     return "".join(out)
