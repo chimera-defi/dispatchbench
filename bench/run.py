@@ -523,7 +523,7 @@ def _encoded_char_pattern(ch):
         return rf"(?:{literal}|{ent})"
 
 
-_SEP = r"(?:%[0-9a-fA-F]{2}|&#[xX]?[0-9a-fA-F]+;?|[^\w]|_|[0-9])*?"
+_SEP = r"(?:\\.|%[0-9a-fA-F]{2}|&#[xX]?[0-9a-fA-F]+;?|[^\w]|_|[0-9])*?"
 
 
 def _redact_split(text, key):

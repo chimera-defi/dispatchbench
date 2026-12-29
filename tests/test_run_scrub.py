@@ -382,3 +382,12 @@ def test_scrub_secrets_redacts_key_split_by_separators_with_encoded_chars():
     for echo in ("%73" + " " + " ".join(key[1:]), quote(key[0]) + " " + " ".join(key[1:])):
         out = run.scrub_secrets(f"echo {echo} end", {"BENCH_KEY": key})
         assert echo not in out and "[REDACTED]" in out
+
+
+def test_scrub_secrets_redacts_key_echo_split_by_escaped_separators():
+    key = "sk-fake-key-123456"
+    expected = json.dumps({"error": "echo [REDACTED] end"})
+    for sep in ("\\n", "\\t", "\\x20", "\\u0020"):
+        text = json.dumps({"error": "echo " + sep.join(key) + " end"})
+        assert run.scrub_secrets(text, {"BENCH_KEY": key}) == expected, repr(sep)
+        assert run._scrub(text, key) == expected, repr(sep)
