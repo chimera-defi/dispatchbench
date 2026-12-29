@@ -29,7 +29,11 @@ def rows_for(kind, d):
     if not os.path.isdir(d):
         raise SystemExit(f"inkling_export: run directory not found: {d}")
     rawdir = os.path.join(RES, "inkling", "raw-" + kind)
-    if not colab: os.makedirs(rawdir, exist_ok=True)  # the Colab raw files already live in inkling/colab-l4
+    if not colab:
+        try:
+            R.ensure_private_dir(rawdir, 0o700)
+        except OSError as exc:
+            raise SystemExit(f"inkling_export: cannot create raw output directory {rawdir}: {exc}")
     try:
         names = os.listdir(d)
     except OSError as exc:
@@ -59,7 +63,7 @@ def rows_for(kind, d):
         if not colab:
             try:
                 data = R.read_regular(f"{d}/{pid}.raw.txt", binary=True)
-                R.write_file_atomic(f"{rawdir}/{pid}.raw.txt", data, mode=0o644)
+                R.write_file_atomic(f"{rawdir}/{pid}.raw.txt", data, mode=0o600)
             except OSError as exc:
                 raise SystemExit(f"inkling_export: cannot copy raw output for {pid}: {exc}")
     if out and rows:

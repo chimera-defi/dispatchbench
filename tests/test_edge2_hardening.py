@@ -81,6 +81,27 @@ def test_inkling_export_rejects_missing_and_empty_run_dirs(tmp_path, monkeypatch
         inkling_export.rows_for("primary", str(empty))
 
 
+def test_inkling_export_refuses_linked_raw_parent_and_writes_private_raw_output(tmp_path, monkeypatch):
+    monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
+    src = tmp_path / "src"; src.mkdir()
+    pid = "p01_overlap_minutes"
+    (src / f"{pid}.result.json").write_text(json.dumps({"wall_s": 1.0}))
+    (src / f"{pid}.raw.txt").write_text("RAW OUTPUT")
+    outside = tmp_path / "outside"; outside.mkdir()
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "inkling").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(SystemExit, match="cannot create raw output directory"):
+        inkling_export.rows_for("primary", str(src))
+    assert list(outside.iterdir()) == []
+
+    (tmp_path / "results" / "inkling").unlink()
+    inkling_export.rows_for("primary", str(src))
+    rawdir = tmp_path / "results" / "inkling" / "raw-primary"
+    assert rawdir.stat().st_mode & 0o777 == 0o700
+    raw = rawdir / f"{pid}.raw.txt"
+    assert raw.stat().st_mode & 0o777 == 0o600 and raw.read_text() == "RAW OUTPUT"
+
+
 def test_trim_export_rejects_malformed_rows(tmp_path, monkeypatch):
     cache = tmp_path / "trim"; cache.mkdir()
     monkeypatch.setattr(arms, "CACHE", str(cache))
