@@ -388,13 +388,31 @@ def _printable(text):
     return not any(ord(c) < 32 or 0x7f <= ord(c) < 0xa0 or c == "\ufffd" for c in text)
 
 
+WIDE = ("utf-8", "utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be")
+
+
+def _first_text(raw):
+    """A decoding of raw bytes: UTF-8 first, then the wide forms, preferring one with printable text."""
+    fallback = None
+    for enc in WIDE:
+        try:
+            text = raw.decode(enc)
+        except (UnicodeDecodeError, LookupError):
+            continue
+        if _printable(text):
+            return text
+        if fallback is None:
+            fallback = text
+    return fallback
+
+
 def _b64_text(text, urlsafe):
     t = text.strip()
     if not t: return None
     pad = "=" * (-len(t) % 4)
     try:
         raw = base64.b64decode(t + pad, altchars=b"-_" if urlsafe else None, validate=True)
-        return raw.decode("utf-8")
+        return _first_text(raw)
     except Exception:
         return None
 
@@ -403,14 +421,16 @@ def _b32_text(text):
     t = re.sub(r"[^A-Z2-7=]", "", text.upper()).rstrip("=")
     if not t: return None
     try:
-        return base64.b32decode(t + "=" * (-len(t) % 8)).decode("utf-8")
+        raw = base64.b32decode(t + "=" * (-len(t) % 8))
+        return _first_text(raw)
     except Exception:
         return None
 
 
 def _b85_text(text):
     try:
-        return base64.b85decode(text.encode("ascii")).decode("utf-8")
+        raw = base64.b85decode(text.encode("ascii"))
+        return _first_text(raw)
     except Exception:
         return None
 
@@ -429,7 +449,9 @@ def _decoded_variants(text):
     out.append(codecs.encode(text, "rot13"))
     try:
         raw = bytes.fromhex(text)
-        out.append(raw.decode("utf-8"))
+        wide = _first_text(raw)
+        if wide is not None:
+            out.append(wide)
     except Exception:
         pass
     for urlsafe in (False, True):
@@ -472,7 +494,7 @@ def _redact_pattern(text, key, pattern):
             plain = _entity_text(span)
         elif pattern is _PCT:
             raw = _percent_bytes(span)
-            plain = None if raw is None else raw.decode("utf-8", "replace")
+            plain = None if raw is None else _first_text(raw) or raw.decode("utf-8", "replace")
         else:
             plain = span
         if plain is None:
