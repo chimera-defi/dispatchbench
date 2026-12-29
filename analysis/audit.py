@@ -17,6 +17,7 @@ import argparse, html, json, os, re, sys
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
+from bench.fsutil import read_regular
 from analysis import agy_slice, charts, configs, dataset, docs_index, luna_rescue, page as pagew, raw_runs, report, summarize, terra_priority
 from analysis.summarize import ROOT, RES
 
@@ -27,7 +28,7 @@ NUM = re.compile(r"(?<![\w.\-/^])(\d+(?:[.,]\d+)*)(?!\d|\.\d|[\-‑]\w)")
 def same(label, want, path, fails):
     if os.path.exists(path):
         try:
-            have = open(path).read()
+            have = read_regular(path)
         except (OSError, UnicodeDecodeError) as exc:
             fails.append(f"{label}: cannot read {os.path.relpath(path, ROOT)}: {exc}")
             return 1
@@ -69,7 +70,7 @@ def template_literals(paths=None):
     out = []
     for path in paths or (report.README_TEMPLATE, report.TEMPLATE, report.PAGE_TEMPLATE, report.ERGO_TEMPLATE, *PAGE_HTML):
         try:
-            text = open(path).read()
+            text = read_regular(path)
         except (OSError, UnicodeDecodeError) as exc:
             raise SystemExit(f"audit: cannot read {os.path.relpath(path, ROOT)}: {exc}")
         if path.endswith(".html"): text = visible(text)
@@ -133,7 +134,7 @@ def main(argv=None):
     if os.path.exists(have_manifest):
         checked += 1
         try:
-            current = json.load(open(have_manifest))
+            current = json.loads(read_regular(have_manifest))
         except (OSError, ValueError) as exc:
             fails.append(f"manifest: cannot read results/manifest.json: {exc}")
         else:
@@ -156,7 +157,11 @@ def main(argv=None):
     checked += same("page", page, report.PAGE, fails)
     checked += same("ergo page", ergo, report.ERGO_PAGE, fails)
 
-    raw = raw_runs.OUTPUT.read_text() if raw_runs.OUTPUT.exists() else ""
+    try:
+        raw = read_regular(str(raw_runs.OUTPUT)) if raw_runs.OUTPUT.exists() else ""
+    except OSError as exc:
+        fails.append(f"raw runs: cannot read {os.path.relpath(raw_runs.OUTPUT, ROOT)}: {exc}")
+        raw = None
     if raw != raw_runs.render(): fails.append("raw runs: docs/RAW_RUNS.md differs from what the data give (run make report)")
     checked += 1
     for path in docs_index.BLOCKS:  # the results/ index and the SETUP lanes tables are rebuilt from the row files
@@ -177,7 +182,7 @@ def main(argv=None):
     checked += 1
 
     try:
-        allow = json.load(open(ALLOW))
+        allow = json.loads(read_regular(ALLOW))
         if not isinstance(allow, list) or any(not isinstance(a, dict) or not isinstance(a.get("name"), str) or not isinstance(a.get("regex"), str) for a in allow):
             raise ValueError("expected a list of {name, regex} objects")
         for a in allow:
