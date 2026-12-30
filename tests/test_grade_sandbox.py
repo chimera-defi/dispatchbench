@@ -176,3 +176,17 @@ def test_grade_source_reports_results_without_out_or_time(monkeypatch, tmp_path)
         monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: next(seq))
         got = grade.grade_source("p99", str(src))
         assert got["outcome"] == "crash" and "malformed" in got["detail"]
+
+
+def test_untrusted_sandbox_text_is_scrubbed_before_it_reaches_grade_rows(monkeypatch, tmp_path):
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "supersecretXYZ")
+    src = tmp_path / "cand.py"
+    src.write_text("import os, signal\ndef solve(x):\n    os.write(2, b'stderr supersecretXYZ\\n')\n    os.kill(os.getpid(), signal.SIGKILL)\n")
+    res, status = grade.run_sandbox(str(src), "solve", [[1]], 10)
+    assert "supersecretXYZ" not in status and "stderr" in status
+
+    src.write_text("def solve(x):\n    raise RuntimeError('err supersecretXYZ')\n")
+    _task(monkeypatch, small=[[2]], big=[])
+    monkeypatch.setattr(grade, "expected_for", lambda pid: {"small": [4], "big": [], "ref_s": []})
+    got = grade.grade_source("p99", str(src))
+    assert got["outcome"] == "crash" and "supersecretXYZ" not in got["detail"] and "[REDACTED]" in got["detail"]
