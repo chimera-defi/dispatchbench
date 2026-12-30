@@ -312,6 +312,14 @@ def test_scrub_secrets_redacts_single_and_nested_encodings():
         assert not missed, (key, missed)
 
 
+def test_scrub_secrets_redacts_rot13_echo_of_non_ascii_key():
+    import codecs
+    key = "ABSK-café-key+1"
+    echo = codecs.encode(key, "rot13")
+    out = run.scrub_secrets(f"x {echo} y", {"SUBQ_API_KEY": key})
+    assert echo not in out and "[REDACTED]" in out
+
+
 def test_scrub_secrets_keeps_ordinary_text_and_non_strings():
     env = {"SUBQ_API_KEY": "ABSK-test-secret/key+123"}
     enc = _encoders()
