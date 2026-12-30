@@ -621,7 +621,23 @@ def _b85_wrapped_values(key):
     return sorted({base64.b85encode(raw).decode("ascii") for raw in raws if raw}, key=len, reverse=True)
 
 
+def _redact_rot13(text, key):
+    rotated = codecs.encode(text, "rot13")
+    out, pos, start = [], 0, 0
+    while True:
+        i = rotated.find(key, start)
+        if i < 0:
+            break
+        out.append(text[pos:i]); out.append("[REDACTED]")
+        pos = start = i + len(key)
+    if not out:
+        return text
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def _redact_runs(text, key):
+    text = _redact_rot13(text, key)
     text = re.sub("".join(_encoded_char_pattern(ch) for ch in key), "[REDACTED]", text)
     text = _redact_split(text, key)
     text = _redact_split(text, key[::-1])
