@@ -416,7 +416,7 @@ def where(e, rest, chart_bodies):
     if e["source"] == "price-speed": return "price and speed table (#price-speed)"
     if e["source"] == "rescue":
         from analysis import page  # lazy: page imports labels, which imports this module
-        shown = page.NAME.get(e["config"])
+        shown = page.NAME.get(e["config"]) or display(e["config"])
         if shown and shown in rest: return "charts and tables"
     return "only here"
 
