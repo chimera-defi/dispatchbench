@@ -433,6 +433,18 @@ def test_agy_slice_rejects_bad_cache_rows_and_escapes_cells(tmp_path, monkeypatc
     assert "| hydrogen-low | p01 r1 | 2026-01-01 00:00:00 | bad &#124; cell next |" in out
 
 
+def test_agy_slice_rejects_cache_rows_without_boolean_is_error(tmp_path, monkeypatch):
+    from analysis import agy_slice
+    calls = tmp_path / "cache" / "calls"
+    calls.mkdir(parents=True)
+    monkeypatch.setattr(agy_slice, "ROOT", str(tmp_path))
+    row = {"cli": "agy", "config": "hydrogen-low", "in_tok": 1, "out_tok": 2,
+           "reasoning_tok": 0, "wall_s": 1.0}
+    (calls / "a.json").write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="is_error must be a boolean"):
+        agy_slice.stops_and_usage()
+
+
 def test_retired_caller_constants_match_the_commit_that_held_them():
     """docs/SETUP.md and the conditions table quote the retired callers from configs.RETIRED_CALLERS; this checks them against git history."""
     gone = configs.RETIRED_CALLERS
