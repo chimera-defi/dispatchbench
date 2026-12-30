@@ -95,6 +95,50 @@ const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
     out = json.loads(node('-e', script))
     assert out['result'] == {'plan': 'brief', 'fix': 'fixed', 'remaining': [], 'screenshots': []}
     assert 'triage' in out['calls'] and 'fix:codex' in out['calls']
+
+def test_page_review_quotes_paths_in_codex_command(tmp_path):
+    repo = tmp_path / 'repo with space'
+    scratch = tmp_path / "scratch with 'quote'"
+    repo.mkdir()
+    scratch.mkdir()
+    (scratch / 'fix-brief.md').write_text('brief\n')
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    codex = bin_dir / 'codex'
+    codex.write_text('#!/bin/sh\ncat >/dev/null\necho done\n')
+    codex.chmod(0o755)
+    captured = tmp_path / 'captured.json'
+    script = r'''
+const fs = require('fs');
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+const src = fs.readFileSync('.claude/workflows/page-review.js', 'utf8').replace(/^export const meta/m, 'const meta');
+let fixPrompt = '';
+const finding = {section: 'Part A', severity: 'wrong', what: 'w', why: 'y', where: 'f:1', fix: 'f'};
+const agent = async (prompt, opts) => {
+  if (opts.label === 'review:1') return {findings: [finding], screenshots: []};
+  if (opts.label === 'review:consolidate') return {findings: [], screenshots: []};
+  if (opts.label === 'triage') return 'brief';
+  if (opts.label === 'fix:codex') { fixPrompt = prompt; return 'fixed'; }
+  return {findings: [], screenshots: []};
+};
+const args = JSON.parse(process.env.ARGS_JSON);
+const parallel = async (fns) => Promise.all(fns.map(f => f()));
+const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
+(async () => {
+  await run(args, agent, () => {}, () => {}, parallel);
+  fs.writeFileSync(process.env.OUT_JSON, JSON.stringify({fixPrompt}));
+})();
+'''
+    env = {**os.environ, 'ARGS_JSON': json.dumps({'repo': str(repo), 'scratch': str(scratch), 'sections': ['Part A']}),
+           'OUT_JSON': str(captured)}
+    node('-e', script, env=env)
+    prompt = json.loads(captured.read_text())['fixPrompt']
+    cmd = re.search(r'Turn 1: `([^`]+)`', prompt).group(1)
+    run_env = {**os.environ, 'PATH': f'{bin_dir}:{os.environ["PATH"]}'}
+    done = subprocess.run(['bash', '-c', cmd], env=run_env, text=True, capture_output=True)
+    assert done.returncode == 0, done.stderr
+    assert (scratch / 'codex-t1.jsonl').read_text() == 'done\n'
+
 def test_page_converge_requires_two_clean_rounds():
     script = r'''
 const fs = require('fs');

@@ -13,16 +13,22 @@ export const meta = {
 // Defaults match dispatchbench; override any of them via args.
 const A = args || {}
 const REPO = A.repo
-if (!REPO) throw new Error('pass args.repo: the bench checkout path')
+if (typeof REPO !== 'string' || !REPO.trim()) throw new Error('pass args.repo: the bench checkout path')
 const URL = A.url || 'http://127.0.0.1:8765/page.html'
 const OUT = A.scratch || `${REPO}/.review`
-const TURNS = A.codexTurns || 5
+if (typeof OUT !== 'string' || !OUT.trim()) throw new Error('args.scratch must be a non-empty path')
+const TURNS = A.codexTurns ?? 5
+if (!Number.isInteger(TURNS) || TURNS < 1) throw new Error('args.codexTurns must be a positive integer')
 const SECTIONS = A.sections || [
   'top summary, "How it was run", "Problems by round", "Exact commands"',
   '"Cost vs accuracy" (every chart in it) and "Where they fail"',
   '"Results" (verdicts, full table), "Token floor", "Pipelines"',
   '"More charts"/Explorer, Caveats, Code quality, Codex fast mode and xhigh, Appendix',
 ]
+if (!Array.isArray(SECTIONS) || !SECTIONS.length || SECTIONS.some(s => typeof s !== 'string' || !s.trim())) {
+  throw new Error('args.sections must be a non-empty list of strings')
+}
+const shq = s => `'${String(s).replace(/'/g, "'\\''")}'`
 
 const FINDINGS = {
   type: 'object',
@@ -95,7 +101,7 @@ Return the brief path, then accepted/rejected counts and one line per rejected i
 phase('Fix')
 const fix = await agent(
   `Steer Codex to apply ${OUT}/fix-brief.md in ${REPO}; you guide and verify, you do not write the fixes.
-Turn 1: \`cd ${REPO} && codex exec -m gpt-6.1-sol -c model_reasoning_effort=high -c service_tier=priority -s workspace-write --skip-git-repo-check --json - < ${OUT}/fix-brief.md > ${OUT}/codex-t1.jsonl 2>&1\`; find the thread id in the log;
+Turn 1: \`cd ${shq(REPO)} && codex exec -m gpt-6.1-sol -c model_reasoning_effort=high -c service_tier=priority -s workspace-write --skip-git-repo-check --json - < ${shq(`${OUT}/fix-brief.md`)} > ${shq(`${OUT}/codex-t1.jsonl`)} 2>&1\`; find the thread id in the log;
 later turns: \`codex exec resume <thread> -c sandbox_mode=workspace-write ... --json - < nudge.md\`. At most ${TURNS} Codex turns.
 After each turn: read git diff, run make report, the audit, the tests; nudge only on real gaps with exact output. Never assert a quota block without the exact error text.
 When done, commit yourself (Codex cannot write git metadata) as the repo's configured author with the trailer "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>".
