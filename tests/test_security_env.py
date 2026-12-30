@@ -25,6 +25,26 @@ def test_grade_py_is_unchanged_against_pin():
     grade_all.check_grader()
 
 
+def test_grade_all_scrubs_host_secrets_from_grade_details(monkeypatch, tmp_path):
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t-leak-value")
+    def fake_run(cmd, **kw):
+        return SimpleNamespace(stdout=json.dumps({"outcome": "crash", "detail": "small case 0: RuntimeError: s3cr3t-leak-value"}))
+    monkeypatch.setattr(grade_all.subprocess, "run", fake_run)
+    g = grade_all.grade_text("p01", "def f(): pass\n")
+    assert "s3cr3t-leak-value" not in g["detail"] and "[REDACTED]" in g["detail"]
+
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "crash", "detail": "small case 0: s3cr3t-leak-value"})
+    out = tmp_path / "rows.jsonl"
+    entry = {"ts": "2026-12-15T00:00:00+00:00", "phase": "main", "config": "haiku-low", "cli": "claude",
+             "cli_version": "test", "model": "claude-haiku-5-5", "effort": "low", "problem": "p01_overlap_minutes",
+             "repeat": 1, "lanes": 1, "wall_s": 1.0, "is_error": False, "error": None,
+             "text": "```python\ndef f():\n    return 1\n```"}
+    grade_all.main([entry], out)
+    row = json.loads(out.read_text())
+    assert "s3cr3t-leak-value" not in row["grade_detail"] and "[REDACTED]" in row["grade_detail"]
+
+
 def test_agentic_pytest_environment_has_no_secrets(monkeypatch, tmp_path):
     monkeypatch.setenv("FAKE_SECRET_TOKEN", "s3cr3t")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
