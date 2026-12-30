@@ -65,7 +65,18 @@ def _file_json(path):
 
 
 def _jsonl_file(path):
-    return [json.loads(line) for line in jsonl_lines(_file_text(path)) if line.strip()]
+    rows = []
+    for no, line in enumerate(jsonl_lines(_file_text(path)), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError as exc:
+            raise SystemExit(f"dataset: {os.path.relpath(path, ROOT)}:{no}: invalid JSON row: {exc}")
+        if not isinstance(row, dict):
+            raise SystemExit(f"dataset: {os.path.relpath(path, ROOT)}:{no}: invalid JSON row: expected a JSON object")
+        rows.append(row)
+    return rows
 
 
 def _mult(r):
