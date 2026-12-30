@@ -62,6 +62,25 @@ def test_arm_e_refuses_symlinked_results_output(tmp_path, monkeypatch):
     assert victim.read_text() == '{"problem": "p03_ledger", "repeat": 1}\n'
 
 
+def test_arm_e_rejects_invalid_history_rows(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    calls = tmp_path / "calls"
+    calls.mkdir()
+    monkeypatch.setattr(bench_run, "CALLS", str(calls))
+    monkeypatch.chdir(work)
+    for content, message in [
+        ("[1, 2]\n", "invalid row in arm_results.jsonl:1"),
+        ('{"problem":"p03_ledger","repeat":1,"haiku_cost_usd":NaN}\n', "bad haiku_cost_usd"),
+        ('{"problem":"p03_ledger","repeat":1,"haiku_cost_usd":"1"}\n', "bad haiku_cost_usd"),
+    ]:
+        (work / "arm_results.jsonl").write_text(content)
+        with pytest.raises(SystemExit, match=message):
+            runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
+
+
 def test_arm_c_refuses_symlinked_results_output(tmp_path):
     import os
     import subprocess
