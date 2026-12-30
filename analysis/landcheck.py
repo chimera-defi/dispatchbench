@@ -193,8 +193,9 @@ def _load_allow():
         raise SystemExit(f"landcheck: {ALLOW}: groups must be an object of objects")
     for group in groups.values():
         for key in ("removals", "dropped_facts", "placeholder_cells"):
-            if key in group and not isinstance(group[key], list):
-                raise SystemExit(f"landcheck: {ALLOW}: group {key} must be a list")
+            if key in group and (not isinstance(group[key], list)
+                                 or any(not isinstance(item, str) for item in group[key])):
+                raise SystemExit(f"landcheck: {ALLOW}: group {key} must be a list of strings")
     return allow
 
 
@@ -221,8 +222,8 @@ def page_integrity(base="origin/main"):
             base_used = json.loads(shown)
         except ValueError as exc:
             raise SystemExit(f"landcheck: cannot read {base}:{USED}: {exc}")
-        if not isinstance(base_used, list):
-            raise SystemExit(f"landcheck: {base}:{USED} must be a JSON list")
+        if not isinstance(base_used, list) or any(not isinstance(item, str) for item in base_used):
+            raise SystemExit(f"landcheck: {base}:{USED} must be a JSON list of strings")
         dropped = sorted(set(base_used) - (used | ergo_used))
     else:
         dropped = None
