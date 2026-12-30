@@ -224,3 +224,15 @@ def test_run_sandbox_tolerates_non_utf8_stdout_and_stderr(tmp_path):
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
     assert status == "ok"
     assert [r["out"] for r in res] == [2]
+
+
+def test_untrusted_sandbox_text_scrubs_wrapped_secret_echoes(monkeypatch, tmp_path):
+    import base64, textwrap
+    key = "sk-fake-key-1234567890ABCDEFGHIJKLMNOP"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", key)
+    wrapped = "\n".join(textwrap.wrap(base64.b64encode(key.encode()).decode(), 20))
+    src = tmp_path / "cand.py"
+    payload = ("stderr " + wrapped + "\n").encode()
+    src.write_text(f"import os, signal\ndef solve(x):\n    os.write(2, {payload!r})\n    os.kill(os.getpid(), signal.SIGKILL)\n")
+    res, status = grade.run_sandbox(str(src), "solve", [[1]], 10)
+    assert all(line not in status for line in wrapped.split("\n")) and "[REDACTED]" in status

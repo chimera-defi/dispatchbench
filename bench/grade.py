@@ -7,7 +7,7 @@ import hashlib, json, math, os, random, re, resource, select, signal, subprocess
 
 from bench import problems
 from bench.fsutil import read_regular
-from bench.sandbox_env import sandbox_env, scrub_secrets
+from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXEC = os.path.join(ROOT, "bench", "sandbox_exec.py")
@@ -35,7 +35,8 @@ def _clean(text, n):
     """Sandbox text is untrusted: scrub host-secret echoes before it can reach a grade row."""
     if not isinstance(text, str):
         text = str(text)
-    return scrub_secrets(text)[-n:]
+    from bench.run import scrub_secrets as scrub_host_secrets
+    return scrub_host_secrets(text)[-n:]
 
 
 MAX_RESULT_BYTES = 32 * 1024 * 1024
