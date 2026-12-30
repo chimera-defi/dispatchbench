@@ -140,7 +140,7 @@ def repo_tables():
     for label, rs in [(c + " ⚡", [r for r in ag if r["config"] == c]) for c in ("terra61-low-fast", "terra61-high-fast", "sol61-high-fast")] + [("sol61-high (standard, earlier rows)", base)]:
         if not rs: continue
         n = len(rs); done = [bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"])) for r in rs]; k = sum(done)
-        mult = 2 if "⚡" in label else 1
+        mult = prices()["fast_mode_multiplier"] if "⚡" in label else 1
         total = sum((((r["in_tok"] - r["cached_tok"]) * PR(r)["input"] + r["cached_tok"] * PR(r)["cached_input"] + r["out_tok"] * PR(r)["output"]) / 1e6) * mult for r in rs)
         lo, hi = wilson(k, n)
         miss = ", ".join(f"{r['task'][:2]}r{r['repeat']}" for r, ok in zip(rs, done, strict=True) if not ok) or "none"
@@ -149,11 +149,21 @@ def repo_tables():
     return out
 
 
+def prices():
+    path = os.path.join(RES, "prices.json")
+    try:
+        data = json.loads(read_bytes(path))
+        if not isinstance(data, dict): raise TypeError("prices must be an object")
+        return data
+    except (OSError, ValueError, TypeError) as exc:
+        raise SystemExit(f"cannot read {os.path.relpath(path, ROOT)}: {exc}")
+
+
 def PR(r):
     path = os.path.join(RES, "prices.json")
     try:
-        models = json.loads(read_bytes(path))["models"]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        models = prices()["models"]
+    except (KeyError, TypeError) as exc:
         raise SystemExit(f"cannot read {os.path.relpath(path, ROOT)}: {exc}")
     if r["model"] not in models:
         raise SystemExit(f"prices.json has no model {r['model']!r}")
