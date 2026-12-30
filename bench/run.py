@@ -412,7 +412,7 @@ def _region_spans(text, pattern):
         if tail < len(text) and text[tail].isspace():
             m2 = _SHORT.match(text, tail)
             if m2:
-                b2 = tail + m2.end()
+                b2 = m2.end()
                 spans.append((a, b2))
         spans.append((a, b))
     return spans

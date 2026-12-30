@@ -402,3 +402,13 @@ def test_scrub_secrets_redacts_key_echo_split_by_escaped_separators():
         text = json.dumps({"error": "echo " + sep.join(key) + " end"})
         assert run.scrub_secrets(text, {"BENCH_KEY": key}) == expected, repr(sep)
         assert run._scrub(text, key) == expected, repr(sep)
+
+
+def test_scrub_secrets_wrapped_base85_does_not_over_redact_trailing_text():
+    import base64
+    key = "sk-fake-key-1234567890ABCDEFGHIJ"
+    b85 = base64.b85encode(key.encode()).decode()
+    wrapped = f"{b85[:20]}\n{b85[20:37]}\n{b85[37:]}"
+    out = run.scrub_secrets(f"gateway {wrapped}\nERROR happened", {"TEST_SECRET_KEY": key})
+    assert "[REDACTED]" in out
+    assert out.endswith("happened")
