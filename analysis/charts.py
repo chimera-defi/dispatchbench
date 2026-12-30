@@ -193,6 +193,12 @@ def pareto_chart(s):
         rate = f"{v['passes']}/{v['n']} finished; $ of finished calls only" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
         label = f"{DISP(c)} ({rate}){' *' if v['cost_kind'] == 'proxy' else ''}{', exploratory' if c in extra else ''}"
         pending.append((c, x, y, right, label, hollow, col, on))
+    grok_pts = []
+    for c, v in grok.items():
+        y = Y(v["pass_at_1"])
+        x = dodge(X(v["usd_per_pass"]), y, taken)  # only this mark moves; the series it collided with stays put
+        taken.append((x, y))
+        grok_pts.append((c, x, y, v))
     # Labels go down after every mark is known. Each takes its preferred spot, else the nearest free one (a leader joins a
     # moved label to its mark); no label box may touch another label box or a mark.
     for c, x, y, right, label, hollow, col, _on in sorted(pending, key=lambda r: (not r[7], r[2], r[1])):
@@ -208,10 +214,7 @@ def pareto_chart(s):
         label_boxes.append(rect)
         if abs(ly - y) >= 20 or abs(lx - x) > 10: b.append(leader(x, y, lx, ly, col))
         b.append(text(lx, ly, label, 11, anchor, MUTED if hollow else INK))
-    for c, v in grok.items():
-        y = Y(v["pass_at_1"])
-        x = dodge(X(v["usd_per_pass"]), y, taken)  # only this mark moves; the series it collided with stays put
-        taken.append((x, y))
+    for c, x, y, v in grok_pts:
         lo, hi = v["ci95_plot"]
         col = FAMILY(c)
         b.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{Y(max(lo, y0)):.1f}' y2='{Y(hi):.1f}' stroke='{col}' stroke-width='2' opacity='0.35'/>")
