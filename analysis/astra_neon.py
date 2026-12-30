@@ -36,6 +36,14 @@ def all_rows():
             if r["config"] in configs and r.get("phase") != "warmup":
                 if not isinstance(r.get("key"), str) or not r["key"]:
                     raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has no key")
+                if not isinstance(r.get("problem"), str) or not r["problem"]:
+                    raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has no problem")
+                if not isinstance(r.get("repeat"), int) or isinstance(r.get("repeat"), bool):
+                    raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has invalid repeat")
+                if not isinstance(r.get("passed"), bool):
+                    raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has invalid passed")
+                if isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
+                    raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has invalid wall_s")
                 if r["key"] not in seen:
                     seen.add(r["key"]); out.append(r)
     return out
@@ -113,7 +121,10 @@ def main(argv=None):
         print("\nNeon quota (Gemini pool, percent remaining, read with agy /usage):\n")
         print("| time (UTC) | weekly | five-hour | note |\n|---|---|---|---|")
         for t, v in q["readings"].items():
-            print(f"| {t} | {v['weekly']}% | {v['five_hour']}% | {v.get('note', '')} |")
+            w, h5 = (v.get("weekly"), v.get("five_hour")) if isinstance(v, dict) else (None, None)
+            if any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in (w, h5)):
+                raise SystemExit(f"astra_neon: bad quota file {QUOTA}: reading {t!r} needs weekly and five_hour numbers")
+            print(f"| {t} | {w}% | {h5}% | {v.get('note', '')} |")
     print("\nReadings: " + "; ".join(f"{e} {line}: {c}" for e, line, c in verdicts if c) + ".")
 
 
