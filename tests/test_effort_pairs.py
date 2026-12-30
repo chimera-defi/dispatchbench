@@ -245,3 +245,13 @@ def test_mutating_a_manifest_blockers_list_is_detected_and_does_not_pollute_prov
     with pytest.raises(ValueError, match="fixed policy altered: blockers"):
         plan.validate_manifest(manifest)
     assert plan.PROVIDERS["opencode-go-fast"]["blockers"] == original
+
+
+def test_manifest_rejects_positions_that_break_block_arm_first_balance():
+    manifest = plan.build_manifest("opencode-go-fast")
+    lows = sorted((job for job in manifest["jobs"] if job["arm"] == "low"), key=lambda job: job["block"])
+    defaults = sorted((job for job in manifest["jobs"] if job["arm"] == "default"), key=lambda job: job["block"])
+    for position, job in enumerate(lows + defaults, 1):
+        job["position"] = position
+    with pytest.raises(ValueError, match="arm-first order is not balanced"):
+        plan.validate_manifest(manifest)
