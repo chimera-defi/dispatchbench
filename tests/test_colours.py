@@ -65,6 +65,14 @@ def test_formatted_dark_override_does_not_hide_a_bad_light_theme():
     assert all(ratio < 4.5 for _, ratio, _ in results)
 
 
+def test_rgb_accepts_formatted_color_mix_and_var():
+    css = (':root {\n  --bg: #ffffff;\n  --fg: #000000;\n  --meta: color-mix(in srgb, var(--fg) 60%, transparent);\n'
+           '  --alias: var( --fg );\n}\n')
+    results = list(contrast.check(css, (('meta', '--meta', '--bg', 4.5), ('alias', '--alias', '--bg', 4.5))))
+    assert len(results) == 8
+    assert all(ratio >= 4.5 for _, ratio, _ in results)
+
+
 def test_accessibility_pairs_meet_contrast():
     css = (ROOT / 'docs/page/tokens.css').read_text()
     results = list(contrast.check(css))
