@@ -417,3 +417,13 @@ def test_scrub_secrets_does_not_backtrack_on_separator_split_echoes():
     finally:
         signal.alarm(0)
         signal.signal(signal.SIGALRM, old)
+
+
+def test_scrub_secrets_wrapped_base85_does_not_over_redact_trailing_text():
+    import base64
+    key = "sk-fake-key-1234567890ABCDEFGHIJ"
+    b85 = base64.b85encode(key.encode()).decode()
+    wrapped = f"{b85[:20]}\n{b85[20:37]}\n{b85[37:]}"
+    out = run.scrub_secrets(f"gateway {wrapped}\nERROR happened", {"TEST_SECRET_KEY": key})
+    assert "[REDACTED]" in out
+    assert out.endswith("happened")
