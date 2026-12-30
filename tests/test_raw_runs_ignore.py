@@ -40,3 +40,15 @@ def test_double_star_ignores_files_across_any_depth(tmp_path):
     assert raw_runs.ignored(Path("cache/tmp/x"), False, ["**/tmp/"])
     assert not raw_runs.ignored(Path("foo"), False, ["foo/**"])
     assert raw_runs.ignored(Path("foo/x"), False, ["foo/**"])
+
+
+def test_negation_does_not_reinclude_descendants_of_a_reincluded_directory(tmp_path):
+    patterns = ["*", "!b"]
+    assert raw_runs.ignored(Path("b"), True, patterns) is False
+    assert raw_runs.ignored(Path("b/x"), False, patterns)
+    assert raw_runs.ignored(Path("b/x"), False, ["*", "!b/"])
+    assert raw_runs.ignored(Path("a/b/x"), False, ["*", "!a/b"])
+    (tmp_path / ".gitignore").write_text("*\n!b\n")
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b" / "x").write_text("x")
+    assert raw_runs.published_files(tmp_path, tmp_path) == []

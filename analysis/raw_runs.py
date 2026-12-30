@@ -67,27 +67,30 @@ def _anchored_match_lengths(parts, pparts):
     return lengths
 
 
-def _ignored_parts(parts, is_dir, specs):
-    if "__pycache__" in parts:
-        return True
+def _ignored_exact(parts, is_dir, specs):
     excluded = False
     n = len(parts)
     for negate, directory_only, anchored, name, pparts in specs:
+        if directory_only and not is_dir:
+            continue
         if anchored and "**" in pparts:
-            lengths = _anchored_match_lengths(parts, pparts)
-            match = any(length < n or is_dir for length in lengths) if directory_only else bool(lengths)
+            match = n in _anchored_match_lengths(parts, pparts)
         elif anchored:
-            k = len(pparts)
-            if directory_only and k == n and not is_dir:
-                match = False
-            else:
-                match = k <= n and all(fnmatchcase(parts[i], glob) for i, glob in enumerate(pparts))
+            match = len(pparts) == n and all(fnmatchcase(parts[i], glob) for i, glob in enumerate(pparts))
         else:
-            upto = n - 1 if directory_only and not is_dir else n
-            match = any(fnmatchcase(parts[i], name) for i in range(upto))
+            match = n > 0 and fnmatchcase(parts[-1], name)
         if match:
             excluded = not negate
     return excluded
+
+
+def _ignored_parts(parts, is_dir, specs):
+    if "__pycache__" in parts:
+        return True
+    for length in range(1, len(parts)):
+        if _ignored_exact(parts[:length], True, specs):
+            return True
+    return _ignored_exact(parts, is_dir, specs)
 
 
 def ignored(path, is_dir, patterns):
