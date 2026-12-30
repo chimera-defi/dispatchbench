@@ -5,7 +5,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
 from bench.fsutil import jsonl_lines, read_regular
-from bench.sandbox_env import sandbox_env
+from bench.sandbox_env import sandbox_env, scrub_secrets
 from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows
 
 GRADES = os.path.join(ROOT, "cache", "grades")
@@ -29,9 +29,12 @@ def grade_text(pid, code):
         except OSError as exc:
             raise SystemExit(f"cannot run bench.grade for {pid}: {exc}")
     try:
-        return json.loads(result.stdout)
+        g = json.loads(result.stdout)
     except ValueError as exc:
         raise SystemExit(f"bench.grade returned invalid JSON for {pid}: {exc}")
+    if isinstance(g, dict) and isinstance(g.get("detail"), str):
+        g["detail"] = scrub_secrets(g["detail"])[:300]
+    return g
 
 
 OPEN_FENCE = re.compile(r"(?m)^[ \t]{0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n")
@@ -62,7 +65,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "efe686c8e8621429f14600514725972e95404f1be57299f216c207f09497ddb5",
+GRADER_SHA = {"grade.py": "085afd5236914940a7066b6375c7a8cd54dfb2edaa4004a8ae9c55f807995156",
               "sandbox_env.py": "ec60b96ee15caa2c7eb334c6958a8769afae78b8e03a44397b23ce4d3c72fbaf",
               "sandbox_exec.py": "33431bbfd39c90c7982553a5bbdcab3736994c5bd0d09547c01e399d8cef7b72"}
 
@@ -218,12 +221,16 @@ def main(entries, output=None):
             # An errored call is never graded: its row carries only the harness's own
             # error outcomes, never a pass verdict taken from the cached row.
             outcome = e.get("outcome") if e.get("outcome") in ("timeout", "harness_error") else "harness_error"
-            g = {"outcome": outcome, "detail": str(e.get("error") or "")[:300]}
+            g = {"outcome": outcome, "detail": scrub_secrets(str(e.get("error") or ""))[:300]}
         elif g is None:
             g = grade_text(e["problem"], code) if code.strip() else {"outcome": "no_code", "detail": "empty completion"}
             if not isinstance(g, dict) or not isinstance(g.get("outcome"), str):
                 raise SystemExit(f"bench.grade returned a malformed result for {e['problem']}")
+            if isinstance(g.get("detail"), str):
+                g["detail"] = scrub_secrets(g["detail"])[:300]
             write_file_atomic(gp, json.dumps(g), mode=0o600)
+        elif isinstance(g.get("detail"), str):
+            g["detail"] = scrub_secrets(g["detail"])[:300]
         m = problems.load(e["problem"])
         row = {k: e.get(k) for k in FIELDS}
         row.update({k: e[k] for k in ("finish_reason", "max_tokens", "http_status") if k in e})  # Bedrock rows only; older rows keep their exact shape
