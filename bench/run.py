@@ -932,7 +932,16 @@ class _SameHostRedirect(urllib.request.HTTPRedirectHandler):
             return (scheme, host.lower(), int(port) if port.isdigit() else port)
         if here.scheme != there.scheme or _origin(here.netloc, here.scheme) != _origin(there.netloc, there.scheme):
             raise urllib.error.HTTPError(newurl, code, f"{code} redirect to {there.netloc or there.scheme} refused", headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        if code in (307, 308) and req.get_method() not in ("GET", "HEAD"):
+            new = urllib.request.Request(newurl, data=req.data, method=req.get_method(), headers=dict(req.headers),
+                                         origin_req_host=req.origin_req_host, unverifiable=True)
+        else:
+            new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            for name, value in req.unredirected_hdrs.items():
+                if name.lower() != "content-length":
+                    new.add_unredirected_header(name, value)
+        return new
 
 
 _API_OPENER = urllib.request.build_opener(_SameHostRedirect())
