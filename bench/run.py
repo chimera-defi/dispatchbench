@@ -348,7 +348,7 @@ def redact(text, key):
 
 _ENT = re.compile(r"&#[xX]?[0-9a-fA-F]+;?")
 _PCT = re.compile(r"%[0-9a-fA-F]{2}")
-_B64 = re.compile(r"[A-Za-z0-9+/_\-]{8,}={0,2}")
+_B64 = re.compile(r"[A-Za-z0-9+/_\-]{1,}={0,2}")
 _B85 = re.compile(r"[0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{8,}")
 
 
@@ -377,19 +377,45 @@ def _runs(text, pattern):
     out, cur = [], None
     for m in pattern.finditer(text):
         if cur is not None and m.start() != cur[1]:
-            gap = text[cur[1]:m.start()]
-            if not (pattern in (_B64, _B85) and gap and gap.isspace()):
-                out.append(cur); cur = None
-        cur = (m.start(), m.end()) if cur is None else (cur[0], m.end())
+            out.append(cur); cur = None
+        if cur is None:
+            cur = (m.start(), m.end())
+        elif cur[1] - cur[0] >= 8:
+            cur = (cur[0], m.end())
+        else:
+            out.append(cur); cur = (m.start(), m.end())
     if cur is not None:
-        if pattern in (_B64, _B85):
-            tail = cur[1]
-            if tail < len(text) and text[tail].isspace():
-                m2 = re.match(r'[\s]+([A-Za-z0-9+/_\-]{2,7}={0,2})(?![A-Za-z0-9+/_\-=])', text[tail:])
-                if m2:
-                    cur = (cur[0], tail + m2.end())
         out.append(cur)
     return out
+
+
+_SHORT = re.compile(r'[\s]+([A-Za-z0-9+/_\-]{1,7}={0,2})(?![A-Za-z0-9+/_\-=])')
+
+
+def _region_spans(text, pattern):
+    """Whitespace-joined groups of runs, plus a short trailing chunk, for wrapped echoes."""
+    if pattern not in (_B64, _B85):
+        return []
+    ms = list(pattern.finditer(text))
+    out, group = [], [ms[0]] if ms else None
+    for m in ms[1:]:
+        gap = text[group[-1].end():m.start()]
+        if not gap or gap.isspace():
+            group.append(m)
+        else:
+            out.append(group); group = [m]
+    if group: out.append(group)
+    spans = []
+    for g in out:
+        a, b = g[0].start(), g[-1].end()
+        tail = b
+        if tail < len(text) and text[tail].isspace():
+            m2 = _SHORT.match(text, tail)
+            if m2:
+                b2 = tail + m2.end()
+                spans.append((a, b2))
+        spans.append((a, b))
+    return spans
 
 
 def _printable(text):
@@ -439,7 +465,7 @@ def _b32_texts(text):
 
 def _b85_texts(text):
     try:
-        raw = base64.b85decode(text.encode("ascii"))
+        raw = base64.b85decode("".join(text.split()).encode("ascii"))
     except Exception:
         return
     yield from _first_texts(raw)
@@ -493,7 +519,7 @@ def _chain_hits(plain, key):
 
 
 def _redact_pattern(text, key, pattern):
-    spans = sorted(_runs(text, pattern))
+    spans = sorted(_runs(text, pattern) + _region_spans(text, pattern))
     out, pos = [], 0
     for a, b in spans:
         if a < pos:
