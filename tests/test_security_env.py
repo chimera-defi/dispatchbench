@@ -736,6 +736,19 @@ def test_agentic_pytest_tail_is_scrubbed_before_truncation(monkeypatch, tmp_path
     assert secret not in result["tail"] and secret[:8] not in result["tail"]
 
 
+def test_agentic_pytest_tail_scrubs_secret_split_across_lines(monkeypatch, tmp_path):
+    secret = "SECRET1234567890ABCDEFGHIJKLMN"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", secret)
+    (tmp_path / "test_x.py").write_text(
+        "import atexit, os\n"
+        "def test_ok():\n"
+        f"    atexit.register(os.write, 1, b'\\n{secret[:13]}\\n{secret[13:]}\\n')\n"
+        "    assert True\n")
+    result = agentic_run.pytest(str(tmp_path), "test_x.py")
+    assert result["ok"] is True
+    assert secret[:13] not in result["tail"] and secret[13:] not in result["tail"]
+
+
 def test_subq_probes_git_lookup_does_not_inherit_host_secrets(monkeypatch):
     from tools import subq_probes
 
