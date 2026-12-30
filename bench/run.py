@@ -343,7 +343,8 @@ class SpendLimit(RuntimeError): pass
 
 
 def redact(text, key):
-    return redact_secret(text, key)
+    out = redact_secret(text, key)
+    return _redact_runs(out, key) if isinstance(out, str) and key else out
 
 
 _ENT = re.compile(r"&#[xX]?[0-9a-fA-F]+;?")
@@ -573,6 +574,7 @@ def _redact_split(text, key):
 def _redact_runs(text, key):
     text = re.sub("".join(_encoded_char_pattern(ch) for ch in key), "[REDACTED]", text)
     text = _redact_split(text, key)
+    text = _redact_split(text, key[::-1])
     for pattern in (_ENT, _PCT, _B64, _B85):
         text = _redact_pattern(text, key, pattern)
     return text
