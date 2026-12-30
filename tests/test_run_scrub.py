@@ -427,3 +427,12 @@ def test_scrub_secrets_wrapped_base85_does_not_over_redact_trailing_text():
     out = run.scrub_secrets(f"gateway {wrapped}\nERROR happened", {"TEST_SECRET_KEY": key})
     assert "[REDACTED]" in out
     assert out.endswith("happened")
+
+
+def test_scrub_secrets_wrapped_base85_redacts_short_symbol_tail():
+    import base64, textwrap
+    key = "sk-S6z7Xpd+TReCFk5wJFGZGwUf9v4CSRDYVdMVEJd2"
+    wrapped = "\n".join(textwrap.wrap(base64.b85encode(key.encode()).decode(), 16))
+    out = run.scrub_secrets(f"gateway {wrapped}\nERROR happened", {"TEST_SECRET_KEY": key})
+    assert key not in out and "[REDACTED]" in out
+    assert out.endswith("happened")

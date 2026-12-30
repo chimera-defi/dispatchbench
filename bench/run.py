@@ -391,6 +391,7 @@ def _runs(text, pattern):
 
 
 _SHORT = re.compile(r'[\s]+([A-Za-z0-9+/_\-]{1,7}={0,2})(?![A-Za-z0-9+/_\-=])')
+_SHORT_B85 = re.compile(r'[\s]+([0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{1,7})(?![0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:])')
 
 
 def _region_spans(text, pattern):
@@ -411,7 +412,7 @@ def _region_spans(text, pattern):
         a, b = g[0].start(), g[-1].end()
         tail = b
         if tail < len(text) and text[tail].isspace():
-            m2 = _SHORT.match(text, tail)
+            m2 = (_SHORT_B85 if pattern is _B85 else _SHORT).match(text, tail)
             if m2:
                 b2 = m2.end()
                 spans.append((a, b2))
