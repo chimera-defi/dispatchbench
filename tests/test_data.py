@@ -62,6 +62,28 @@ def test_load_keeps_unicode_line_separators_inside_jsonl_rows(tmp_path):
     assert summarize.load(str(p)) == [row]
 
 
+def test_dataset_jsonl_reports_malformed_rows(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    p.write_text(json.dumps({"ok": 1}) + "\n{bad\n")
+    with pytest.raises(SystemExit, match="rows.jsonl:2: invalid JSON row"):
+        dataset._jsonl_file(str(p))
+
+
+def test_dataset_jsonl_rejects_non_object_rows(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    p.write_text('[1, 2]\n')
+    with pytest.raises(SystemExit, match="rows.jsonl:1: invalid JSON row: expected a JSON object"):
+        dataset._jsonl_file(str(p))
+
+
+def test_dataset_jsonl_reports_deeply_nested_rows_cleanly(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    depth = 50000
+    p.write_text("[" * depth + "1" + "]" * depth + "\n")
+    with pytest.raises(SystemExit, match="rows.jsonl:1: invalid JSON row"):
+        dataset._jsonl_file(str(p))
+
+
 def test_memoized_derived_cache_invalidates_when_same_size_rewrite_keeps_mtime(tmp_path, monkeypatch):
     p = tmp_path / "rows.jsonl"
     p.write_text('{"v": 0}\n')
