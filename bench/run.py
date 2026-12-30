@@ -399,24 +399,27 @@ def _region_spans(text, pattern):
     if pattern not in (_B64, _B85):
         return []
     ms = list(pattern.finditer(text))
-    out, group = [], [ms[0]] if ms else None
-    for m in ms[1:]:
-        gap = text[group[-1].end():m.start()]
-        if not gap or gap.isspace():
-            group.append(m)
-        else:
-            out.append(group); group = [m]
-    if group: out.append(group)
+    def groups(joins):
+        out, group = [], [ms[0]] if ms else None
+        for m in ms[1:]:
+            gap = text[group[-1].end():m.start()]
+            if not gap or joins(gap):
+                group.append(m)
+            else:
+                out.append(group); group = [m]
+        if group: out.append(group)
+        return out
     spans = []
-    for g in out:
-        a, b = g[0].start(), g[-1].end()
-        tail = b
-        if tail < len(text) and text[tail].isspace():
-            m2 = (_SHORT_B85 if pattern is _B85 else _SHORT).match(text, tail)
-            if m2:
-                b2 = m2.end()
-                spans.append((a, b2))
-        spans.append((a, b))
+    for groups_ in (groups(str.isspace), groups(lambda gap: gap.isspace() and "\n" in gap)):
+        for g in groups_:
+            a, b = g[0].start(), g[-1].end()
+            tail = b
+            if tail < len(text) and text[tail].isspace():
+                m2 = (_SHORT_B85 if pattern is _B85 else _SHORT).match(text, tail)
+                if m2:
+                    b2 = m2.end()
+                    spans.append((a, b2))
+            spans.append((a, b))
     return spans
 
 
