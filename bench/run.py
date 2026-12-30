@@ -417,6 +417,16 @@ def _region_spans(text, pattern):
                 b2 = m2.end()
                 spans.append((a, b2))
         spans.append((a, b))
+        i = 0
+        while i < len(g):
+            width = g[i].end() - g[i].start()
+            j = i
+            while j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() == width:
+                j += 1
+            spans.append((g[i].start(), g[j].end()))
+            if j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() < width:
+                spans.append((g[i].start(), g[j + 1].end()))
+            i = j + 1
     return spans
 
 

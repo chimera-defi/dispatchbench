@@ -466,3 +466,13 @@ def test_scrub_secrets_wrapped_base85_redacts_short_lines():
     out = run.scrub_secrets(f"gateway {wrapped}\nERROR happened", {"TEST_SECRET_KEY": key})
     assert "[REDACTED]" in out and out.endswith("happened")
     assert not any(line in out for line in wrapped.splitlines())
+
+
+def test_scrub_secrets_redacts_line_wrapped_base64_next_to_long_words():
+    import base64, textwrap
+    key = "sk-fake-key-1234567890ABCDEFGHIJ"
+    b64 = base64.b64encode(key.encode()).decode()
+    wrapped = "\n".join(textwrap.wrap(b64, 20))
+    out = run.scrub_secrets(f"password {wrapped}\nEND", {"TEST_SECRET_KEY": key})
+    assert key not in out and b64 not in out.replace("\n", "")
+    assert "[REDACTED]" in out and out.endswith("END")
