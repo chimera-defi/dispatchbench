@@ -575,10 +575,47 @@ def _redact_split(text, key):
         return text
 
 
+def _b85_wrapped_values(key):
+    forms = {key, key[::-1]}
+    try:
+        forms.add(codecs.encode(key, "rot13"))
+    except Exception:
+        pass
+    try:
+        forms.update((html.escape(key), urllib.parse.quote(key, safe=""), urllib.parse.quote(key),
+                      urllib.parse.quote_plus(key, safe=""), urllib.parse.quote_plus(key)))
+    except UnicodeEncodeError:
+        pass
+    raws = []
+    try:
+        raw = key.encode()
+        raws.append(raw)
+        forms.update((base64.b64encode(raw).decode(), base64.urlsafe_b64encode(raw).decode(),
+                      base64.b32encode(raw).decode(), raw.hex(), "".join("\\x%02x" % b for b in raw)))
+    except UnicodeEncodeError:
+        pass
+    for value in (key, key[::-1]):
+        for enc in WIDE:
+            try:
+                raws.append(value.encode(enc))
+            except (UnicodeEncodeError, LookupError):
+                pass
+    for form in forms:
+        if form:
+            try:
+                raws.append(form.encode())
+            except UnicodeEncodeError:
+                pass
+    return sorted({base64.b85encode(raw).decode("ascii") for raw in raws if raw}, key=len, reverse=True)
+
+
 def _redact_runs(text, key):
     text = re.sub("".join(_encoded_char_pattern(ch) for ch in key), "[REDACTED]", text)
     text = _redact_split(text, key)
     text = _redact_split(text, key[::-1])
+    if any(ch.isspace() for ch in text):
+        for value in _b85_wrapped_values(key):
+            text = re.sub(r"\s*".join(map(re.escape, value)), "[REDACTED]", text)
     for pattern in (_ENT, _PCT, _B64, _B85):
         text = _redact_pattern(text, key, pattern)
     return text
@@ -932,7 +969,16 @@ class _SameHostRedirect(urllib.request.HTTPRedirectHandler):
             return (scheme, host.lower(), int(port) if port.isdigit() else port)
         if here.scheme != there.scheme or _origin(here.netloc, here.scheme) != _origin(there.netloc, there.scheme):
             raise urllib.error.HTTPError(newurl, code, f"{code} redirect to {there.netloc or there.scheme} refused", headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        if code in (307, 308) and req.get_method() not in ("GET", "HEAD"):
+            new = urllib.request.Request(newurl, data=req.data, method=req.get_method(), headers=dict(req.headers),
+                                         origin_req_host=req.origin_req_host, unverifiable=True)
+        else:
+            new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            for name, value in req.unredirected_hdrs.items():
+                if name.lower() != "content-length":
+                    new.add_unredirected_header(name, value)
+        return new
 
 
 _API_OPENER = urllib.request.build_opener(_SameHostRedirect())
