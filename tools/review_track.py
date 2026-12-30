@@ -8,6 +8,7 @@ A "wrong" verdict is a catch only when the reviewed code's output on the input t
 """
 import ast
 import glob
+import inspect
 import json
 import math
 import os
@@ -161,7 +162,15 @@ def check(it, v):
     try:
         call = ast.parse(str(v.get("call", "")).strip(), mode="eval").body
         args = [ast.literal_eval(a) for a in call.args]
-        assert isinstance(call, ast.Call) and not call.keywords
+        assert isinstance(call, ast.Call)
+        if call.keywords:
+            if any(k.arg is None for k in call.keywords):
+                raise TypeError("star keywords")
+            kw = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
+            bound = inspect.signature(m.ref).bind(*args, **kw)
+            if bound.kwargs:
+                raise TypeError("keyword-only arguments cannot run positionally")
+            args = list(bound.args)
     except Exception as e:
         return False, f"call not readable: {type(e).__name__}", None
     try: want = grade._norm(m.ref(*grade._norm(args)))
