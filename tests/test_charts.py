@@ -106,6 +106,22 @@ def test_explorer_names_with_quotes_stay_wellformed():
     assert any(t.get("data-key") == row["key"] for t in root.findall(".//s:text", NS))
 
 
+def test_pareto_labels_clear_grok_marks():
+    s = dataset.view(dataset.read())
+    root = ET.fromstring(charts.pareto_chart(s))
+    marks = []
+    for p in root.findall(".//s:polygon", NS):
+        pts = [tuple(map(float, q.split(","))) for q in p.get("points").split()]
+        marks.append((sum(a for a, _ in pts) / len(pts), sum(b for _, b in pts) / len(pts)))
+    assert marks
+    for t in root.findall("s:text", NS):
+        if t.get("font-size") != "11" or (t.text or "").startswith("grok"):
+            continue
+        b = label_box(t)
+        for cx, cy in marks:
+            assert not (b[0] < cx + 8 and b[2] > cx - 8 and b[1] < cy + 8 and b[3] > cy - 8), (t.text, round(cx, 1), round(cy, 1))
+
+
 def test_pareto_ci_bars_are_not_truncated_at_the_axis_baseline():
     s = dataset.view(dataset.read())
     root = ET.fromstring(charts.pareto_chart(s))
