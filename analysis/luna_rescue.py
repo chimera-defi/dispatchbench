@@ -2,7 +2,7 @@
 
 Rows for arms B-G are in results/appendix/luna_rescue.jsonl; the baselines are the main run's rows (and the exploratory
 configs' rows) for the same problems and repeats. Prints a markdown table. Run: python3 -m analysis.luna_rescue"""
-import argparse, os, sys
+import argparse, math, os, sys
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
@@ -40,18 +40,45 @@ ARMS = [("luna-low", "luna-low baseline"),
         ("luna56-low", "luna56-low")]
 
 
+def _checked_row(r):
+    """Reject a malformed row instead of crashing on an indexed field."""
+    if not isinstance(r, dict):
+        raise SystemExit("luna_rescue: malformed row: expected an object")
+    config = r.get("config")
+    if not isinstance(config, str) or not config:
+        raise SystemExit(f"luna_rescue: malformed row: config must be a non-empty string, got {config!r}")
+    problem = r.get("problem")
+    if not isinstance(problem, str) or not problem:
+        raise SystemExit(f"luna_rescue: malformed row for {config}: problem must be a non-empty string, got {problem!r}")
+    repeat = r.get("repeat")
+    if not isinstance(repeat, int) or isinstance(repeat, bool):
+        raise SystemExit(f"luna_rescue: malformed row for {config}/{problem}: repeat must be an integer, got {repeat!r}")
+    if not isinstance(r.get("passed"), bool):
+        raise SystemExit(f"luna_rescue: malformed row for {config}/{problem}: passed must be a boolean, got {r.get('passed')!r}")
+    wall = r.get("wall_s")
+    if not isinstance(wall, (int, float)) or isinstance(wall, bool) or not math.isfinite(wall):
+        raise SystemExit(f"luna_rescue: malformed row for {config}/{problem}: wall_s must be a finite number, got {wall!r}")
+    return r
+
+
+def _checked_cost(value, field, r):
+    if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)):
+        raise SystemExit(f"luna_rescue: malformed row for {r['config']}/{r['problem']}: {field} must be a number, got {value!r}")
+    return value
+
+
 def claude_usd(r):
     """The Claude-billed part of a row; Codex calls bill Codex, not Claude."""
-    if "haiku_cost_usd" in r: return r["haiku_cost_usd"]
-    if "repair_cost_usd" in r: return r["repair_cost_usd"] if "haiku" in r["config"] else 0.0
-    return r["cost_usd"] if r.get("cli") == "claude" else 0.0
+    if "haiku_cost_usd" in r: return _checked_cost(r["haiku_cost_usd"], "haiku_cost_usd", r)
+    if "repair_cost_usd" in r: return _checked_cost(r["repair_cost_usd"] if "haiku" in r["config"] else 0.0, "repair_cost_usd", r)
+    return _checked_cost(r["cost_usd"] if r.get("cli") == "claude" else 0.0, "cost_usd", r)
 
 
 def arms():
     """Per arm: label, passes, n, $ per pass, median seconds, total $, and its rows."""
-    main_rows = function_rows()
-    main_rows = [dict(r, cost_usd=cost(r)) for r in main_rows if r["phase"] in ("main", "exploratory", "fastmode") and r["problem"] in PIDS]
-    arm_rows = rescue_rows()
+    main_rows = [_checked_row(r) for r in function_rows()]
+    main_rows = [dict(r, cost_usd=cost(r)) for r in main_rows if r.get("phase") in ("main", "exploratory", "fastmode") and r["problem"] in PIDS]
+    arm_rows = [_checked_row(r) for r in rescue_rows()]
     out = {}
     for c, label in ARMS:
         rr = [r for r in main_rows + arm_rows if r["config"] == c and r["problem"] in PIDS and 1 <= r["repeat"] <= 5]

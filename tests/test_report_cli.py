@@ -22,3 +22,12 @@ def test_luna_rescue_runs_as_a_script_without_pythonpath(tmp_path):
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     p = subprocess.run([sys.executable, str(ROOT / "analysis/luna_rescue.py"), "--help"], cwd=tmp_path, env=env, capture_output=True, text=True)
     assert p.returncode == 0 and "usage:" in p.stdout
+
+
+def test_luna_rescue_rejects_malformed_rows(monkeypatch):
+    from analysis import luna_rescue
+    row = {"config": "luna-low", "problem": "p03_ledger", "phase": "main", "passed": True, "wall_s": 1.0, "cost_usd": 0.0}
+    monkeypatch.setattr(luna_rescue, "function_rows", lambda: [row])
+    monkeypatch.setattr(luna_rescue, "rescue_rows", lambda: [])
+    with pytest.raises(SystemExit, match="repeat must be an integer"):
+        luna_rescue.arms()
