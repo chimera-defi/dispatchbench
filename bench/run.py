@@ -557,15 +557,18 @@ def _encoded_char_pattern(ch):
         return rf"(?:{literal}|{ent})"
 
 
-_SEP = r"(?:\\.|%[0-9a-fA-F]{2}|&#[xX]?[0-9a-fA-F]+;?|[^\w]|_|[0-9])*?"
+_SEP = r"(?:\\\\u[0-9a-fA-F]{4}|\\\\U[0-9a-fA-F]{8}|\\\\x[0-9a-fA-F]{2}|\\\\[0-7]{1,3}|\\\\[A-Za-z]|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\x[0-9a-fA-F]{2}|\\[0-7]{1,3}|\\.|%[0-9a-fA-F]{2}|&#[xX]?[0-9a-fA-F]+;?|[^\w]|_|[0-9])"
 
 
 def _redact_split(text, key):
     if not key:
         return text
-    pat = _encoded_char_pattern(key[0]) + "".join(_SEP + _encoded_char_pattern(ch) for ch in key[1:])
+    parts = [_encoded_char_pattern(key[0])]
+    for ch in key[1:]:
+        enc = _encoded_char_pattern(ch)
+        parts.append(rf"(?:(?!{enc}){_SEP})*+{enc}")
     try:
-        return re.sub(pat, "[REDACTED]", text)
+        return re.sub("".join(parts), "[REDACTED]", text)
     except re.error:
         return text
 

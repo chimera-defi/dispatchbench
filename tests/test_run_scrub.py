@@ -402,3 +402,18 @@ def test_scrub_secrets_redacts_key_echo_split_by_escaped_separators():
         text = json.dumps({"error": "echo " + sep.join(key) + " end"})
         assert run.scrub_secrets(text, {"BENCH_KEY": key}) == expected, repr(sep)
         assert run._scrub(text, key) == expected, repr(sep)
+
+
+def test_scrub_secrets_does_not_backtrack_on_separator_split_echoes():
+    import signal
+    key = "1" * 14
+    text = " ".join(f"&#{ord(c)};" for c in "sk-fake-key-123456")
+    def timeout(*_):
+        raise TimeoutError("scrub_secrets backtracked")
+    old = signal.signal(signal.SIGALRM, timeout)
+    signal.alarm(2)
+    try:
+        assert run.scrub_secrets(f"echo {text} end", {"BENCH_KEY": key}) == f"echo {text} end"
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
