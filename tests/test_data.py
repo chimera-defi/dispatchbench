@@ -171,6 +171,13 @@ def test_audit_reports_malformed_allow_regex_cleanly(tmp_path, monkeypatch, caps
     assert "docs/audit_allow.json: cannot read" in capsys.readouterr().out
 
 
+def test_page_numbers_missing_reports_deeply_nested_data_block_cleanly():
+    """A hostile data block must fail the audit, not unwind the stack."""
+    deep = "[" * 50000 + "]" * 50000
+    page = '<script type="application/json" id="data">' + deep + "</script><p>ok</p>"
+    assert audit.page_numbers_missing(page, [])
+
+
 def test_html_template_literal_reports_its_real_line(tmp_path):
     """A script or style block dropped from an HTML template must not shift the line numbers below it."""
     page = tmp_path / "page.html"
