@@ -7,6 +7,7 @@ Sets (use these names everywhere):
   rescue set   seven main-ladder problems (p03, p04, p08-p12) picked after the main ladder because luna-low fails them most;
                used for the pipeline and repair arms"""
 import html
+import re
 
 from analysis import configs
 
@@ -70,7 +71,8 @@ RUNG.update({"p13": 7, "p14": 7, "p15": 7})
 
 def span(problems):
     """Short problem names with runs of three or more joined: p06, p09–p15."""
-    nums = sorted({int(p.split("_")[0][1:]) for p in problems}); out = []; i = 0
+    nums = sorted({int(p.split("_", 1)[0][1:]) for p in problems
+                   if isinstance(p, str) and re.fullmatch(r"p[0-9]+", p.split("_", 1)[0])}); out = []; i = 0
     while i < len(nums):
         j = i
         while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1: j += 1
