@@ -777,3 +777,11 @@ def test_sandbox_env_redacts_unpadded_wide_base64_echoes():
             out = scrub_secrets("x " + form + " y", {"BENCH_KEY": key})
             assert form not in out and "[REDACTED]" in out
     assert redact_secret("x QQBCAFMASwAtAHcAaQBkAGUALQBzAGUAYwByAGUAdAAvAGsAZQB5ACsAMQA y", key) == "x [REDACTED] y"
+
+def test_sandbox_env_redacts_uppercase_wide_hex_echoes():
+    from bench.sandbox_env import redact_secret
+    key = "ABSK-wide-secret/key+1"
+    for enc in ("utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"):
+        echo = key.encode(enc).hex().upper()
+        out = redact_secret("x " + echo + " y", key)
+        assert echo not in out and "[REDACTED]" in out

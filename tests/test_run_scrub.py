@@ -408,6 +408,14 @@ def test_scrub_secrets_redacts_key_split_by_separators_with_encoded_chars():
         assert echo not in out and "[REDACTED]" in out
 
 
+def test_scrub_secrets_redacts_key_chars_escaped_as_x_hex():
+    key = "sk-fake-key-123456"
+    for echo in ("sk-fake-\\x6bey-123456", "sk-fake-\\x6Bey-123456",
+                 "\\x73k-fake-key-123456", "sk-fake-\\x6b ey-123456"):
+        out = run.scrub_secrets(f"echo {echo} end", {"BENCH_KEY": key})
+        assert echo not in out and "[REDACTED]" in out
+
+
 def test_scrub_secrets_redacts_key_echo_split_by_escaped_separators():
     key = "sk-fake-key-123456"
     expected = json.dumps({"error": "echo [REDACTED] end"})

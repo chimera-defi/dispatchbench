@@ -561,7 +561,7 @@ def speed_cost(s, free=None, problem_set="main"):
     for p in pts:
         if p["w"]: p["w"] = ("x", max(xmin, p["w"][1]), min(xmax, p["w"][2]))
     paid = [p["y"] for p in base if p["y"] > 0]
-    lo = 5e-4 if min(paid) >= 5e-4 else 10 ** math.floor(math.log10(min(paid)))
+    lo = 5e-4 if not paid or min(paid) >= 5e-4 else 10 ** math.floor(math.log10(min(paid)))
     lane = any(p["y"] == 0 for p in base)
     Y = zero_lane(logscale(lo, 3e-1, B - ZERO_LANE["speed"] * lane, T), B - 16)
     for p in pts: p["ok"] = (not p.get("partial")) and p["c"] not in configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS and p.get("rate", 0) >= MIN_PASS

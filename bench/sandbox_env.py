@@ -68,7 +68,7 @@ def _encoded_echoes(key):
             continue
         for form in (base64.b64encode(wide).decode("ascii"), base64.urlsafe_b64encode(wide).decode("ascii")):
             echoes += [form, form.rstrip("=")]
-        echoes.append(wide.hex())
+        echoes += [wide.hex(), wide.hex().upper()]
     return [e for e in echoes if e]
 
 
