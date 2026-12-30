@@ -52,6 +52,13 @@ def test_targets_skips_non_finite_and_zero_baselines(tmp_path):
     assert deadline.targets(path) == {"good": dict(sonnet_s=30, haiku_s=45, limit_s=60)}
 
 
+def test_targets_refuses_non_utf8_baseline(tmp_path):
+    path = tmp_path / "baseline.jsonl"
+    path.write_bytes(b"\xff\xfe\n")
+    with pytest.raises(SystemExit, match="cannot read deadline baseline"):
+        deadline.targets(path)
+
+
 def test_targets_refuses_symlinked_or_linked_baseline(tmp_path):
     victim = tmp_path / "victim.jsonl"
     victim.write_text(json.dumps(dict(config="sonnet-medium", problem="p", phase="main", repeat=1, wall_s=30, is_error=False))
