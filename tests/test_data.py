@@ -291,6 +291,17 @@ def test_terra_main_ladder_empty_repeats_filter_returns_no_rows():
     assert terra_priority.main_ladder(rs, "c", None) == rs
 
 
+def test_terra_repo_cost_uses_published_fast_multiplier(tmp_path, monkeypatch):
+    from analysis import terra_priority
+    (tmp_path / "prices.json").write_text('{"fast_mode_multiplier": 3, "models": {"m": {"input": 1, "cached_input": 0.5, "output": 2}}}')
+    row = {"config": "terra61-low-fast", "model": "m", "in_tok": 1_000_000, "cached_tok": 0, "out_tok": 1_000_000,
+           "task": "t1_discount", "repeat": 1, "hidden_pass": True, "visible_pass": True, "wall_s": 10.0}
+    monkeypatch.setattr(terra_priority, "RES", str(tmp_path))
+    monkeypatch.setattr(terra_priority, "rows", lambda name: [row] if name == terra_priority.FAST_AG else [])
+    line = next(line for line in terra_priority.repo_tables() if line.startswith("| terra61-low-fast ⚡"))
+    assert "$9.00" in line and "$6.00" not in line
+
+
 def test_terra_l7_rows_join_the_l7_set_without_the_p04_repeats(ds):
     for config, passes in (('terra61-low', 14), ('terra61-high', 15)):
         row = dataset.get(ds, config, 'L7 set')
