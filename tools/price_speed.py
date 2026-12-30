@@ -79,6 +79,19 @@ def _json_rows(path, *, parse_float=None):
     return rows
 
 
+def _rerun_rows(path, cfg, repeats):
+    """Rerun rows as cells on one lane: the keys the tables index directly, on this config only."""
+    rel = os.path.relpath(path, ROOT)
+    rows = []
+    for no, r in enumerate(_json_rows(path), 1):
+        miss = [k for k in ("problem", "repeat", "config", "passed", "wall_s") if k not in r]
+        if miss:
+            raise SystemExit(f"price_speed: {rel}:{no}: rerun row missing {', '.join(miss)}")
+        if r["problem"] and r["config"] == cfg and r["repeat"] in repeats and not r.get("is_error"):
+            rows.append(r)
+    return rows
+
+
 def rows():
     out = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*.jsonl"))):
@@ -86,11 +99,10 @@ def rows():
             if r.get("problem") and r.get("repeat") in ({1} if r.get("config") in ONE_PASS_CFG else REPS) and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
                 out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     # Ergo's cut-off cells were rerun once at the documented maximum (PLAN.md deviation 38); the rerun row replaces its cell.
-    for r in _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl")):
-        if r["repeat"] in REPS and not r.get("is_error"): out["ergo10-default"][(r["problem"], r["repeat"])] = r
-    for r in _json_rows(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl")):
-        if r["config"] == "inkling2mini-colab-l4-64k" and r["repeat"] == 1 and not r.get("is_error"):
-            out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
+    for r in _rerun_rows(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl"), "ergo10-default", REPS):
+        out["ergo10-default"][(r["problem"], r["repeat"])] = r
+    for r in _rerun_rows(os.path.join(ROOT, "reruns", "2026-12-03", "inkling-colab-l4-64k-function.jsonl"), "inkling2mini-colab-l4-64k", {1}):
+        out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
     return out
 
 
