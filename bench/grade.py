@@ -7,7 +7,7 @@ import hashlib, json, math, os, random, re, resource, signal, stat, subprocess, 
 
 from bench import problems
 from bench.fsutil import read_regular
-from bench.sandbox_env import sandbox_env
+from bench.sandbox_env import sandbox_env, scrub_secrets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXEC = os.path.join(ROOT, "bench", "sandbox_exec.py")
@@ -29,6 +29,13 @@ def _kill_group(p):
         if p.returncode is None:
             try: p.kill()
             except OSError: pass
+
+
+def _clean(text, n):
+    """Sandbox text is untrusted: scrub host-secret echoes before it can reach a grade row."""
+    if not isinstance(text, str):
+        text = str(text)
+    return scrub_secrets(text)[-n:]
 
 
 def run_sandbox(src_path, func, cases, wall_s):
@@ -68,7 +75,7 @@ def run_sandbox(src_path, func, cases, wall_s):
         if r.returncode in (-9, -24) and child_cpu >= cpu_soft:
             return None, "timeout"
         if not os.path.exists(op):
-            return None, f"crash:rc={r.returncode} {r.stderr.strip()[-200:]}"
+            return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
         try:
             st = os.stat(op, follow_symlinks=False)
             if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
@@ -80,9 +87,10 @@ def run_sandbox(src_path, func, cases, wall_s):
                 raise OSError("refusing to read a linked or non-regular sandbox output")
             with os.fdopen(fd) as src: res = json.load(src)
         except (OSError, ValueError) as exc:
-            return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
+            return None, f"crash:rc={r.returncode} invalid sandbox output: {_clean(exc, 200)}"
         if isinstance(res, dict):
-            return None, f"crash:{res.get('load_error', 'unexpected sandbox output')}"
+            why = res.get("load_error")
+            return None, f"crash:{_clean(why, 300) if isinstance(why, str) else 'unexpected sandbox output'}"
         if not isinstance(res, list):
             return None, f"crash:rc={r.returncode} unexpected sandbox output"
         return res, "ok"
@@ -192,7 +200,7 @@ def grade_source(pid, src_path):
         if bad := _malformed(r):
             return {"outcome": "crash", "detail": f"small case {i}: malformed sandbox result {bad}", "case": i}
         if "err" in r:
-            return {"outcome": "crash", "detail": f"small case {i}: {r['err']}", "case": i}
+            return {"outcome": "crash", "detail": f"small case {i}: {_clean(r['err'], 200)}", "case": i}
         if not _same(r["out"], e):
             return {"outcome": "wrong", "detail": f"small case {i}", "case": i}
     worst = 0.0
@@ -207,7 +215,7 @@ def grade_source(pid, src_path):
         if bad := _malformed(r, timed=True):
             return {"outcome": "crash", "detail": f"large case {i}: malformed sandbox result {bad}", "case": f"L{i}"}
         if "err" in r:
-            return {"outcome": "crash", "detail": f"large case {i}: {r['err']}", "case": f"L{i}"}
+            return {"outcome": "crash", "detail": f"large case {i}: {_clean(r['err'], 200)}", "case": f"L{i}"}
         if r["s"] > limit:
             return {"outcome": "timeout", "detail": f"large case {i}: {r['s']:.2f}s > limit {limit:.2f}s", "case": f"L{i}"}
         if not _same(r["out"], e):
