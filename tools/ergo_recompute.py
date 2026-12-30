@@ -22,6 +22,18 @@ def load(p):
     return _load(p, skip_blank=True)
 
 
+def _rows(path, label, keys):
+    rel = os.path.relpath(path, ROOT)
+    if not os.path.exists(path):
+        raise SystemExit(f"ergo_recompute: missing {label} file: {rel}")
+    rows = load(path)
+    for no, r in enumerate(rows, 1):
+        missing = [k for k in keys if k not in r]
+        if missing:
+            raise SystemExit(f"ergo_recompute: {rel}:{no}: row missing {', '.join(missing)}")
+    return rows
+
+
 def usd(r):
     return (r["in_tok"] * PRICE[0] + r["out_tok"] * PRICE[1]) / 1e6
 
@@ -43,11 +55,27 @@ def stats(rows):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args([] if argv is None else argv)
-    old = [r for p in OLD for r in load(p) if r["phase"] != "warmup" and r["repeat"] >= 1]
-    new = {(r["problem"], r["repeat"]): r for r in load(NEW)}
-    assert all(r["previous_attempt"]["finish_reason"] == "length" and r["previous_attempt"]["max_tokens"] == 32000 for r in new.values())
+    old = []
+    for p in OLD:
+        old.extend(r for r in _rows(p, "result", ("phase", "repeat", "problem", "rung", "passed", "wall_s", "out_tok", "in_tok", "cost_usd"))
+                   if r["phase"] != "warmup" and r["repeat"] >= 1)
+    new = {}
+    rel = os.path.relpath(NEW, ROOT)
+    for no, r in enumerate(_rows(NEW, "rerun", ("problem", "repeat", "previous_attempt", "outcome", "finish_reason", "out_tok", "wall_s", "in_tok")), 1):
+        pa = r["previous_attempt"]
+        if not isinstance(pa, dict) or "finish_reason" not in pa or "max_tokens" not in pa:
+            raise SystemExit(f"ergo_recompute: {rel}:{no}: rerun row has invalid previous_attempt")
+        if pa["finish_reason"] != "length" or pa["max_tokens"] != 32000:
+            raise SystemExit(f"ergo_recompute: {rel}:{no}: rerun row was not cut off at 32,000")
+        key = (r["problem"], r["repeat"])
+        if key in new:
+            raise SystemExit(f"ergo_recompute: {rel}:{no}: duplicate rerun cell {key}")
+        new[key] = r
     corrected = [new.get((r["problem"], r["repeat"]), r) for r in old]
-    assert len(old) == 75 and len({(r["problem"], r["repeat"]) for r in old}) == 75 and sum((r["problem"], r["repeat"]) in new for r in old) == len(new)
+    if len(old) != 75 or len({(r["problem"], r["repeat"]) for r in old}) != 75:
+        raise SystemExit("ergo_recompute: expected 75 unique old cells")
+    if sum((r["problem"], r["repeat"]) in new for r in old) != len(new):
+        raise SystemExit("ergo_recompute: rerun cells do not match the old cells")
     out = {"cells_rerun": [{"problem": p, "repeat": k, "old": "cut off at 32,000", "new_outcome": r["outcome"], "new_finish": r["finish_reason"], "new_out_tok": r["out_tok"],
                             "new_wall_s": round(r["wall_s"], 1), "new_usd": round(usd(r), 4)} for (p, k), r in sorted(new.items())],
            "rerun_usd": round(sum(usd(r) for r in new.values()), 4), "price_per_1m": PRICE}
