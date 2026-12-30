@@ -140,12 +140,13 @@ def main(argv=None):
         checked += 1
         try:
             current = json.loads(read_regular(have_manifest))
+            differs = json.dumps(current, indent=1) != json.dumps(man, indent=1)
         except RecursionError:
             fails.append("manifest: results/manifest.json is nested too deeply to compare")
         except (OSError, ValueError) as exc:
             fails.append(f"manifest: cannot read results/manifest.json: {exc}")
         else:
-            if json.dumps(current, indent=1) != json.dumps(man, indent=1):
+            if differs:
                 fails.append("manifest: results/manifest.json differs from what the data give (run make report)")
     else:
         checked += same("manifest", json.dumps(man, indent=1), have_manifest, fails)
