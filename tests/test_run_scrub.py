@@ -369,6 +369,17 @@ def test_scrub_secrets_redacts_wide_encoded_echoes():
     assert "[REDACTED]" in redact_secret(f"echo {enc['utf16 b64'](key)} end", key)
 
 
+def test_scrub_secrets_redacts_line_wrapped_base64_echo():
+    import base64, textwrap
+    key = "sk-fake-key-1234567890ABCDEFGHIJ"
+    b64 = base64.b64encode(key.encode()).decode()
+    wrapped = "\n".join(textwrap.wrap(b64, 20))
+    out = run.scrub_secrets(f"gateway error: {wrapped}", {"TEST_SECRET_KEY": key})
+    assert key not in out
+    assert wrapped not in out
+    assert "[REDACTED]" in out
+
+
 def test_scrub_secrets_redacts_key_echo_split_by_separators():
     key = "sk-fake-key-123456"
     for sep in (" ", "\n", "%20", "&#32;", "&#x20;", ":"):

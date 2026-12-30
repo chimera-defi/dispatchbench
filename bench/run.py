@@ -377,9 +377,17 @@ def _runs(text, pattern):
     out, cur = [], None
     for m in pattern.finditer(text):
         if cur is not None and m.start() != cur[1]:
-            out.append(cur); cur = None
+            gap = text[cur[1]:m.start()]
+            if not (pattern in (_B64, _B85) and gap and gap.isspace()):
+                out.append(cur); cur = None
         cur = (m.start(), m.end()) if cur is None else (cur[0], m.end())
     if cur is not None:
+        if pattern in (_B64, _B85):
+            tail = cur[1]
+            if tail < len(text) and text[tail].isspace():
+                m2 = re.match(r'[\s]+([A-Za-z0-9+/_\-]{2,7}={0,2})(?![A-Za-z0-9+/_\-=])', text[tail:])
+                if m2:
+                    cur = (cur[0], tail + m2.end())
         out.append(cur)
     return out
 
@@ -409,7 +417,7 @@ def _first_texts(raw):
 
 
 def _b64_texts(text, urlsafe):
-    t = text.strip()
+    t = "".join(text.split())
     if not t: return
     pad = "=" * (-len(t) % 4)
     try:
