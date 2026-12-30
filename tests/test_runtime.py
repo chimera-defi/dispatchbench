@@ -165,6 +165,40 @@ async function runWith(reportingRound) {
     assert json.loads(node('-e', script)) == {'capped': False, 'clean': True}
 
 
+def test_page_converge_validates_args_and_quotes_paths():
+    script = r'''
+const fs = require('fs');
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+const src = fs.readFileSync('.claude/workflows/page-converge.js', 'utf8').replace(/^export const meta/m, 'const meta');
+const finding = {key: 'adhd:x', severity: 'wrong', what: 'w', where: 'f:1', fix: 'f'};
+const prompts = {};
+const agent = async (prompt, opts) => {
+  prompts[opts.label] = prompt;
+  if (opts.label.endsWith(':fix')) return 'fixed';
+  if (opts.label === 'r1:adhd') return {findings: [finding]};
+  return {findings: []};
+};
+const parallel = async (fns) => Promise.all(fns.map(f => f()));
+const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
+(async () => {
+  const base = {repo: '/tmp/repo; touch /tmp/pwned', scratch: '/tmp/scratch', ledger: '/tmp/ledger.md', maxRounds: 1};
+  const bad = {missingLedger: {repo: '/tmp/repo', scratch: '/tmp/scratch', maxRounds: 1}, badRounds: {...base, maxRounds: 0}};
+  const errors = {};
+  for (const [name, args] of Object.entries(bad)) {
+    try { await run(args, agent, () => {}, () => {}, parallel); } catch (e) { errors[name] = e.message; }
+  }
+  await run(base, agent, () => {}, () => {}, parallel);
+  const cmd = prompts['r1:fix'].match(/Run `([^`]+)`/)[1];
+  console.log(JSON.stringify({errors, cmd}));
+})();
+'''
+    out = json.loads(node('-e', script))
+    assert out['errors']['missingLedger'] == 'pass args.ledger'
+    assert out['errors']['badRounds'] == 'args.maxRounds must be a positive integer'
+    assert "cd '/tmp/repo; touch /tmp/pwned' &&" in out['cmd']
+    assert "< '/tmp/scratch/brief-r1.md'" in out['cmd']
+
+
 def test_deep_links_in_chrome():
     found = [os.environ.get('NODE_PATH', ''), str(ROOT / 'node_modules')]
     found += sorted(glob.glob(os.path.expanduser('~/.npm/_npx/*/node_modules')), key=os.path.getmtime, reverse=True)
