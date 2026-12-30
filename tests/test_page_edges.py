@@ -41,6 +41,16 @@ def test_short_table_inkling_block_with_no_finished_calls():
     assert "0/0" in out
 
 
+def test_speed_cost_renders_when_no_base_point_has_a_positive_cost():
+    s = copy.deepcopy(view())
+    for group in (s["configs"], s["exploratory"]):
+        for v in group.values():
+            v["usd_per_pass"] = 0.0
+            v["claude_usd_per_pass"] = 0.0
+    svg, frontier = page.speed_cost(s, free=False)
+    assert svg.startswith("<div")
+
+
 def test_speed_cost_axis_includes_a_fast_partial_point():
     s = copy.deepcopy(view())
     for group in (s["configs"], s["exploratory"]):

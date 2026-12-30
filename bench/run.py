@@ -554,7 +554,8 @@ def _encoded_char_pattern(ch):
     try:
         raw = ch.encode("utf-8")
         pct = "".join(rf"(?i:%{b:02x})" for b in raw)
-        return rf"(?:{literal}|{ent}|{pct})"
+        esc = "".join(rf"(?i:\\x{b:02x})" for b in raw)
+        return rf"(?:{literal}|{ent}|{pct}|{esc})"
     except UnicodeEncodeError:
         return rf"(?:{literal}|{ent})"
 
