@@ -71,7 +71,7 @@ def _jsonl_file(path):
             continue
         try:
             row = json.loads(line)
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             raise SystemExit(f"dataset: {os.path.relpath(path, ROOT)}:{no}: invalid JSON row: {exc}")
         if not isinstance(row, dict):
             raise SystemExit(f"dataset: {os.path.relpath(path, ROOT)}:{no}: invalid JSON row: expected a JSON object")
