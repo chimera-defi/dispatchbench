@@ -9,13 +9,24 @@ export const meta = {
 }
 
 const A = args || {}
-const REPO = A.repo
-if (!REPO) throw new Error('pass args.repo: the bench checkout path')
-const URL = A.url || 'http://127.0.0.1:8765/page.html'
-const OUT = A.scratch || `${REPO}/.review/converge`
-const LEDGER = A.ledger
-const MAX = A.maxRounds || 3
-const TURNS = A.codexTurns || 3
+function argStr(name, v) {
+  if (v === undefined || v === null || v === '') throw new Error(`pass args.${name}`)
+  if (typeof v !== 'string') throw new Error(`args.${name} must be a string`)
+  if (/[\0\r\n]/.test(v)) throw new Error(`args.${name} must be a single line`)
+  return v
+}
+function argInt(name, v, dflt) {
+  if (v === undefined || v === null) return dflt
+  if (!Number.isInteger(v) || v < 1) throw new Error(`args.${name} must be a positive integer`)
+  return v
+}
+const sh = s => `'${String(s).replace(/'/g, "'\\''")}'`
+const REPO = argStr('repo', A.repo)
+const URL = A.url === undefined ? 'http://127.0.0.1:8765/page.html' : argStr('url', A.url)
+const OUT = A.scratch === undefined ? `${REPO}/.review/converge` : argStr('scratch', A.scratch)
+const LEDGER = argStr('ledger', A.ledger)
+const MAX = argInt('maxRounds', A.maxRounds, 3)
+const TURNS = argInt('codexTurns', A.codexTurns, 3)
 
 const FINDINGS = {
   type: 'object',
@@ -64,7 +75,7 @@ for (let round = 1; round <= MAX && clean < 2; round++) {
   phase('Fix')
   const fix = await agent(
     `Steer Codex to fix these report-page findings in ${REPO}; you guide and verify, you do not write the fixes.\nFindings (JSON):\n${JSON.stringify(found)}\n
-Write a numbered brief to ${OUT}/brief-r${round}.md. Run \`cd ${REPO} && codex-slot exec -m gpt-6.3-astra -c model_reasoning_effort=medium -c service_tier=priority -s workspace-write --skip-git-repo-check --json - < ${OUT}/brief-r${round}.md\`; later turns write each nudge to ${OUT}/nudge-r${round}.md and use \`codex-slot exec resume <thread> -c model_reasoning_effort=medium -c service_tier=priority -c sandbox_mode=workspace-write ... --json - < ${OUT}/nudge-r${round}.md\`. At most ${TURNS} turns.
+Write a numbered brief to ${OUT}/brief-r${round}.md. Run \`cd ${sh(REPO)} && codex-slot exec -m gpt-6.3-astra -c model_reasoning_effort=medium -c service_tier=priority -s workspace-write --skip-git-repo-check --json - < ${sh(`${OUT}/brief-r${round}.md`)}\`; later turns write each nudge to ${OUT}/nudge-r${round}.md and use \`codex-slot exec resume <thread> -c model_reasoning_effort=medium -c service_tier=priority -c sandbox_mode=workspace-write ... --json - < ${sh(`${OUT}/nudge-r${round}.md`)}\`. At most ${TURNS} turns.
 Codex must not call models or touch results/*.jsonl or cache/. After each turn: \`make report\`, \`python3 -m analysis.audit\` (must print OK), \`python3 -m pytest -q tests\`.
 Then commit yourself with the repo's configured author and the trailer "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>".
 Return: the commit hash, each finding as fixed/partial/not fixed, and one line on how Codex behaved.`,
