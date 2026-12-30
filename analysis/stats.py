@@ -1,5 +1,7 @@
 """Hierarchical bootstrap and small helpers. Standard library only."""
 import concurrent.futures, os
+from decimal import Decimal
+from fractions import Fraction
 import math
 import random
 import statistics
@@ -384,10 +386,21 @@ def paired_boot_many(pairs):
     return [_PAIRED_CACHE[ck] if ck in _PAIRED_CACHE else paired_boot(*pair) for ck, pair in zip(keys, pairs)]
 
 
+def _finite_number(x):
+    if isinstance(x, bool) or not isinstance(x, (int, float, Decimal, Fraction)):
+        return False
+    if isinstance(x, int):
+        return True
+    try:
+        return math.isfinite(x)
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 def p90(xs):
     """90th percentile, linear interpolation between order statistics (statistics.quantiles 'inclusive')."""
     if len(xs) == 0:
         raise ValueError("p90 needs at least one value")
-    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, float) and not math.isfinite(x)) for x in xs):
+    if any(not _finite_number(x) for x in xs):
         raise ValueError("p90 values must be finite numbers")
     return statistics.quantiles(xs, n=10, method="inclusive")[8] if len(xs) > 1 else xs[0]
