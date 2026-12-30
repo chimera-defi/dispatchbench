@@ -343,7 +343,8 @@ class SpendLimit(RuntimeError): pass
 
 
 def redact(text, key):
-    return redact_secret(text, key)
+    out = redact_secret(text, key)
+    return _redact_runs(out, key) if isinstance(out, str) and key else out
 
 
 _ENT = re.compile(r"&#[xX]?[0-9a-fA-F]+;?")
@@ -390,6 +391,7 @@ def _runs(text, pattern):
 
 
 _SHORT = re.compile(r'[\s]+([A-Za-z0-9+/_\-]{1,7}={0,2})(?![A-Za-z0-9+/_\-=])')
+_SHORT_B85 = re.compile(r'[\s]+([0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{1,7})(?![0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:])')
 
 
 def _region_spans(text, pattern):
@@ -410,9 +412,9 @@ def _region_spans(text, pattern):
         a, b = g[0].start(), g[-1].end()
         tail = b
         if tail < len(text) and text[tail].isspace():
-            m2 = _SHORT.match(text, tail)
+            m2 = (_SHORT_B85 if pattern is _B85 else _SHORT).match(text, tail)
             if m2:
-                b2 = tail + m2.end()
+                b2 = m2.end()
                 spans.append((a, b2))
         spans.append((a, b))
     return spans
@@ -576,6 +578,7 @@ def _redact_split(text, key):
 def _redact_runs(text, key):
     text = re.sub("".join(_encoded_char_pattern(ch) for ch in key), "[REDACTED]", text)
     text = _redact_split(text, key)
+    text = _redact_split(text, key[::-1])
     for pattern in (_ENT, _PCT, _B64, _B85):
         text = _redact_pattern(text, key, pattern)
     return text

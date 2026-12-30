@@ -270,9 +270,11 @@ def pytest(w, *args, source=None, collect=False):
               and {p["when"] for p in reports if p["id"] == i} == {"setup", "call", "teardown"}
               and all(p["outcome"] == "passed" and not p.get("xfail") for p in reports if p["id"] == i)]
     good = bool(ids) and not deselected and (collect or len(passed) == len(ids))
-    # Scrub before truncating: the last output line can carry an echoed secret
-    # across the boundary, and scrubbing only the stored tail would miss it.
-    tail = scrub_secrets((r.stdout.strip().splitlines() or [r.stderr.strip()])[-1])[:200]
+    # Scrub the full output before picking its last line and truncating: a secret
+    # can span a line break, and scrubbing only the stored tail would miss it.
+    output = scrub_secrets(r.stdout.strip() or r.stderr.strip())
+    lines = output.splitlines()
+    tail = (lines[-1] if lines else "")[:200]
     return scrub_data(dict(ok=r.returncode == 0 and good, passed=len(passed), failed=sum(p["outcome"] == "failed" for p in reports),
                 tail=tail, **receipt))
 
