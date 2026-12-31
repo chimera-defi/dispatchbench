@@ -6,7 +6,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from bench import problems
 from bench.fsutil import jsonl_lines, read_regular
 from bench.sandbox_env import sandbox_env
-from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows, scrub_secrets
+from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows, scrub_data, scrub_secrets
 
 GRADES = os.path.join(ROOT, "cache", "grades")
 OUT = os.path.join(ROOT, "results", "2026-10-22b-function.jsonl")
@@ -248,7 +248,7 @@ def main(entries, output=None):
         if e.get("cli") == "bedrock" and isinstance(prev, dict):  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
             row["previous_attempt"] = {k: prev.get(k) for k in ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
-        rows.append(row)
+        rows.append(scrub_data(row))
     output = output or OUT
     try:
         existing = read_regular(output)
