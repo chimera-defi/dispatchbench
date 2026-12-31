@@ -484,3 +484,12 @@ def test_scrub_secrets_redacts_line_wrapped_base64_next_to_long_words():
     out = run.scrub_secrets(f"password {wrapped}\nEND", {"TEST_SECRET_KEY": key})
     assert key not in out and b64 not in out.replace("\n", "")
     assert "[REDACTED]" in out and out.endswith("END")
+
+
+def test_scrub_secrets_redacts_short_line_wrapped_base64_echo():
+    import base64
+    key = "sk-fake-key-1234567890ABCDEFGHIJ"
+    wrapped = "\n".join(base64.b64encode(key.encode()).decode()[i:i+4] for i in range(0, 44, 4))
+    out = run.scrub_secrets(f"pre {wrapped} post", {"TEST_SECRET_KEY": key})
+    assert key not in out and wrapped not in out
+    assert out == "pre [REDACTED] post"

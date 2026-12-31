@@ -399,35 +399,38 @@ def _region_spans(text, pattern):
     if pattern not in (_B64, _B85):
         return []
     ms = list(pattern.finditer(text))
-    out, group = [], [ms[0]] if ms else None
-    for m in ms[1:]:
-        gap = text[group[-1].end():m.start()]
-        if not gap or gap.isspace():
-            group.append(m)
-        else:
-            out.append(group); group = [m]
-    if group: out.append(group)
+    def groups(joins):
+        out, group = [], [ms[0]] if ms else None
+        for m in ms[1:]:
+            gap = text[group[-1].end():m.start()]
+            if not gap or joins(gap):
+                group.append(m)
+            else:
+                out.append(group); group = [m]
+        if group: out.append(group)
+        return out
     spans = []
-    for g in out:
-        a, b = g[0].start(), g[-1].end()
-        tail = b
-        if tail < len(text) and text[tail].isspace():
-            m2 = (_SHORT_B85 if pattern is _B85 else _SHORT).match(text, tail)
-            if m2:
-                b2 = m2.end()
-                spans.append((a, b2))
-        spans.append((a, b))
-        i = 0
-        while i < len(g):
-            width = g[i].end() - g[i].start()
-            j = i
-            while j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() == width:
-                j += 1
-            for k in range(i, j + 1):
-                spans.append((g[k].start(), g[j].end()))
-                if j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() < width:
-                    spans.append((g[k].start(), g[j + 1].end()))
-            i = j + 1
+    for groups_ in (groups(str.isspace), groups(lambda gap: gap.isspace() and "\n" in gap)):
+        for g in groups_:
+            a, b = g[0].start(), g[-1].end()
+            tail = b
+            if tail < len(text) and text[tail].isspace():
+                m2 = (_SHORT_B85 if pattern is _B85 else _SHORT).match(text, tail)
+                if m2:
+                    b2 = m2.end()
+                    spans.append((a, b2))
+            spans.append((a, b))
+            i = 0
+            while i < len(g):
+                width = g[i].end() - g[i].start()
+                j = i
+                while j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() == width:
+                    j += 1
+                for k in range(i, j + 1):
+                    spans.append((g[k].start(), g[j].end()))
+                    if j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() < width:
+                        spans.append((g[k].start(), g[j + 1].end()))
+                i = j + 1
     return spans
 
 
