@@ -32,7 +32,7 @@ def targets(path=BASE):
     best = {}
     try:
         src = read_regular(path)
-    except (OSError, TypeError) as exc:
+    except (OSError, TypeError, UnicodeError) as exc:
         raise SystemExit(f"cannot read deadline baseline {path}: {exc}")
     for line in jsonl_lines(src):
         if not line.strip(): continue
