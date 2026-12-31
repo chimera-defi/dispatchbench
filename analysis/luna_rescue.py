@@ -80,6 +80,11 @@ def _selected_main_row(r):
         raise SystemExit(f"luna_rescue: malformed row for {r.get('config')}/{problem}: repeat must be an integer, got {repeat!r}")
     if not 1 <= repeat <= 5:
         return None
+    config = r.get("config")
+    if not isinstance(config, str) or not config:
+        raise SystemExit(f"luna_rescue: malformed row: config must be a non-empty string, got {config!r}")
+    if config not in {c for c, _ in ARMS}:
+        return None
     return _checked_row(r)
 
 
