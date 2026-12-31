@@ -200,3 +200,26 @@ def test_merge_drops_fails_when_git_diff_fails(tmp_path, monkeypatch):
     _remove_object(repo, _git(repo, "rev-parse", f"{side}^{{tree}}").strip())
     with pytest.raises(SystemExit, match="git diff .* failed"):
         landcheck.merge_drops(base)
+
+
+def test_malformed_allow_and_facts_entries_fail_cleanly(tmp_path, monkeypatch):
+    from analysis import report
+    allow = tmp_path / "allow.json"
+    monkeypatch.setattr(landcheck, "ALLOW", str(allow))
+    allow.write_text('{"groups": {"g": {"reason": "r", "removals": [["nested"]]}}}')
+    with pytest.raises(SystemExit, match="group removals must be a list"):
+        landcheck.removal_findings(["page text: x"])
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "results" / "report").mkdir(parents=True)
+    (repo / "results" / "report" / "page.html").write_text("x\n")
+    (repo / "results" / "report" / "facts_used.json").write_text('[["nested"]]\n')
+    _commit(repo, "base")
+    base = _git(repo, "rev-parse", "HEAD").strip()
+    monkeypatch.chdir(repo)
+    allow.write_text("{}")
+    monkeypatch.setattr(report, "render", lambda used_facts=None: (None, None, "x\n"))
+    monkeypatch.setattr(report, "render_ergo", lambda used_facts=None: "")
+    with pytest.raises(SystemExit, match="must be a JSON list"):
+        landcheck.page_findings(base)
