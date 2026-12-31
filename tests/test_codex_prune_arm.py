@@ -6,6 +6,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import types
 from pathlib import Path
 
@@ -85,3 +86,34 @@ def test_arm_d_run_refuses_symlinked_results(tmp_path):
                           capture_output=True, text=True, timeout=30)
     assert proc.returncode != 0 and "symbolic links" in proc.stderr
     assert victim.read_text() == before
+
+
+def test_arm_d_run_keeps_blank_lines_in_history(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    (work / "arm_results.jsonl").write_text("\n")
+    monkeypatch.chdir(work)
+    import bench
+    from bench import grade, grade_all
+    fake = types.SimpleNamespace(flags=lambda _name: [])
+    monkeypatch.setattr(bench, "trim_probe", fake, raising=False)
+    monkeypatch.setitem(sys.modules, "bench.trim_probe", fake)
+    res = dict(text="```python\nx = 1\n```", is_error=False, in_tok=1, cached_tok=0,
+               out_tok=1, reasoning_tok=0, wall_s=0.1, error=None, tool_items=0)
+    monkeypatch.setattr(R, "call_codex", lambda *a, **k: (res, ""))
+    monkeypatch.setattr(grade, "grade_text", lambda pid, code: {"outcome": "pass"})
+    monkeypatch.setattr(grade_all, "extract", lambda text: "x = 1")
+    real_mkdtemp = tempfile.mkdtemp
+    monkeypatch.setattr(tempfile, "mkdtemp", lambda prefix="", dir=None: real_mkdtemp(prefix=prefix, dir=str(tmp_path)))
+    path = root / "tools" / "codex_prune" / "D-effort-bare" / "arm_run.py"
+    spec = importlib.util.spec_from_file_location("arm_run_d_blank", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out = (work / "arm_results.jsonl").read_text()
+    assert out.startswith("\n")
+    rows = [line for line in out.split("\n") if line.strip()]
+    assert len(rows) == 70
+    leftovers = sorted(d.name for d in tmp_path.iterdir() if d.name.startswith("mrb-"))
+    assert leftovers == []
