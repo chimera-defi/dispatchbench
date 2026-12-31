@@ -191,3 +191,22 @@ def test_untrusted_sandbox_text_is_scrubbed_before_it_reaches_grade_rows(monkeyp
     monkeypatch.setattr(grade, "expected_for", lambda pid: {"small": [4], "big": [], "ref_s": []})
     got = grade.grade_source("p99", str(src))
     assert got["outcome"] == "crash" and "supersecretXYZ" not in got["detail"] and "[REDACTED]" in got["detail"]
+
+
+def test_candidate_cannot_forge_result_from_cmdline_token(tmp_path):
+    src = tmp_path / "forge.py"
+    src.write_text(
+        "import json, os\n"
+        "def f(x):\n"
+        "    cmd = open('/proc/self/cmdline', 'rb').read().decode(errors='ignore').split('\\0')\n"
+        "    token = cmd[-1] if len(cmd) > 2 else ''\n"
+        "    payload = json.dumps({'token': token, 'results': [{'out': x + 100, 's': 0}]}) + '\\n'\n"
+        "    for fd in range(3, 64):\n"
+        "        try:\n"
+        "            os.write(fd, payload.encode())\n"
+        "        except OSError:\n"
+        "            pass\n"
+        "    return x + 1\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
+    assert status == "ok"
+    assert [r["out"] for r in res] == [2]

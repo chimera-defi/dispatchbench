@@ -97,9 +97,14 @@ def run_sandbox(src_path, func, cases, wall_s):
         try:
             token = os.urandom(16).hex()
             rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-            p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op, str(wfd), token], cwd=d, env=sandbox_env(),
-                                 stdin=subprocess.DEVNULL, stdout=so, stderr=se, text=True,
+            p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op, str(wfd)], cwd=d, env=sandbox_env(),
+                                 stdin=subprocess.PIPE, stdout=so, stderr=se, text=True,
                                  preexec_fn=_limits(wall_s), start_new_session=True, pass_fds=(wfd,))
+            try:
+                p.stdin.write(token + "\n")
+                p.stdin.close()
+            except (BrokenPipeError, OSError):
+                pass
             os.close(wfd)
             buf = bytearray()
             timed_out = False
