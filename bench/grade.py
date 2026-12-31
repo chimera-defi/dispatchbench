@@ -7,7 +7,7 @@ import hashlib, json, math, os, random, re, resource, select, signal, subprocess
 
 from bench import problems
 from bench.fsutil import read_regular
-from bench.sandbox_env import sandbox_env, scrub_secrets
+from bench.sandbox_env import sandbox_env
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXEC = os.path.join(ROOT, "bench", "sandbox_exec.py")
@@ -35,7 +35,8 @@ def _clean(text, n):
     """Sandbox text is untrusted: scrub host-secret echoes before it can reach a grade row."""
     if not isinstance(text, str):
         text = str(text)
-    return scrub_secrets(text)[-n:]
+    from bench.run import scrub_secrets as scrub_host_secrets
+    return scrub_host_secrets(text)[-n:]
 
 
 MAX_RESULT_BYTES = 32 * 1024 * 1024
@@ -91,8 +92,8 @@ def run_sandbox(src_path, func, cases, wall_s):
     with tempfile.TemporaryDirectory(prefix="grade-") as d:
         cp, op = os.path.join(d, "cases.json"), os.path.join(d, "out.json")
         json.dump(cases, open(cp, "w"))
-        so = open(os.path.join(d, "sandbox.out"), "w+")
-        se = open(os.path.join(d, "sandbox.err"), "w+")
+        so = open(os.path.join(d, "sandbox.out"), "w+", encoding="utf-8", errors="replace")
+        se = open(os.path.join(d, "sandbox.err"), "w+", encoding="utf-8", errors="replace")
         rfd, wfd = os.pipe()
         try:
             token = os.urandom(16).hex()
@@ -253,7 +254,7 @@ def expected_for(pid):
         assert st == "ok" and "out" in res[0], (pid, st, res)
         exp_big.append(res[0]["out"]); ref_s.append(res[0]["s"])
     data = {"small": exp_small, "big": exp_big, "ref_s": ref_s}
-    os.makedirs(EXPECTED_DIR, exist_ok=True); _write_json_atomic(fp, data)
+    _refuse_symlinked_dirs(EXPECTED_DIR); os.makedirs(EXPECTED_DIR, exist_ok=True); _write_json_atomic(fp, data)
     return data
 
 

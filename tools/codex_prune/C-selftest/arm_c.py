@@ -7,7 +7,7 @@ from bench.grade_all import extract
 from bench import problems
 PIDS = "p03_ledger,p04_taller_within,p08_recur,p09_k_machine_schedule,p10_avoid_count,p11_best_average,p12_sheet".split(",")
 OUT = "arm_results.jsonl"
-PR = json.load(open("results/prices.json"))["models"]["gpt-6-luna"]
+PR = json.loads(run.read_regular("results/prices.json"))["models"]["gpt-6-luna"]
 SCR = os.environ.get("ARM_C_SCRATCH", tempfile.gettempdir())
 FLAGS = [("workspace-write" if f == "read-only" else f) for f in run.CODEX_FLAGS]
 assert "workspace-write" in FLAGS and "service_tier=default" in FLAGS

@@ -5,8 +5,8 @@ import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 from bench import problems
 from bench.fsutil import jsonl_lines, read_regular
-from bench.sandbox_env import sandbox_env, scrub_secrets
-from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows
+from bench.sandbox_env import sandbox_env
+from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows, scrub_secrets
 
 GRADES = os.path.join(ROOT, "cache", "grades")
 OUT = os.path.join(ROOT, "results", "2026-10-22b-function.jsonl")
@@ -65,7 +65,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "7cfe46e6f64f95ce0dabcd5575a1179e136853e645b42927811b619933d3707b",
+GRADER_SHA = {"grade.py": "d5b5b0c0b9b92c2d6b76d5118e82fdafd2c894dfed80a435c00d33b63cba3982",
               "sandbox_env.py": "9b1b11c88c98f970ed7afd1432617fc3ded19de2e37187deef42555949f34281",
               "sandbox_exec.py": "922c6afef32a17f4ec6488f40360c1837fc125cf83c08af5ccffbd75e0b5e87f"}
 

@@ -119,6 +119,7 @@ def pick():
         for r in (rng.choice(pool[pid][0]), rng.choice(pool[pid][1])):
             items.append({"problem": pid, "outcome": r[0], "grade_detail": r[1], "file": r[2]})
     rng.shuffle(items)
+    run._refuse_symlinked_dirs(OUT)
     os.makedirs(OUT, exist_ok=True); prompts, key = [], {}
     for i, it in enumerate(items, 1):
         m = problems.load(it["problem"]); rid = f"rv{i:02d}"
@@ -289,8 +290,9 @@ def grade_replies(name, folder):
             failed, detail, said = check(it, v)
             row.update(call=scrub_data(str(v.get("call")))[:300], expected=scrub_data(str(v.get("expected")))[:200], check=detail, expected_right=said)
             row["result"] = ("catch" if failed else "flagged, input does not fail") if bad else ("false alarm" if not failed else "false alarm, but the input does fail")
-        rows.append(row)
+        rows.append(scrub_data(row))
     out = os.path.join(OUT, f"review-{name}.jsonl")
+    run._refuse_symlinked_dirs(OUT)
     os.makedirs(OUT, exist_ok=True)
     run.write_file_atomic(out, "".join(json.dumps(r) + "\n" for r in rows))
     tally = {}
@@ -316,6 +318,7 @@ def ask_bedrock(mid, folder, stop_at):
     except (OSError, ValueError) as exc:
         raise SystemExit(f"review_track: cannot read {SET}: {exc}")
     try:
+        run._refuse_symlinked_dirs(folder)
         os.makedirs(folder, exist_ok=True)
     except OSError as exc:
         raise SystemExit(f"review_track: cannot create replies folder {folder}: {exc}")

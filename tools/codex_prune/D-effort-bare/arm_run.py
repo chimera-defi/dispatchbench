@@ -8,7 +8,7 @@ from bench.fsutil import jsonl_lines, read_regular
 from bench.run import write_rows
 ARM="D-effort-bare"; PIDS="p03_ledger,p04_taller_within,p08_recur,p09_k_machine_schedule,p10_avoid_count,p11_best_average,p12_sheet".split(",")
 CFG={"luna-medium-bare":"medium","luna-high-bare":"high"}
-P=json.load(open("results/prices.json"))["models"]["gpt-6-luna"]
+P=json.loads(read_regular("results/prices.json"))["models"]["gpt-6-luna"]
 OUT="arm_results.jsonl"; lock=threading.Lock()
 done=set(); prior_lines=[]
 if os.path.lexists(OUT):

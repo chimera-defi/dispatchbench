@@ -1,6 +1,8 @@
 """Coverage for the function grader: sandbox execution and outcome classification."""
 from types import SimpleNamespace
 
+import pytest
+
 from bench import grade
 
 
@@ -92,6 +94,19 @@ def test_corrupt_expected_cache_is_regenerated(tmp_path, monkeypatch):
     data = grade.expected_for(pid)
     assert data == {"small": [2], "big": [3], "ref_s": [0.1]}
     assert json.loads(fp.read_text()) == data
+
+
+def test_expected_for_refuses_symlinked_expected_dir(tmp_path, monkeypatch):
+    target = tmp_path / "real"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    monkeypatch.setattr(grade, "EXPECTED_DIR", str(link))
+    monkeypatch.setattr(grade, "cases_for", lambda _pid: ([[1]], [[2]]))
+    monkeypatch.setattr(grade.problems, "load", lambda _pid: SimpleNamespace(ref=lambda x: x + 1))
+    monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: ([{"out": 3, "s": 0.1}], "ok"))
+    with pytest.raises(OSError, match="symlinked directory"):
+        grade.expected_for("p01_overlap_minutes")
 
 
 def test_run_sandbox_ignores_candidate_out_json_symlink(tmp_path):
@@ -210,3 +225,29 @@ def test_candidate_cannot_forge_result_from_cmdline_token(tmp_path):
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
     assert status == "ok"
     assert [r["out"] for r in res] == [2]
+
+
+def test_run_sandbox_tolerates_non_utf8_stdout_and_stderr(tmp_path):
+    import os
+    src = tmp_path / "cand.py"
+    src.write_text(
+        "import os\n"
+        "def f(x):\n"
+        "    os.write(1, b'\\xff')\n"
+        "    os.write(2, b'\\xfe')\n"
+        "    return x + 1\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
+    assert status == "ok"
+    assert [r["out"] for r in res] == [2]
+
+
+def test_untrusted_sandbox_text_scrubs_wrapped_secret_echoes(monkeypatch, tmp_path):
+    import base64, textwrap
+    key = "sk-fake-key-1234567890ABCDEFGHIJKLMNOP"
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", key)
+    wrapped = "\n".join(textwrap.wrap(base64.b64encode(key.encode()).decode(), 20))
+    src = tmp_path / "cand.py"
+    payload = ("stderr " + wrapped + "\n").encode()
+    src.write_text(f"import os, signal\ndef solve(x):\n    os.write(2, {payload!r})\n    os.kill(os.getpid(), signal.SIGKILL)\n")
+    res, status = grade.run_sandbox(str(src), "solve", [[1]], 10)
+    assert all(line not in status for line in wrapped.split("\n")) and "[REDACTED]" in status

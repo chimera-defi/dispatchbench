@@ -7,6 +7,7 @@ python3 -m bench.run --phase fastmode --configs sol61-high-fast,sol61-xhigh --pr
 Cache entry: cache/calls/<sha256>.json with the completion text, token usage, wall time and CLI metadata.
 Grading is a separate step (bench.grade_all), so lanes never compete with timed test runs."""
 import base64, codecs, html, http.client, argparse, datetime, hashlib, json, math, os, re, shutil, stat, subprocess, tempfile, time, urllib.error, urllib.request, urllib.parse
+from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import deadline, problems
@@ -461,12 +462,17 @@ def _first_texts(raw):
 def _b64_texts(text, urlsafe):
     t = "".join(text.split())
     if not t: return
-    pad = "=" * (-len(t) % 4)
-    try:
-        raw = base64.b64decode(t + pad, altchars=b"-_" if urlsafe else None, validate=True)
-    except Exception:
-        return
-    yield from _first_texts(raw)
+    seen = set()
+    for off in range(min(5, len(t)) + 1):
+        c = t[off:]
+        pad = "=" * (-len(c) % 4)
+        try:
+            raw = base64.b64decode(c + pad, altchars=b"-_" if urlsafe else None, validate=True)
+        except Exception:
+            continue
+        for tx in _first_texts(raw):
+            if tx not in seen:
+                seen.add(tx); yield tx
 
 
 def _b32_texts(text):
@@ -499,12 +505,13 @@ def _decoded_variants(text):
         pass
     out.append(html.unescape(text))
     out.append(codecs.encode(text, "rot13"))
-    try:
-        raw = bytes.fromhex(text)
-    except Exception:
-        raw = None
-    if raw is not None:
-        out.extend(_first_texts(raw))
+    for i in range(min(16, len(text) + 1)):
+        for j in range(min(16, len(text) - i) + 1):
+            chunk = text[i:len(text) - j] if j else text[i:]
+            try:
+                out.extend(_first_texts(bytes.fromhex(chunk)))
+            except Exception:
+                continue
     for urlsafe in (False, True):
         out.extend(_b64_texts(text, urlsafe))
     out.extend(_b32_texts(text))
@@ -515,6 +522,7 @@ def _decoded_variants(text):
             yield cand
 
 
+@lru_cache(maxsize=8192)
 def _chain_hits(plain, key):
     if key in plain:
         return True
@@ -535,11 +543,9 @@ def _chain_hits(plain, key):
 
 
 def _redact_pattern(text, key, pattern):
-    spans = sorted(_runs(text, pattern) + _region_spans(text, pattern))
-    out, pos = [], 0
+    spans = sorted(set(_runs(text, pattern) + _region_spans(text, pattern)))
+    hits = []
     for a, b in spans:
-        if a < pos:
-            continue
         span = text[a:b]
         if pattern is _ENT:
             plain = _entity_text(span)
@@ -553,8 +559,20 @@ def _redact_pattern(text, key, pattern):
             plains = _first_texts(raw) or [raw.decode("utf-8", "replace")]
         else:
             plains = [span]
+            ms = list(pattern.finditer(span))
+            if len(ms) > 1:
+                plains += ["".join(span[m.start():m.end()] for m in ms[k:]) for k in range(1, len(ms))]
+                plains += ["".join(span[m.start():m.end()] for m in ms[:len(ms) - j]) for j in range(1, len(ms))]
         if any(key in p or _chain_hits(p, key) for p in plains):
-            out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
+            hits.append((a, b))
+    min_end = [math.inf] * (len(hits) + 1)
+    for i in range(len(hits) - 1, -1, -1):
+        min_end[i] = min(hits[i][1], min_end[i + 1])
+    out, pos = [], 0
+    for i, (a, b) in enumerate(hits):
+        if (i and hits[i - 1][0] == a and hits[i - 1][1] < b) or min_end[i + 1] <= b or a < pos:
+            continue
+        out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     out.append(text[pos:])
     return "".join(out)
 

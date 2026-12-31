@@ -5,13 +5,17 @@ Prints markdown. Run: python3 -m analysis.codex62"""
 import json, os, statistics
 from bench import problems
 from analysis.summarize import ROOT, list_cost, load, function_rows
+from analysis.rawindex import read_bytes
 
 RES = os.path.join(ROOT, "results")
 FILES = ("2026-12-02-codex62-function.jsonl", "2026-12-02-codex62-hard-function.jsonl")
 QUOTA = os.path.join(RES, "2026-12-02-codex62-quota.json")
 NEW = [f"{fam}62-{e}-fast" for e in ("high", "xhigh", "ultra") for fam in ("sol", "astra")]
 BASE = ["terra61-low-fast", "terra61-high-fast", "sol61-high", "sol61-high-fast"]
-FAST_MULT = json.load(open(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]
+try:
+    FAST_MULT = json.loads(read_bytes(os.path.join(RES, "prices.json")))["fast_mode_multiplier"]
+except (OSError, ValueError) as exc:
+    raise SystemExit(f"cannot read {os.path.relpath(os.path.join(RES, 'prices.json'), ROOT)}: {exc}")
 
 
 def new_rows():
@@ -40,7 +44,12 @@ def stats(rs):
 
 def quota_reads():
     """Weekly-window readings for the whole login (they include the rest of the fleet, so they are not split per config)."""
-    return json.load(open(QUOTA)) if os.path.exists(QUOTA) else []
+    if not os.path.lexists(QUOTA):
+        return []
+    try:
+        return json.loads(read_bytes(QUOTA))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"cannot read {os.path.relpath(QUOTA, ROOT)}: {exc}")
 
 
 def table():
