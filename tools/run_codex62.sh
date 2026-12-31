@@ -7,7 +7,13 @@ cd "$(dirname "$0")/.." || exit 1
 Q=results/2026-12-02-codex62-quota.json
 CFGS=("$@"); [ ${#CFGS[@]} -eq 0 ] && CFGS=(sol62-high-fast astra62-high-fast sol62-xhigh-fast astra62-xhigh-fast sol62-ultra-fast astra62-ultra-fast)
 used() { python3 tools/codex_limits.py "$Q" "$1" | python3 -c "import json,sys; print(json.load(sys.stdin)['primary']['used_percent'])"; }
-split() { python3 -c "from bench.problems import MAIN, HARD; ps = $1; n = min($2, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])"; }
+split() {  # split problem set $1 (MAIN or HARD) into $n comma-joined slices
+  local set=$1 n=$2
+  case $set in MAIN|HARD);; *) echo "split: unknown problem set '$set'" >&2; return 2;; esac
+  case $n in ''|*[!0-9]*) echo "split: slice count must be a positive integer, got '$n'" >&2; return 2;; esac
+  [ "$n" -ge 1 ] || { echo "split: slice count must be >= 1, got '$n'" >&2; return 2; }
+  python3 -c "from bench.problems import MAIN, HARD; ps = $set; n = min($n, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])";
+}
 slices() {  # one process per slice, all in flight together; lanes records how many
   local phase=$1 cfg=$2; shift 2; local pids=()
   for s in "$@"; do python3 -m bench.run --phase "$phase" --configs "$cfg" --problems "$s" --repeats 1-5 --lanes $# --retry-limits & pids+=($!); done

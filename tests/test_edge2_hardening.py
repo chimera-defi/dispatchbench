@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from bench import arms, grade, grade_all, inkling_export, run
+from bench import arms, grade, grade_all, inkling_export, run, selftest
 from bench.agentic import run as A
 from tools import codex_limits, review_track
 
@@ -69,6 +69,14 @@ def test_selftest_rejects_unknown_problem():
     assert r.returncode == 2 and "unknown problem(s): p99_nope" in r.stderr
 
 
+def test_selftest_check_rejects_non_allowlisted_problem_before_import():
+    # check() is the ProcessPool target and a library entry point: it must apply the
+    # same allowlist as the CLI instead of importing bench.problems.<pid> unchecked.
+    for pid in ("__init__", "zzprobe", "../../etc/passwd", 123):
+        with pytest.raises(ValueError, match="unknown problem"):
+            selftest.check(pid)
+
+
 def test_inkling_export_rejects_missing_and_empty_run_dirs(tmp_path, monkeypatch):
     monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
     with pytest.raises(SystemExit, match="run directory not found"):
@@ -79,6 +87,14 @@ def test_inkling_export_rejects_missing_and_empty_run_dirs(tmp_path, monkeypatch
     (empty / "p01_overlap_minutes.result.json").write_text(json.dumps({"wall_s": "slow"}))
     with pytest.raises(SystemExit, match="wall_s must be a number"):
         inkling_export.rows_for("primary", str(empty))
+
+
+def test_inkling_export_rejects_negative_wall_s(tmp_path, monkeypatch):
+    monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
+    src = tmp_path / "src"; src.mkdir()
+    (src / "p01_overlap_minutes.result.json").write_text(json.dumps({"wall_s": -60}))
+    with pytest.raises(SystemExit, match="wall_s must be a finite non-negative number"):
+        inkling_export.rows_for("primary", str(src))
 
 
 def test_inkling_export_refuses_linked_raw_parent_and_writes_private_raw_output(tmp_path, monkeypatch):
@@ -118,6 +134,18 @@ def test_trim_export_rejects_malformed_rows(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="cannot read trim cache row"):
         arms.export()
     assert not (tmp_path / "out.jsonl").exists()
+
+
+def test_trim_export_refuses_unreadable_history(tmp_path, monkeypatch):
+    cache = tmp_path / "trim"; cache.mkdir()
+    monkeypatch.setattr(arms, "CACHE", str(cache))
+    out = tmp_path / "out.jsonl"
+    monkeypatch.setattr(arms, "OUT", str(out))
+    (cache / "a.json").write_text(json.dumps({"step": "s", "config": "c", "problem": "p", "round": 1}))
+    out.write_bytes(b'{"step": "old"}\n\xff\n')
+    with pytest.raises(SystemExit, match="cannot read"):
+        arms.export()
+    assert out.read_bytes() == b'{"step": "old"}\n\xff\n'
 
 
 def test_agentic_export_rejects_non_string_cli(monkeypatch, tmp_path):

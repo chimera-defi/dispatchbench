@@ -62,6 +62,25 @@ def test_arm_e_refuses_symlinked_results_output(tmp_path, monkeypatch):
     assert victim.read_text() == '{"problem": "p03_ledger", "repeat": 1}\n'
 
 
+def test_arm_e_rejects_invalid_history_rows(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    calls = tmp_path / "calls"
+    calls.mkdir()
+    monkeypatch.setattr(bench_run, "CALLS", str(calls))
+    monkeypatch.chdir(work)
+    for content, message in [
+        ("[1, 2]\n", "invalid row in arm_results.jsonl:1"),
+        ('{"problem":"p03_ledger","repeat":1,"haiku_cost_usd":NaN}\n', "bad haiku_cost_usd"),
+        ('{"problem":"p03_ledger","repeat":1,"haiku_cost_usd":"1"}\n', "bad haiku_cost_usd"),
+    ]:
+        (work / "arm_results.jsonl").write_text(content)
+        with pytest.raises(SystemExit, match=message):
+            runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
+
+
 def test_arm_c_refuses_symlinked_results_output(tmp_path):
     import os
     import subprocess
@@ -91,6 +110,32 @@ def test_arm_c_refuses_symlinked_results_output(tmp_path):
                             cwd=work, env=env, capture_output=True, text=True)
     assert result.returncode != 0 and "cannot read arm_results.jsonl" in result.stderr
     assert victim.read_text().count("\n") == 34
+    assert list(scratch.iterdir()) == []
+
+
+def test_arm_c_refuses_dangling_symlinked_results_output(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    (work / "arm_results.jsonl").symlink_to(tmp_path / "missing.jsonl")
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    fake = tmp_path / "fake_codex.py"
+    fake.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json\n"
+        "print(json.dumps({'type': 'item.completed', 'item': {'type': 'agent_message', 'text': ''}}))\n"
+        "print(json.dumps({'type': 'turn.completed', 'usage': {'input_tokens': 1, 'output_tokens': 1}}))\n")
+    fake.chmod(0o755)
+    env = dict(os.environ, PYTHONPATH=str(root), ARM_C_SCRATCH=str(scratch), CODEX_BIN=str(fake))
+    result = subprocess.run([sys.executable, str(root / "tools/codex_prune/C-selftest/arm_c.py")],
+                            cwd=work, env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and "cannot read arm_results.jsonl" in result.stderr
     assert list(scratch.iterdir()) == []
 
 

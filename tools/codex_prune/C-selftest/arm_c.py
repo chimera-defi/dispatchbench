@@ -26,12 +26,14 @@ def append_row(row):
         run.write_rows(OUT, jsonl_lines(existing) + [line])
 
 done = set()
-if os.path.exists(OUT):
+if os.path.lexists(OUT):
     try:
         existing = run.read_regular(OUT)
     except OSError as exc:
         raise SystemExit(f"cannot read {OUT}: {exc}")
-    for l in jsonl_lines(existing): d = json.loads(l); done.add((d["problem"], d["repeat"]))
+    for l in jsonl_lines(existing):
+        if not l.strip(): continue
+        d = json.loads(l); done.add((d["problem"], d["repeat"]))
 def job(a):
     pid, rep = a
     if (pid, rep) in done: return

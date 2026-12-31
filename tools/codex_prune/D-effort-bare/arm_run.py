@@ -16,8 +16,10 @@ if os.path.lexists(OUT):
         raw = read_regular(OUT)
     except OSError as exc:
         raise SystemExit(f"arm_run: cannot read {OUT}: {exc}")
-    prior_lines = [line if line.endswith("\n") else line + "\n" for line in jsonl_lines(raw) if line.strip()]
+    prior_lines = [line if line.endswith("\n") else line + "\n" for line in jsonl_lines(raw)]
     for line in prior_lines:
+        if not line.strip():
+            continue
         try: r = json.loads(line)
         except ValueError as exc: raise SystemExit(f"arm_run: invalid row in {OUT}: {exc}")
         if (not isinstance(r, dict) or not isinstance(r.get("config"), str)
@@ -29,7 +31,11 @@ def cost(r): return ((r["in_tok"]-r["cached_tok"])*P["input"]+r["cached_tok"]*P[
 def job(a):
     cfg,pid,rep=a
     if (cfg,pid,rep) in done: return
-    res,_=run.call_codex("gpt-6-luna",CFG[cfg],run.prompt_for(pid),tempfile.mkdtemp(prefix="mrb-"),T.flags("noshell"))
+    cwd=tempfile.mkdtemp(prefix="mrb-")
+    try:
+        res,_=run.call_codex("gpt-6-luna",CFG[cfg],run.prompt_for(pid),cwd,T.flags("noshell"))
+    finally:
+        shutil.rmtree(cwd,ignore_errors=True)
     code=extract(res.get("text"))
     g={"outcome":"harness_error"} if res["is_error"] and not code.strip() else (grade_text(pid,code) if code.strip() else {"outcome":"no_code"})
     row=dict(arm=ARM,config=cfg,problem=pid,repeat=rep,in_tok=res["in_tok"],cached_tok=res["cached_tok"],out_tok=res["out_tok"],reasoning_tok=res["reasoning_tok"],wall_s=round(res["wall_s"],2),cost_usd=None,passed=g["outcome"]=="pass",check=g["outcome"],error=res.get("error"),tool_items=res.get("tool_items"))

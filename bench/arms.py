@@ -65,8 +65,10 @@ def export():
     rows.sort(key=lambda r: (r["step"], r["config"], r["problem"], r["round"]))
     try:
         existing = read_regular(OUT)
-    except OSError:
+    except FileNotFoundError:
         existing = ""
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"cannot read {os.path.relpath(OUT, ROOT)}: {exc}")
     write_rows(OUT, jsonl_lines(existing) + [json.dumps({k: v for k, v in r.items() if k != "text"}, sort_keys=True) + "\n" for r in rows])
     print(f"{len(rows)} trim rows -> {os.path.relpath(OUT, ROOT)}")
 
