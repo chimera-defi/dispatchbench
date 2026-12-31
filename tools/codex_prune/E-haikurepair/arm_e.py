@@ -1,4 +1,4 @@
-import json, os, shutil, subprocess, sys, time, tempfile, re
+import json, math, os, shutil, subprocess, sys, time, tempfile, re
 sys.path.insert(0, ".")
 from bench import problems
 from bench.fsutil import jsonl_lines
@@ -21,9 +21,19 @@ if os.path.lexists(OUT):
         raise SystemExit(f"cannot read {OUT}: {exc}")
     lines = [line if line.endswith("\n") else line + "\n" for line in jsonl_lines(existing)]
 done = set(); spent = 0.0
-for l in lines:
+for no, l in enumerate(lines, 1):
     if not l.strip(): continue  # kept in lines: write_rows refuses to drop any existing line
-    r = json.loads(l); done.add((r["problem"], r["repeat"])); spent += r.get("haiku_cost_usd", 0)
+    try:
+        r = json.loads(l)
+    except ValueError as exc:
+        raise SystemExit(f"invalid row in {OUT}:{no}: {exc}")
+    if (not isinstance(r, dict) or not isinstance(r.get("problem"), str)
+            or not isinstance(r.get("repeat"), int) or isinstance(r.get("repeat"), bool)):
+        raise SystemExit(f"invalid row in {OUT}:{no}")
+    hc = r.get("haiku_cost_usd", 0)
+    if isinstance(hc, bool) or not isinstance(hc, (int, float)) or not math.isfinite(hc) or hc < 0:
+        raise SystemExit(f"invalid row in {OUT}:{no}: bad haiku_cost_usd")
+    done.add((r["problem"], r["repeat"])); spent += hc
 PROMPT = """Here is a Python problem, the required function signature, and a candidate solution.
 
 {statement}
