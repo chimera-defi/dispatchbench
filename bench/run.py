@@ -551,46 +551,69 @@ def _chain_hits(plain, key):
 @lru_cache(maxsize=64)
 def _encoded_forms(key):
     if not key:
-        return frozenset()
-    def encoders(s):
-        try:
-            yield codecs.encode(s, "rot13")
-        except Exception:
-            pass
-        yield s[::-1]
-        for q in (urllib.parse.quote(s, safe=""), urllib.parse.quote(s),
-                  urllib.parse.quote_plus(s, safe=""), urllib.parse.quote_plus(s)):
-            yield q
-        yield html.escape(s)
-        yield "".join(f"&#{ord(c)};" for c in s)
-        yield "".join(f"&#x{ord(c):x};" for c in s)
+        return frozenset(), frozenset()
+    def encoders(s, base_only=False):
+        if not base_only:
+            try:
+                yield codecs.encode(s, "rot13"), False
+            except Exception:
+                pass
+            yield s[::-1], False
+            for q in (urllib.parse.quote(s, safe=""), urllib.parse.quote(s),
+                      urllib.parse.quote_plus(s, safe=""), urllib.parse.quote_plus(s)):
+                yield q, False
+            yield html.escape(s), False
+            yield "".join(f"&#{ord(c)};" for c in s), False
+            yield "".join(f"&#x{ord(c):x};" for c in s), False
         try:
             b = s.encode()
         except Exception:
             return
-        yield b.hex()
-        yield b.hex().upper()
-        for f in (base64.b64encode, base64.urlsafe_b64encode, base64.b32encode, base64.b85encode):
+        yield b.hex(), True
+        yield b.hex().upper(), True
+        for f, fold in ((base64.b64encode, False), (base64.urlsafe_b64encode, False),
+                        (base64.b32encode, True), (base64.b85encode, False)):
             v = f(b).decode()
-            yield v
-            yield v.rstrip("=")
+            yield v, fold
+            yield v.rstrip("="), fold
     seeds = {key, key[::-1]}
-    forms = set(seeds)
+    forms, folded = set(seeds), set()
+    def add_encoded(s):
+        for x, fold in encoders(s):
+            if x:
+                forms.add(x)
+                if fold:
+                    folded.add(x.lower())
     for s in seeds:
-        forms.update(x for x in encoders(s) if x)
+        add_encoded(s)
     for wide in WIDE:
         try:
             raw = key.encode(wide)
         except Exception:
             continue
-        for f in (base64.b64encode, base64.urlsafe_b64encode, base64.b32encode, base64.b85encode):
+        for f, fold in ((base64.b64encode, False), (base64.urlsafe_b64encode, False),
+                        (base64.b32encode, True), (base64.b85encode, False)):
             v = f(raw).decode()
-            forms.add(v); forms.add(v.rstrip("="))
-        forms.add(raw.hex())
+            for form in (v, v.rstrip("=")):
+                forms.add(form)
+                if fold:
+                    folded.add(form.lower())
+        for form in (raw.hex(), raw.hex().upper()):
+            forms.add(form); folded.add(form.lower())
         forms.add("".join(f"%{b:02x}" for b in raw))
     for s in list(forms):
-        forms.update(x for x in encoders(s) if x)
-    return frozenset(f for f in forms if f)
+        add_encoded(s)
+    base = set(seeds)
+    for _ in range(3):
+        nxt = set()
+        for s in base:
+            for x, fold in encoders(s, base_only=True):
+                if x:
+                    nxt.add(x); forms.add(x)
+                    if fold:
+                        folded.add(x.lower())
+        base |= nxt
+    return frozenset(f for f in forms if f), frozenset(folded)
 
 
 _B64_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/_-=")
@@ -599,12 +622,14 @@ _B85_CHARS = set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
 
 def _linear_pattern_hits(text, key, pattern):
     allowed = _B64_CHARS if pattern is _B64 else _B85_CHARS
-    forms = [f for f in _encoded_forms(key) if all(c in allowed for c in f)]
-    raw_forms = [f for f in _encoded_forms(key)
+    encoded, folded = _encoded_forms(key)
+    forms = [f for f in encoded if all(c in allowed for c in f)]
+    folded_forms = [f for f in folded if all(c in allowed for c in f)]
+    raw_forms = [f for f in encoded
                  if any(c.isspace() for c in f) and all(c in allowed or c.isspace() for c in f)]
     hits = set()
     ms = list(pattern.finditer(text))
-    if not ms or not forms:
+    if not ms or not (forms or folded_forms or raw_forms):
         return hits
     groups, cur = [], [(ms[0].start(), ms[0].end())]
     for m in ms[1:]:
@@ -627,15 +652,16 @@ def _linear_pattern_hits(text, key, pattern):
             parts.append(part)
             char_run.extend([idx] * len(part))
         concat = "".join(parts)
-        for form in forms:
-            start = 0
-            while True:
-                pos = concat.find(form, start)
-                if pos < 0:
-                    break
-                ri, rj = char_run[pos], char_run[pos + len(form) - 1]
-                hits.add((tokens[ri][0], tokens[rj][1]))
-                start = pos + 1
+        for needles, hay in ((forms, concat), (folded_forms, concat.lower())):
+            for form in needles:
+                start = 0
+                while True:
+                    pos = hay.find(form, start)
+                    if pos < 0:
+                        break
+                    ri, rj = char_run[pos], char_run[pos + len(form) - 1]
+                    hits.add((tokens[ri][0], tokens[rj][1]))
+                    start = pos + 1
         if raw_forms:
             lo, hi = tokens[0][0], tokens[-1][1]
             raw = text[lo:hi]
