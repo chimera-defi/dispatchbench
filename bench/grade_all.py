@@ -6,7 +6,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from bench import problems
 from bench.fsutil import jsonl_lines, read_regular
 from bench.sandbox_env import sandbox_env
-from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows, scrub_secrets
+from bench.run import CALLS, ROOT, ensure_private_dir, write_file_atomic, write_rows, scrub_data, scrub_secrets
 
 GRADES = os.path.join(ROOT, "cache", "grades")
 OUT = os.path.join(ROOT, "results", "2026-10-22b-function.jsonl")
@@ -14,9 +14,17 @@ FIELDS = ["ts", "phase", "config", "cli", "cli_version", "model", "effort", "pro
           "in_tok", "cached_tok", "cache_write_tok", "out_tok", "reasoning_tok", "cost_usd", "cost_kind", "tool_items", "is_error", "error", "key", "prompt_sha", "codex_home"]
 
 
+_SURROGATES = re.compile("[\ud800-\udfff]")
+
+
+def _clean_surrogates(text):
+    return _SURROGATES.sub("\ufffd", text) if isinstance(text, str) else text
+
+
 def grade_text(pid, code):
     # Keep the hash-pinned grader sources unchanged. Its sandbox gets a minimal
     # environment with no credentials or host service configuration.
+    code = _clean_surrogates(code)
     with tempfile.TemporaryDirectory(prefix="grade-input-") as d:
         src = os.path.join(d, "candidate.py")
         with open(src, "w") as f: f.write(code)
@@ -60,7 +68,7 @@ def extract(text):
     # A python fence may carry a capitalised language, an info string or CRLF endings; anything else stays whole-reply.
     blocks = [body for info, body in fences(text)
               if not info.strip() or re.match(r"(?:python3|python|py)\b", info.strip(), re.I)]
-    return blocks[-1] if blocks else text
+    return _clean_surrogates(blocks[-1] if blocks else text)
 
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
@@ -240,7 +248,7 @@ def main(entries, output=None):
         if e.get("cli") == "bedrock" and isinstance(prev, dict):  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
             row["previous_attempt"] = {k: prev.get(k) for k in ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
-        rows.append(row)
+        rows.append(scrub_data(row))
     output = output or OUT
     try:
         existing = read_regular(output)
