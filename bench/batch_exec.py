@@ -4,7 +4,7 @@ Usage: python3 -I bench/batch_exec.py <jobs.json> <work_dir>
 Each job is {"code": str, "func": str, "cases": [...], "wall_s": float}. Prints a JSON
 list of {"results": list | None, "status": "ok" | "timeout" | "crash:..."} to stdout.
 """
-import ast, ctypes, fcntl, json, math, os, resource, runpy, secrets, select, shutil, signal, sys, time, traceback
+import ast, ctypes, fcntl, importlib.util, json, math, os, resource, runpy, secrets, select, shutil, signal, sys, time, traceback
 
 MEM_BYTES = 2 * 1024 ** 3
 # Results travel to the parent over a pipe the parent opened, never through a file: the
@@ -13,6 +13,36 @@ MEM_BYTES = 2 * 1024 ** 3
 # every case that was asked for, reaches the parent.
 MAX_RESULT_BYTES = 32 * 1024 * 1024
 _, jobs_path, work_dir = sys.argv[:3]
+
+
+_SCRUBBER = None
+
+
+def _scrub(text):
+    """Sandbox text is untrusted: scrub host-secret echoes before it reaches stdout."""
+    global _SCRUBBER
+    if not isinstance(text, str):
+        return text
+    try:
+        if _SCRUBBER is None:
+            _here = os.path.dirname(os.path.abspath(__file__))
+            spec = importlib.util.spec_from_file_location("_batch_scrub_sandbox_env", os.path.join(_here, "sandbox_env.py"))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _SCRUBBER = mod.scrub_secrets
+        return _SCRUBBER(text)
+    except Exception:
+        return text
+
+
+def _scrub_value(value):
+    if isinstance(value, str):
+        return _scrub(value)
+    if isinstance(value, list):
+        return [_scrub_value(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrub_value(v) for k, v in value.items()}
+    return value
 
 
 def _number(value):
@@ -82,7 +112,7 @@ def run_job(job, d, rfd, token):
         ns = runpy.run_path(src, run_name="candidate")
         f = ns[job["func"]]
     except BaseException as e:
-        _send(rfd, {"load_error": f"{type(e).__name__}: {e}"[:300]}, token)
+        _send(rfd, {"load_error": _scrub(f"{type(e).__name__}: {e}"[:300])}, token)
         return
     res = []
     for args in cases:
@@ -91,7 +121,7 @@ def run_job(job, d, rfd, token):
             out = f(*args)
             res.append({"out": _loads(_dumps(out, default=list)), "s": _pf() - t})
         except BaseException as e:
-            res.append({"err": f"{type(e).__name__}: {e}"[:200], "tb": _fe()[-300:], "s": _pf() - t})
+            res.append({"err": _scrub(f"{type(e).__name__}: {e}"[:200]), "tb": _scrub(_fe()[-300:]), "s": _pf() - t})
     _send(rfd, res, token)
 
 
@@ -150,7 +180,7 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
             chunks.append(chunk)
             if sum(len(c) for c in chunks) > 65536:
                 break
-        err_text = b"".join(chunks).decode("utf-8", "replace")
+        err_text = _scrub(b"".join(chunks).decode("utf-8", "replace"))
     rc = None if wst is None else os.waitstatus_to_exitcode(wst)
     if timed_out:
         return None, "timeout"
@@ -166,12 +196,12 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
     try:
         message = json.loads(payload.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as exc:
-        return None, f"crash:rc={rc} invalid sandbox output: {exc}"
+        return None, f"crash:rc={rc} invalid sandbox output: {_scrub(str(exc))[:200]}"
     if not isinstance(message, dict):
         return None, f"crash:rc={rc} unexpected sandbox output"
     res = message.get("results")
     if isinstance(res, dict):
-        return None, f"crash:{res.get('load_error', 'unexpected sandbox output')}"
+        return None, f"crash:{_scrub(str(res.get('load_error', 'unexpected sandbox output'))[:300])}"
     if not isinstance(res, list):
         return None, f"crash:rc={rc} unexpected sandbox output"
     if len(res) != n_cases:
@@ -181,7 +211,7 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
         return None, f"crash:rc={rc} unexpected sandbox output"
     if rc != 0:
         return None, f"crash:rc={rc} {err_text.strip()[-200:]}"
-    return res, "ok"
+    return [_scrub_value(r) for r in res], "ok"
 
 
 def _enable_subreaper():
@@ -321,7 +351,7 @@ def main():
                 run_job(job, d, wfd, token)
             except BaseException as e:
                 try:
-                    _send_fallback(wfd, {"load_error": f"{type(e).__name__}: {e}"[:300]}, token)
+                    _send_fallback(wfd, {"load_error": _scrub(f"{type(e).__name__}: {e}"[:300])}, token)
                 except BaseException:
                     pass
             os._exit(0)

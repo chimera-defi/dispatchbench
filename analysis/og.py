@@ -119,6 +119,8 @@ def build():
         if r.returncode or not os.path.exists(png):
             print("og.png: Chrome failed; kept the existing file:", r.stderr.strip()[-200:]); return 0
         data = open(png, "rb").read()
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        print("og.png: Chrome produced no PNG; kept the existing file"); return 0
     data = with_key(data, key)
     if len(data) > MAX_BYTES:
         print(f"og.png: {len(data):,} bytes is over {MAX_BYTES:,}; kept the existing file"); return 1
