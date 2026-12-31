@@ -109,9 +109,14 @@ def page_numbers_missing(page, allow):
     if not m: return ["page has no embedded data block"]
     try:
         data = json.loads(m.group(1))
+    except RecursionError:
+        return ["page: embedded data block is nested too deeply to parse"]
     except ValueError as exc:
         return [f"page: embedded data block is not valid JSON: {exc}"]
-    have = {x.group(1) for s in block_strings(data) for x in NUM.finditer(s)}
+    try:
+        have = {x.group(1) for s in block_strings(data) for x in NUM.finditer(s)}
+    except RecursionError:
+        return ["page: embedded data block is nested too deeply to compare"]
     text = DATA_BLOCK.sub(" ", page)
     text = re.sub(r"<(script|style|svg|title)\b.*?</\1>", " ", text, flags=re.S)
     text = html.unescape(re.sub(r"<[^>]*>", " ", text))
@@ -135,10 +140,13 @@ def main(argv=None):
         checked += 1
         try:
             current = json.loads(read_regular(have_manifest))
+            differs = json.dumps(current, indent=1) != json.dumps(man, indent=1)
+        except RecursionError:
+            fails.append("manifest: results/manifest.json is nested too deeply to compare")
         except (OSError, ValueError) as exc:
             fails.append(f"manifest: cannot read results/manifest.json: {exc}")
         else:
-            if json.dumps(current, indent=1) != json.dumps(man, indent=1):
+            if differs:
                 fails.append("manifest: results/manifest.json differs from what the data give (run make report)")
     else:
         checked += same("manifest", json.dumps(man, indent=1), have_manifest, fails)
@@ -159,7 +167,7 @@ def main(argv=None):
 
     try:
         raw = read_regular(str(raw_runs.OUTPUT)) if raw_runs.OUTPUT.exists() else ""
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         fails.append(f"raw runs: cannot read {os.path.relpath(raw_runs.OUTPUT, ROOT)}: {exc}")
         raw = None
     if raw is not None and raw != raw_runs.render(): fails.append("raw runs: docs/RAW_RUNS.md differs from what the data give (run make report)")
@@ -187,6 +195,9 @@ def main(argv=None):
             raise ValueError("expected a list of {name, regex} objects")
         for a in allow:
             re.compile(a["regex"])
+    except RecursionError:
+        fails.append("docs/audit_allow.json: nested too deeply to read")
+        allow = None
     except (OSError, ValueError, re.error) as exc:
         fails.append(f"docs/audit_allow.json: cannot read: {exc}")
         allow = None

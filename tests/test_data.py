@@ -171,6 +171,23 @@ def test_audit_reports_malformed_allow_regex_cleanly(tmp_path, monkeypatch, caps
     assert "docs/audit_allow.json: cannot read" in capsys.readouterr().out
 
 
+def test_page_numbers_missing_reports_deeply_nested_data_block_cleanly():
+    """A hostile data block must fail the audit, not unwind the stack."""
+    deep = "[" * 50000 + "]" * 50000
+    page = '<script type="application/json" id="data">' + deep + "</script><p>ok</p>"
+    assert audit.page_numbers_missing(page, [])
+
+
+def test_audit_reports_deeply_nested_manifest_cleanly(tmp_path, monkeypatch, capsys):
+    """A manifest that parses but is too deep to re-serialise must fail the audit, not unwind the stack."""
+    (tmp_path / "manifest.json").write_text("[" * 1000 + "]" * 1000)
+    monkeypatch.setattr(audit, "RES", str(tmp_path))
+    with pytest.raises(SystemExit) as exc:
+        audit.main()
+    assert exc.value.code == 1
+    assert "manifest: results/manifest.json is nested too deeply to compare" in capsys.readouterr().out
+
+
 def test_html_template_literal_reports_its_real_line(tmp_path):
     """A script or style block dropped from an HTML template must not shift the line numbers below it."""
     page = tmp_path / "page.html"
@@ -414,6 +431,18 @@ def test_agy_slice_rejects_bad_cache_rows_and_escapes_cells(tmp_path, monkeypatc
     (calls / "a.json").write_text(json.dumps(row))
     out = agy_slice.stops_and_usage()
     assert "| hydrogen-low | p01 r1 | 2026-01-01 00:00:00 | bad &#124; cell next |" in out
+
+
+def test_agy_slice_rejects_cache_rows_without_boolean_is_error(tmp_path, monkeypatch):
+    from analysis import agy_slice
+    calls = tmp_path / "cache" / "calls"
+    calls.mkdir(parents=True)
+    monkeypatch.setattr(agy_slice, "ROOT", str(tmp_path))
+    row = {"cli": "agy", "config": "hydrogen-low", "in_tok": 1, "out_tok": 2,
+           "reasoning_tok": 0, "wall_s": 1.0}
+    (calls / "a.json").write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="is_error must be a boolean"):
+        agy_slice.stops_and_usage()
 
 
 def test_retired_caller_constants_match_the_commit_that_held_them():

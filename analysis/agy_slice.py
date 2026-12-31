@@ -48,10 +48,12 @@ def _check_row(d, rel):
         raise SystemExit(f"agy_slice: bad cache row {rel}: expected a JSON object")
     if not isinstance(d.get("config"), str):
         raise SystemExit(f"agy_slice: bad cache row {rel}: config must be a string")
+    if not isinstance(d.get("is_error"), bool):
+        raise SystemExit(f"agy_slice: bad cache row {rel}: is_error must be a boolean")
     nxt = d.get("previous_attempt")
     if nxt is not None and not isinstance(nxt, dict):
         raise SystemExit(f"agy_slice: bad cache row {rel}: previous_attempt must be an object")
-    if d.get("is_error"):
+    if d["is_error"]:
         for k in ("ts", "config", "problem", "error"):
             if not isinstance(d.get(k), str):
                 raise SystemExit(f"agy_slice: bad cache row {rel}: {k} must be a string")
