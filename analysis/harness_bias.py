@@ -52,10 +52,27 @@ def _parse_ts(value):
     return dt
 
 
+def _cell_key(r):
+    """Validate one result row before it keys the dedupe index; refuse malformed rows cleanly."""
+    if not isinstance(r, dict):
+        raise SystemExit(f"harness_bias: bad row {r!r}: expected a JSON object")
+    for field in ("harness", "config", "problem"):
+        value = r.get(field)
+        if not isinstance(value, str) or not value:
+            raise SystemExit(f"harness_bias: bad row: {field} must be a non-empty string: {value!r}")
+    repeat = r.get("repeat")
+    if isinstance(repeat, bool) or not isinstance(repeat, int):
+        raise SystemExit(f"harness_bias: bad row: repeat must be an integer: {repeat!r}")
+    passed = r.get("passed")
+    if not isinstance(passed, bool):
+        raise SystemExit(f"harness_bias: bad row: passed must be a boolean: {passed!r}")
+    return (r["harness"], r["config"], r["problem"], repeat)
+
+
 def _idx(rows):
     idx = {}
     for r in rows:
-        k = (r["harness"], r["config"], r["problem"], r["repeat"])
+        k = _cell_key(r)
         prev = idx.get(k)
         ts = _parse_ts(r.get("ts"))
         prev_ts = _parse_ts(prev.get("ts")) if isinstance(prev, dict) else None
