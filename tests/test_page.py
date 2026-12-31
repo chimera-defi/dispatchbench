@@ -493,6 +493,20 @@ def test_ergo_recompute_p90_uses_the_interpolated_rule():
     assert er.p90(walls) == interpolated(walls)
 
 
+def test_ergo_recompute_rejects_missing_or_malformed_inputs(tmp_path, monkeypatch):
+    import pytest
+    from tools import ergo_recompute as er
+    missing = tmp_path / "missing.jsonl"
+    monkeypatch.setattr(er, "NEW", str(missing))
+    with pytest.raises(SystemExit, match="missing rerun file"):
+        er.main([])
+    malformed = tmp_path / "bad.jsonl"
+    malformed.write_text('{"problem": "p01", "repeat": 1}\n')
+    monkeypatch.setattr(er, "NEW", str(malformed))
+    with pytest.raises(SystemExit, match="row missing"):
+        er.main([])
+
+
 def test_ergo_recompute_cut_rows_are_not_counted_as_wrong_or_crash():
     from tools import ergo_recompute as er
     base = {"wall_s": 10.0, "out_tok": 100, "cost_usd": 0.01, "in_tok": 10}
