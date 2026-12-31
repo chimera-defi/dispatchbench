@@ -1,17 +1,23 @@
-"""Runs inside the sandbox subprocess: python3 -I sandbox_exec.py <source.py> <func> <cases.json> <out.json> <out_wfd> <token>.
-Loads <source.py>, calls <func>(*args) for each case, and sends {"token": ..., "results": [{"out": ..., "s": seconds} | {"err": "..."}]} over the pipe."""
-import json, os, runpy, stat, sys, time, traceback
+"""Runs inside the sandbox subprocess: python3 -I sandbox_exec.py <source.py> <func> <cases.json> <out.json> <out_wfd>.
+
+The candidate runs in a separate worker process that has neither the result token (read from stdin)
+nor the result pipe fd. This process talks to it with nonced JSON lines, times each case itself,
+then sends {"token": ..., "results": [{"out": ..., "s": seconds} | {"err": "..."}]} over the pipe."""
+import json, os, runpy, stat, subprocess, sys, time, traceback
+
+MAX_LINE = 32 * 1024 * 1024
 
 
 def pins():
-    # Captured before any candidate code runs. Candidate code runs in this process
-    # and can rewrite this module's globals through sys.modules["__main__"], so the
+    # Captured before any candidate code runs. Candidate code runs in the worker process
+    # and can rewrite that module's globals through sys.modules["__main__"], so the
     # trusted writer, the clock and json keep their own references.
     return dict(
         dumpf=json.dump, dumps=json.dumps, fdopen=os.fdopen, replace=os.replace, stat=os.stat,
         open=os.open, urandom=os.urandom, getpid=os.getpid, isreg=stat.S_ISREG,
         load=json.loads, run_path=runpy.run_path, pf=time.perf_counter,
-        format_exc=traceback.format_exc, sysexit=sys.exit,
+        format_exc=traceback.format_exc, sysexit=sys.exit, pipe=os.pipe,
+        popp=subprocess.Popen, python=sys.executable, file=os.path.abspath(__file__),
         O_WRONLY=os.O_WRONLY, O_CREAT=os.O_CREAT, O_EXCL=os.O_EXCL,
     )
 
@@ -25,26 +31,93 @@ def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.
     _exit(0)
 
 
-def main(src, func, cases_path, out_path, wfd, token):
+def worker(src, func, req_fd, resp_fd):
     p = pins()
-    sr = send_result  # bound before any candidate code runs
-    cases = p["load"](open(cases_path).read())
+    req = p["fdopen"](req_fd, "r")
+    resp = p["fdopen"](resp_fd, "w")
     sys.argv = [src]
     try:
         ns = p["run_path"](src, run_name="candidate")
         f = ns[func]
     except BaseException as e:
-        sr(wfd, {"load_error": f"{type(e).__name__}: {e}"[:300]}, token)
-    res = []
-    for args in cases:
+        line = req.readline()
+        if not line:
+            return
+        try:
+            nonce = p["load"](line).get("nonce")
+        except BaseException:
+            return
+        resp.write(p["dumps"]({"nonce": nonce, "load_error": f"{type(e).__name__}: {e}"[:300]}) + "\n")
+        resp.flush()
+        return
+    for line in req:
+        if not line.strip():
+            continue
+        try:
+            msg = p["load"](line)
+            nonce = msg["nonce"]
+            args = msg["args"]
+        except BaseException:
+            continue
         t = p["pf"]()
         try:
             out = f(*args)
-            res.append({"out": p["load"](p["dumps"](out, default=list)), "s": p["pf"]() - t})
+            out_norm = p["load"](p["dumps"](out, default=list))
+            rec = {"nonce": nonce, "out": out_norm, "s": p["pf"]() - t}
         except BaseException as e:
-            res.append({"err": f"{type(e).__name__}: {e}"[:200], "tb": p["format_exc"]()[-300:], "s": p["pf"]() - t})
+            rec = {"nonce": nonce, "err": f"{type(e).__name__}: {e}"[:200],
+                   "tb": p["format_exc"]()[-300:], "s": p["pf"]() - t}
+        resp.write(p["dumps"](rec, default=list) + "\n")
+        resp.flush()
+
+
+def main(src, func, cases_path, out_path, wfd):
+    p = pins()
+    sr = send_result
+    token = sys.stdin.readline().strip()
+    if not token:
+        p["sysexit"](2)
+    req_r, req_w = p["pipe"]()
+    resp_r, resp_w = p["pipe"]()
+    proc = p["popp"]([p["python"], "-I", p["file"], "--worker", src, func, str(req_r), str(resp_w)],
+                     stdin=subprocess.DEVNULL, close_fds=True, pass_fds=(req_r, resp_w))
+    os.close(req_r)
+    os.close(resp_w)
+    req = p["fdopen"](req_w, "w")
+    resp = p["fdopen"](resp_r, "r")
+    cases = p["load"](open(cases_path).read())
+    res = []
+    for args in cases:
+        nonce = p["urandom"](8).hex()
+        req.write(p["dumps"]({"nonce": nonce, "args": args}, default=list) + "\n")
+        req.flush()
+        t = p["pf"]()
+        while True:
+            line = resp.readline(MAX_LINE + 1)
+            elapsed = max(0.0, p["pf"]() - t)
+            if not line:
+                rc = proc.wait()
+                p["sysexit"](rc if rc else 1)
+            try:
+                rec = p["load"](line)
+            except (UnicodeDecodeError, ValueError):
+                continue
+            if isinstance(rec, dict) and rec.get("nonce") == nonce:
+                break
+        if "load_error" in rec:
+            sr(wfd, {"load_error": rec["load_error"]}, token)
+        if "out" in rec:
+            res.append({"out": rec["out"], "s": elapsed})
+        elif "err" in rec:
+            res.append({"err": rec["err"], "tb": rec.get("tb", ""), "s": elapsed})
+        else:
+            rc = proc.wait()
+            p["sysexit"](rc if rc else 1)
     sr(wfd, res, token)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]), sys.argv[6])
+    if sys.argv[1] == "--worker":
+        worker(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))
+    else:
+        main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]))
