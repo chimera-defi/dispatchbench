@@ -543,11 +543,9 @@ def _chain_hits(plain, key):
 
 
 def _redact_pattern(text, key, pattern):
-    spans = sorted(_runs(text, pattern) + _region_spans(text, pattern))
-    out, pos = [], 0
+    spans = sorted(set(_runs(text, pattern) + _region_spans(text, pattern)))
+    hits = []
     for a, b in spans:
-        if a < pos:
-            continue
         span = text[a:b]
         if pattern is _ENT:
             plain = _entity_text(span)
@@ -566,7 +564,15 @@ def _redact_pattern(text, key, pattern):
                 plains += ["".join(span[m.start():m.end()] for m in ms[k:]) for k in range(1, len(ms))]
                 plains += ["".join(span[m.start():m.end()] for m in ms[:len(ms) - j]) for j in range(1, len(ms))]
         if any(key in p or _chain_hits(p, key) for p in plains):
-            out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
+            hits.append((a, b))
+    min_end = [math.inf] * (len(hits) + 1)
+    for i in range(len(hits) - 1, -1, -1):
+        min_end[i] = min(hits[i][1], min_end[i + 1])
+    out, pos = [], 0
+    for i, (a, b) in enumerate(hits):
+        if (i and hits[i - 1][0] == a and hits[i - 1][1] < b) or min_end[i + 1] <= b or a < pos:
+            continue
+        out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     out.append(text[pos:])
     return "".join(out)
 
