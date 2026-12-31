@@ -147,6 +147,54 @@ def verdict(text):
     return None
 
 
+_MAX_CONST_LEN = 1_000_000
+
+
+def _const(node):
+    """Evaluate a constant expression: literals joined by +, - and *.
+
+    Reviewers write "-" * 2000 rather than 2000 minus signs (both historical review passes did, and
+    grading reported their calls unreadable), so ast.literal_eval alone loses real catches. Names,
+    calls and other nodes are refused, and repetition is size-capped before it runs, so compact
+    text like "x" * 10000000 cannot allocate an unbounded value."""
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, (str, bytes, int, float, complex, bool, type(None))):
+            return node.value
+        raise TypeError("not a literal constant")
+    if isinstance(node, ast.List):
+        return [_const(e) for e in node.elts]
+    if isinstance(node, ast.Tuple):
+        return tuple(_const(e) for e in node.elts)
+    if isinstance(node, ast.Set):
+        return {_const(e) for e in node.elts}
+    if isinstance(node, ast.Dict):
+        if any(k is None for k in node.keys):
+            raise TypeError("dict unpacking is not a literal")
+        return {_const(k): _const(v) for k, v in zip(node.keys, node.values)}
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub, ast.Invert, ast.Not)):
+        value = _const(node.operand)
+        if isinstance(node.op, ast.UAdd): return +value
+        if isinstance(node.op, ast.USub): return -value
+        if isinstance(node.op, ast.Invert): return ~value
+        return not value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult)):
+        left, right = _const(node.left), _const(node.right)
+        if isinstance(node.op, ast.Mult):
+            seq, count = (left, right) if isinstance(left, (str, bytes, list, tuple)) else \
+                (right, left) if isinstance(right, (str, bytes, list, tuple)) else (None, None)
+            if isinstance(count, int) and count > 0 and len(seq) * count > _MAX_CONST_LEN:
+                raise ValueError("repeated value is too large")
+            if isinstance(left, int) and isinstance(right, int) and left.bit_length() + right.bit_length() > _MAX_CONST_LEN:
+                raise ValueError("number is too large")
+        if isinstance(node.op, ast.Add) and isinstance(left, (str, bytes, list, tuple)) and \
+                isinstance(right, (str, bytes, list, tuple)) and len(left) + len(right) > _MAX_CONST_LEN:
+            raise ValueError("joined value is too large")
+        if isinstance(node.op, ast.Add): return left + right
+        if isinstance(node.op, ast.Sub): return left - right
+        return left * right
+    raise TypeError(f"not a constant expression: {type(node).__name__}")
+
+
 def check(it, v):
     """Does the reviewed code really fail on the reviewer's input? Returns (failed, detail, the reviewer's expected value was right)."""
     rel = it.get("file")
@@ -161,12 +209,20 @@ def check(it, v):
         return False, f"unknown problem: {it.get('problem')!r}", None
     try:
         call = ast.parse(str(v.get("call", "")).strip(), mode="eval").body
-        args = [ast.literal_eval(a) for a in call.args]
         assert isinstance(call, ast.Call)
+        args = []
+        for a in call.args:
+            if isinstance(a, ast.Starred):
+                starred = _const(a.value)
+                if not isinstance(starred, (list, tuple)):
+                    raise TypeError("starred argument is not a literal sequence")
+                args.extend(starred)
+            else:
+                args.append(_const(a))
         if call.keywords:
             if any(k.arg is None for k in call.keywords):
                 raise TypeError("star keywords")
-            kw = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
+            kw = {k.arg: _const(k.value) for k in call.keywords}
             bound = inspect.signature(m.ref).bind(*args, **kw)
             if bound.kwargs:
                 raise TypeError("keyword-only arguments cannot run positionally")

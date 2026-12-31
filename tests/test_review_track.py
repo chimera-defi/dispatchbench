@@ -103,6 +103,32 @@ def test_check_uses_exact_json_type_equality(monkeypatch):
         assert got_said is said
 
 
+def test_check_evaluates_constant_expression_arguments(monkeypatch):
+    """Reviewers write "-" * 2000 / [0] * 3 / starred sequences, not spelled-out literals."""
+    class FakeProblem:
+        FUNC = "f"
+        def ref(self, *args):
+            return list(args)
+
+    seen = []
+    def fake_sandbox(path, func, cases, wall_s):
+        seen.append(cases)
+        return [{"out": "different"}], "ok"
+
+    monkeypatch.setattr(review_track.problems, "load", lambda pid: FakeProblem())
+    monkeypatch.setattr(review_track.grade, "run_sandbox", fake_sandbox)
+    item = {"problem": "p_fake", "file": "answer.py"}
+    failed, detail, said = review_track.check(item, {"verdict": "wrong", "call": 'f("-" * 3 + "!")', "expected": '["---!"]'})
+    assert (failed, detail, said) == (True, "output differs", True)
+    assert seen == [[["---!"]]]
+    failed, detail, said = review_track.check(item, {"verdict": "wrong", "call": "f(*[1, 2])", "expected": "[1, 2]"})
+    assert (failed, detail, said) == (True, "output differs", True)
+    assert seen[-1] == [[1, 2]]
+    for call in ('f("x" * 10000000)', "f(x)", "f(10 ** 9)"):
+        failed, detail, said = review_track.check(item, {"verdict": "wrong", "call": call, "expected": "1"})
+        assert failed is False and detail.startswith("call not readable:") and said is None
+
+
 def test_ask_bedrock_counts_replies_with_custom_prompt_ids_and_on_rerun(tmp_path, monkeypatch, capsys):
     review_set = tmp_path / "set.json"
     review_set.write_text(json.dumps([
