@@ -120,6 +120,18 @@ def test_trim_export_rejects_malformed_rows(tmp_path, monkeypatch):
     assert not (tmp_path / "out.jsonl").exists()
 
 
+def test_trim_export_refuses_unreadable_history(tmp_path, monkeypatch):
+    cache = tmp_path / "trim"; cache.mkdir()
+    monkeypatch.setattr(arms, "CACHE", str(cache))
+    out = tmp_path / "out.jsonl"
+    monkeypatch.setattr(arms, "OUT", str(out))
+    (cache / "a.json").write_text(json.dumps({"step": "s", "config": "c", "problem": "p", "round": 1}))
+    out.write_bytes(b'{"step": "old"}\n\xff\n')
+    with pytest.raises(SystemExit, match="cannot read"):
+        arms.export()
+    assert out.read_bytes() == b'{"step": "old"}\n\xff\n'
+
+
 def test_agentic_export_rejects_non_string_cli(monkeypatch, tmp_path):
     cache = tmp_path / "cache"; cache.mkdir()
     monkeypatch.setattr(A, "CACHE", str(cache))
