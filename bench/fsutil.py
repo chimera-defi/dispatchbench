@@ -5,6 +5,17 @@ import stat
 
 
 def _refuse_symlinked_parents(path):
+    p = path if os.path.isabs(path) else os.path.join(os.getcwd(), path)
+    drive, tail = os.path.splitdrive(p)
+    acc = drive + os.sep
+    parts = [part for part in tail.split(os.sep) if part and part != "."]
+    for part in parts[:-1]:
+        if part == "..":
+            acc = os.path.dirname(acc)
+            continue
+        acc = os.path.join(acc, part)
+        if os.path.islink(acc):
+            raise OSError(f"refusing to read through symlinked directory {acc}")
     cur = os.path.dirname(os.path.abspath(path))
     while True:
         if os.path.islink(cur):
