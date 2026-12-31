@@ -1,15 +1,15 @@
 """Runs inside the sandbox subprocess: python3 -I sandbox_exec.py <source.py> <func> <cases.json> <out.json> <out_wfd>.
 
-The candidate runs in a separate worker process that has neither the result token (read from stdin)
-nor the result pipe fd. This process talks to it with nonced JSON lines, times each case itself,
-then sends {"token": ..., "results": [{"out": ..., "s": seconds} | {"err": "..."}]} over the pipe."""
+The candidate runs in a child process that has neither the result token (read from stdin), the result
+pipe fd, nor the per-case nonce. A middle worker talks to it without a nonce, attaches its own nonce
+and timing, then sends {"token": ..., "results": [{"out": ..., "s": seconds} | {"err": "..."}]} over the pipe."""
 import json, os, runpy, stat, subprocess, sys, time, traceback
 
 MAX_LINE = 32 * 1024 * 1024
 
 
 def pins():
-    # Captured before any candidate code runs. Candidate code runs in the worker process
+    # Captured before any candidate code runs. Candidate code runs in the candidate process
     # and can rewrite that module's globals through sys.modules["__main__"], so the
     # trusted writer, the clock and json keep their own references.
     return dict(
@@ -31,7 +31,7 @@ def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.
     _exit(0)
 
 
-def worker(src, func, req_fd, resp_fd):
+def candidate(src, func, req_fd, resp_fd):
     p = pins()
     req = p["fdopen"](req_fd, "r")
     resp = p["fdopen"](resp_fd, "w")
@@ -40,16 +40,41 @@ def worker(src, func, req_fd, resp_fd):
         ns = p["run_path"](src, run_name="candidate")
         f = ns[func]
     except BaseException as e:
-        line = req.readline()
-        if not line:
-            return
-        try:
-            nonce = p["load"](line).get("nonce")
-        except BaseException:
-            return
-        resp.write(p["dumps"]({"nonce": nonce, "load_error": f"{type(e).__name__}: {e}"[:300]}) + "\n")
+        resp.write(p["dumps"]({"load_error": f"{type(e).__name__}: {e}"[:300]}) + "\n")
         resp.flush()
         return
+    for line in req:
+        if not line.strip():
+            continue
+        try:
+            msg = p["load"](line)
+            args = msg["args"]
+        except BaseException:
+            continue
+        t = p["pf"]()
+        try:
+            out = f(*args)
+            out_norm = p["load"](p["dumps"](out, default=list))
+            rec = {"out": out_norm, "s": p["pf"]() - t}
+        except BaseException as e:
+            rec = {"err": f"{type(e).__name__}: {e}"[:200],
+                   "tb": p["format_exc"]()[-300:], "s": p["pf"]() - t}
+        resp.write(p["dumps"](rec, default=list) + "\n")
+        resp.flush()
+
+
+def worker(src, func, req_fd, resp_fd):
+    p = pins()
+    req = p["fdopen"](req_fd, "r")
+    resp = p["fdopen"](resp_fd, "w")
+    c_req_r, c_req_w = p["pipe"]()
+    c_resp_r, c_resp_w = p["pipe"]()
+    child = p["popp"]([p["python"], "-I", p["file"], "--candidate", src, func, str(c_req_r), str(c_resp_w)],
+                      stdin=subprocess.DEVNULL, close_fds=True, pass_fds=(c_req_r, c_resp_w))
+    os.close(c_req_r)
+    os.close(c_resp_w)
+    c_req = p["fdopen"](c_req_w, "w")
+    c_resp = p["fdopen"](c_resp_r, "r")
     for line in req:
         if not line.strip():
             continue
@@ -61,14 +86,31 @@ def worker(src, func, req_fd, resp_fd):
             continue
         t = p["pf"]()
         try:
-            out = f(*args)
-            out_norm = p["load"](p["dumps"](out, default=list))
-            rec = {"nonce": nonce, "out": out_norm, "s": p["pf"]() - t}
-        except BaseException as e:
-            rec = {"nonce": nonce, "err": f"{type(e).__name__}: {e}"[:200],
-                   "tb": p["format_exc"]()[-300:], "s": p["pf"]() - t}
+            c_req.write(p["dumps"]({"args": args}, default=list) + "\n")
+            c_req.flush()
+        except BaseException:
+            pass
+        rec = None
+        while True:
+            cline = c_resp.readline(MAX_LINE + 1)
+            if not cline:
+                rc = child.wait()
+                p["sysexit"](rc if rc else 1)
+            try:
+                cand_rec = p["load"](cline)
+            except BaseException:
+                continue
+            if isinstance(cand_rec, dict) and any(k in cand_rec for k in ("load_error", "out", "err")):
+                rec = cand_rec
+                break
+        elapsed = max(0.0, p["pf"]() - t)
+        if "load_error" not in rec and ("out" in rec or "err" in rec):
+            rec["s"] = elapsed
+        rec["nonce"] = nonce
         resp.write(p["dumps"](rec, default=list) + "\n")
         resp.flush()
+        if "load_error" in rec:
+            return
 
 
 def main(src, func, cases_path, out_path, wfd):
@@ -119,5 +161,7 @@ def main(src, func, cases_path, out_path, wfd):
 if __name__ == "__main__":
     if sys.argv[1] == "--worker":
         worker(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))
+    elif sys.argv[1] == "--candidate":
+        candidate(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))
     else:
         main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]))

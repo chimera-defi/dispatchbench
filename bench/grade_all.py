@@ -75,7 +75,7 @@ def extract(text):
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
 GRADER_SHA = {"grade.py": "d5b5b0c0b9b92c2d6b76d5118e82fdafd2c894dfed80a435c00d33b63cba3982",
               "sandbox_env.py": "9b1b11c88c98f970ed7afd1432617fc3ded19de2e37187deef42555949f34281",
-              "sandbox_exec.py": "922c6afef32a17f4ec6488f40360c1837fc125cf83c08af5ccffbd75e0b5e87f"}
+              "sandbox_exec.py": "9e78f6cedbfa34df70b3fe0e00fb99358b3bb6317cfa1eba1f3722bb0ea24ec1"}
 
 
 def check_grader():

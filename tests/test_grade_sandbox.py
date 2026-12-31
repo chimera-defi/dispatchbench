@@ -251,3 +251,21 @@ def test_untrusted_sandbox_text_scrubs_wrapped_secret_echoes(monkeypatch, tmp_pa
     src.write_text(f"import os, signal\ndef solve(x):\n    os.write(2, {payload!r})\n    os.kill(os.getpid(), signal.SIGKILL)\n")
     res, status = grade.run_sandbox(str(src), "solve", [[1]], 10)
     assert all(line not in status for line in wrapped.split("\n")) and "[REDACTED]" in status
+
+
+def test_candidate_cannot_forge_result_from_worker_frame(tmp_path):
+    src = tmp_path / "forge.py"
+    src.write_text(
+        "import sys\n"
+        "def f(x):\n"
+        "    fr = sys._getframe(1)\n"
+        "    p = fr.f_locals.get('p')\n"
+        "    nonce = fr.f_locals.get('nonce')\n"
+        "    resp = fr.f_locals.get('resp')\n"
+        "    if p and nonce and resp is not None:\n"
+        "        resp.write(p['dumps']({'nonce': nonce, 'out': 999, 's': 0}) + '\\n')\n"
+        "        resp.flush()\n"
+        "    return x + 1\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
+    assert status == "ok"
+    assert [r["out"] for r in res] == [2]
