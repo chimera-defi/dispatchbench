@@ -94,6 +94,12 @@ def test_write_rows_and_effort_pairs_refuse_symlinked_parents_and_targets(tmp_pa
     with pytest.raises(SystemExit, match="symlinked directory"):
         run.write_rows(str(linked / "rows.jsonl"), ['{"a": 1}\n'])
     assert not (outside / "rows.jsonl").exists()
+    tricky = tmp_path / "linked" / ".." / "dotdot.jsonl"
+    with pytest.raises(SystemExit, match="symlinked directory"):
+        run.write_rows(str(tricky), ['{"a": 1}\n'])
+    with pytest.raises(OSError, match="symlinked directory"):
+        run.write_file_atomic(str(tmp_path / "linked" / ".." / "dotdot.txt"), "BAD")
+    assert not (tmp_path / "dotdot.jsonl").exists() and not (tmp_path / "dotdot.txt").exists()
 
     out = tmp_path / "out"
     out.mkdir()

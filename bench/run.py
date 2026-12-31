@@ -155,14 +155,19 @@ _versions = {}
 
 
 def _refuse_symlinked_dirs(path):
-    cur = os.path.abspath(path)
-    while True:
-        if os.path.islink(cur):
-            raise OSError(f"refusing to write through symlinked directory {cur}")
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return
-        cur = parent
+    p = os.fspath(path)
+    p = p if os.path.isabs(p) else os.path.join(os.getcwd(), p)
+    drive, tail = os.path.splitdrive(p)
+    acc = drive + os.sep
+    for part in tail.split(os.sep):
+        if not part or part == ".":
+            continue
+        if part == "..":
+            acc = os.path.dirname(acc) or acc
+            continue
+        acc = os.path.join(acc, part)
+        if os.path.islink(acc):
+            raise OSError(f"refusing to write through symlinked directory {acc}")
 
 
 def ensure_dir(path):
@@ -172,7 +177,7 @@ def ensure_dir(path):
 
 def write_file_atomic(path, data, mode=0o644):
     """Write a fresh regular file and atomically replace path, never following a symlink there."""
-    directory = os.path.dirname(os.path.abspath(path)) or "."
+    directory = os.path.dirname(path) or "."
     _refuse_symlinked_dirs(directory)
     os.makedirs(directory, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=directory)
@@ -225,7 +230,7 @@ def write_rows(path, lines):
         return fd
 
     try:
-        _refuse_symlinked_dirs(os.path.dirname(os.path.abspath(path)) or ".")
+        _refuse_symlinked_dirs(os.path.dirname(path) or ".")
         with open(path, "a+", opener=no_follow) as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
