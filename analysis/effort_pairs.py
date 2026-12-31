@@ -8,7 +8,7 @@ from pathlib import Path
 
 from analysis.stats import p90, paired_boot
 from analysis.terra_priority import wilson
-from bench.effort_pairs import ARMS, OUTPUT, PROVIDERS
+from bench.effort_pairs import ARMS, OUTPUT, PROVIDERS, validate_manifest
 from bench.fsutil import jsonl_lines, read_regular
 
 N_BOOT = 10_000
@@ -126,6 +126,7 @@ def arm_summary(rows):
 
 
 def analyze(manifest, rows):
+    validate_manifest(manifest)
     seen = set()
     for row in rows:
         validate_row(row, manifest)
