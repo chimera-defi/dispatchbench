@@ -312,6 +312,14 @@ def test_scrub_secrets_redacts_single_and_nested_encodings():
         assert not missed, (key, missed)
 
 
+def test_scrub_secrets_redacts_rot13_echo_of_non_ascii_key():
+    import codecs
+    key = "ABSK-café-key+1"
+    echo = codecs.encode(key, "rot13")
+    out = run.scrub_secrets(f"x {echo} y", {"SUBQ_API_KEY": key})
+    assert echo not in out and "[REDACTED]" in out
+
+
 def test_scrub_secrets_keeps_ordinary_text_and_non_strings():
     env = {"SUBQ_API_KEY": "ABSK-test-secret/key+123"}
     enc = _encoders()
@@ -466,3 +474,13 @@ def test_scrub_secrets_wrapped_base85_redacts_short_lines():
     out = run.scrub_secrets(f"gateway {wrapped}\nERROR happened", {"TEST_SECRET_KEY": key})
     assert "[REDACTED]" in out and out.endswith("happened")
     assert not any(line in out for line in wrapped.splitlines())
+
+
+def test_scrub_secrets_redacts_line_wrapped_base64_next_to_long_words():
+    import base64, textwrap
+    key = "sk-fake-key-1234567890ABCDEFGHIJ"
+    b64 = base64.b64encode(key.encode()).decode()
+    wrapped = "\n".join(textwrap.wrap(b64, 20))
+    out = run.scrub_secrets(f"password {wrapped}\nEND", {"TEST_SECRET_KEY": key})
+    assert key not in out and b64 not in out.replace("\n", "")
+    assert "[REDACTED]" in out and out.endswith("END")
