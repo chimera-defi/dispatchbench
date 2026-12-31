@@ -2302,10 +2302,15 @@ def agy_429s(calls, until=AGY_REVIEWED_UNTIL):
     """HTTP 429 attempts, retries included, in agy calls made before `until`."""
     out = []
     for d in calls:
-        if d.get("cli") != "agy": continue
-        while d:
-            if d.get("is_error") and "code 429" in d.get("error", "") and d.get("ts", until) < until: out.append(d)
-            d = d.get("previous_attempt")
+        if not isinstance(d, dict) or d.get("cli") != "agy": continue
+        while isinstance(d, dict):
+            err, ts = d.get("error"), d.get("ts")
+            if err is not None and not isinstance(err, str): raise SystemExit(f"dataset: bad cache row: error is {type(err).__name__}, not a string")
+            if ts is not None and not isinstance(ts, str): raise SystemExit(f"dataset: bad cache row: ts is {type(ts).__name__}, not a timestamp string")
+            if d.get("is_error") and isinstance(err, str) and "code 429" in err and ts is not None and ts < until: out.append(d)
+            nxt = d.get("previous_attempt")
+            if nxt is not None and not isinstance(nxt, dict): raise SystemExit(f"dataset: bad cache row: previous_attempt is {type(nxt).__name__}, not an object")
+            d = nxt
     return out
 
 
