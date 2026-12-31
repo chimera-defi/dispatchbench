@@ -15,9 +15,10 @@ split() {  # split problem set $1 (MAIN or HARD) into $n comma-joined slices
   python3 -c "from bench.problems import MAIN, HARD; ps = $set; n = min($n, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])";
 }
 slices() {  # one process per slice, all in flight together; lanes records how many
-  local phase=$1 cfg=$2; shift 2; local pids=()
+  local phase=$1 cfg=$2; shift 2; local pids=() rc=0
   for s in "$@"; do python3 -m bench.run --phase "$phase" --configs "$cfg" --problems "$s" --repeats 1-5 --lanes $# --retry-limits & pids+=($!); done
-  wait "${pids[@]}"
+  for p in "${pids[@]}"; do wait "$p" || rc=1; done
+  return $rc
 }
 for cfg in "${CFGS[@]}"; do
   case $cfg in astra*) k=2;; *) k=4;; esac
@@ -26,9 +27,11 @@ for cfg in "${CFGS[@]}"; do
 try: print(1 if float(sys.argv[1]) >= 90 else 0)
 except ValueError: sys.exit(2)' "$u") || { echo "STOP: cannot read weekly window (${u})"; exit 3; }
   [ "$stop" = 1 ] && { echo "STOP: weekly window at ${u}% (>= 90)"; exit 3; }
-  read -ra main_parts < <(split MAIN "$k")
-  slices exploratory "$cfg" "${main_parts[@]}"
-  read -ra hard_parts < <(split HARD "$k")
-  slices hard "$cfg" "${hard_parts[@]}"
+  main_out=$(split MAIN "$k") || { echo "STOP: cannot split MAIN" >&2; exit 4; }
+  read -ra main_parts <<< "$main_out"
+  slices exploratory "$cfg" "${main_parts[@]}" || { echo "STOP: exploratory slices failed for $cfg" >&2; exit 4; }
+  hard_out=$(split HARD "$k") || { echo "STOP: cannot split HARD" >&2; exit 4; }
+  read -ra hard_parts <<< "$hard_out"
+  slices hard "$cfg" "${hard_parts[@]}" || { echo "STOP: hard slices failed for $cfg" >&2; exit 4; }
   u=$(used "after $cfg"); echo "== $cfg done: weekly used ${u}% =="
 done
