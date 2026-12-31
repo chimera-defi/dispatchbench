@@ -337,6 +337,17 @@ def test_read_limits_exits_when_the_server_closes_early(monkeypatch):
     assert proc.killed
 
 
+def test_read_limits_redacts_secrets_in_non_string_error_messages(monkeypatch):
+    monkeypatch.setenv("CODEX_API_KEY", "sk-live-secret123")
+    lines = [_reply(1, {"ok": True}),
+             json.dumps({"id": 2, "error": {"code": -32000, "message": {"detail": "key sk-live-secret123"}}}) + "\n"]
+    proc = _FakeProc(lines)
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", lambda *a, **k: proc)
+    with pytest.raises(SystemExit) as exc:
+        codex_limits.read_limits()
+    assert "[REDACTED]" in str(exc.value) and "sk-live-secret123" not in str(exc.value)
+
+
 def test_read_limits_ignores_non_object_json_lines(monkeypatch):
     lines = ["[]\n", "null\n", _reply(1, {"ok": True}),
              _reply(2, {"rateLimits": {"primary": None, "secondary": None, "planType": "pro"}})]
