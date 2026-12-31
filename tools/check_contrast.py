@@ -44,10 +44,10 @@ def rgb(value, values, background):
     value = value.strip()
     if value.startswith('--'):
         return rgb(values[value], values, background)
-    alias = re.fullmatch(r'var\((--[\w-]+)\)', value)
+    alias = re.fullmatch(r'var\(\s*(--[\w-]+)\s*\)', value)
     if alias:
         return rgb(alias[1], values, background)
-    mix = re.fullmatch(r'color-mix\(in srgb,var\((--[\w-]+)\) ([\d.]+)%,transparent\)', value)
+    mix = re.fullmatch(r'color-mix\(\s*in\s+srgb\s*,\s*var\(\s*(--[\w-]+)\s*\)\s*([\d.]+)%\s*,\s*transparent\s*\)', value)
     if mix:
         weight = float(mix[2]) / 100
         return tuple(int(a * weight + b * (1 - weight) + .5)
