@@ -169,6 +169,19 @@ def test_check_grader_allows_empty_cache_and_matching_hash(tmp_path, monkeypatch
 
 # --- bench.grade_all.main: entries -> graded rows ---
 
+def test_main_replaces_lone_surrogates_before_hashing_and_grading(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    seen = []
+    monkeypatch.setattr(grade_all, "grade_text",
+                        lambda pid, code: seen.append(code) or {"outcome": "crash", "detail": "bad unicode"})
+    out = tmp_path / "rows.jsonl"
+    text = "```python\ndef f():\n    return '" + chr(0xD800) + "'\n```"
+    grade_all.main([entry(text=text)], out)
+    assert len(seen) == 1 and chr(0xD800) not in seen[0] and "\ufffd" in seen[0]
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert len(rows) == 1 and rows[0]["outcome"] == "crash"
+
+
 def test_main_maps_outcomes_and_never_grades_errors(tmp_path, monkeypatch):
     monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
     calls = []

@@ -14,9 +14,17 @@ FIELDS = ["ts", "phase", "config", "cli", "cli_version", "model", "effort", "pro
           "in_tok", "cached_tok", "cache_write_tok", "out_tok", "reasoning_tok", "cost_usd", "cost_kind", "tool_items", "is_error", "error", "key", "prompt_sha", "codex_home"]
 
 
+_SURROGATES = re.compile("[\ud800-\udfff]")
+
+
+def _clean_surrogates(text):
+    return _SURROGATES.sub("\ufffd", text) if isinstance(text, str) else text
+
+
 def grade_text(pid, code):
     # Keep the hash-pinned grader sources unchanged. Its sandbox gets a minimal
     # environment with no credentials or host service configuration.
+    code = _clean_surrogates(code)
     with tempfile.TemporaryDirectory(prefix="grade-input-") as d:
         src = os.path.join(d, "candidate.py")
         with open(src, "w") as f: f.write(code)
@@ -60,7 +68,7 @@ def extract(text):
     # A python fence may carry a capitalised language, an info string or CRLF endings; anything else stays whole-reply.
     blocks = [body for info, body in fences(text)
               if not info.strip() or re.match(r"(?:python3|python|py)\b", info.strip(), re.I)]
-    return blocks[-1] if blocks else text
+    return _clean_surrogates(blocks[-1] if blocks else text)
 
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
