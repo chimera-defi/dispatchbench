@@ -12,6 +12,8 @@ N_AGREE = 2000
 
 
 def check(pid):
+    if pid not in problems.IDS:
+        raise ValueError(f"unknown problem {pid!r}")
     t0 = time.time(); m = problems.load(pid); errs = []
     for args, want in m.EXAMPLES:
         got = _norm(m.ref(*args))

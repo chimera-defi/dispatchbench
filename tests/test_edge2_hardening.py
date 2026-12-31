@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from bench import arms, grade, grade_all, inkling_export, run
+from bench import arms, grade, grade_all, inkling_export, run, selftest
 from bench.agentic import run as A
 from tools import codex_limits, review_track
 
@@ -67,6 +67,14 @@ def test_review_check_needs_an_answer_file():
 def test_selftest_rejects_unknown_problem():
     r = subprocess.run([sys.executable, "-m", "bench.selftest", "p99_nope"], cwd=run.ROOT, capture_output=True, text=True)
     assert r.returncode == 2 and "unknown problem(s): p99_nope" in r.stderr
+
+
+def test_selftest_check_rejects_non_allowlisted_problem_before_import():
+    # check() is the ProcessPool target and a library entry point: it must apply the
+    # same allowlist as the CLI instead of importing bench.problems.<pid> unchecked.
+    for pid in ("__init__", "zzprobe", "../../etc/passwd", 123):
+        with pytest.raises(ValueError, match="unknown problem"):
+            selftest.check(pid)
 
 
 def test_inkling_export_rejects_missing_and_empty_run_dirs(tmp_path, monkeypatch):
