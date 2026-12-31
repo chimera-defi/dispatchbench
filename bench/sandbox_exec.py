@@ -1,5 +1,5 @@
-"""Runs inside the sandbox subprocess: python3 -I sandbox_exec.py <source.py> <func> <cases.json> <out.json>.
-Loads <source.py>, calls <func>(*args) for each case, and writes [{"out": ..., "s": seconds} | {"err": "..."}]."""
+"""Runs inside the sandbox subprocess: python3 -I sandbox_exec.py <source.py> <func> <cases.json> <out.json> <out_wfd> <token>.
+Loads <source.py>, calls <func>(*args) for each case, and sends {"token": ..., "results": [{"out": ..., "s": seconds} | {"err": "..."}]} over the pipe."""
 import json, os, runpy, stat, sys, time, traceback
 
 
@@ -16,43 +16,25 @@ def pins():
     )
 
 
-def write_output(data, out_dir_fd, out_name, p):
-    # Candidate code runs in this process and controls out_path. Refuse to write
-    # through a symlink or hard link, and write via the directory fd with an
-    # atomic replace so a swapped path cannot redirect the trusted write.
-    try:
-        st = p["stat"](out_name, dir_fd=out_dir_fd, follow_symlinks=False)
-    except FileNotFoundError:
-        st = None
-    if st is not None and (not p["isreg"](st.st_mode) or st.st_nlink > 1):
-        data = {"load_error": "refusing to write through an unsafe output path"}
-    for _ in range(100):
-        tmp = f".{out_name}.{p['getpid']()}.{p['urandom'](8).hex()}.tmp"
-        try:
-            fd = p["open"](tmp, p["O_WRONLY"] | p["O_CREAT"] | p["O_EXCL"], 0o600, dir_fd=out_dir_fd)
-            break
-        except FileExistsError:
-            continue
-    else:
-        raise OSError("cannot create a temporary output file")
-    with p["fdopen"](fd, "w") as f:
-        p["dumpf"](data, f)
-    p["replace"](tmp, out_name, src_dir_fd=out_dir_fd, dst_dir_fd=out_dir_fd)
+def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.dumps, _exit=os._exit):
+    payload = _dumps({"token": token, "results": data}, default=list).encode() + b"\n"
+    view = memoryview(payload)
+    while view:
+        view = view[_write(wfd, view):]
+    _close(wfd)
+    _exit(0)
 
 
-def main(src, func, cases_path, out_path):
+def main(src, func, cases_path, out_path, wfd, token):
     p = pins()
-    wo = write_output  # bound before any candidate code runs
-    out_dir, out_name = os.path.split(os.path.abspath(out_path))
-    out_dir_fd = os.open(out_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    sr = send_result  # bound before any candidate code runs
     cases = p["load"](open(cases_path).read())
     sys.argv = [src]
     try:
         ns = p["run_path"](src, run_name="candidate")
         f = ns[func]
     except BaseException as e:
-        wo({"load_error": f"{type(e).__name__}: {e}"[:300]}, out_dir_fd, out_name, p)
-        p["sysexit"](0)
+        sr(wfd, {"load_error": f"{type(e).__name__}: {e}"[:300]}, token)
     res = []
     for args in cases:
         t = p["pf"]()
@@ -61,12 +43,8 @@ def main(src, func, cases_path, out_path):
             res.append({"out": p["load"](p["dumps"](out, default=list)), "s": p["pf"]() - t})
         except BaseException as e:
             res.append({"err": f"{type(e).__name__}: {e}"[:200], "tb": p["format_exc"]()[-300:], "s": p["pf"]() - t})
-    wo(res, out_dir_fd, out_name, p)
-    try:
-        os.close(out_dir_fd)
-    except OSError:
-        pass
+    sr(wfd, res, token)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
+    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]), sys.argv[6])
