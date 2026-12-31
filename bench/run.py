@@ -432,10 +432,6 @@ def _region_spans(text, pattern):
                     if j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() != width:
                         spans.append((g[k].start(), g[j + 1].end()))
                 i = j + 1
-            if pattern in (_B64, _B85):
-                for k in range(len(g)):
-                    for m in range(k, len(g)):
-                        spans.append((g[k].start(), g[m].end()))
     return spans
 
 
@@ -629,7 +625,7 @@ def _split_spans(text, key):
         return []
 
 
-def _b85_wrapped_values(key):
+def _wrapped_raw_values(key):
     forms = {key, key[::-1]}
     try:
         forms.add(codecs.encode(key, "rot13"))
@@ -660,7 +656,20 @@ def _b85_wrapped_values(key):
                 raws.append(form.encode())
             except UnicodeEncodeError:
                 pass
-    return sorted({base64.b85encode(raw).decode("ascii") for raw in raws if raw}, key=len, reverse=True)
+    return [raw for raw in raws if raw]
+
+
+def _wrapped_values(key):
+    values = set()
+    for raw in _wrapped_raw_values(key):
+        values.add(base64.b85encode(raw).decode("ascii"))
+        for enc in (base64.b64encode(raw).decode("ascii"), base64.urlsafe_b64encode(raw).decode("ascii")):
+            values.update((enc, enc.rstrip("=")))
+        b32 = base64.b32encode(raw).decode("ascii")
+        values.update((b32, b32.rstrip("="), b32.lower(), b32.rstrip("=").lower()))
+        hexed = raw.hex()
+        values.update((hexed, hexed.upper()))
+    return sorted((v for v in values if v), key=len, reverse=True)
 
 
 def _redact_rot13(text, key):
@@ -691,7 +700,7 @@ def _redact_runs(text, key):
     text = _redact_split(text, key)
     text = _redact_split(text, key[::-1])
     if any(ch.isspace() for ch in text):
-        for value in _b85_wrapped_values(key):
+        for value in _wrapped_values(key):
             text = re.sub(r"\s*".join(map(re.escape, value)), "[REDACTED]", text)
     for pattern in (_ENT, _PCT, _B64, _B85):
         text = _redact_pattern(text, key, pattern)
