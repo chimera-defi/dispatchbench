@@ -502,3 +502,28 @@ def test_scrub_secrets_redacts_short_line_wrapped_base64_echo():
     out = run.scrub_secrets(f"pre {wrapped} post", {"TEST_SECRET_KEY": key})
     assert key not in out and wrapped not in out
     assert out == "pre [REDACTED] post"
+
+
+def test_scrub_secrets_handles_5000_words_and_split_secrets_quickly():
+    import base64, signal, textwrap
+    key = "ABSK-test-secret/key+123"
+    b64 = base64.b64encode(key.encode()).decode()
+    split = " ".join(b64[i:i + 6] for i in range(0, len(b64), 6))
+    key2 = "sk-fake-key-1234567890ABCDEFGHIJ"
+    wrapped85 = "\n".join(textwrap.wrap(base64.b85encode(key2.encode()).decode(), 16))
+    text = (" ".join(["lorem"] * 5000)
+            + f"\ngateway {split} end\nwrapped {wrapped85}\nERROR happened")
+    env = {"BENCH_KEY": key, "TEST_SECRET_KEY": key2}
+    def timeout(*_):
+        raise TimeoutError("scrub_secrets took too long")
+    old = signal.signal(signal.SIGALRM, timeout)
+    signal.alarm(5)
+    try:
+        out = run.scrub_secrets(text, env)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+    assert key not in out and split not in out and key2 not in out
+    assert wrapped85 not in out
+    assert "[REDACTED]" in out and out.endswith("happened")
+    assert out.count("lorem") == 5000
