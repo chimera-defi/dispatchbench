@@ -3,7 +3,7 @@
 Outcomes: pass | wrong | timeout | crash | no_code. Cases are generated from a fixed seed per problem.
 Small cases (fixed + 300 random) run in one sandbox process; each large case runs in its own process with
 limit max(2 s, 10 x reference time measured in the same sandbox)."""
-import hashlib, json, math, os, random, re, resource, signal, stat, subprocess, sys, tempfile
+import hashlib, json, math, os, random, re, resource, select, signal, subprocess, sys, tempfile, time
 
 from bench import problems
 from bench.fsutil import read_regular
@@ -38,61 +38,121 @@ def _clean(text, n):
     return scrub_secrets(text)[-n:]
 
 
+MAX_RESULT_BYTES = 32 * 1024 * 1024
+
+
+def _drain(rfd, buf):
+    try:
+        ready, _, _ = select.select([rfd], [], [], 0)
+    except (OSError, ValueError):
+        return
+    if not ready:
+        return
+    try:
+        chunk = os.read(rfd, 65536)
+    except OSError:
+        return
+    if chunk and len(buf) <= MAX_RESULT_BYTES:
+        buf.extend(chunk)
+
+
+def _finish_payload(rfd, buf):
+    while b"\n" not in buf:
+        try:
+            chunk = os.read(rfd, 65536)
+        except OSError:
+            break
+        if not chunk:
+            break
+        buf.extend(chunk)
+        if len(buf) > MAX_RESULT_BYTES:
+            del buf[:]
+            return b""
+    line = bytes(buf).split(b"\n", 1)[0]
+    del buf[:]
+    return line
+
+
 def run_sandbox(src_path, func, cases, wall_s):
-    """Returns (results | None, status) where status is ok | timeout | crash:<detail>."""
+    """Returns (results | None, status) where status is ok | timeout | crash:<detail>.
+
+    Results travel over a pipe this process opened before the candidate ran, never through
+    out.json: the sandbox directory is candidate-writable, so code that wrote that file and
+    exited was previously read as ok. ok needs a complete payload covering every case."""
     src_path = os.path.abspath(src_path)
     with tempfile.TemporaryDirectory(prefix="grade-") as d:
         cp, op = os.path.join(d, "cases.json"), os.path.join(d, "out.json")
         json.dump(cases, open(cp, "w"))
         so = open(os.path.join(d, "sandbox.out"), "w+")
         se = open(os.path.join(d, "sandbox.err"), "w+")
+        rfd, wfd = os.pipe()
+        token = os.urandom(16).hex()
         rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-        p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op], cwd=d, env=sandbox_env(),
+        p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op, str(wfd), token], cwd=d, env=sandbox_env(),
                              stdin=subprocess.DEVNULL, stdout=so, stderr=se, text=True,
-                             preexec_fn=_limits(wall_s), start_new_session=True)
+                             preexec_fn=_limits(wall_s), start_new_session=True, pass_fds=(wfd,))
+        os.close(wfd)
+        buf = bytearray()
+        timed_out = False
+        deadline = time.monotonic() + wall_s
         try:
-            try:
-                p.communicate(timeout=wall_s)
-            except subprocess.TimeoutExpired:
+            while p.poll() is None:
+                if time.monotonic() >= deadline:
+                    timed_out = True
+                    break
+                _drain(rfd, buf)
+                time.sleep(0.002)
+            if timed_out:
                 _kill_group(p)
-                try: p.wait(timeout=5)
+                try:
+                    p.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     p.kill(); p.wait()
                 so.close(); se.close()
                 return None, "timeout"
+            while True:
+                try:
+                    chunk = os.read(rfd, 65536)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                buf.extend(chunk)
+                if len(buf) > MAX_RESULT_BYTES:
+                    del buf[:]
+                    break
             so.seek(0); stdout = so.read()
             se.seek(0); stderr = se.read()
-            r = subprocess.CompletedProcess(p.args, p.returncode, stdout, stderr)
+            r = subprocess.CompletedProcess(p.args, p.poll(), stdout, stderr)
         finally:
             _kill_group(p)
             so.close(); se.close()
-        # A resource-limit death counts as a timeout only when the sandbox actually consumed the
-        # CPU seconds we allowed it: SIGKILL/SIGXCPU alone can be raised by the candidate itself,
-        # and its stderr text is untrusted, so neither proves the limit fired.
         cpu_soft = int(wall_s) + 1
         rusage1 = resource.getrusage(resource.RUSAGE_CHILDREN)
         child_cpu = (rusage1.ru_utime - rusage0.ru_utime) + (rusage1.ru_stime - rusage0.ru_stime)
         if r.returncode in (-9, -24) and child_cpu >= cpu_soft:
             return None, "timeout"
-        if not os.path.exists(op):
+        payload = _finish_payload(rfd, buf)
+        if not payload:
             return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
         try:
-            st = os.stat(op, follow_symlinks=False)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-                raise OSError("refusing to read a linked or non-regular sandbox output")
-            fd = os.open(op, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-                os.close(fd)
-                raise OSError("refusing to read a linked or non-regular sandbox output")
-            with os.fdopen(fd) as src: res = json.load(src)
-        except (OSError, ValueError) as exc:
-            return None, f"crash:rc={r.returncode} invalid sandbox output: {_clean(exc, 200)}"
+            message = json.loads(payload.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
+        if not isinstance(message, dict):
+            return None, f"crash:rc={r.returncode} unexpected sandbox output"
+        res = message.get("results")
         if isinstance(res, dict):
             why = res.get("load_error")
             return None, f"crash:{_clean(why, 300) if isinstance(why, str) else 'unexpected sandbox output'}"
         if not isinstance(res, list):
             return None, f"crash:rc={r.returncode} unexpected sandbox output"
+        if len(res) != len(cases):
+            return None, f"crash:rc={r.returncode} sandbox returned {len(res)} results, expected {len(cases)}"
+        if message.get("token") != token:
+            return None, f"crash:rc={r.returncode} unexpected sandbox output"
+        if r.returncode != 0:
+            return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
         return res, "ok"
 
 
