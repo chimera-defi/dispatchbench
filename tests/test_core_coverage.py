@@ -89,6 +89,22 @@ def test_astra_neon_rejects_null_quota_file(tmp_path, monkeypatch):
         astra_neon.main()
 
 
+def test_astra_neon_rejects_malformed_rows_and_quota_readings(tmp_path, monkeypatch):
+    monkeypatch.setattr(astra_neon, "RES", str(tmp_path))
+    base = {"config": "astra-low-fast", "key": "k", "problem": "p01_x", "repeat": 1, "passed": True, "wall_s": 1.0}
+    bad = tmp_path / "x-function.jsonl"
+    for field, value in (("problem", None), ("repeat", "1"), ("passed", "yes"), ("wall_s", None)):
+        bad.write_text(json.dumps(dict(base, **{field: value})) + "\n")
+        with pytest.raises(SystemExit, match=f"row has .*{field}"):
+            astra_neon.all_rows()
+    bad.unlink()
+    quota = tmp_path / "quota.json"
+    quota.write_text(json.dumps({"readings": {"00:00Z": None}}))
+    monkeypatch.setattr(astra_neon, "QUOTA", str(quota))
+    with pytest.raises(SystemExit, match="needs weekly and five_hour"):
+        astra_neon.main()
+
+
 def test_report_chain_cli_tools_reject_unknown_arguments():
     import subprocess, sys
     root = Path(__file__).resolve().parents[1]
