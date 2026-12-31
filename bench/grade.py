@@ -91,8 +91,8 @@ def run_sandbox(src_path, func, cases, wall_s):
     with tempfile.TemporaryDirectory(prefix="grade-") as d:
         cp, op = os.path.join(d, "cases.json"), os.path.join(d, "out.json")
         json.dump(cases, open(cp, "w"))
-        so = open(os.path.join(d, "sandbox.out"), "w+")
-        se = open(os.path.join(d, "sandbox.err"), "w+")
+        so = open(os.path.join(d, "sandbox.out"), "w+", encoding="utf-8", errors="replace")
+        se = open(os.path.join(d, "sandbox.err"), "w+", encoding="utf-8", errors="replace")
         rfd, wfd = os.pipe()
         try:
             token = os.urandom(16).hex()

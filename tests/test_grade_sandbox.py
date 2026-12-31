@@ -210,3 +210,17 @@ def test_candidate_cannot_forge_result_from_cmdline_token(tmp_path):
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
     assert status == "ok"
     assert [r["out"] for r in res] == [2]
+
+
+def test_run_sandbox_tolerates_non_utf8_stdout_and_stderr(tmp_path):
+    import os
+    src = tmp_path / "cand.py"
+    src.write_text(
+        "import os\n"
+        "def f(x):\n"
+        "    os.write(1, b'\\xff')\n"
+        "    os.write(2, b'\\xfe')\n"
+        "    return x + 1\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
+    assert status == "ok"
+    assert [r["out"] for r in res] == [2]

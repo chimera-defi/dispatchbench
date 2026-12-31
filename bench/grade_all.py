@@ -65,7 +65,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "bcb5c476260a1800f0c399ed76b4f0ed1d97a952b64f3e17f46ddc532d7731c1",
+GRADER_SHA = {"grade.py": "2de9a05b425cfda644baf7d7e3acf87c2793f0cac0b8e60ac237e99676e7321a",
               "sandbox_env.py": "9b1b11c88c98f970ed7afd1432617fc3ded19de2e37187deef42555949f34281",
               "sandbox_exec.py": "922c6afef32a17f4ec6488f40360c1837fc125cf83c08af5ccffbd75e0b5e87f"}
 
