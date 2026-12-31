@@ -61,6 +61,50 @@ def _checked_row(r):
     return r
 
 
+def _selected_main_row(r):
+    """Validate fields used for selection, then fully check rows the report keeps."""
+    if not isinstance(r, dict):
+        raise SystemExit("luna_rescue: malformed row: expected an object")
+    phase = r.get("phase")
+    if not isinstance(phase, str) or not phase:
+        raise SystemExit(f"luna_rescue: malformed row: phase must be a non-empty string, got {phase!r}")
+    if phase not in ("main", "exploratory", "fastmode"):
+        return None
+    problem = r.get("problem")
+    if not isinstance(problem, str) or not problem:
+        raise SystemExit(f"luna_rescue: malformed row: problem must be a non-empty string, got {problem!r}")
+    if problem not in PIDS:
+        return None
+    repeat = r.get("repeat")
+    if not isinstance(repeat, int) or isinstance(repeat, bool):
+        raise SystemExit(f"luna_rescue: malformed row for {r.get('config')}/{problem}: repeat must be an integer, got {repeat!r}")
+    if not 1 <= repeat <= 5:
+        return None
+    return _checked_row(r)
+
+
+def _selected_rescue_row(r):
+    """Validate fields used for selection, then fully check rows the report keeps."""
+    if not isinstance(r, dict):
+        raise SystemExit("luna_rescue: malformed row: expected an object")
+    problem = r.get("problem")
+    if not isinstance(problem, str) or not problem:
+        raise SystemExit(f"luna_rescue: malformed row: problem must be a non-empty string, got {problem!r}")
+    if problem not in PIDS:
+        return None
+    repeat = r.get("repeat")
+    if not isinstance(repeat, int) or isinstance(repeat, bool):
+        raise SystemExit(f"luna_rescue: malformed row for {r.get('config')}/{problem}: repeat must be an integer, got {repeat!r}")
+    if not 1 <= repeat <= 5:
+        return None
+    config = r.get("config")
+    if not isinstance(config, str) or not config:
+        raise SystemExit(f"luna_rescue: malformed row: config must be a non-empty string, got {config!r}")
+    if config not in {c for c, _ in ARMS}:
+        return None
+    return _checked_row(r)
+
+
 def _checked_cost(value, field, r):
     if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)):
         raise SystemExit(f"luna_rescue: malformed row for {r['config']}/{r['problem']}: {field} must be a number, got {value!r}")
@@ -76,9 +120,10 @@ def claude_usd(r):
 
 def arms():
     """Per arm: label, passes, n, $ per pass, median seconds, total $, and its rows."""
-    main_rows = [_checked_row(r) for r in function_rows()]
-    main_rows = [dict(r, cost_usd=cost(r)) for r in main_rows if r.get("phase") in ("main", "exploratory", "fastmode") and r["problem"] in PIDS]
-    arm_rows = [_checked_row(r) for r in rescue_rows()]
+    main_rows = [_selected_main_row(r) for r in function_rows()]
+    main_rows = [dict(r, cost_usd=cost(r)) for r in main_rows if r is not None]
+    arm_rows = [_selected_rescue_row(r) for r in rescue_rows()]
+    arm_rows = [r for r in arm_rows if r is not None]
     out = {}
     for c, label in ARMS:
         rr = [r for r in main_rows + arm_rows if r["config"] == c and r["problem"] in PIDS and 1 <= r["repeat"] <= 5]

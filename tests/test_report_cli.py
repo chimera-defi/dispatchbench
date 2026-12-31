@@ -31,3 +31,32 @@ def test_luna_rescue_rejects_malformed_rows(monkeypatch):
     monkeypatch.setattr(luna_rescue, "rescue_rows", lambda: [])
     with pytest.raises(SystemExit, match="repeat must be an integer"):
         luna_rescue.arms()
+
+
+def test_luna_rescue_ignores_unselected_rows_before_validating(monkeypatch):
+    from analysis import luna_rescue
+    row = {"config": "luna-low", "problem": "p03_ledger", "phase": "main", "repeat": 1, "passed": True, "wall_s": 1.0, "cost_usd": 0.0}
+    ignored = [
+        {"phase": "warmup"},
+        {"phase": "main", "problem": "p00_other"},
+        {"phase": "main", "problem": "p03_ledger", "repeat": 6},
+    ]
+    monkeypatch.setattr(luna_rescue, "function_rows", lambda: [row] + ignored)
+    monkeypatch.setattr(luna_rescue, "rescue_rows", lambda: [
+        {"problem": "p00_other"},
+        {"problem": "p03_ledger", "repeat": 6},
+    ])
+    monkeypatch.setattr(luna_rescue, "cost", lambda r: 0.0)
+    # The single valid row cannot make 35 repetitions, so validate only that
+    # the ignored malformed rows do not raise a malformed-row error.
+    with pytest.raises(AssertionError):
+        luna_rescue.arms()
+
+
+def test_luna_rescue_rejects_missing_phase(monkeypatch):
+    from analysis import luna_rescue
+    row = {"config": "luna-low", "problem": "p03_ledger", "repeat": 1, "passed": True, "wall_s": 1.0, "cost_usd": 0.0}
+    monkeypatch.setattr(luna_rescue, "function_rows", lambda: [row])
+    monkeypatch.setattr(luna_rescue, "rescue_rows", lambda: [])
+    with pytest.raises(SystemExit, match="phase must be a non-empty string"):
+        luna_rescue.arms()
