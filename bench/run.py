@@ -620,13 +620,19 @@ _B64_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 _B85_CHARS = set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~:")
 
 
-def _linear_pattern_hits(text, key, pattern):
+@lru_cache(maxsize=128)
+def _pattern_forms(key, pattern):
     allowed = _B64_CHARS if pattern is _B64 else _B85_CHARS
     encoded, folded = _encoded_forms(key)
     forms = [f for f in encoded if all(c in allowed for c in f)]
     folded_forms = [f for f in folded if all(c in allowed for c in f)]
     raw_forms = [f for f in encoded
                  if any(c.isspace() for c in f) and all(c in allowed or c.isspace() for c in f)]
+    return forms, folded_forms, raw_forms
+
+
+def _linear_pattern_hits(text, key, pattern):
+    forms, folded_forms, raw_forms = _pattern_forms(key, pattern)
     hits = set()
     ms = list(pattern.finditer(text))
     if not ms or not (forms or folded_forms or raw_forms):
@@ -800,6 +806,7 @@ def _wrapped_raw_values(key):
     return [raw for raw in raws if raw]
 
 
+@lru_cache(maxsize=64)
 def _wrapped_values(key):
     values = set()
     for raw in _wrapped_raw_values(key):
