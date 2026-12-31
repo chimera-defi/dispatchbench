@@ -67,6 +67,33 @@ def test_all_driver_records_pids_without_a_shots_directory(tmp_path):
     assert sum("--configs astra62-high-fast" in l for l in launches) == 2
 
 
+def test_all_driver_does_not_clobber_symlinked_pids_file(tmp_path):
+    import os, shutil, subprocess
+    from pathlib import Path
+
+    repo = tmp_path / "repo"
+    (repo / "tools").mkdir(parents=True)
+    (repo / "bench").mkdir()
+    (repo / "shots").mkdir()
+    shutil.copy(Path(__file__).resolve().parents[1] / "tools" / "run_codex62_all.sh", repo / "tools" / "run_codex62_all.sh")
+    (repo / "tools" / "codex_limits.py").write_text("import json\nprint(json.dumps({'primary': {'used_percent': 1}}))\n")
+    (repo / "bench" / "__init__.py").write_text("")
+    (repo / "bench" / "problems.py").write_text(
+        "MAIN = [f'p{i:02d}' for i in range(1, 13)]\nHARD = ['p13', 'p14', 'p15']\n")
+    (repo / "bench" / "run.py").write_text("import sys\n")
+    victim = tmp_path / "victim.txt"
+    victim.write_text("SECRET")
+    (repo / "shots" / "codex62_all.pids").symlink_to(victim)
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    proc = subprocess.run(["bash", str(repo / "tools" / "run_codex62_all.sh")],
+                          env=env, capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 0
+    assert victim.read_text() == "SECRET"
+    assert not (repo / "shots" / "codex62_all.pids").is_symlink()
+    pids = (repo / "shots" / "codex62_all.pids").read_text().split()
+    assert len(pids) == 12 and all(p.isdigit() for p in pids)
+
+
 def test_cells_ignores_error_rows():
     good = {"config": "sol62-high-fast", "problem": "p01_x", "repeat": 1, "passed": True, "is_error": False}
     error = dict(good, passed=False, is_error=True)
