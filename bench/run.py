@@ -397,7 +397,7 @@ _SHORT_B85 = re.compile(r'[\s]+([0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{1,7})(?![0-
 
 def _region_spans(text, pattern):
     """Whitespace-joined groups of runs, plus a short trailing chunk, for wrapped echoes."""
-    if pattern not in (_B64, _B85):
+    if pattern not in (_B64, _B85, _PCT, _ENT):
         return []
     ms = list(pattern.finditer(text))
     def groups(joins):
@@ -432,9 +432,10 @@ def _region_spans(text, pattern):
                     if j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() != width:
                         spans.append((g[k].start(), g[j + 1].end()))
                 i = j + 1
-            for k in range(len(g)):
-                for m in range(k, len(g)):
-                    spans.append((g[k].start(), g[m].end()))
+            if pattern in (_B64, _B85):
+                for k in range(len(g)):
+                    for m in range(k, len(g)):
+                        spans.append((g[k].start(), g[m].end()))
     return spans
 
 
@@ -515,6 +516,12 @@ def _decoded_variants(text):
                 out.extend(_first_texts(bytes.fromhex(chunk)))
             except Exception:
                 continue
+    try:
+        raw = bytes.fromhex("".join(text.split()))
+    except Exception:
+        raw = None
+    if raw is not None:
+        out.extend(_first_texts(raw))
     for urlsafe in (False, True):
         out.extend(_b64_texts(text, urlsafe))
     out.extend(_b32_texts(text))
@@ -556,7 +563,7 @@ def _redact_pattern(text, key, pattern):
                 continue
             plains = [plain]
         elif pattern is _PCT:
-            raw = _percent_bytes(span)
+            raw = _percent_bytes(re.sub(r"\s+", "", span))
             if raw is None:
                 continue
             plains = _first_texts(raw) or [raw.decode("utf-8", "replace")]
@@ -598,17 +605,28 @@ def _encoded_char_pattern(ch):
 _SEP = r"(?:\\\\u[0-9a-fA-F]{4}|\\\\U[0-9a-fA-F]{8}|\\\\x[0-9a-fA-F]{2}|\\\\[0-7]{1,3}|\\\\[A-Za-z]|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\x[0-9a-fA-F]{2}|\\[0-7]{1,3}|\\.|%[0-9a-fA-F]{2}|&#[xX]?[0-9a-fA-F]+;?|[^\w]|_|[0-9])"
 
 
-def _redact_split(text, key):
-    if not key:
-        return text
+def _split_pattern(key):
     parts = [_encoded_char_pattern(key[0])]
     for ch in key[1:]:
         enc = _encoded_char_pattern(ch)
         parts.append(rf"(?:(?!{enc}){_SEP})*+{enc}")
+    return "".join(parts)
+
+
+def _redact_split(text, key):
+    if not key:
+        return text
     try:
-        return re.sub("".join(parts), "[REDACTED]", text)
+        return re.sub(_split_pattern(key), "[REDACTED]", text)
     except re.error:
         return text
+
+
+def _split_spans(text, key):
+    try:
+        return [m.span() for m in re.finditer(_split_pattern(key), text)]
+    except re.error:
+        return []
 
 
 def _b85_wrapped_values(key):
@@ -654,6 +672,11 @@ def _redact_rot13(text, key):
             break
         out.append(text[pos:i]); out.append("[REDACTED]")
         pos = start = i + len(key)
+    spans = [s for s in _split_spans(rotated, key) if s[0] >= pos] if out else _split_spans(rotated, key)
+    for a, b in spans:
+        if a < pos:
+            continue
+        out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     if not out:
         return text
     out.append(text[pos:])
