@@ -15,7 +15,11 @@ ENV_KEYS = ("PATH", "OPENAI_API_KEY", "CODEX_API_KEY", "HTTPS_PROXY", "HTTP_PROX
 @contextmanager
 def isolated_codex_env():
     # Resolve the host location before replacing HOME. Do not open/copy auth.
-    auth = Path.home() / ".codex" / "auth.json"
+    # Codex itself honours CODEX_HOME, so host auth may live there, not under HOME.
+    host_codex_home = os.environ.get("CODEX_HOME")
+    auth = (Path(host_codex_home).expanduser() if host_codex_home else Path.home() / ".codex") / "auth.json"
+    if not auth.is_absolute():  # a relative symlink target would resolve inside the temp home
+        auth = (Path.cwd() / auth).resolve()
     with tempfile.TemporaryDirectory(prefix="mrb-codex-home-") as home:
         codex = Path(home) / ".codex"
         codex.mkdir()
