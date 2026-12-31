@@ -46,5 +46,8 @@ if __name__=="__main__":
     unknown=[v for v in variants if v not in VARIANTS]
     if unknown:
         print(f"unknown variant(s): {', '.join(unknown)}",file=sys.stderr); sys.exit(2)
+    dup=[v for v in set(variants) if variants.count(v)>1]
+    if dup:
+        print(f"duplicate variant(s): {', '.join(sorted(dup))}",file=sys.stderr); sys.exit(2)
     jobs=[(v,p,r) for v in variants for r in range(1,6) for p in PIDS]
     with ThreadPoolExecutor(2) as ex: list(ex.map(lambda a: job(*a),jobs))
