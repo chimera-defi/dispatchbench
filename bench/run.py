@@ -664,21 +664,23 @@ def _b85_wrapped_values(key):
 
 
 def _redact_rot13(text, key):
-    rotated = codecs.encode(text, "rot13")
-    out, pos, start = [], 0, 0
-    while True:
-        i = rotated.find(key, start)
-        if i < 0:
-            break
-        out.append(text[pos:i]); out.append("[REDACTED]")
-        pos = start = i + len(key)
-    spans = [s for s in _split_spans(rotated, key) if s[0] >= pos] if out else _split_spans(rotated, key)
-    for a, b in spans:
-        if a < pos:
-            continue
-        out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
-    if not out:
+    if not key:
         return text
+    rotated = codecs.encode(text, "rot13")
+    spans = [m.span() for m in re.finditer(re.escape(key), rotated)]
+    spans += _split_spans(rotated, key)
+    if not spans:
+        return text
+    spans.sort()
+    merged = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    out, pos = [], 0
+    for a, b in merged:
+        out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     out.append(text[pos:])
     return "".join(out)
 
