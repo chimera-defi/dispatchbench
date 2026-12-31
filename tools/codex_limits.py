@@ -32,12 +32,14 @@ def read_limits():
                 send({"id": 2, "method": "account/rateLimits/read", "params": {}})
                 reply = recv(2)
                 err = reply.get("error") if isinstance(reply, dict) else None
-                if err:
+                if err is not None:
                     msg = err.get("message") if isinstance(err, dict) else err
                     code = err.get("code") if isinstance(err, dict) else None
+                    if code is not None and not isinstance(code, str):
+                        code = json.dumps(code, default=str)
                     if not isinstance(msg, str):
                         msg = json.dumps(msg, default=str) if msg is not None else ""
-                    raise SystemExit(f"codex_limits: codex app-server error {code if code is not None else ''}: {scrub_secrets(msg)}")
+                    raise SystemExit(f"codex_limits: codex app-server error {scrub_secrets(code) if isinstance(code, str) else ''}: {scrub_secrets(msg)}")
                 result = reply.get("result") if isinstance(reply, dict) else None
                 if not isinstance(result, dict):
                     raise SystemExit("codex_limits: codex app-server returned no result for account/rateLimits/read")
