@@ -61,7 +61,7 @@ def main(argv=None):
                    if r["phase"] != "warmup" and r["repeat"] >= 1)
     new = {}
     rel = os.path.relpath(NEW, ROOT)
-    for no, r in enumerate(_rows(NEW, "rerun", ("problem", "repeat", "previous_attempt", "outcome", "finish_reason", "out_tok", "wall_s", "in_tok")), 1):
+    for no, r in enumerate(_rows(NEW, "rerun", ("problem", "repeat", "previous_attempt", "outcome", "finish_reason", "rung", "passed", "out_tok", "wall_s", "in_tok", "cost_usd")), 1):
         pa = r["previous_attempt"]
         if not isinstance(pa, dict) or "finish_reason" not in pa or "max_tokens" not in pa:
             raise SystemExit(f"ergo_recompute: {rel}:{no}: rerun row has invalid previous_attempt")
