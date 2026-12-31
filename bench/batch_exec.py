@@ -35,6 +35,16 @@ def _scrub(text):
         return text
 
 
+def _scrub_value(value):
+    if isinstance(value, str):
+        return _scrub(value)
+    if isinstance(value, list):
+        return [_scrub_value(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrub_value(v) for k, v in value.items()}
+    return value
+
+
 def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
@@ -201,7 +211,7 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
         return None, f"crash:rc={rc} unexpected sandbox output"
     if rc != 0:
         return None, f"crash:rc={rc} {err_text.strip()[-200:]}"
-    return res, "ok"
+    return [_scrub_value(r) for r in res], "ok"
 
 
 def _enable_subreaper():
