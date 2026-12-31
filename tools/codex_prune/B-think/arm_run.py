@@ -16,6 +16,7 @@ def append_row(row):
         st=os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink>1:
             raise OSError("refusing to write through a linked or non-regular results file")
+        os.fchmod(fd, 0o600)
         with os.fdopen(fd,"w") as f:
             fd=None
             f.write(line)
