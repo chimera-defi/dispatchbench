@@ -35,7 +35,7 @@ def stats(rs):
     if not rs: return None
     k = sum(r["passed"] for r in rs); spend = [usd(r) for r in rs]
     return dict(n=len(rs), k=k, lanes=sorted({r.get("lanes") for r in rs if r.get("lanes")}), med=statistics.median(r["wall_s"] for r in rs), out=statistics.mean(r["out_tok"] for r in rs),
-                usd_pass=sum(spend) / k if k and None not in spend else None, spend=sum(s or 0 for s in spend))
+                usd_pass=sum(spend) / k if k and None not in spend else None, spend=None if None in spend else sum(spend))
 
 
 def quota_reads():
