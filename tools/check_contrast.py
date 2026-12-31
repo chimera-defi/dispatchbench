@@ -40,18 +40,20 @@ def theme_values(css, mode, *, automatic=False):
     return values
 
 
-def rgb(value, values, background):
+def rgb(value, values, background, _path=frozenset()):
     value = value.strip()
     if value.startswith('--'):
-        return rgb(values[value], values, background)
+        if value in _path:
+            raise ValueError(f'circular token: {value}')
+        return rgb(values[value], values, background, _path | {value})
     alias = re.fullmatch(r'var\(\s*(--[\w-]+)\s*\)', value)
     if alias:
-        return rgb(alias[1], values, background)
+        return rgb(alias[1], values, background, _path)
     mix = re.fullmatch(r'color-mix\(\s*in\s+srgb\s*,\s*var\(\s*(--[\w-]+)\s*\)\s*([\d.]+)%\s*,\s*transparent\s*\)', value)
     if mix:
         weight = float(mix[2]) / 100
         return tuple(int(a * weight + b * (1 - weight) + .5)
-                     for a, b in zip(rgb(mix[1], values, background), background, strict=True))
+                     for a, b in zip(rgb(mix[1], values, background, _path), background, strict=True))
     if re.fullmatch(r'#[0-9a-fA-F]{6}', value):
         return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
     raise ValueError(f'unsupported contrast token: {value}')
@@ -85,7 +87,7 @@ def main(argv=None):
     try:
         css = read_regular(ROOT / 'docs/page/tokens.css')
         results = list(check(css)) + list(check(css, HETZNER)) + list(check(css, FAMILIES))
-    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, UnicodeDecodeError, RecursionError, ValueError, KeyError, TypeError) as exc:
         print(f'check_contrast: cannot check tokens: {exc}', file=sys.stderr)
         return 2
     for name, ratio, minimum in results:
