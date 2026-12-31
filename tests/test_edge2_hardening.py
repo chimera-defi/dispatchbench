@@ -81,6 +81,14 @@ def test_inkling_export_rejects_missing_and_empty_run_dirs(tmp_path, monkeypatch
         inkling_export.rows_for("primary", str(empty))
 
 
+def test_inkling_export_rejects_negative_wall_s(tmp_path, monkeypatch):
+    monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
+    src = tmp_path / "src"; src.mkdir()
+    (src / "p01_overlap_minutes.result.json").write_text(json.dumps({"wall_s": -60}))
+    with pytest.raises(SystemExit, match="wall_s must be a finite non-negative number"):
+        inkling_export.rows_for("primary", str(src))
+
+
 def test_inkling_export_refuses_linked_raw_parent_and_writes_private_raw_output(tmp_path, monkeypatch):
     monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
     src = tmp_path / "src"; src.mkdir()

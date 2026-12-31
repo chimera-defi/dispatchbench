@@ -46,8 +46,8 @@ def rows_for(kind, d):
             raise SystemExit(f"inkling_export: cannot read result row {result_path}: {exc}")
         if not isinstance(r, dict) or isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
             raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a number")
-        if not _finite_number(r["wall_s"]):
-            raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a finite number")
+        if not _finite_number(r["wall_s"]) or r["wall_s"] < 0:
+            raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a finite non-negative number")
         if pid not in R.problems.IDS:
             raise SystemExit(f"inkling_export: unknown problem {pid!r} in {result_path}")
         v = r.get("verdict") if isinstance(r.get("verdict"), dict) else {}; prompt = R.prompt_for(pid)
