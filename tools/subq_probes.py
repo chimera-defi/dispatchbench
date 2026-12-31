@@ -17,7 +17,7 @@ from bench.fsutil import jsonl_lines
 from bench.sandbox_env import model_env, sandbox_env
 from bench.run import scrub_secrets
 
-ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl")
+ROOT = run.ROOT; PD = os.path.join(ROOT, "cache", "probes"); OUT = os.path.join(ROOT, "results", "2026-12-03-subq-probes.jsonl"); PROBE_ROWS = os.path.relpath(OUT, ROOT)
 STOP_USD = 2.00
 
 
@@ -106,9 +106,9 @@ def build():
             "q3": max(Rc, key=lambda r: r["wall_s"] or 0)["problem"] + "/" + max(Rc, key=lambda r: r["wall_s"] or 0)["config"]}
     run.write_file_atomic(f"{PD}/C.txt", f"{C}\n\nThe JSON lines above are graded benchmark calls. Questions:\nq1. How many lines have outcome \"pass\"? (integer)\nq2. How many have finish_reason \"length\"? (integer)\nq3. Which line has the largest wall_s? Answer as problem/config.\nFinish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":\"problem/config\"}}\n")
     # B: whole-repo, too big for Haiku: code + docs + full result rows
-    big = blob(code + ["PLAN.md"] + docs[:20]) + "\n" + "\n".join(json.dumps(r) for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p))
+    big = blob(code + ["PLAN.md"] + docs[:20]) + "\n" + "\n".join(json.dumps(r) for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") and p != PROBE_ROWS for r in rows(p))
     run.write_file_atomic(f"{PD}/B.txt", f"{big}\n\nQuestions about everything above. Finish with one line: ANSWER {{\"q1\":..,\"q2\":..,\"q3\":..}}\nq1. What is the value of CLAUDE_BUDGET_USD in bench/run.py?\nq2. How many rows with config \"subq-savant14-default\" have passed true? (integer)\nq3. Which PLAN.md deviation number covers the SubQ test? (integer)\n")
-    ansB = {"q1": 8.0, "q2": sum(1 for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") for r in rows(p) if r.get("config") == "subq-savant14-default" and r.get("passed")), "q3": 40}
+    ansB = {"q1": 8.0, "q2": sum(1 for p in files(["results/2026-12-0"]) if p.endswith(".jsonl") and p != PROBE_ROWS for r in rows(p) if r.get("config") == "subq-savant14-default" and r.get("passed")), "q3": 40}
     a, g = sandwich(); run.write_file_atomic(f"{PD}/M.txt", MEV)
     run.write_file_atomic(f"{PD}/key.json", json.dumps({"A": ansA, "B": ansB, "C": ansC, "M": {"a_eth": a, "gross_profit_eth": g}}, indent=1))
     for n in "ABCM": print(n, os.path.getsize(f"{PD}/{n}.txt"), "bytes, about", os.path.getsize(f"{PD}/{n}.txt") // 4, "tokens")
