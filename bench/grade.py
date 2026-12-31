@@ -94,83 +94,86 @@ def run_sandbox(src_path, func, cases, wall_s):
         so = open(os.path.join(d, "sandbox.out"), "w+")
         se = open(os.path.join(d, "sandbox.err"), "w+")
         rfd, wfd = os.pipe()
-        token = os.urandom(16).hex()
-        rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-        p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op, str(wfd), token], cwd=d, env=sandbox_env(),
-                             stdin=subprocess.DEVNULL, stdout=so, stderr=se, text=True,
-                             preexec_fn=_limits(wall_s), start_new_session=True, pass_fds=(wfd,))
-        os.close(wfd)
-        buf = bytearray()
-        timed_out = False
-        deadline = time.monotonic() + wall_s
         try:
-            while p.poll() is None:
-                if time.monotonic() >= deadline:
-                    timed_out = True
-                    break
-                _drain(rfd, buf)
-                time.sleep(0.002)
-            if timed_out:
-                _kill_group(p)
-                try:
-                    p.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    p.kill(); p.wait()
-                so.close(); se.close()
-                return None, "timeout"
-            # Drain whatever is already buffered; keep this bounded because a surviving
-            # child can inherit the write end and hold the pipe open forever.
-            drain_deadline = time.monotonic() + 0.2
+            token = os.urandom(16).hex()
+            rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
+            p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op, str(wfd), token], cwd=d, env=sandbox_env(),
+                                 stdin=subprocess.DEVNULL, stdout=so, stderr=se, text=True,
+                                 preexec_fn=_limits(wall_s), start_new_session=True, pass_fds=(wfd,))
+            os.close(wfd)
+            buf = bytearray()
+            timed_out = False
+            deadline = time.monotonic() + wall_s
             try:
-                os.set_blocking(rfd, False)
-            except OSError:
-                pass
-            while len(buf) <= MAX_RESULT_BYTES and time.monotonic() < drain_deadline:
-                if b"\n" in buf:
-                    break
-                try:
-                    chunk = os.read(rfd, 65536)
-                except BlockingIOError:
+                while p.poll() is None:
+                    if time.monotonic() >= deadline:
+                        timed_out = True
+                        break
+                    _drain(rfd, buf)
                     time.sleep(0.002)
-                    continue
+                if timed_out:
+                    _kill_group(p)
+                    try:
+                        p.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        p.kill(); p.wait()
+                    so.close(); se.close()
+                    return None, "timeout"
+                # Drain whatever is already buffered; keep this bounded because a surviving
+                # child can inherit the write end and hold the pipe open forever.
+                drain_deadline = time.monotonic() + 0.2
+                try:
+                    os.set_blocking(rfd, False)
                 except OSError:
-                    break
-                if not chunk:
-                    break
-                buf.extend(chunk)
-            so.seek(0); stdout = so.read()
-            se.seek(0); stderr = se.read()
-            r = subprocess.CompletedProcess(p.args, p.poll(), stdout, stderr)
+                    pass
+                while len(buf) <= MAX_RESULT_BYTES and time.monotonic() < drain_deadline:
+                    if b"\n" in buf:
+                        break
+                    try:
+                        chunk = os.read(rfd, 65536)
+                    except BlockingIOError:
+                        time.sleep(0.002)
+                        continue
+                    except OSError:
+                        break
+                    if not chunk:
+                        break
+                    buf.extend(chunk)
+                so.seek(0); stdout = so.read()
+                se.seek(0); stderr = se.read()
+                r = subprocess.CompletedProcess(p.args, p.poll(), stdout, stderr)
+            finally:
+                _kill_group(p)
+                so.close(); se.close()
+            cpu_soft = int(wall_s) + 1
+            rusage1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+            child_cpu = (rusage1.ru_utime - rusage0.ru_utime) + (rusage1.ru_stime - rusage0.ru_stime)
+            if r.returncode in (-9, -24) and child_cpu >= cpu_soft:
+                return None, "timeout"
+            payload = _finish_payload(rfd, buf)
+            if not payload:
+                return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
+            try:
+                message = json.loads(payload.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError) as exc:
+                return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
+            if not isinstance(message, dict):
+                return None, f"crash:rc={r.returncode} unexpected sandbox output"
+            res = message.get("results")
+            if isinstance(res, dict):
+                why = res.get("load_error")
+                return None, f"crash:{_clean(why, 300) if isinstance(why, str) else 'unexpected sandbox output'}"
+            if not isinstance(res, list):
+                return None, f"crash:rc={r.returncode} unexpected sandbox output"
+            if len(res) != len(cases):
+                return None, f"crash:rc={r.returncode} sandbox returned {len(res)} results, expected {len(cases)}"
+            if message.get("token") != token:
+                return None, f"crash:rc={r.returncode} unexpected sandbox output"
+            if r.returncode != 0:
+                return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
+            return res, "ok"
         finally:
-            _kill_group(p)
-            so.close(); se.close()
-        cpu_soft = int(wall_s) + 1
-        rusage1 = resource.getrusage(resource.RUSAGE_CHILDREN)
-        child_cpu = (rusage1.ru_utime - rusage0.ru_utime) + (rusage1.ru_stime - rusage0.ru_stime)
-        if r.returncode in (-9, -24) and child_cpu >= cpu_soft:
-            return None, "timeout"
-        payload = _finish_payload(rfd, buf)
-        if not payload:
-            return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
-        try:
-            message = json.loads(payload.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError) as exc:
-            return None, f"crash:rc={r.returncode} invalid sandbox output: {exc}"
-        if not isinstance(message, dict):
-            return None, f"crash:rc={r.returncode} unexpected sandbox output"
-        res = message.get("results")
-        if isinstance(res, dict):
-            why = res.get("load_error")
-            return None, f"crash:{_clean(why, 300) if isinstance(why, str) else 'unexpected sandbox output'}"
-        if not isinstance(res, list):
-            return None, f"crash:rc={r.returncode} unexpected sandbox output"
-        if len(res) != len(cases):
-            return None, f"crash:rc={r.returncode} sandbox returned {len(res)} results, expected {len(cases)}"
-        if message.get("token") != token:
-            return None, f"crash:rc={r.returncode} unexpected sandbox output"
-        if r.returncode != 0:
-            return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
-        return res, "ok"
+            os.close(rfd)
 
 
 def _norm(x):
