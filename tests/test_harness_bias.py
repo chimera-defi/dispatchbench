@@ -14,3 +14,11 @@ def test_paired_cells_keeps_earliest_duplicate_row():
     dup = dict(rows[0], ts="2026-10-24T08:00:00+00:00", passed=not rows[0]["passed"])
     assert harness_bias.pass_summary(rows + [dup]) == base
     assert harness_bias.pass_summary([dup] + rows)["diff"] == base["diff"]
+
+
+def test_dedupe_compares_timestamps_by_instant():
+    base = dict(harness="claude-one-shot", config="luna-low", problem="p03_ledger", repeat=11)
+    early = dict(base, ts="2026-10-24T08:00:00+02:00", passed=True)
+    late = dict(base, ts="2026-10-24T07:00:00+00:00", passed=False)
+    assert harness_bias.dedupe([early, late]) == [early]
+    assert harness_bias.dedupe([late, early]) == [early]

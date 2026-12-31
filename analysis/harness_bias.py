@@ -2,6 +2,7 @@
 results/appendix/harness_bias.{jsonl,md} are recorded outputs; the old runner that wrote them is at commit
 7e946a6. Nothing here reads or writes results/."""
 import random
+from datetime import datetime, timezone
 
 PROBS = ["p03_ledger", "p04_taller_within", "p08_recur", "p09_k_machine_schedule", "p11_best_average", "p12_sheet"]
 CFGS = ["luna-low", "haiku-low"]
@@ -39,13 +40,25 @@ def boot(cells, fn, n=10000, seed=1):
     return out[int(0.025 * n)], out[int(0.975 * n) - 1]
 
 
+def _parse_ts(value):
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 def _idx(rows):
     idx = {}
     for r in rows:
         k = (r["harness"], r["config"], r["problem"], r["repeat"])
         prev = idx.get(k)
-        ts = r.get("ts") if isinstance(r.get("ts"), str) and r.get("ts") else None
-        prev_ts = prev.get("ts") if isinstance(prev, dict) and isinstance(prev.get("ts"), str) and prev.get("ts") else None
+        ts = _parse_ts(r.get("ts"))
+        prev_ts = _parse_ts(prev.get("ts")) if isinstance(prev, dict) else None
         if prev is None or (ts is not None and (prev_ts is None or ts < prev_ts)):
             idx[k] = r
     return idx
