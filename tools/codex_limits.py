@@ -32,7 +32,7 @@ def read_limits():
                 send({"id": 2, "method": "account/rateLimits/read", "params": {}})
                 reply = recv(2)
                 err = reply.get("error") if isinstance(reply, dict) else None
-                if err:
+                if err is not None:
                     msg = err.get("message") if isinstance(err, dict) else err
                     code = err.get("code") if isinstance(err, dict) else None
                     if not isinstance(msg, str):

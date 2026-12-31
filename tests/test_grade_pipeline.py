@@ -348,6 +348,17 @@ def test_read_limits_redacts_secrets_in_non_string_error_messages(monkeypatch):
     assert "[REDACTED]" in str(exc.value) and "sk-live-secret123" not in str(exc.value)
 
 
+@pytest.mark.parametrize("err", [{}, 0, "", False])
+def test_read_limits_fails_on_falsy_error_members(monkeypatch, err):
+    lines = [_reply(1, {"ok": True}),
+             json.dumps({"id": 2, "error": err, "result": {"rateLimits": {"planType": "pro"}}}) + "\n"]
+    proc = _FakeProc(lines)
+    monkeypatch.setattr(codex_limits.subprocess, "Popen", lambda *a, **k: proc)
+    with pytest.raises(SystemExit, match="codex app-server error"):
+        codex_limits.read_limits()
+    assert proc.killed
+
+
 def test_read_limits_ignores_non_object_json_lines(monkeypatch):
     lines = ["[]\n", "null\n", _reply(1, {"ok": True}),
              _reply(2, {"rateLimits": {"primary": None, "secondary": None, "planType": "pro"}})]
