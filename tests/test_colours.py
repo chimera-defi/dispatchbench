@@ -83,3 +83,14 @@ def test_symlinked_and_nonregular_inputs_are_refused(tmp_path):
     assert colours.check_file(link)
     run = subprocess.run([sys.executable, str(ROOT / 'tools/check_colours.py'), str(link)], capture_output=True, text=True)
     assert run.returncode == 1 and 'refusing symlink' in run.stdout
+
+
+def test_symlinked_parent_directory_is_refused(tmp_path):
+    real = tmp_path / 'real'
+    real.mkdir()
+    (real / 'clean.css').write_text('.x{color:var(--token)}')
+    link = tmp_path / 'link'
+    link.symlink_to(real, target_is_directory=True)
+    assert colours.check_file(link / 'clean.css') == [f'{link / "clean.css"}: refusing symlink']
+    run = subprocess.run([sys.executable, str(ROOT / 'tools/check_colours.py'), str(link / 'clean.css')], capture_output=True, text=True)
+    assert run.returncode == 1 and 'refusing symlink' in run.stdout

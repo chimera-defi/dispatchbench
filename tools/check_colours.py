@@ -105,6 +105,8 @@ def check_file(path):
     if path.is_symlink():
         return [f'{path}: refusing symlink']
     resolved = path.resolve()
+    if resolved != Path(os.path.abspath(path)):
+        return [f'{path}: refusing symlink']
     if resolved.parent == VENDORED_TOKENS.resolve() and resolved.suffix == '.css':
         return []
     try:
