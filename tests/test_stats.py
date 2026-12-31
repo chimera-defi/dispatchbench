@@ -132,6 +132,18 @@ def test_p90_rejects_empty_input_and_accepts_one_value():
         stats.p90([])
 
 
+@pytest.mark.parametrize("xs", [
+    [float("nan")],
+    [float("nan"), 1.0, 2.0],
+    [float("inf"), 1.0],
+    ["oops"],
+    [True],
+])
+def test_p90_rejects_non_finite_or_non_numeric_values(xs):
+    with pytest.raises(ValueError):
+        stats.p90(xs)
+
+
 @pytest.mark.parametrize("exc_type", [AssertionError, RuntimeError])
 def test_paired_boot_many_falls_back_to_serial_when_processes_cannot_start(monkeypatch, exc_type):
     pairs = [
