@@ -71,3 +71,47 @@ def test_cells_ignores_error_rows():
     good = {"config": "sol62-high-fast", "problem": "p01_x", "repeat": 1, "passed": True, "is_error": False}
     error = dict(good, passed=False, is_error=True)
     assert codex62.cells([good, error], "sol62-high-fast", {"p01_x"}) == [good]
+
+
+def test_split_rejects_untrusted_problem_set(tmp_path):
+    import os, shutil, subprocess
+    from pathlib import Path
+
+    repo = tmp_path / "repo"
+    (repo / "tools").mkdir(parents=True)
+    (repo / "bench").mkdir()
+    shutil.copy(Path(__file__).resolve().parents[1] / "tools" / "run_codex62.sh", repo / "tools" / "run_codex62.sh")
+    (repo / "tools" / "codex_limits.py").write_text(
+        "import json\nprint(json.dumps({'primary': {'used_percent': 10}}))\n")
+    (repo / "bench" / "__init__.py").write_text("")
+    (repo / "bench" / "problems.py").write_text("MAIN = ['p01', 'p02']\nHARD = ['p13']\n")
+    marker = tmp_path / "launched"
+    exec_marker = tmp_path / "executed"
+    (repo / "bench" / "run.py").write_text(
+        "import pathlib, sys\n"
+        f"pathlib.Path({str(marker)!r}).write_text(' '.join(sys.argv[1:]))\n")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+
+    # Low weekly usage so the driver reaches split(); split MAIN/HARD must run safely end to end.
+    proc = subprocess.run(["bash", str(repo / "tools" / "run_codex62.sh"), "sol62-high-fast"],
+                          env=env, capture_output=True, text=True, timeout=30, cwd=repo)
+    assert proc.returncode == 0, proc.stderr
+    assert marker.exists()
+
+    # The split() function interpolates its first argument into python3 -c source, so an
+    # untrusted problem-set name must be rejected before any code is executed.
+    lines = (repo / "tools" / "run_codex62.sh").read_text().splitlines()
+    start = next(i for i, l in enumerate(lines) if l.startswith("split()"))
+    depth = end = 0
+    for j in range(start, len(lines)):
+        depth += lines[j].count("{") - lines[j].count("}")
+        if j > start and depth <= 0:
+            end = j
+            break
+    split_sh = tmp_path / "split.sh"
+    split_sh.write_text("\n".join(lines[start:end + 1]))
+    payload = "MAIN; exit(42)"  # would call SystemExit(42) if interpolated into python3 -c
+    proc = subprocess.run(["bash", "-c", f"source {split_sh}; split 'MAIN; exit(42)' 4; echo SPLIT_RC=$?"],
+                          env=env, capture_output=True, text=True, cwd=repo)
+    assert proc.returncode == 0 and "SPLIT_RC=2" in proc.stdout, (proc.returncode, proc.stdout, proc.stderr)
+    assert not exec_marker.exists()
