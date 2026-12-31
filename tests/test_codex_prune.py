@@ -94,6 +94,32 @@ def test_arm_c_refuses_symlinked_results_output(tmp_path):
     assert list(scratch.iterdir()) == []
 
 
+def test_arm_c_refuses_dangling_symlinked_results_output(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    (work / "arm_results.jsonl").symlink_to(tmp_path / "missing.jsonl")
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    fake = tmp_path / "fake_codex.py"
+    fake.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json\n"
+        "print(json.dumps({'type': 'item.completed', 'item': {'type': 'agent_message', 'text': ''}}))\n"
+        "print(json.dumps({'type': 'turn.completed', 'usage': {'input_tokens': 1, 'output_tokens': 1}}))\n")
+    fake.chmod(0o755)
+    env = dict(os.environ, PYTHONPATH=str(root), ARM_C_SCRATCH=str(scratch), CODEX_BIN=str(fake))
+    result = subprocess.run([sys.executable, str(root / "tools/codex_prune/C-selftest/arm_c.py")],
+                            cwd=work, env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and "cannot read arm_results.jsonl" in result.stderr
+    assert list(scratch.iterdir()) == []
+
+
 def test_arm_c_appends_all_rows_and_resumes(tmp_path):
     import os
     import subprocess
