@@ -71,3 +71,13 @@ def test_cells_ignores_error_rows():
     good = {"config": "sol62-high-fast", "problem": "p01_x", "repeat": 1, "passed": True, "is_error": False}
     error = dict(good, passed=False, is_error=True)
     assert codex62.cells([good, error], "sol62-high-fast", {"p01_x"}) == [good]
+
+
+def test_stats_does_not_count_unpriced_rows_as_zero():
+    priced = {"config": "sol62-high-fast", "cli": "codex", "model": "gpt-6.2-sol",
+              "in_tok": 1_000_000, "cached_tok": 0, "out_tok": 0, "wall_s": 1.0,
+              "passed": True, "is_error": False}
+    unpriced = dict(priced, cli="devin")
+    s = codex62.stats([priced, unpriced])
+    assert s["usd_pass"] is None
+    assert s["spend"] is None
