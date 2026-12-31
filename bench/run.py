@@ -559,9 +559,12 @@ def _encoded_forms(key):
             except Exception:
                 pass
             yield s[::-1], False
-            for q in (urllib.parse.quote(s, safe=""), urllib.parse.quote(s),
-                      urllib.parse.quote_plus(s, safe=""), urllib.parse.quote_plus(s)):
-                yield q, False
+            try:
+                for q in (urllib.parse.quote(s, safe=""), urllib.parse.quote(s),
+                          urllib.parse.quote_plus(s, safe=""), urllib.parse.quote_plus(s)):
+                    yield q, False
+            except Exception:
+                pass
             yield html.escape(s), False
             yield "".join(f"&#{ord(c)};" for c in s), False
             yield "".join(f"&#x{ord(c):x};" for c in s), False
