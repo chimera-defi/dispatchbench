@@ -8,6 +8,7 @@ def _fake_home(monkeypatch, tmp_path):
     host = tmp_path / "host"
     (host / ".codex").mkdir(parents=True)
     monkeypatch.setattr(codex_env.Path, "home", classmethod(lambda cls: host))
+    monkeypatch.delenv("CODEX_HOME", raising=False)
     return host
 
 def test_env_is_allowlisted_and_home_points_at_auth(monkeypatch, tmp_path):
@@ -28,6 +29,18 @@ def test_env_is_allowlisted_and_home_points_at_auth(monkeypatch, tmp_path):
         assert auth.is_symlink() and os.readlink(auth) == str(host / ".codex" / "auth.json")
         assert sorted(p.name for p in (home / ".codex").iterdir()) == ["auth.json"]  # no host config copied
     assert not home.exists()
+
+def test_auth_comes_from_host_codex_home_not_home(monkeypatch, tmp_path):
+    host = _fake_home(monkeypatch, tmp_path)
+    (host / ".codex" / "auth.json").write_text("home")
+    custom = tmp_path / "custom-codex-home"; custom.mkdir()
+    (custom / "auth.json").write_text("custom")
+    monkeypatch.setenv("CODEX_HOME", str(custom))
+    with codex_env.isolated_codex_env() as env:
+        isolated_auth = Path(env["CODEX_HOME"]) / "auth.json"
+        assert env["CODEX_HOME"] != str(custom)  # the subprocess still gets the throwaway home
+        assert os.readlink(isolated_auth) == str(custom / "auth.json")
+        assert isolated_auth.read_text() == "custom"
 
 def test_home_is_removed_when_the_body_raises(monkeypatch, tmp_path):
     _fake_home(monkeypatch, tmp_path)
