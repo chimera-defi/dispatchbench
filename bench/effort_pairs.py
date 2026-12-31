@@ -256,7 +256,7 @@ def validate_manifest(manifest, archive_path=FIXTURES):
         raise ValueError("manifest must contain ten blocks with one low and one default job")
     if sorted(job["position"] for job in jobs) != list(range(1, 21)):
         raise ValueError("job positions must be 1 through 20")
-    first = [job["arm"] for job in sorted(jobs, key=lambda j: j["position"])[::2]]
+    first = [min(members, key=lambda job: job["position"])["arm"] for members in blocks.values()]
     if first.count("low") != 5 or first.count("default") != 5:
         raise ValueError("arm-first order is not balanced")
     provider_name = manifest.get("provider_name")
