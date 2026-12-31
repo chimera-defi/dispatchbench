@@ -56,18 +56,26 @@ def _drain(rfd, buf):
         buf.extend(chunk)
 
 
-def _finish_payload(rfd, buf):
-    while b"\n" not in buf:
+def _finish_payload(rfd, buf, timeout=0.2):
+    deadline = time.monotonic() + timeout
+    try:
+        os.set_blocking(rfd, False)
+    except OSError:
+        pass
+    while b"\n" not in buf and len(buf) <= MAX_RESULT_BYTES and time.monotonic() < deadline:
         try:
             chunk = os.read(rfd, 65536)
+        except BlockingIOError:
+            time.sleep(0.002)
+            continue
         except OSError:
             break
         if not chunk:
             break
         buf.extend(chunk)
-        if len(buf) > MAX_RESULT_BYTES:
-            del buf[:]
-            return b""
+    if b"\n" not in buf or len(buf) > MAX_RESULT_BYTES:
+        del buf[:]
+        return b""
     line = bytes(buf).split(b"\n", 1)[0]
     del buf[:]
     return line
@@ -110,17 +118,26 @@ def run_sandbox(src_path, func, cases, wall_s):
                     p.kill(); p.wait()
                 so.close(); se.close()
                 return None, "timeout"
-            while True:
+            # Drain whatever is already buffered; keep this bounded because a surviving
+            # child can inherit the write end and hold the pipe open forever.
+            drain_deadline = time.monotonic() + 0.2
+            try:
+                os.set_blocking(rfd, False)
+            except OSError:
+                pass
+            while len(buf) <= MAX_RESULT_BYTES and time.monotonic() < drain_deadline:
+                if b"\n" in buf:
+                    break
                 try:
                     chunk = os.read(rfd, 65536)
+                except BlockingIOError:
+                    time.sleep(0.002)
+                    continue
                 except OSError:
                     break
                 if not chunk:
                     break
                 buf.extend(chunk)
-                if len(buf) > MAX_RESULT_BYTES:
-                    del buf[:]
-                    break
             so.seek(0); stdout = so.read()
             se.seek(0); stderr = se.read()
             r = subprocess.CompletedProcess(p.args, p.poll(), stdout, stderr)

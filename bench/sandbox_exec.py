@@ -16,14 +16,6 @@ def pins():
     )
 
 
-def unsafe_out(out_dir_fd, out_name, p):
-    try:
-        st = p["stat"](out_name, dir_fd=out_dir_fd, follow_symlinks=False)
-    except FileNotFoundError:
-        return False
-    return st is not None and (not p["isreg"](st.st_mode) or st.st_nlink > 1)
-
-
 def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.dumps, _exit=os._exit):
     payload = _dumps({"token": token, "results": data}, default=list).encode() + b"\n"
     view = memoryview(payload)
@@ -36,8 +28,6 @@ def send_result(wfd, data, token, _write=os.write, _close=os.close, _dumps=json.
 def main(src, func, cases_path, out_path, wfd, token):
     p = pins()
     sr = send_result  # bound before any candidate code runs
-    out_dir, out_name = os.path.split(os.path.abspath(out_path))
-    out_dir_fd = os.open(out_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     cases = p["load"](open(cases_path).read())
     sys.argv = [src]
     try:
@@ -53,8 +43,6 @@ def main(src, func, cases_path, out_path, wfd, token):
             res.append({"out": p["load"](p["dumps"](out, default=list)), "s": p["pf"]() - t})
         except BaseException as e:
             res.append({"err": f"{type(e).__name__}: {e}"[:200], "tb": p["format_exc"]()[-300:], "s": p["pf"]() - t})
-    if unsafe_out(out_dir_fd, out_name, p):
-        sr(wfd, {"load_error": "refusing to write through an unsafe output path"}, token)
     sr(wfd, res, token)
 
 
