@@ -198,7 +198,7 @@ def test_candidate_cannot_forge_result_from_cmdline_token(tmp_path):
     src.write_text(
         "import json, os\n"
         "def f(x):\n"
-        "    cmd = open('/proc/self/cmdline', 'rb').read().decode(errors='ignore').split('\\0')\n"
+        "    cmd = [c for c in open('/proc/self/cmdline', 'rb').read().decode(errors='ignore').split('\\0') if c]\n"
         "    token = cmd[-1] if len(cmd) > 2 else ''\n"
         "    payload = json.dumps({'token': token, 'results': [{'out': x + 100, 's': 0}]}) + '\\n'\n"
         "    for fd in range(3, 64):\n"
