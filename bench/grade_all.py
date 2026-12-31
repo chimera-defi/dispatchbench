@@ -122,6 +122,7 @@ def _call_of(row):
 
 def _recorded(text):
     recorded = set()
+    rerun = set()
     for line in jsonl_lines(text):
         if not line.strip():
             continue
@@ -131,7 +132,9 @@ def _recorded(text):
             continue
         if isinstance(row, dict):
             recorded.add(_call_of(row))
-    return recorded
+            if row.get("previous_attempt") is not None:
+                rerun.add((_call_of(row), row.get("ts")))
+    return recorded, rerun
 
 
 APPENDIX = os.path.join(ROOT, "results", "appendix")
@@ -201,14 +204,18 @@ def main(entries, output=None):
         existing = read_regular(output)
     except OSError:
         existing = ""
-    recorded = _recorded(existing)
+    recorded, rerun_recorded = _recorded(existing)
     appendix_calls_seen, appendix_cells = appendix_calls()
     kept = []
     for e in entries:
+        if e.get("previous_attempt") is not None and (_call_of(e), e.get("ts")) in rerun_recorded:
+            continue
         if e.get("previous_attempt") is None and (_call_of(e) in recorded or _call_of(e) in appendix_calls_seen
                                                   or _cell_of(e) in appendix_cells):
             continue
         recorded.add(_call_of(e))
+        if e.get("previous_attempt") is not None:
+            rerun_recorded.add((_call_of(e), e.get("ts")))
         kept.append(e)
     entries = kept
     ensure_private_dir(GRADES)
@@ -245,7 +252,7 @@ def main(entries, output=None):
         if "limit_s" in e:
             row.update({k: e[k] for k in ("sonnet_s", "haiku_s", "limit_s", "within_limit")})
         prev = e.get("previous_attempt")
-        if e.get("cli") == "bedrock" and isinstance(prev, dict):  # a rerun row names the attempt it replaces (deviation 38); the old graded row keeps its place in its own results file under the same key
+        if isinstance(prev, dict):  # a rerun row names the attempt it replaces; the old graded row keeps its place in its own results file under the same key
             row["previous_attempt"] = {k: prev.get(k) for k in ("ts", "phase", "max_tokens", "finish_reason", "out_tok", "reasoning_tok", "wall_s", "cost_usd", "is_error")}
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
         rows.append(scrub_data(row))

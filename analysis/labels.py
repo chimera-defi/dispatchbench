@@ -31,11 +31,27 @@ TESTS = {
 }
 
 
+def _pid(p):
+    if not isinstance(p, str) or not p:
+        raise SystemExit(f"labels: problem id must be a non-empty string: {p!r}")
+    return p
+
+
+def _rung(rung):
+    if rung is None:
+        return None
+    if isinstance(rung, bool) or not isinstance(rung, int) or not 1 <= rung <= 7:
+        raise SystemExit(f"labels: rung must be an integer 1..7: {rung!r}")
+    return rung
+
+
 def pname(p):
+    p = _pid(p)
     return p.split("_", 1)[1] if "_" in p else p
 
 
 def _pshort(p):
+    p = _pid(p)
     return f"{p[:3]} {pname(p)}"
 
 
@@ -45,6 +61,8 @@ def pshort(p):
 
 
 def _plabel(p, rung=None):
+    p = _pid(p)
+    rung = _rung(rung)
     if rung is None: rung = RUNG.get(p[:3])
     return _pshort(p) + (f" (L{rung})" if rung else "")
 
@@ -56,11 +74,14 @@ def plabel(p, rung=None):
 
 def plabel_html(p, rung=None):
     """The same label with a hover title carrying the one-line description."""
+    p = _pid(p)
     return f'<span class="pl" title="{html.escape(TESTS.get(p, ""))}">{html.escape(_plabel(p, rung))}</span>'
 
 
 def DISP(c):
     """Display name of a config: fast mode (priority tier) gets a lightning suffix."""
+    if not isinstance(c, str) or not c:
+        raise SystemExit(f"labels: config name must be a non-empty string: {c!r}")
     return html.escape(configs.display(c), quote=False)
 
 
@@ -72,7 +93,7 @@ RUNG.update({"p13": 7, "p14": 7, "p15": 7})
 def span(problems):
     """Short problem names with runs of three or more joined: p06, p09–p15."""
     nums = sorted({int(p.split("_", 1)[0][1:]) for p in problems
-                   if isinstance(p, str) and re.fullmatch(r"p[0-9]+", p.split("_", 1)[0])}); out = []; i = 0
+                   if isinstance(p, str) and re.fullmatch(r"p[0-9]{2}", p.split("_", 1)[0])}); out = []; i = 0
     while i < len(nums):
         j = i
         while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1: j += 1
