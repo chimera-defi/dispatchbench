@@ -18,6 +18,7 @@ run exploratory astra62-high-fast "${one_main[@]}"; run hard astra62-high-fast "
 for c in astra62-xhigh-fast astra62-ultra-fast; do run exploratory "$c" "${one_main[@]}"; done
 mkdir -p shots
 tmp=$(mktemp shots/.codex62_all.pids.XXXXXX)
+chmod 644 "$tmp"
 printf '%s
 ' "${pids[*]}" > "$tmp"
 mv -f -- "$tmp" shots/codex62_all.pids
