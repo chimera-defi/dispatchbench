@@ -397,7 +397,7 @@ _SHORT_B85 = re.compile(r'[\s]+([0-9A-Za-z!#$%&()*+\-;<=>?@^_`{|}~:]{1,7})(?![0-
 
 def _region_spans(text, pattern):
     """Whitespace-joined groups of runs, plus a short trailing chunk, for wrapped echoes."""
-    if pattern not in (_B64, _B85, _PCT, _ENT):
+    if pattern not in (_PCT, _ENT):
         return []
     ms = list(pattern.finditer(text))
     def groups(joins):
@@ -432,10 +432,6 @@ def _region_spans(text, pattern):
                     if j + 1 < len(g) and g[j + 1].end() - g[j + 1].start() != width:
                         spans.append((g[k].start(), g[j + 1].end()))
                 i = j + 1
-            if pattern in (_B64, _B85):
-                for k in range(len(g)):
-                    for m in range(k, len(g)):
-                        spans.append((g[k].start(), g[m].end()))
     return spans
 
 
@@ -552,8 +548,123 @@ def _chain_hits(plain, key):
     return False
 
 
+@lru_cache(maxsize=64)
+def _encoded_forms(key):
+    if not key:
+        return frozenset()
+    def encoders(s):
+        try:
+            yield codecs.encode(s, "rot13")
+        except Exception:
+            pass
+        yield s[::-1]
+        for q in (urllib.parse.quote(s, safe=""), urllib.parse.quote(s),
+                  urllib.parse.quote_plus(s, safe=""), urllib.parse.quote_plus(s)):
+            yield q
+        yield html.escape(s)
+        yield "".join(f"&#{ord(c)};" for c in s)
+        yield "".join(f"&#x{ord(c):x};" for c in s)
+        try:
+            b = s.encode()
+        except Exception:
+            return
+        yield b.hex()
+        yield b.hex().upper()
+        for f in (base64.b64encode, base64.urlsafe_b64encode, base64.b32encode, base64.b85encode):
+            v = f(b).decode()
+            yield v
+            yield v.rstrip("=")
+    seeds = {key, key[::-1]}
+    forms = set(seeds)
+    for s in seeds:
+        forms.update(x for x in encoders(s) if x)
+    for wide in WIDE:
+        try:
+            raw = key.encode(wide)
+        except Exception:
+            continue
+        for f in (base64.b64encode, base64.urlsafe_b64encode, base64.b32encode, base64.b85encode):
+            v = f(raw).decode()
+            forms.add(v); forms.add(v.rstrip("="))
+        forms.add(raw.hex())
+        forms.add("".join(f"%{b:02x}" for b in raw))
+    for s in list(forms):
+        forms.update(x for x in encoders(s) if x)
+    return frozenset(f for f in forms if f)
+
+
+_B64_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/_-=")
+_B85_CHARS = set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~:")
+
+
+def _linear_pattern_hits(text, key, pattern):
+    allowed = _B64_CHARS if pattern is _B64 else _B85_CHARS
+    forms = [f for f in _encoded_forms(key) if all(c in allowed for c in f)]
+    raw_forms = [f for f in _encoded_forms(key)
+                 if any(c.isspace() for c in f) and all(c in allowed or c.isspace() for c in f)]
+    hits = set()
+    ms = list(pattern.finditer(text))
+    if not ms or not forms:
+        return hits
+    groups, cur = [], [(ms[0].start(), ms[0].end())]
+    for m in ms[1:]:
+        if not text[cur[-1][1]:m.start()] or text[cur[-1][1]:m.start()].isspace():
+            cur.append((m.start(), m.end()))
+        else:
+            groups.append(cur); cur = [(m.start(), m.end())]
+    groups.append(cur)
+    for tokens in groups:
+        tokens = list(tokens)
+        if pattern is _B85:
+            b = tokens[-1][1]
+            if b < len(text) and text[b].isspace():
+                m2 = _SHORT_B85.match(text, b)
+                if m2:
+                    tokens.append((m2.start(1), m2.end(1)))
+        parts, char_run = [], []
+        for idx, (a, b) in enumerate(tokens):
+            part = text[a:b]
+            parts.append(part)
+            char_run.extend([idx] * len(part))
+        concat = "".join(parts)
+        for form in forms:
+            start = 0
+            while True:
+                pos = concat.find(form, start)
+                if pos < 0:
+                    break
+                ri, rj = char_run[pos], char_run[pos + len(form) - 1]
+                hits.add((tokens[ri][0], tokens[rj][1]))
+                start = pos + 1
+        if raw_forms:
+            lo, hi = tokens[0][0], tokens[-1][1]
+            raw = text[lo:hi]
+            raw_run = [-1] * len(raw)
+            for idx, (a, b) in enumerate(tokens):
+                raw_run[a - lo:b - lo] = [idx] * (b - a)
+            for form in raw_forms:
+                start = 0
+                while True:
+                    pos = raw.find(form, start)
+                    if pos < 0:
+                        break
+                    ri = rj = None
+                    for k in range(pos, pos + len(form)):
+                        if raw_run[k] >= 0:
+                            if ri is None:
+                                ri = raw_run[k]
+                            rj = raw_run[k]
+                    if ri is not None:
+                        hits.add((tokens[ri][0], tokens[rj][1]))
+                    start = pos + 1
+    return hits
+
+
 def _redact_pattern(text, key, pattern):
-    spans = sorted(set(_runs(text, pattern) + _region_spans(text, pattern)))
+    spans = set(_runs(text, pattern) + _region_spans(text, pattern))
+    if pattern in (_B64, _B85):
+        spans.update(_linear_pattern_hits(text, key, pattern))
+    spans = sorted(spans)
     hits = []
     for a, b in spans:
         span = text[a:b]
