@@ -41,7 +41,7 @@ def _scrub_value(value):
     if isinstance(value, list):
         return [_scrub_value(v) for v in value]
     if isinstance(value, dict):
-        return {k: _scrub_value(v) for k, v in value.items()}
+        return {_scrub(k) if isinstance(k, str) else k: _scrub_value(v) for k, v in value.items()}
     return value
 
 
