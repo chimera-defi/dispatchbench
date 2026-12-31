@@ -1,6 +1,8 @@
 """Coverage for the function grader: sandbox execution and outcome classification."""
 from types import SimpleNamespace
 
+import pytest
+
 from bench import grade
 
 
@@ -92,6 +94,19 @@ def test_corrupt_expected_cache_is_regenerated(tmp_path, monkeypatch):
     data = grade.expected_for(pid)
     assert data == {"small": [2], "big": [3], "ref_s": [0.1]}
     assert json.loads(fp.read_text()) == data
+
+
+def test_expected_for_refuses_symlinked_expected_dir(tmp_path, monkeypatch):
+    target = tmp_path / "real"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    monkeypatch.setattr(grade, "EXPECTED_DIR", str(link))
+    monkeypatch.setattr(grade, "cases_for", lambda _pid: ([[1]], [[2]]))
+    monkeypatch.setattr(grade.problems, "load", lambda _pid: SimpleNamespace(ref=lambda x: x + 1))
+    monkeypatch.setattr(grade, "run_sandbox", lambda *a, **k: ([{"out": 3, "s": 0.1}], "ok"))
+    with pytest.raises(OSError, match="symlinked directory"):
+        grade.expected_for("p01_overlap_minutes")
 
 
 def test_run_sandbox_ignores_candidate_out_json_symlink(tmp_path):
