@@ -284,6 +284,18 @@ def test_main_still_records_reruns_of_recorded_calls(tmp_path, monkeypatch):
     assert rows[1]["previous_attempt"]["ts"] == "t0"
 
 
+def test_main_keeps_a_later_retry_and_not_a_regrade_of_the_same_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    first = entry(key="k1", cli="bedrock", previous_attempt={"ts": "t0"})
+    second = entry(key="k1", cli="bedrock", previous_attempt={"ts": "t1"}, ts="2026-12-15T00:00:09+00:00")
+    grade_all.main([first], out)
+    grade_all.main([first], out)
+    grade_all.main([second], out)
+    assert len(out.read_text().splitlines()) == 2
+
+
 def test_main_keeps_optional_call_fields(tmp_path, monkeypatch):
     monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
     monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})

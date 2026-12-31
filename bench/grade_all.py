@@ -133,7 +133,7 @@ def _recorded(text):
         if isinstance(row, dict):
             recorded.add(_call_of(row))
             if row.get("previous_attempt") is not None:
-                rerun.add(_call_of(row))
+                rerun.add((_call_of(row), row.get("ts")))
     return recorded, rerun
 
 
@@ -208,14 +208,14 @@ def main(entries, output=None):
     appendix_calls_seen, appendix_cells = appendix_calls()
     kept = []
     for e in entries:
-        if _call_of(e) in rerun_recorded:
+        if e.get("previous_attempt") is not None and (_call_of(e), e.get("ts")) in rerun_recorded:
             continue
         if e.get("previous_attempt") is None and (_call_of(e) in recorded or _call_of(e) in appendix_calls_seen
                                                   or _cell_of(e) in appendix_cells):
             continue
         recorded.add(_call_of(e))
         if e.get("previous_attempt") is not None:
-            rerun_recorded.add(_call_of(e))
+            rerun_recorded.add((_call_of(e), e.get("ts")))
         kept.append(e)
     entries = kept
     ensure_private_dir(GRADES)
