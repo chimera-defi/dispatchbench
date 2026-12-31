@@ -320,6 +320,15 @@ def test_scrub_secrets_redacts_rot13_echo_of_non_ascii_key():
     assert echo not in out and "[REDACTED]" in out
 
 
+def test_scrub_secrets_redacts_space_split_base64_echo_next_to_a_word():
+    import base64
+    key = "ABSK-test-secret/key+123"
+    b64 = base64.b64encode(key.encode()).decode()
+    echo = " ".join(b64[i:i + 6] for i in range(0, len(b64), 6))
+    out = run.scrub_secrets(f"gateway {echo} end", {"BENCH_KEY": key})
+    assert echo not in out and "[REDACTED]" in out and out.endswith("end")
+
+
 def test_scrub_secrets_keeps_ordinary_text_and_non_strings():
     env = {"SUBQ_API_KEY": "ABSK-test-secret/key+123"}
     enc = _encoders()
