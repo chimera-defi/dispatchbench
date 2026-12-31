@@ -5,6 +5,7 @@ import os
 import shutil
 import stat
 import subprocess
+import runpy
 import sys
 import types
 from pathlib import Path
@@ -53,6 +54,15 @@ def test_job_refuses_linked_output_and_writes_private(tmp_path, monkeypatch):
     assert out.is_file() and not out.is_symlink()
     assert stat.S_IMODE(out.stat().st_mode) == 0o600
     assert len(out.read_text().splitlines()) == 1
+
+
+def test_arm_run_rejects_duplicate_variants(tmp_path, monkeypatch):
+    _load_arm(monkeypatch)
+    monkeypatch.setattr(sys, "argv", ["arm_run.py", "B1,B1"])
+    path = Path(R.ROOT) / "tools/codex_prune/B-think/arm_run.py"
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(path), run_name="__main__")
+    assert exc.value.code == 2
 
 
 def test_arm_d_run_refuses_symlinked_results(tmp_path):
