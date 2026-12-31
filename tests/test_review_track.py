@@ -268,3 +268,31 @@ def test_ask_bedrock_worst_case_reply_counts_input_allowance(tmp_path, monkeypat
     monkeypatch.setattr(review_track.run, "call_bedrock", lambda *a, **k: calls.append(a))
     review_track.ask_bedrock("us.amazon.ergo-1.0", str(replies), 0.44)
     assert calls == []
+
+
+def test_grade_replies_scrubs_secrets_in_check_and_truth_detail(tmp_path, monkeypatch):
+    monkeypatch.setenv("FAKE_SECRET_TOKEN", "supersecretXYZ")
+    key = tmp_path / "key.json"
+    key.write_text(json.dumps({"rv01": {"problem": "p01_overlap_minutes", "outcome": "fail",
+                                        "grade_detail": "bad supersecretXYZ", "file": "answer.py"}}))
+    replies = tmp_path / "replies"
+    replies.mkdir()
+    (replies / "rv01.json").write_text(json.dumps(
+        {"content": "```json\n{\"verdict\":\"wrong\",\"call\":\"f(1)\",\"expected\":\"2\"}\n```"}))
+    (tmp_path / "answer.py").write_text("def f(x):\n    pass\n")
+
+    class FakeProblem:
+        FUNC = "f"
+
+        def ref(self, x):
+            return x
+
+    monkeypatch.setattr(review_track, "KEY", str(key))
+    monkeypatch.setattr(review_track, "OUT", str(tmp_path))
+    monkeypatch.setattr(review_track, "ROOT", str(tmp_path))
+    monkeypatch.setattr(review_track.problems, "load", lambda pid: FakeProblem())
+    monkeypatch.setattr(review_track.grade, "run_sandbox",
+                        lambda *a, **k: ([{"err": "RuntimeError: supersecretXYZ"}], "ok"))
+    review_track.grade_replies("tester", str(replies))
+    row = (tmp_path / "review-tester.jsonl").read_text()
+    assert "supersecretXYZ" not in row and row.count("[REDACTED]") == 2

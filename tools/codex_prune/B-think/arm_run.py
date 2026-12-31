@@ -6,7 +6,7 @@ from bench.grade_all import extract
 from bench.fsutil import jsonl_lines, read_regular
 PIDS="p03_ledger,p04_taller_within,p08_recur,p09_k_machine_schedule,p10_avoid_count,p11_best_average,p12_sheet".split(",")
 NUDGE="\n\nBefore writing code, list the edge cases and trace both examples by hand; then give the final code."
-PR=json.load(open("results/prices.json"))["models"]["gpt-6-luna"]
+PR=json.loads(read_regular("results/prices.json"))["models"]["gpt-6-luna"]
 OUT="arm_results.jsonl"; lock=threading.Lock()
 VARIANTS={"B1":[], "B2":["-c","model_reasoning_summary=detailed"]}
 done=set()

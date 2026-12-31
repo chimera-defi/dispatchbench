@@ -253,7 +253,7 @@ def expected_for(pid):
         assert st == "ok" and "out" in res[0], (pid, st, res)
         exp_big.append(res[0]["out"]); ref_s.append(res[0]["s"])
     data = {"small": exp_small, "big": exp_big, "ref_s": ref_s}
-    os.makedirs(EXPECTED_DIR, exist_ok=True); _write_json_atomic(fp, data)
+    _refuse_symlinked_dirs(EXPECTED_DIR); os.makedirs(EXPECTED_DIR, exist_ok=True); _write_json_atomic(fp, data)
     return data
 
 

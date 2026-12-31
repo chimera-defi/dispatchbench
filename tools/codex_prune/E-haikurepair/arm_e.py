@@ -7,10 +7,10 @@ from bench.sandbox_env import model_env
 from bench.grade import grade_text
 from bench.grade_all import extract
 PIDS = "p03_ledger,p04_taller_within,p08_recur,p09_k_machine_schedule,p10_avoid_count,p11_best_average,p12_sheet".split(",")
-P = json.load(open("results/prices.json"))["models"]["gpt-6-luna"]
+P = json.loads(read_regular("results/prices.json"))["models"]["gpt-6-luna"]
 cache = {}
 for f in os.listdir(CALLS):
-    d = json.load(open(os.path.join(CALLS, f)))
+    d = json.loads(read_regular(os.path.join(CALLS, f)))
     if d["config"] == "luna-low": cache[(d["problem"], d["repeat"])] = d
 OUT = "arm_results.jsonl"
 lines = []

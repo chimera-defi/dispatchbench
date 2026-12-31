@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from bench.codex_env import isolated_codex_env
-from bench.run import read_regular, write_file_atomic
+from bench.run import _refuse_symlinked_dirs, read_regular, write_file_atomic
 from bench.run import scrub_secrets
 
 
@@ -82,8 +82,9 @@ def main(argv=None):
         ap.error("label must not be empty")
     directory = os.path.dirname(os.path.abspath(a.path)) or "."
     try:
+        _refuse_symlinked_dirs(directory)
         os.makedirs(directory, exist_ok=True)
-        dir_fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        dir_fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0))
     except OSError as exc:
         raise SystemExit(f"codex_limits: cannot write {a.path}: {exc}")
     try:
