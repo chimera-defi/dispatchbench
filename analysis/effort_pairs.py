@@ -231,7 +231,18 @@ def render(results):
 
 
 def read_rows(path):
-    return [json.loads(line) for line in jsonl_lines(read_regular(path)) if line.strip()]
+    rows = []
+    for line in jsonl_lines(read_regular(path)):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except (ValueError, RecursionError) as exc:
+            raise ValueError(f"malformed row in {path}: {exc}") from exc
+        if not isinstance(row, dict):
+            raise ValueError(f"malformed row in {path}: expected a JSON object")
+        rows.append(row)
+    return rows
 
 
 def main(argv=None):
