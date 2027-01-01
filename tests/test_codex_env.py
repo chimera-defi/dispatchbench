@@ -51,6 +51,16 @@ def test_home_is_removed_when_the_body_raises(monkeypatch, tmp_path):
             raise RuntimeError("codex died")
     assert not seen["home"].exists()
 
+def test_ca_paths_resolve_before_home_changes(monkeypatch, tmp_path):
+    host = _fake_home(monkeypatch, tmp_path)
+    (host / "ca.pem").write_text("cert")
+    monkeypatch.setenv("HOME", str(host))
+    monkeypatch.setenv("SSL_CERT_FILE", "~/ca.pem")
+    monkeypatch.setenv("CURL_CA_BUNDLE", "certs/host.pem")
+    with codex_env.isolated_codex_env() as env:
+        assert env["SSL_CERT_FILE"] == str(host / "ca.pem")
+        assert env["CURL_CA_BUNDLE"] == str((Path.cwd() / "certs/host.pem").resolve())
+
 def test_missing_auth_is_not_read(monkeypatch, tmp_path):
     host = _fake_home(monkeypatch, tmp_path)  # no auth.json on the host: nothing is linked, nothing is opened
     with codex_env.isolated_codex_env() as env:
