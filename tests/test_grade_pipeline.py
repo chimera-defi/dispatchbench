@@ -470,3 +470,15 @@ def test_main_skips_appendix_rows_with_unicode_separators(tmp_path, monkeypatch)
     grade_all.main([entry(key="k2")], out)
     assert graded == []
     assert not out.exists() or out.read_text() == ""
+
+
+def test_main_rejects_non_string_prompt_sha_without_traceback(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    with pytest.raises(SystemExit, match="prompt_sha must be a string"):
+        grade_all.main([entry(prompt_sha=["ps"])], tmp_path / "rows.jsonl")
+    app = tmp_path / "appendix"; app.mkdir()
+    (app / "rows.jsonl").write_text(json.dumps({"prompt_sha": ["ps"]}) + "\n")
+    monkeypatch.setattr(grade_all, "APPENDIX", str(app))
+    grade_all.main([entry(prompt_sha="ps")], tmp_path / "rows.jsonl")
+    assert len((tmp_path / "rows.jsonl").read_text().splitlines()) == 1
