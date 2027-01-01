@@ -230,3 +230,27 @@ def test_subq_probe_append_refuses_a_linked_results_file(tmp_path):
     with pytest.raises(SystemExit, match="cannot read"):
         subq_probes.append_row(str(link), "{}\n")
     assert victim.read_text() == "{}\n"
+
+
+def test_subq_probe_rejects_malformed_inputs_cleanly(tmp_path, monkeypatch):
+    from tools import subq_probes
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    monkeypatch.setattr(subq_probes, "OUT", str(tmp_path / "spent.jsonl"))
+    monkeypatch.setattr(subq_probes.run, "subq_spend", lambda *a, **k: 0.0)
+    bad = tmp_path / "bad.jsonl"
+    bad.write_bytes(b"\xff\xfe\n")
+    with pytest.raises(SystemExit, match="cannot read"):
+        subq_probes.rows(str(bad))
+    bad.write_text("[" * 100000 + "1" + "]" * 100000 + "\n")
+    with pytest.raises(SystemExit, match="malformed row"):
+        subq_probes.rows(str(bad))
+    bad.write_text("42\n")
+    with pytest.raises(SystemExit, match="expected a JSON object"):
+        subq_probes.rows(str(bad))
+    (tmp_path / "spent.jsonl").write_text('{"cli":"subq","model":"subq-savant-1.4","cost_usd":"bad"}\n')
+    with pytest.raises(SystemExit, match="malformed row"):
+        subq_probes.spent()
+    (tmp_path / "key.json").write_text(json.dumps({"M": {"a_eth": "bad", "gross_profit_eth": 0.2}}))
+    with pytest.raises(SystemExit, match="malformed answer key"):
+        subq_probes.grade("M-subq", 'ANSWER {"a_eth": 10.0, "gross_profit_eth": 0.2}')
+    assert subq_probes.grade("M-subq", "ANSWER " + "{" * 100000 + "}" * 100000) == ("no_answer", None)
