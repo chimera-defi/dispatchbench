@@ -193,7 +193,7 @@ def appendix_calls():
                     row = json.loads(line)
                 except ValueError:
                     continue
-                if not isinstance(row, dict):
+                if not isinstance(row, dict) or row.get("previous_attempt") is not None:
                     continue
                 calls.add(_call_of(row))
                 if isinstance(row.get("prompt_sha"), str) and row["prompt_sha"]:

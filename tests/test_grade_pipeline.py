@@ -522,3 +522,19 @@ def test_appendix_rows_with_unhashable_fields_are_ignored(tmp_path, monkeypatch)
     out = tmp_path / "rows.jsonl"
     grade_all.main([entry(key="k1", prompt_sha="ps")], out)
     assert len(graded) == 1 and len(out.read_text().splitlines()) == 1
+
+
+def test_main_does_not_skip_originals_recorded_only_by_an_appendix_rerun(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    app = tmp_path / "appendix"; app.mkdir()
+    (app / "reruns.jsonl").write_text(
+        json.dumps({"key": "kr", "ts": "t0", "previous_attempt": {"ts": "t-1"}}) + "\n" +
+        json.dumps({"key": "kfresh", "config": "haiku-low", "phase": "main", "problem": PID, "repeat": 1,
+                    "prompt_sha": "ps", "previous_attempt": {"ts": "t-1"}}) + "\n")
+    monkeypatch.setattr(grade_all, "APPENDIX", str(app))
+    graded = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: graded.append(code) or {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    grade_all.main([entry(key="kr"), entry(key="korig", prompt_sha="ps")], out)
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert len(graded) == 1 and [r["key"] for r in rows] == ["kr", "korig"]
