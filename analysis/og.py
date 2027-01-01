@@ -3,6 +3,7 @@ Skipped with a message, keeping the committed PNG, when Chrome is missing or fai
 import argparse
 import os
 import shutil
+import stat
 import struct
 import subprocess
 import sys
@@ -91,10 +92,24 @@ def with_key(data, key):
     ihdr_end = 8 + 12 + ihdr_ln
     if ihdr_end > len(data):
         raise ValueError("truncated PNG")
+    if data[12:16] != b"IHDR" or ihdr_ln != 13:
+        raise ValueError("malformed IHDR")
+    (crc,) = struct.unpack(">I", data[ihdr_end - 4:ihdr_end])
+    if crc != (zlib.crc32(data[12:ihdr_end - 4]) & 0xFFFFFFFF):
+        raise ValueError("IHDR checksum mismatch")
     body = KEYWORD + b"\x00" + key.encode()
     chunk = struct.pack(">I", len(body)) + b"tEXt" + body
     chunk += struct.pack(">I", zlib.crc32(b"tEXt" + body) & 0xFFFFFFFF)
     return data[:ihdr_end] + chunk + data[ihdr_end:]
+
+
+def card_mode(path):
+    """Keep an existing card's own rwx when rewriting it; a fresh card gets 0o644."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return 0o644
+    return stat.S_IMODE(st.st_mode) & 0o777 if stat.S_ISREG(st.st_mode) else 0o644
 
 
 def build():
@@ -131,7 +146,7 @@ def build():
         print("og.png: Chrome produced no valid PNG; kept the existing file:", str(exc)[-200:]); return 0
     if len(data) > MAX_BYTES:
         print(f"og.png: {len(data):,} bytes is over {MAX_BYTES:,}; kept the existing file"); return 1
-    write_file_atomic(OUT, data, mode=0o644)
+    write_file_atomic(OUT, data, mode=card_mode(OUT))
     print(f"og.png: {len(data):,} bytes -> {os.path.relpath(OUT, ROOT)}"); return 0
 
 
