@@ -74,8 +74,8 @@ def main(argv=None):
     corrected = [new.get((r["problem"], r["repeat"]), r) for r in old]
     if len(old) != 75 or len({(r["problem"], r["repeat"]) for r in old}) != 75:
         raise SystemExit("ergo_recompute: expected 75 unique old cells")
-    if sum((r["problem"], r["repeat"]) in new for r in old) != len(new):
-        raise SystemExit("ergo_recompute: rerun cells do not match the old cells")
+    if set(new) != {(r["problem"], r["repeat"]) for r in old if r.get("finish_reason") == "length"}:
+        raise SystemExit("ergo_recompute: rerun cells do not match the cut-off old cells")
     out = {"cells_rerun": [{"problem": p, "repeat": k, "old": "cut off at 32,000", "new_outcome": r["outcome"], "new_finish": r["finish_reason"], "new_out_tok": r["out_tok"],
                             "new_wall_s": round(r["wall_s"], 1), "new_usd": round(usd(r), 4)} for (p, k), r in sorted(new.items())],
            "rerun_usd": round(sum(usd(r) for r in new.values()), 4), "price_per_1m": PRICE}
