@@ -302,7 +302,8 @@ def cost_time_chart(s):
         taken.append((px, py))
         b.append(grok_mark(px, py))
         tops.append(py - 10)
-        tops.append(put_label(px, py, FAMILY(c), f"{DISP(c)} ({100 * v['pass_at_1']:.0f}%)", INK) - 11)
+        rate = f"{v['passes']}/{v['n']} finished; $ of finished calls only" if v.get("not_measured") else f"{100 * v['pass_at_1']:.0f}%"
+        tops.append(put_label(px, py, FAMILY(c), f"{DISP(c)} ({rate})", INK) - 11)
     footer = textwrap.wrap(f"Purple ring: best trade-offs, pass rate ≥ {100 * MIN_PASS:.0f}%, then cost and time. Solid: normal speed; hollow: fast mode. * Codex cost is proxy.", (W - L) // 6)
     b.extend(text(L, H - 10 - 12 * (len(footer) - 1) + i * 12, line, 10, fill=MUTED) for i, line in enumerate(footer))
     note = (s.get("facts") or {}).get("grok_chart_note", "")
