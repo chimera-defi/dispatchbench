@@ -7,6 +7,7 @@ and writes results/2026-12-03-subq-probes.jsonl. Keys are read by bench.run at c
 """
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -45,14 +46,17 @@ def rows(path):
     out = []
     try:
         text = run.read_regular(os.path.join(ROOT, path))
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
     for line in jsonl_lines(text):
         if not line.strip(): continue
         try:
-            out.append(json.loads(line))
-        except ValueError as exc:
+            row = json.loads(line)
+        except (ValueError, RecursionError) as exc:
             raise SystemExit(f"subq_probes: malformed row in {path}: {exc}")
+        if not isinstance(row, dict):
+            raise SystemExit(f"subq_probes: malformed row in {path}: expected a JSON object")
+        out.append(row)
     return out
 
 
@@ -86,7 +90,7 @@ def build():
     os.makedirs(PD, exist_ok=True)
     code = files(["bench/", "analysis/", "tools/", "tests/", "Makefile", "README.md"])
     docs = files(["PLAN.md", "docs/"]); docs = [p for p in docs if p.endswith((".md", ".json")) and "dataset" not in p and os.path.getsize(os.path.join(ROOT, p)) < 300000]
-    A = blob([c for c in code if c.startswith("bench/")] + ["PLAN.md"] + [c for c in code if c.startswith("tools/")]); budget = 440_000  # bench/ then PLAN.md before tools so its later deviations stay inside the budget
+    A = blob([c for c in code if c == "bench/run.py"] + ["PLAN.md"] + [c for c in code if c.startswith("bench/") and c != "bench/run.py"] + [c for c in code if c.startswith("tools/")]); budget = 440_000  # the files the questions ask about first so truncation keeps their answers
     A = A[:budget]
     qA = ["What is the value of CLAUDE_BUDGET_USD in bench/run.py (a number)?", "Which PLAN.md deviation number covers the SubQ Savant 1.4 test (an integer)?",
           "In bench/run.py what is the maximum output cap for model us.amazon.ergo-1.0 in BEDROCK_MAX_OUT (an integer)?"]
@@ -120,14 +124,14 @@ def grade(cell, text):
     m = re.findall(r"ANSWER\s*(\{.*\})", text)
     if not m: return "no_answer", None
     try: got = json.loads(m[-1])
-    except ValueError: return "no_answer", None
+    except (ValueError, RecursionError): return "no_answer", None
     if not isinstance(got, dict): return "wrong", got
     try:
         data = json.loads(run.read_regular(f"{PD}/key.json"))
         if not isinstance(data, dict):
             raise TypeError("expected a JSON object")
         key = data[cell[0]]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
         raise SystemExit(f"subq_probes: cannot read answer key {PD}/key.json for {cell[0]}: {exc}")
     if not isinstance(key, dict):
         raise SystemExit(f"subq_probes: malformed answer key for {cell[0]}: expected an object")
@@ -138,9 +142,16 @@ def grade(cell, text):
         except (TypeError, ValueError): return None
 
     if cell[0] == "M":
+        def finite_key(z):
+            if isinstance(z, bool) or not isinstance(z, (int, float)): return False
+            try: return math.isfinite(float(z))
+            except (OverflowError, ValueError): return False
+        ka, kg = key.get("a_eth"), key.get("gross_profit_eth")
+        if not (finite_key(ka) and finite_key(kg)) or ka == 0:
+            raise SystemExit(f"subq_probes: malformed answer key for {cell[0]}: a_eth and gross_profit_eth must be finite numbers with a_eth nonzero")
         a, g = num(got.get("a_eth")), num(got.get("gross_profit_eth"))
-        ok = (a is not None and g is not None and abs(a - key["a_eth"]) / key["a_eth"] < 0.02
-              and abs(g - key["gross_profit_eth"]) / max(key["gross_profit_eth"], 1e-9) < 0.05)
+        ok = (a is not None and g is not None and abs(a - ka) / ka < 0.02
+              and abs(g - kg) / max(kg, 1e-9) < 0.05)
     else:
         ok = all(str(got.get(k)).strip().lower() == str(v).strip().lower() or (isinstance(v, (int, float)) and num(got.get(k)) is not None and abs(num(got[k]) - v) < 1e-9) for k, v in key.items())
     return ("pass" if ok else "wrong"), got
@@ -151,15 +162,20 @@ def spent():
     if os.path.lexists(OUT):
         try:
             text = run.read_regular(OUT)
-        except OSError as exc:
+        except (OSError, UnicodeDecodeError) as exc:
             raise SystemExit(f"subq_probes: cannot read {OUT}: {exc}")
         for line in jsonl_lines(text):
             if not line.strip(): continue
             try:
                 row = json.loads(line)
-            except ValueError as exc:
+            except (ValueError, RecursionError) as exc:
                 raise SystemExit(f"subq_probes: malformed row in {OUT}: {exc}")
-            total += run.subq_cost_of(row)
+            if not isinstance(row, dict):
+                raise SystemExit(f"subq_probes: malformed row in {OUT}: expected a JSON object")
+            try:
+                total += run.subq_cost_of(row)
+            except (TypeError, KeyError, AttributeError, ValueError, OverflowError, RecursionError) as exc:
+                raise SystemExit(f"subq_probes: malformed row in {OUT}: {type(exc).__name__}: {exc}")
     return total
 
 
@@ -172,7 +188,7 @@ def haiku(prompt):
     try:
         d = json.loads(r.stdout)
         if not isinstance(d, dict): raise ValueError("expected a JSON object")
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return dict(is_error=True, error=scrub_secrets(r.stderr or r.stdout)[-300:], text="", wall_s=time.monotonic() - t)
     u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
     result = scrub_secrets(d.get("result") if isinstance(d.get("result"), str) else "")
@@ -193,7 +209,7 @@ def append_row(path, line):
         old = io.StringIO(run.read_regular(path)).readlines()
     except FileNotFoundError:
         old = []
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SystemExit(f"subq_probes: cannot read {path}: {exc}")
     run.write_rows(path, old + [line])
 
@@ -204,7 +220,7 @@ def cell(name):
     c, who = name.split("-")
     try:
         prompt = run.read_regular(f"{PD}/{c}.txt")
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SystemExit(f"subq_probes: cannot read prompt for {name} (probe input {PD}/{c}.txt): cannot read probe input {PD}/{c}.txt for {name}: {exc}")
     if who == "subq":
         if spent() >= STOP_USD: raise SystemExit(f"stop: SubQ spend ${spent():.2f} >= ${STOP_USD}")

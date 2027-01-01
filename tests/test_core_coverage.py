@@ -160,6 +160,27 @@ def test_subq_probe_build_keeps_plan_questions_inside_prompt(monkeypatch, tmp_pa
     assert "40. SubQ Savant" in (tmp_path / "A.txt").read_text()
 
 
+def test_subq_probe_build_keeps_late_plan_deviation_inside_prompt(monkeypatch, tmp_path):
+    from tools import subq_probes
+    row = {"config": "a", "problem": "p", "repeat": 1, "wall_s": 1.0, "outcome": "pass", "finish_reason": None, "out_tok": 1, "error": None}
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    monkeypatch.setattr(subq_probes, "files", lambda globs: ["bench/run.py", "bench/problems/p15.py", "PLAN.md", "tools/subq_probes.py"] if globs[0] == "bench/" else [])
+    monkeypatch.setattr(subq_probes, "rows", lambda path: [row])
+    def fake_blob(paths):
+        parts = []
+        for p in paths:
+            if p == "bench/run.py": body = "CLAUDE_BUDGET_USD = 8.00" + "x" * 73000
+            elif p == "bench/problems/p15.py": body = "x" * 300000
+            elif p == "PLAN.md": body = "x" * 72551 + "40. SubQ Savant"
+            else: body = "x" * 100000
+            parts.append(f"=== FILE {p} ===\n{body}")
+        return "\n".join(parts)
+    monkeypatch.setattr(subq_probes, "blob", fake_blob)
+    subq_probes.build()
+    A = (tmp_path / "A.txt").read_text()
+    assert "CLAUDE_BUDGET_USD = 8.00" in A and "40. SubQ Savant" in A
+
+
 def test_subq_probe_build_keeps_every_log_row_when_not_truncated(monkeypatch, tmp_path):
     from tools import subq_probes
     rows = [
@@ -230,3 +251,27 @@ def test_subq_probe_append_refuses_a_linked_results_file(tmp_path):
     with pytest.raises(SystemExit, match="cannot read"):
         subq_probes.append_row(str(link), "{}\n")
     assert victim.read_text() == "{}\n"
+
+
+def test_subq_probe_rejects_malformed_inputs_cleanly(tmp_path, monkeypatch):
+    from tools import subq_probes
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    monkeypatch.setattr(subq_probes, "OUT", str(tmp_path / "spent.jsonl"))
+    monkeypatch.setattr(subq_probes.run, "subq_spend", lambda *a, **k: 0.0)
+    bad = tmp_path / "bad.jsonl"
+    bad.write_bytes(b"\xff\xfe\n")
+    with pytest.raises(SystemExit, match="cannot read"):
+        subq_probes.rows(str(bad))
+    bad.write_text("[" * 100000 + "1" + "]" * 100000 + "\n")
+    with pytest.raises(SystemExit, match="malformed row"):
+        subq_probes.rows(str(bad))
+    bad.write_text("42\n")
+    with pytest.raises(SystemExit, match="expected a JSON object"):
+        subq_probes.rows(str(bad))
+    (tmp_path / "spent.jsonl").write_text('{"cli":"subq","model":"subq-savant-1.4","cost_usd":"bad"}\n')
+    with pytest.raises(SystemExit, match="malformed row"):
+        subq_probes.spent()
+    (tmp_path / "key.json").write_text(json.dumps({"M": {"a_eth": "bad", "gross_profit_eth": 0.2}}))
+    with pytest.raises(SystemExit, match="malformed answer key"):
+        subq_probes.grade("M-subq", 'ANSWER {"a_eth": 10.0, "gross_profit_eth": 0.2}')
+    assert subq_probes.grade("M-subq", "ANSWER " + "{" * 100000 + "}" * 100000) == ("no_answer", None)
