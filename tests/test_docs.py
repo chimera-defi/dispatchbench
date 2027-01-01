@@ -99,6 +99,16 @@ def test_entries_skip_symlinked_results_and_reruns_roots(tmp_path, monkeypatch):
     assert docs_index.entries() == []
 
 
+def test_entries_skip_readme_directories_under_appendix(tmp_path, monkeypatch):
+    results = tmp_path / "results"
+    (results / "appendix" / "README.md" / "deep").mkdir(parents=True)
+    (results / "appendix" / "README.md" / "deep" / "leak.jsonl").write_text("{}\n")
+    (results / "appendix" / "keep.jsonl").write_text("{}\n")
+    monkeypatch.setattr(docs_index, "ROOT", str(tmp_path))
+    monkeypatch.setattr(docs_index, "RES", str(results))
+    assert docs_index.entries() == ["results/appendix/keep.jsonl"]
+
+
 def test_rewrite_drops_privilege_bits_but_keeps_rwx(tmp_path, monkeypatch, capsys):
     doc = tmp_path / "page.md"
     doc.write_text("<!-- generated:index begin (python3 -m analysis.docs_index; do not edit) -->\nOLD\n<!-- generated:index end -->\n")
