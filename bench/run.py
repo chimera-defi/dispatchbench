@@ -700,6 +700,18 @@ def _linear_pattern_hits(text, key, pattern):
     return hits
 
 
+_PADDED_B64_TOKEN = re.compile(r"[A-Za-z0-9+/_-]{2,}={1,2}")
+
+
+def _plain_hits_secret(plain, key):
+    if key in plain or _chain_hits(plain, key):
+        return True
+    if "=" in plain:
+        return any(key in tok or _chain_hits(tok, key)
+                   for tok in _PADDED_B64_TOKEN.findall(plain))
+    return False
+
+
 def _span_hits_secret(span, key, pattern):
     if not span:
         return False
@@ -715,7 +727,7 @@ def _span_hits_secret(span, key, pattern):
         plains = _first_texts(raw) or [raw.decode("utf-8", "replace")]
     else:
         plains = [span]
-    return any(key in p or _chain_hits(p, key) for p in plains)
+    return any(_plain_hits_secret(p, key) for p in plains)
 
 
 def _redact_pattern(text, key, pattern):
@@ -742,7 +754,7 @@ def _redact_pattern(text, key, pattern):
             if len(ms) > 1:
                 plains += ["".join(span[m.start():m.end()] for m in ms[k:]) for k in range(1, len(ms))]
                 plains += ["".join(span[m.start():m.end()] for m in ms[:len(ms) - j]) for j in range(1, len(ms))]
-        if any(key in p or _chain_hits(p, key) for p in plains):
+        if any(_plain_hits_secret(p, key) for p in plains):
             hits.append((a, b))
     min_end = [math.inf] * (len(hits) + 1)
     for i in range(len(hits) - 1, -1, -1):
