@@ -152,3 +152,29 @@ def test_split_rejects_untrusted_problem_set(tmp_path):
                           env=env, capture_output=True, text=True, cwd=repo)
     assert proc.returncode == 0 and "SPLIT_RC=2" in proc.stdout, (proc.returncode, proc.stdout, proc.stderr)
     assert not exec_marker.exists()
+
+
+def test_driver_rejects_unknown_config(tmp_path):
+    import os, shutil, subprocess
+    from pathlib import Path
+
+    repo = tmp_path / "repo"
+    (repo / "tools").mkdir(parents=True)
+    (repo / "bench").mkdir()
+    shutil.copy(Path(__file__).resolve().parents[1] / "tools" / "run_codex62.sh", repo / "tools" / "run_codex62.sh")
+    (repo / "tools" / "codex_limits.py").write_text(
+        "import json\nprint(json.dumps({'primary': {'used_percent': 10}}))\n")
+    (repo / "bench" / "__init__.py").write_text("")
+    (repo / "bench" / "problems.py").write_text("MAIN = ['p01', 'p02']\nHARD = ['p13']\n")
+    marker = tmp_path / "launched"
+    (repo / "bench" / "run.py").write_text(
+        "import pathlib, sys\n"
+        f"pathlib.Path({str(marker)!r}).write_text(' '.join(sys.argv[1:]))\n")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+
+    # An unknown config must be rejected before any quota reading or bench.run launch.
+    proc = subprocess.run(["bash", str(repo / "tools" / "run_codex62.sh"), "bogus"],
+                          env=env, capture_output=True, text=True, timeout=30)
+    assert proc.returncode != 0, (proc.returncode, proc.stdout, proc.stderr)
+    assert "unknown config" in proc.stderr
+    assert not marker.exists()

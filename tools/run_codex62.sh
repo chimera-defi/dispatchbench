@@ -6,6 +6,12 @@
 cd "$(dirname "$0")/.." || exit 1
 Q=results/2026-12-02-codex62-quota.json
 CFGS=("$@"); [ ${#CFGS[@]} -eq 0 ] && CFGS=(sol62-high-fast astra62-high-fast sol62-xhigh-fast astra62-xhigh-fast sol62-ultra-fast astra62-ultra-fast)
+for cfg in "${CFGS[@]}"; do
+  case $cfg in
+    sol62-high-fast|sol62-xhigh-fast|sol62-ultra-fast|astra62-high-fast|astra62-xhigh-fast|astra62-ultra-fast) ;;
+    *) echo "run_codex62: unknown config '$cfg'" >&2; exit 2;;
+  esac
+done
 used() { python3 tools/codex_limits.py "$Q" "$1" | python3 -c "import json,sys; print(json.load(sys.stdin)['primary']['used_percent'])"; }
 split() {  # split problem set $1 (MAIN or HARD) into $n comma-joined slices
   local set=$1 n=$2
