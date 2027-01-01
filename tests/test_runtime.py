@@ -96,6 +96,35 @@ const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
     assert out['result'] == {'plan': 'brief', 'fix': 'fixed', 'remaining': [], 'screenshots': []}
     assert 'triage' in out['calls'] and 'fix:codex' in out['calls']
 
+def test_page_review_rejects_explicit_empty_scratch_and_sections():
+    script = r'''
+const fs = require('fs');
+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+const src = fs.readFileSync('.claude/workflows/page-review.js', 'utf8').replace(/^export const meta/m, 'const meta');
+const agent = async () => ({findings: [], screenshots: []});
+const parallel = async (fns) => Promise.all(fns.map(f => f()));
+const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
+(async () => {
+  const directions = {};
+  for (const [name, args] of Object.entries({
+    scratch: {repo: '/tmp/repo', scratch: '', extra: 'x'},
+    sections: {repo: '/tmp/repo', sections: '', extra: 'x'},
+    scratchNull: {repo: '/tmp/repo', scratch: null, extra: 'x'},
+  })) {
+    try {
+      await run(args, agent, () => {}, () => {}, parallel);
+    } catch (e) {
+      directions[name] = e.message;
+    }
+  }
+  console.log(JSON.stringify(directions));
+})();
+'''
+    out = json.loads(node('-e', script))
+    assert out['scratch'] == 'args.scratch must be a non-empty path'
+    assert out['sections'] == 'args.sections must be a non-empty list of strings'
+    assert 'scratchNull' not in out
+
 def test_page_review_quotes_paths_in_codex_command(tmp_path):
     repo = tmp_path / 'repo with space'
     scratch = tmp_path / "scratch with 'quote'"
