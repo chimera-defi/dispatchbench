@@ -408,6 +408,25 @@ def test_price_speed_rejects_non_object_result_row(tmp_path, monkeypatch):
         ps.rows()
 
 
+def test_price_speed_reports_undecodable_and_deeply_nested_rows_cleanly(tmp_path, monkeypatch):
+    import pytest
+    from tools import price_speed as ps
+    root = tmp_path / "root"
+    (root / "results").mkdir(parents=True)
+    bad = root / "results" / "bad.jsonl"
+    bad.write_bytes(b"\xff\xfe\n")
+    monkeypatch.setattr(ps, "ROOT", str(root))
+    with pytest.raises(SystemExit, match="cannot read results/bad.jsonl"):
+        ps.rows()
+    bad.write_text("[" * 100000 + "1" + "]" * 100000 + "\n")
+    with pytest.raises(SystemExit, match="bad.jsonl:1: invalid JSON"):
+        ps.rows()
+    (root / "results" / "bad.jsonl").unlink()
+    (root / "results" / "2026-12-02-codex62-quota.json").write_bytes(b"\xff\xfe\n")
+    with pytest.raises(SystemExit, match="cannot read results/2026-12-02-codex62-quota.json"):
+        ps.codex_quota("sol62-high-fast")
+
+
 def test_price_speed_rerun_row_missing_keys_reported_cleanly(tmp_path, monkeypatch):
     import pytest
     from tools import price_speed as ps

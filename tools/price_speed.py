@@ -63,7 +63,7 @@ def _json_rows(path, *, parse_float=None):
     rel = os.path.relpath(path, ROOT)
     try:
         lines = jsonl_lines(read_regular(path))
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SystemExit(f"price_speed: cannot read {rel}: {exc}")
     rows = []
     for no, line in enumerate(lines, 1):
@@ -71,7 +71,7 @@ def _json_rows(path, *, parse_float=None):
             continue
         try:
             row = json.loads(line) if parse_float is None else json.loads(line, parse_float=parse_float)
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: {exc}")
         if not isinstance(row, dict):
             raise SystemExit(f"price_speed: {rel}:{no}: invalid JSON: expected an object")
@@ -150,7 +150,7 @@ def _json(name):
     path = os.path.join(ROOT, "results", name)
     try:
         return json.loads(read_regular(path))
-    except (OSError, ValueError) as exc:
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise SystemExit(f"price_speed: cannot read results/{name}: {exc}")
 
 
