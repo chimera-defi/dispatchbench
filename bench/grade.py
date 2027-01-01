@@ -134,7 +134,7 @@ def _confined_command(src_path, func, cp, op, wfd, cwd):
 
     Candidate code is untrusted.  Besides the case directory it sees only the
     interpreter, sandbox_exec.py and the candidate file; the host home, /etc,
-    /proc and the network are not available inside bubblewrap.
+    host /proc and the network are not available inside bubblewrap.
     """
     bwrap = shutil.which("bwrap")
     if not bwrap:
@@ -143,8 +143,8 @@ def _confined_command(src_path, func, cp, op, wfd, cwd):
     exec_path = os.path.realpath(EXEC)
     src_real = os.path.realpath(src_path)
     cwd = os.path.realpath(cwd)
-    args = [bwrap, "--unshare-user", "--unshare-ipc", "--unshare-net", "--unshare-uts", "--unshare-cgroup",
-            "--die-with-parent", "--new-session", "--dev", "/dev"]
+    args = [bwrap, "--unshare-user", "--unshare-ipc", "--unshare-net", "--unshare-uts", "--unshare-cgroup-try",
+            "--unshare-pid", "--die-with-parent", "--new-session", "--dev", "/dev", "--proc", "/proc"]
     mounted = set()
     def ro(path):
         if os.path.exists(path) and path not in mounted:

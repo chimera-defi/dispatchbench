@@ -121,26 +121,23 @@ def test_run_sandbox_ignores_candidate_out_json_symlink(tmp_path):
 
 
 def test_run_sandbox_kills_background_children_on_normal_exit(tmp_path):
-    import os, signal, sys, time
+    import subprocess, sys, time
+    token = f"grade-bg-{time.time_ns()}"
     src = tmp_path / "cand.py"
     src.write_text(
         "import subprocess, sys\n"
         "def f(x):\n"
-        "    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],\n"
+        f"    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60) #{token}'],\n"
         "                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-        "    return [x + 1, p.pid]\n")
+        "    return x + 1\n")
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
-    assert status == "ok" and res[0]["out"][0] == 2
-    pid = res[0]["out"][1]
+    assert status == "ok" and res[0]["out"] == 2
     for _ in range(40):
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
+        if subprocess.run(["pgrep", "-f", token], capture_output=True).returncode:
             break
         time.sleep(0.05)
     else:
-        try: os.kill(pid, signal.SIGKILL)
-        except OSError: pass
+        subprocess.run(["pkill", "-f", token], capture_output=True)
         raise AssertionError("sandbox child process survived normal grading")
 
 
@@ -272,8 +269,9 @@ def test_candidate_cannot_forge_result_from_worker_frame(tmp_path):
     assert [r["out"] for r in res] == [2]
 
 def test_run_sandbox_kills_setsid_escaped_children(tmp_path):
-    import os, signal, time
-    src = tmp_path / "cand.py"
+    import subprocess, time
+    token = f"grade-setsid-{time.time_ns()}"
+    src = tmp_path / f"cand-{token}.py"
     src.write_text(
         "import os, time\n"
         "def f(x):\n"
@@ -282,17 +280,13 @@ def test_run_sandbox_kills_setsid_escaped_children(tmp_path):
         "        os.setsid()\n"
         "        time.sleep(30)\n"
         "        os._exit(0)\n"
-        "    return [x, p]\n")
+        "    return x\n")
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
-    assert status == "ok" and res[0]["out"][0] == 1
-    child = res[0]["out"][1]
+    assert status == "ok" and res[0]["out"] == 1
     for _ in range(40):
-        try:
-            os.kill(child, 0)
-        except ProcessLookupError:
+        if subprocess.run(["pgrep", "-f", token], capture_output=True).returncode:
             break
         time.sleep(0.05)
     else:
-        try: os.kill(child, signal.SIGKILL)
-        except OSError: pass
+        subprocess.run(["pkill", "-f", token], capture_output=True)
         raise AssertionError("setsid child escaped the grader sandbox")
