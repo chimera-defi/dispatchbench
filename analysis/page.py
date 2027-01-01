@@ -413,7 +413,7 @@ FAST_PAIRS = [("sol61-high", "sol61-high-fast"), ("astra-medium", "astra-medium-
 def fast_pairs(pts, X, Y):
     """A thin line from each default-tier config to its fast-mode twin (same model and effort, priority tier), so the cost of speed reads off the chart."""
     by = {p["c"]: p for p in pts}
-    return "".join(f'<line x1="{X(by[a]["x"]):.1f}" y1="{Y(by[a]["y"]):.1f}" x2="{X(by[b]["x"]):.1f}" y2="{Y(by[b]["y"]):.1f}" '
+    return "".join(f'<line x1="{plot_xy(by[a], X, Y)[0]:.1f}" y1="{plot_xy(by[a], X, Y)[1]:.1f}" x2="{plot_xy(by[b], X, Y)[0]:.1f}" y2="{plot_xy(by[b], X, Y)[1]:.1f}" '
                    f'data-cat="fast" data-from-cat="{point_category(a)}" stroke="var(--codex)" stroke-width="1.5" stroke-opacity=".6"/>' for a, b in FAST_PAIRS if a in by and b in by)
 
 
@@ -564,13 +564,14 @@ def speed_cost(s, free=None, problem_set="main"):
     lo = 5e-4 if not paid or min(paid) >= 5e-4 else 10 ** math.floor(math.log10(min(paid)))
     lane = any(p["y"] == 0 for p in base)
     Y = zero_lane(logscale(lo, 3e-1, B - ZERO_LANE["speed"] * lane, T), B - 16)
+    separate_points(pts, X, Y)
     for p in pts: p["ok"] = (not p.get("partial")) and p["c"] not in configs.RAW_API_CONFIGS + configs.CODEX62_CONFIGS and p.get("rate", 0) >= MIN_PASS
     ok = [p for p in pts if p["ok"]]
     fr = sorted(front(ok, speed_dominates), key=lambda p: p["x"])
     for p in pts:
         p["on"] = p in fr
         p["quiet"] = p["y"] == 0 and not p["on"] and not pick(p["c"])
-    d = (f"M{X(fr[0]['x']):.1f} {Y(fr[0]['y']):.1f}" + "".join(f" H{X(p['x']):.1f} V{Y(p['y']):.1f}" for p in fr[1:]) + f" H{W - R}") if fr else ""
+    d = (f"M{plot_xy(fr[0], X, Y)[0]:.1f} {plot_xy(fr[0], X, Y)[1]:.1f}" + "".join(f" H{plot_xy(p, X, Y)[0]:.1f} V{plot_xy(p, X, Y)[1]:.1f}" for p in fr[1:]) + f" H{W - R}") if fr else ""
     step = next((v for v in (5, 10, 20, 25, 50, 100, 200, 250, 500) if len(range(xmin, xmax + 1, v)) <= 8),
                 max(5, math.ceil((xmax - xmin) / 8)))
     xt = [(v, f"{v} s") for v in range(xmin, xmax + 1, step)]
