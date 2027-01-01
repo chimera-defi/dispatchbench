@@ -36,6 +36,19 @@ def _enable_subreaper():
     except Exception: pass
 
 
+def _disable_subreaper():
+    try: ctypes.CDLL(None).prctl(36, 0, 0, 0, 0)
+    except Exception: pass
+
+
+def _subreaper_enabled():
+    value = ctypes.c_int()
+    try:
+        return ctypes.CDLL(None).prctl(37, ctypes.byref(value), 0, 0, 0) == 0 and bool(value.value)
+    except Exception:
+        return False
+
+
 def _child_pids():
     me = os.getpid()
     out = []
@@ -130,7 +143,9 @@ def run_sandbox(src_path, func, cases, wall_s):
         se = open(os.path.join(d, "sandbox.err"), "w+", encoding="utf-8", errors="replace")
         rfd, wfd = os.pipe()
         try:
-            _enable_subreaper()
+            was_subreaper = _subreaper_enabled()
+            if not was_subreaper:
+                _enable_subreaper()
             prior = _child_pids()
             token = os.urandom(16).hex()
             rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -216,6 +231,8 @@ def run_sandbox(src_path, func, cases, wall_s):
                 return None, f"crash:rc={r.returncode} {_clean(r.stderr, 200)}"
             return res, "ok"
         finally:
+            if not was_subreaper:
+                _disable_subreaper()
             os.close(rfd)
 
 
