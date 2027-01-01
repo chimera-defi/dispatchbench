@@ -3,7 +3,7 @@
 Outcomes: pass | wrong | timeout | crash | no_code. Cases are generated from a fixed seed per problem.
 Small cases (fixed + 300 random) run in one sandbox process; each large case runs in its own process with
 limit max(2 s, 10 x reference time measured in the same sandbox)."""
-import hashlib, json, math, os, random, re, resource, select, signal, subprocess, sys, tempfile, time
+import ctypes, hashlib, json, math, os, random, re, resource, select, signal, subprocess, sys, tempfile, time
 
 from bench import problems
 from bench.fsutil import read_regular
@@ -29,6 +29,40 @@ def _kill_group(p):
         if p.returncode is None:
             try: p.kill()
             except OSError: pass
+
+
+def _enable_subreaper():
+    try: ctypes.CDLL(None).prctl(36, 1, 0, 0, 0)
+    except Exception: pass
+
+
+def _child_pids():
+    me = os.getpid()
+    out = []
+    try: entries = os.listdir("/proc")
+    except OSError: return out
+    for name in entries:
+        if not name.isdigit(): continue
+        try:
+            with open(f"/proc/{name}/stat", "rb") as f:
+                rest = f.read().rsplit(b")", 1)[1].split()
+            if int(rest[1]) == me:
+                out.append(int(name))
+        except (OSError, IndexError, ValueError): continue
+    return out
+
+
+def _kill_orphans(ignore=()):
+    ignore = set(ignore)
+    for _ in range(10):
+        found = [pid for pid in _child_pids() if pid not in ignore]
+        if not found: break
+        for pid in found:
+            try: os.kill(pid, signal.SIGKILL)
+            except OSError: pass
+            try: os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError: pass
+        time.sleep(0.005)
 
 
 def _clean(text, n):
@@ -96,6 +130,8 @@ def run_sandbox(src_path, func, cases, wall_s):
         se = open(os.path.join(d, "sandbox.err"), "w+", encoding="utf-8", errors="replace")
         rfd, wfd = os.pipe()
         try:
+            _enable_subreaper()
+            prior = _child_pids()
             token = os.urandom(16).hex()
             rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
             p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op, str(wfd)], cwd=d, env=sandbox_env(),
@@ -150,6 +186,7 @@ def run_sandbox(src_path, func, cases, wall_s):
                 r = subprocess.CompletedProcess(p.args, p.poll(), stdout, stderr)
             finally:
                 _kill_group(p)
+                _kill_orphans(prior)
                 so.close(); se.close()
             cpu_soft = int(wall_s) + 1
             rusage1 = resource.getrusage(resource.RUSAGE_CHILDREN)

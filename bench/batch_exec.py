@@ -41,7 +41,7 @@ def _scrub_value(value):
     if isinstance(value, list):
         return [_scrub_value(v) for v in value]
     if isinstance(value, dict):
-        return {_scrub(k) if isinstance(k, str) else k: _scrub_value(v) for k, v in value.items()}
+        return {_scrub_value(k) if isinstance(k, str) else k: _scrub_value(v) for k, v in value.items()}
     return value
 
 
@@ -112,7 +112,7 @@ def run_job(job, d, rfd, token):
         ns = runpy.run_path(src, run_name="candidate")
         f = ns[job["func"]]
     except BaseException as e:
-        _send(rfd, {"load_error": _scrub(f"{type(e).__name__}: {e}"[:300])}, token)
+        _send(rfd, {"load_error": _scrub(f"{type(e).__name__}: {e}")[:300]}, token)
         return
     res = []
     for args in cases:
@@ -121,7 +121,7 @@ def run_job(job, d, rfd, token):
             out = f(*args)
             res.append({"out": _loads(_dumps(out, default=list)), "s": _pf() - t})
         except BaseException as e:
-            res.append({"err": _scrub(f"{type(e).__name__}: {e}"[:200]), "tb": _scrub(_fe()[-300:]), "s": _pf() - t})
+            res.append({"err": _scrub(f"{type(e).__name__}: {e}")[:200], "tb": _scrub(_fe())[-300:], "s": _pf() - t})
     _send(rfd, res, token)
 
 
@@ -201,7 +201,7 @@ def read_result(d, dirfd, errfd, rfd, buf, wst, timed_out, child_cpu, cpu_soft, 
         return None, f"crash:rc={rc} unexpected sandbox output"
     res = message.get("results")
     if isinstance(res, dict):
-        return None, f"crash:{_scrub(str(res.get('load_error', 'unexpected sandbox output'))[:300])}"
+        return None, f"crash:{_scrub(str(res.get('load_error', 'unexpected sandbox output')))[:300]}"
     if not isinstance(res, list):
         return None, f"crash:rc={rc} unexpected sandbox output"
     if len(res) != n_cases:
@@ -351,7 +351,7 @@ def main():
                 run_job(job, d, wfd, token)
             except BaseException as e:
                 try:
-                    _send_fallback(wfd, {"load_error": _scrub(f"{type(e).__name__}: {e}"[:300])}, token)
+                    _send_fallback(wfd, {"load_error": _scrub(f"{type(e).__name__}: {e}")[:300]}, token)
                 except BaseException:
                     pass
             os._exit(0)

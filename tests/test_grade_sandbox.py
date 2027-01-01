@@ -269,3 +269,32 @@ def test_candidate_cannot_forge_result_from_worker_frame(tmp_path):
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
     assert status == "ok"
     assert [r["out"] for r in res] == [2]
+
+def test_run_sandbox_kills_setsid_escaped_children(tmp_path):
+    import os, signal, time
+    pidfile = tmp_path / "escaped.pid"
+    src = tmp_path / "cand.py"
+    src.write_text(
+        "import os, time\n"
+        "def f(x):\n"
+        "    p = os.fork()\n"
+        "    if p == 0:\n"
+        "        os.setsid()\n"
+        f"        open({str(pidfile)!r}, 'w').write(str(os.getpid()))\n"
+        "        time.sleep(30)\n"
+        "        os._exit(0)\n"
+        f"    while not os.path.exists({str(pidfile)!r}): time.sleep(0.01)\n"
+        "    return x\n")
+    res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
+    assert status == "ok" and res[0]["out"] == 1
+    child = int(pidfile.read_text())
+    for _ in range(40):
+        try:
+            os.kill(child, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        try: os.kill(child, signal.SIGKILL)
+        except OSError: pass
+        raise AssertionError("setsid child escaped the grader sandbox")
