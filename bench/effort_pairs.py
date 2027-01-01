@@ -225,6 +225,13 @@ def validate_manifest(manifest, archive_path=FIXTURES):
     if not isinstance(manifest, dict):
         raise ValueError("manifest must be a JSON object")
     jobs = manifest.get("jobs", [])
+    try:
+        return _validate_manifest(manifest, archive_path, jobs)
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"malformed manifest: {exc}") from None
+
+
+def _validate_manifest(manifest, archive_path, jobs):
     if manifest.get("status") != "blocked" or manifest.get("mode") != "plan-only":
         raise ValueError("this offline manifest must remain blocked and plan-only")
     if not isinstance(jobs, list) or len(jobs) != 20 or len({j["job_id"] for j in jobs}) != 20 or len({j["cache_key"] for j in jobs}) != 20:

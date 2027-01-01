@@ -39,7 +39,7 @@ def same(label, want, path, fails):
     return 1
 
 
-PAGE_HTML = [os.path.join(ROOT, "docs", "page", f) for f in ("shell.html", "explorer.html")]
+PAGE_HTML = [os.path.join(ROOT, "docs", "page", f) for f in ("shell.html", "explorer.html", "any_pair.html")]
 
 
 def visible(text):

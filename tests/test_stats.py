@@ -126,6 +126,15 @@ def test_bootstraps_reject_nonpositive_resample_counts(n_boot):
         stats.paired_boot({"a": [1]}, {"a": [0]}, n_boot)
 
 
+def test_bootstraps_reject_non_finite_or_non_numeric_cells():
+    bad = [float("nan"), float("inf"), "x", None]
+    for v in bad:
+        with pytest.raises(ValueError):
+            stats.hier_boot({"a": [v, 1]}, 10, 0)
+        with pytest.raises(ValueError):
+            stats.paired_boot({"a": [v, 1]}, {"a": [0, 1]}, 10, 0)
+
+
 def test_p90_rejects_empty_input_and_accepts_one_value():
     assert stats.p90([7]) == 7
     with pytest.raises(ValueError):

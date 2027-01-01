@@ -3,6 +3,7 @@ import argparse
 import math
 import os
 import re
+import stat
 import sys
 import textwrap
 from xml.sax.saxutils import escape
@@ -603,13 +604,22 @@ def build(ds=None, names=None):
     return {name: body.replace(">", ">" + token_style(), 1) if body else body for name, body in charts.items()}
 
 
+def _write_mode(path):
+    """Keep an existing regular file's own permissions when rewriting it; a fresh file gets 0o644."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return 0o644
+    return stat.S_IMODE(st.st_mode) if stat.S_ISREG(st.st_mode) else 0o644
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args([] if argv is None else argv)
     from bench.run import write_file_atomic
     charts = build()
     for name, body in charts.items():
-        if body: write_file_atomic(os.path.join(OUT, name), body)
+        if body: write_file_atomic(os.path.join(OUT, name), body, mode=_write_mode(os.path.join(OUT, name)))
     print("charts ->", os.path.relpath(OUT, ROOT), ", ".join(n for n, b in charts.items() if b))
 
 

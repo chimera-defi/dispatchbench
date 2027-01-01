@@ -81,6 +81,15 @@ def test_astra_neon_refuses_rows_without_a_config(tmp_path, monkeypatch, row):
         astra_neon.all_rows()
 
 
+@pytest.mark.parametrize("value", ["many", True, None])
+def test_astra_neon_rejects_invalid_out_tok(tmp_path, monkeypatch, value):
+    row = {"config": "astra-low-fast", "key": "k", "problem": "p01_x", "repeat": 1, "passed": True, "wall_s": 1.0, "out_tok": value}
+    (tmp_path / "x-function.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(astra_neon, "RES", str(tmp_path))
+    with pytest.raises(SystemExit, match="row has .*out_tok"):
+        astra_neon.all_rows()
+
+
 def test_astra_neon_rejects_null_quota_file(tmp_path, monkeypatch):
     quota = tmp_path / "quota.json"
     quota.write_text("null")

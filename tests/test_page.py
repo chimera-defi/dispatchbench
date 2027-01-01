@@ -419,6 +419,14 @@ def test_price_speed_rerun_row_missing_keys_reported_cleanly(tmp_path, monkeypat
         ps.rows()
 
 
+def test_price_speed_non_ladder_problem_id_reported_cleanly():
+    import pytest
+    from tools import price_speed as ps
+    row = {"problem": "candy", "repeat": 1, "config": "opus-medium", "passed": True, "wall_s": 1.0}
+    with pytest.raises(SystemExit, match="not a ladder id"):
+        ps.tables({"opus-medium": {("candy", 1): row}})
+
+
 def test_price_speed_subq_cost_uses_the_cached_input_rate():
     from tools import price_speed as ps
     row = {"config": "subq-savant14-default", "model": "subq-savant-1.4", "cost_kind": "list price x tokens",

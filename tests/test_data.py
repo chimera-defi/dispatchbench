@@ -196,6 +196,14 @@ def test_html_template_literal_reports_its_real_line(tmp_path):
     assert [(no, lit) for _, no, lit, _, _ in literals] == [(11, "17")]
 
 
+def test_any_pair_html_template_is_scanned(monkeypatch):
+    """The any_pair widget template must be scanned for stray literals like the other page templates."""
+    def fake(path):
+        return "<p>The run cost 17 dollars.</p>" if path.endswith("any_pair.html") else ""
+    monkeypatch.setattr(audit, "read_regular", fake)
+    assert [lit for _, _, lit, _, _ in audit.template_literals()] == ["17"]
+
+
 def test_stray_number_in_template_is_caught(tmp_path):
     allow = json.loads((ROOT / 'docs/audit_allow.json').read_text())
     for name in ('report.tmpl.md', 'page.tmpl.md', 'readme.tmpl.md', 'ergo.tmpl.md'):
@@ -341,6 +349,18 @@ def test_terra_repo_cost_uses_published_fast_multiplier(tmp_path, monkeypatch):
     assert "$9.00" in line and "$6.00" not in line
 
 
+def test_terra_repo_header_uses_published_fast_multiplier(tmp_path, monkeypatch):
+    from analysis import terra_priority
+    (tmp_path / "prices.json").write_text('{"fast_mode_multiplier": 3, "models": {"m": {"input": 1, "cached_input": 0.5, "output": 2}}}')
+    row = {"config": "terra61-low-fast", "model": "m", "in_tok": 1_000_000, "cached_tok": 0, "out_tok": 1_000_000,
+           "task": "t1_discount", "repeat": 1, "hidden_pass": True, "visible_pass": True, "wall_s": 10.0}
+    monkeypatch.setattr(terra_priority, "RES", str(tmp_path))
+    monkeypatch.setattr(terra_priority, "rows", lambda name: [row] if name == terra_priority.FAST_AG else [])
+    lines = terra_priority.repo_tables()
+    assert any("$ per complete task (list, ⚡ ×3)" in line for line in lines)
+    assert not any("×2" in line for line in lines)
+
+
 def test_terra_l7_rows_join_the_l7_set_without_the_p04_repeats(ds):
     for config, passes in (('terra61-low', 14), ('terra61-high', 15)):
         row = dataset.get(ds, config, 'L7 set')
@@ -431,6 +451,18 @@ def test_agy_slice_rejects_bad_cache_rows_and_escapes_cells(tmp_path, monkeypatc
     (calls / "a.json").write_text(json.dumps(row))
     out = agy_slice.stops_and_usage()
     assert "| hydrogen-low | p01 r1 | 2026-01-01 00:00:00 | bad &#124; cell next |" in out
+
+
+def test_agy_slice_rejects_non_finite_cache_numbers(tmp_path, monkeypatch):
+    from analysis import agy_slice
+    calls = tmp_path / "cache" / "calls"
+    calls.mkdir(parents=True)
+    monkeypatch.setattr(agy_slice, "ROOT", str(tmp_path))
+    row = {"cli": "agy", "config": "hydrogen-low", "is_error": False, "in_tok": 1, "out_tok": 2,
+           "reasoning_tok": 0, "wall_s": float("nan")}
+    (calls / "a.json").write_text(json.dumps(row))
+    with pytest.raises(SystemExit, match="wall_s must be a finite number"):
+        agy_slice.stops_and_usage()
 
 
 def test_agy_slice_rejects_cache_rows_without_boolean_is_error(tmp_path, monkeypatch):

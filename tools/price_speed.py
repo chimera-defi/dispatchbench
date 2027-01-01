@@ -273,7 +273,14 @@ def tables(data=None):
     data = data or rows(); res = {}
     for _name, cfg, fam, _short, _kind in MODELS:
         d = data.get(cfg, {})
-        res[cfg] = (stats([r for (p, _), r in d.items() if int(p[1:3]) <= 12], fam), stats([r for (p, _), r in d.items() if int(p[1:3]) > 12], fam))
+        main_, hard = [], []
+        for (p, _), r in d.items():
+            try:
+                n = int(p[1:3])
+            except (TypeError, ValueError):
+                raise SystemExit(f"price_speed: {cfg} problem {p!r} is not a ladder id (p01-p15)")
+            (main_ if n <= 12 else hard).append(r)
+        res[cfg] = (stats(main_, fam), stats(hard, fam))
     return res
 
 

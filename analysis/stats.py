@@ -23,12 +23,29 @@ def _require_n_boot(n_boot):
         raise ValueError("n_boot must be a positive integer")
 
 
+def _check_finite_value(v):
+    if not isinstance(v, (int, float, Decimal, Fraction)):
+        return False
+    if isinstance(v, int):
+        return True
+    try:
+        return math.isfinite(v)
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def _require_finite_values(values, what):
+    if any(not _check_finite_value(x) for v in values for x in v):
+        raise ValueError(f"{what} must contain finite numbers")
+
+
 def _require_cells(cells, n_boot):
     _require_n_boot(n_boot)
     if not cells:
         raise ValueError("cells must contain at least one problem")
     if any(len(v) == 0 for v in cells.values()):
         raise ValueError("cells must not contain empty attempt lists")
+    _require_finite_values(cells.values(), "cells")
 
 
 def _paired_keys(a, b):
@@ -37,6 +54,8 @@ def _paired_keys(a, b):
         raise ValueError("paired bootstrap needs at least one shared problem")
     if any(len(a[k]) == 0 or len(b[k]) == 0 for k in keys):
         raise ValueError("paired bootstrap cells must not contain empty attempt lists")
+    _require_finite_values([a[k] for k in keys], "paired bootstrap cells")
+    _require_finite_values([b[k] for k in keys], "paired bootstrap cells")
     return keys
 
 

@@ -98,11 +98,15 @@ def fn_line(label, s):
             f"{usd(s['usd_pass']) if s['usd_pass'] else '–'} | {s['errs']} |")
 
 
+def fast_label():
+    return f"⚡ ×{prices()['fast_mode_multiplier']:g}"
+
+
 def function_tables():
     old = [r for f in EARLIER_FN for r in rows(f)]
     fast = rows(FAST_FN); noise = rows(NOISE_FN)
     out = ["## 1. Function track, priority tier (⚡), p01–p12, repeats 1–5", "",
-           "| config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list, ⚡ ×2) | infra errors |", "|---|---|---|---|---|---|---|"]
+           f"| config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list, {fast_label()}) | infra errors |", "|---|---|---|---|---|---|---|"]
     sets = [("terra61-low (standard)", main_ladder(old, "terra61-low", range(1, 6))),
             ("terra61-low ⚡", main_ladder(fast, "terra61-low-fast")),
             ("terra61-high (standard)", main_ladder(old, "terra61-high", range(1, 6))),
@@ -136,7 +140,7 @@ def repo_tables():
     if not ag: return []
     base = [r for r in rows("2026-10-22b-agentic.jsonl") if r["config"] == "sol61-high"]
     out = ["", "## 3. Repo track (4 tasks, hidden suites)", "",
-           "| config | task complete | hidden pass | median s | $ per complete task (list, ⚡ ×2) | misses (task, repeat) |", "|---|---|---|---|---|---|"]
+           f"| config | task complete | hidden pass | median s | $ per complete task (list, {fast_label()}) | misses (task, repeat) |", "|---|---|---|---|---|---|"]
     for label, rs in [(c + " ⚡", [r for r in ag if r["config"] == c]) for c in ("terra61-low-fast", "terra61-high-fast", "sol61-high-fast")] + [("sol61-high (standard, earlier rows)", base)]:
         if not rs: continue
         n = len(rs); done = [bool(r.get("task_complete", r["visible_pass"] and r["hidden_pass"])) for r in rs]; k = sum(done)
@@ -208,7 +212,7 @@ def followup_tables():
     for c, rr in sets["L7"].items():
         out.append(fn_line(c, stats(rr)))
     out += ["", "## Follow-up: L7 at priority tier (deviation 27)", "",
-            "| config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list, ⚡ ×2) | infra errors |",
+            f"| config | passes | pass rate (95% Wilson) | median s | slow-call s | $ per pass (list, {fast_label()}) | infra errors |",
             "|---|---|---|---|---|---|---|", fn_line("terra61-low ⚡", stats(rows(L7_FAST_FN)))]
     out += ["", "## 5. Follow-up: repo track, standard tier (exploratory, deviation 26)", "",
             "Terra t1–t4 repeats 1–5 against earlier default-tier sol61-high repeats 1–3. Cached hidden-suite verdicts; task complete requires visible and hidden passes.", "",

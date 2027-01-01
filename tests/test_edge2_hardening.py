@@ -97,6 +97,15 @@ def test_inkling_export_rejects_negative_wall_s(tmp_path, monkeypatch):
         inkling_export.rows_for("primary", str(src))
 
 
+def test_inkling_export_tolerates_non_object_rss_end(tmp_path, monkeypatch):
+    monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
+    src = tmp_path / "src"; src.mkdir()
+    (src / "p01_overlap_minutes.result.json").write_text(json.dumps({"wall_s": 1.0, "rss_end": [1]}))
+    (src / "p01_overlap_minutes.raw.txt").write_text("RAW")
+    rows = inkling_export.rows_for("primary", str(src))
+    assert rows[0]["peak_rss_kib"] is None
+
+
 def test_inkling_export_refuses_linked_raw_parent_and_writes_private_raw_output(tmp_path, monkeypatch):
     monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
     src = tmp_path / "src"; src.mkdir()

@@ -15,11 +15,11 @@ const A = args || {}
 const REPO = A.repo
 if (typeof REPO !== 'string' || !REPO.trim()) throw new Error('pass args.repo: the bench checkout path')
 const URL = A.url || 'http://127.0.0.1:8765/page.html'
-const OUT = A.scratch || `${REPO}/.review`
+const OUT = A.scratch ?? `${REPO}/.review`
 if (typeof OUT !== 'string' || !OUT.trim()) throw new Error('args.scratch must be a non-empty path')
 const TURNS = A.codexTurns ?? 5
 if (!Number.isInteger(TURNS) || TURNS < 1) throw new Error('args.codexTurns must be a positive integer')
-const SECTIONS = A.sections || [
+const SECTIONS = A.sections ?? [
   'top summary, "How it was run", "Problems by round", "Exact commands"',
   '"Cost vs accuracy" (every chart in it) and "Where they fail"',
   '"Results" (verdicts, full table), "Token floor", "Pipelines"',

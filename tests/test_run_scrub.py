@@ -529,6 +529,16 @@ def test_scrub_secrets_handles_5000_words_and_split_secrets_quickly():
     assert out.count("lorem") == 5000
 
 
+def test_scrub_secrets_redacts_every_repeated_wrapped_echo():
+    import base64
+    for key in ("AB", "ABCDE"):
+        encoded = " ".join(f"&#{ord(c)};" for c in base64.b64encode(key.encode()).decode())
+        for repeats in (2, 3, 4):
+            text = " ".join([encoded] * repeats)
+            out = run.redact(text, key)
+            assert encoded not in out and "[REDACTED]" in out, (key, repeats)
+
+
 def test_scrub_secrets_handles_undecodable_secret_bytes():
     key = "ABSK-\udcff-secret"
     env = {"BENCH_KEY": key}

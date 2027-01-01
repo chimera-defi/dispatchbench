@@ -1,5 +1,8 @@
 """Coverage for the raw-run publication walker's .gitignore matching."""
+import os
 from pathlib import Path
+
+import pytest
 
 from analysis import raw_runs
 
@@ -52,3 +55,20 @@ def test_negation_does_not_reinclude_descendants_of_a_reincluded_directory(tmp_p
     (tmp_path / "b").mkdir()
     (tmp_path / "b" / "x").write_text("x")
     assert raw_runs.published_files(tmp_path, tmp_path) == []
+
+
+def test_published_files_refuses_linked_gitignore(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("*.keep\n")
+    data = root / "data"
+    data.mkdir()
+    (data / "a.keep").write_text("x")
+    (root / ".gitignore").symlink_to(outside)
+    with pytest.raises(SystemExit, match="cannot read"):
+        raw_runs.published_files(data, root)
+    (root / ".gitignore").unlink()
+    os.link(outside, root / ".gitignore")
+    with pytest.raises(SystemExit, match="cannot read"):
+        raw_runs.published_files(data, root)

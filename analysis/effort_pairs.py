@@ -29,7 +29,8 @@ def whole_number(value):
 
 def validate_row(row, manifest):
     jobs = {job["job_id"]: job for job in manifest["jobs"]}
-    if not isinstance(row, dict) or row.get("job_id") not in jobs:
+    job_id = row.get("job_id") if isinstance(row, dict) else None
+    if not isinstance(job_id, str) or job_id not in jobs:
         raise ValueError(f"unknown or malformed job receipt: {row.get('job_id') if isinstance(row, dict) else row!r}")
     job = jobs[row["job_id"]]
     label = job["job_id"]
@@ -104,7 +105,7 @@ def paired_median_interval(differences, seed=28020):
 def arm_summary(rows):
     walls = [row["wall_s"] for row in rows]
     output = sum(row["usage"]["output_tokens"] for row in rows)
-    complete_cost = bool(rows) and all(row["cost_usd"] is not None for row in rows)
+    complete_cost = bool(rows) and all(row.get("cost_usd") is not None for row in rows)
     return {
         "rows": len(rows),
         "solved": sum(solved(row) for row in rows),
@@ -160,7 +161,7 @@ def analyze(manifest, rows):
         "default_only": sum(solved(pair["default"]) and not solved(pair["low"]) for pair in pairs),
         "neither_solved": sum(not solved(pair["low"]) and not solved(pair["default"]) for pair in pairs)
     }
-    costs = [row["cost_usd"] for row in rows]
+    costs = [row.get("cost_usd") for row in rows]
     return {
         "provider_name": manifest["provider_name"],
         "status": "complete" if len(rows) == len(jobs) else "partial" if rows else "not_run",

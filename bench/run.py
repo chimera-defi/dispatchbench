@@ -231,7 +231,7 @@ def write_rows(path, lines):
 
     try:
         _refuse_symlinked_dirs(os.path.dirname(path) or ".")
-        with open(path, "a+", opener=no_follow) as f:
+        with open(path, "a+", errors="surrogateescape", opener=no_follow) as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
             old = f.readlines()
@@ -700,6 +700,36 @@ def _linear_pattern_hits(text, key, pattern):
     return hits
 
 
+_PADDED_B64_TOKEN = re.compile(r"[A-Za-z0-9+/_-]{2,}={1,2}")
+
+
+def _plain_hits_secret(plain, key):
+    if key in plain or _chain_hits(plain, key):
+        return True
+    if "=" in plain:
+        return any(key in tok or _chain_hits(tok, key)
+                   for tok in _PADDED_B64_TOKEN.findall(plain))
+    return False
+
+
+def _span_hits_secret(span, key, pattern):
+    if not span:
+        return False
+    if pattern is _ENT:
+        plain = _entity_text(span)
+        if plain is None:
+            return False
+        plains = [plain]
+    elif pattern is _PCT:
+        raw = _percent_bytes(re.sub(r"\s+", "", span))
+        if raw is None:
+            return False
+        plains = _first_texts(raw) or [raw.decode("utf-8", "replace")]
+    else:
+        plains = [span]
+    return any(_plain_hits_secret(p, key) for p in plains)
+
+
 def _redact_pattern(text, key, pattern):
     spans = set(_runs(text, pattern) + _region_spans(text, pattern))
     if pattern in (_B64, _B85):
@@ -724,15 +754,24 @@ def _redact_pattern(text, key, pattern):
             if len(ms) > 1:
                 plains += ["".join(span[m.start():m.end()] for m in ms[k:]) for k in range(1, len(ms))]
                 plains += ["".join(span[m.start():m.end()] for m in ms[:len(ms) - j]) for j in range(1, len(ms))]
-        if any(key in p or _chain_hits(p, key) for p in plains):
+        if any(_plain_hits_secret(p, key) for p in plains):
             hits.append((a, b))
     min_end = [math.inf] * (len(hits) + 1)
     for i in range(len(hits) - 1, -1, -1):
         min_end[i] = min(hits[i][1], min_end[i + 1])
     out, pos = [], 0
     for i, (a, b) in enumerate(hits):
-        if (i and hits[i - 1][0] == a and hits[i - 1][1] < b) or min_end[i + 1] <= b or a < pos:
+        if a < pos:
+            if b > pos and _span_hits_secret(text[pos:b], key, pattern):
+                out.append("[REDACTED]"); pos = b
             continue
+        if min_end[i + 1] <= b:
+            later = min(((bb, -aa, j) for j, (aa, bb) in enumerate(hits) if j > i and bb <= b), default=None)
+            if later is not None:
+                la, j = -later[1], later[2]
+                lb = hits[j][1]
+                if not (_span_hits_secret(text[a:la], key, pattern) or _span_hits_secret(text[lb:b], key, pattern)):
+                    continue
         out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     out.append(text[pos:])
     return "".join(out)
