@@ -44,6 +44,8 @@ def all_rows():
                     raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has invalid passed")
                 if isinstance(r.get("wall_s"), bool) or not isinstance(r.get("wall_s"), (int, float)):
                     raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has invalid wall_s")
+                if isinstance(r.get("out_tok"), bool) or not isinstance(r.get("out_tok"), (int, float)):
+                    raise SystemExit(f"astra_neon: {os.path.basename(f)}:{no}: row has invalid out_tok")
                 if r["key"] not in seen:
                     seen.add(r["key"]); out.append(r)
     return out
