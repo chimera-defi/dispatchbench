@@ -9,7 +9,7 @@ Module: analysis/og.py (share card, results/report/og.png). Callers read: analys
 Repro before the fix:
 `og.with_key(b"\x89PNG\r\n\x1a\n", "k")` -> struct.error (crash), and a 5000-trial byte-mutate fuzz of `png_chunks`/`stored_key`/`with_key` crashed only in `with_key` on short/truncated buffers.
 
-Fix (commit 820ab12618bc9c6179c58e0b21d68c0ff8ccbf38, branch lane/supply-dispatchbench-analysis-og-py-20270101-swarm, only analysis/og.py):
+Fix (commit bceb734aad1f1bcc383cb8817576f074d6466eff, branch lane/rv-supply-dispatchbench-analysis-og-py-20270101-swarm, only analysis/og.py):
 - `with_key` raises `ValueError("truncated PNG")` when `len(data) < 12` or `ihdr_end > len(data)`.
 - `build()` catches that ValueError around `with_key`, prints `og.png: Chrome produced no valid PNG; kept the existing file: ...`, and returns 0 without touching results/report/og.png — same shape as the existing Chrome-failure branches (bcb31ab2, e827b834).
 
