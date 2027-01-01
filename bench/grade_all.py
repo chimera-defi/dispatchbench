@@ -233,8 +233,9 @@ def main(entries, output=None):
         if e.get("previous_attempt") is None and (_call_of(e) in recorded or _call_of(e) in appendix_calls_seen
                                                   or _cell_of(e) in appendix_cells):
             continue
-        recorded.add(_call_of(e))
-        if e.get("previous_attempt") is not None:
+        if e.get("previous_attempt") is None:
+            recorded.add(_call_of(e))
+        else:
             rerun_recorded.add((_call_of(e), e.get("ts")))
         kept.append(e)
     entries = kept
