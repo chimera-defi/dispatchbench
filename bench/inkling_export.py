@@ -50,7 +50,7 @@ def rows_for(kind, d):
             raise SystemExit(f"inkling_export: malformed result row {result_path}: wall_s must be a finite non-negative number")
         if pid not in R.problems.IDS:
             raise SystemExit(f"inkling_export: unknown problem {pid!r} in {result_path}")
-        v = r.get("verdict") if isinstance(r.get("verdict"), dict) else {}; prompt = R.prompt_for(pid)
+        v = r.get("verdict") if isinstance(r.get("verdict"), dict) else {}; prompt = R.prompt_for(pid); rss_end = r.get("rss_end") if isinstance(r.get("rss_end"), dict) else {}
         key = hashlib.sha256(json.dumps({"config": config, "flags": flags, "prompt": prompt, "problem": pid, "repeat": 1}, sort_keys=True).encode()).hexdigest()
         rows.append(R.scrub_data({"ts": datetime.datetime.fromtimestamp(os.path.getmtime(result_path), datetime.timezone.utc).isoformat(timespec="seconds"),
             "phase": "exploratory", "config": config, "cli": configs.COLAB_CLI if colab else "llama.cpp", "cli_version": "b12600", "model": "Inkling-2-Mini-IQ4_NL.gguf", "effort": effort,
@@ -59,7 +59,7 @@ def rows_for(kind, d):
             "is_error": bool(r.get("error")), "error": r.get("error"), "key": key, "prompt_sha": hashlib.sha256(prompt.encode()).hexdigest()[:12], "codex_home": None,
             "rung": R.problems.load(pid).RUNG, "outcome": v.get("outcome"), "passed": v.get("outcome") == "pass", "grade_detail": v.get("detail"),
             "code_lines": r.get("code_lines"), "finish_reason": r.get("finish_reason"), "max_tokens": cap, "gen_tok_per_s": r.get("gen_tps"),
-            "prompt_tok_per_s": r.get("prompt_tps"), "peak_rss_kib": (r.get("rss_end") or {}).get("VmHWM") or r.get("peak_rss_kib"), "loadavg_start": r.get("loadavg_start")}))
+            "prompt_tok_per_s": r.get("prompt_tps"), "peak_rss_kib": rss_end.get("VmHWM") or r.get("peak_rss_kib"), "loadavg_start": r.get("loadavg_start")}))
         if not colab:
             try:
                 data = R.read_regular(f"{d}/{pid}.raw.txt", binary=True)
