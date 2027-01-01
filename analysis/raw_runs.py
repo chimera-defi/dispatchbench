@@ -115,7 +115,7 @@ def published_files(directory, root=ROOT):
     root = Path(root)
     ignore = root / ".gitignore"
     try:
-        ignore_text = ignore.read_text() if ignore.exists() else ""
+        ignore_text = rawindex.read_bytes(ignore).decode("utf-8") if ignore.exists() else ""
     except (OSError, UnicodeDecodeError) as exc:
         raise SystemExit(f"raw_runs: cannot read {ignore}: {exc}")
     patterns = [line.strip() for line in ignore_text.splitlines()
