@@ -223,3 +223,27 @@ def test_malformed_allow_and_facts_entries_fail_cleanly(tmp_path, monkeypatch):
     monkeypatch.setattr(report, "render_ergo", lambda used_facts=None: "")
     with pytest.raises(SystemExit, match="must be a JSON list"):
         landcheck.page_findings(base)
+
+
+def test_deeply_nested_allow_and_facts_fail_cleanly(tmp_path, monkeypatch):
+    from analysis import report
+    deep = "[" * 100000 + "1" + "]" * 100000
+    allow = tmp_path / "allow.json"
+    allow.write_text(deep)
+    monkeypatch.setattr(landcheck, "ALLOW", str(allow))
+    with pytest.raises(SystemExit, match="cannot read .*allow.json"):
+        landcheck.removal_findings(["page text: x"])
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "results" / "report").mkdir(parents=True)
+    (repo / "results" / "report" / "page.html").write_text("x\n")
+    (repo / "results" / "report" / "facts_used.json").write_text(deep + "\n")
+    _commit(repo, "base")
+    base = _git(repo, "rev-parse", "HEAD").strip()
+    monkeypatch.chdir(repo)
+    allow.write_text("{}")
+    monkeypatch.setattr(report, "render", lambda used_facts=None: (None, None, "x\n"))
+    monkeypatch.setattr(report, "render_ergo", lambda used_facts=None: "")
+    with pytest.raises(SystemExit, match="cannot read .*facts_used.json"):
+        landcheck.page_findings(base)

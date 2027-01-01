@@ -181,7 +181,7 @@ def placeholder_cells(html):
 def _load_allow():
     try:
         allow = json.loads(Path(ALLOW).read_text())
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         raise SystemExit(f"landcheck: cannot read {ALLOW}: {exc}")
     if not isinstance(allow, dict):
         raise SystemExit(f"landcheck: {ALLOW} must be a JSON object")
@@ -220,7 +220,7 @@ def page_integrity(base="origin/main"):
     if shown is not None:
         try:
             base_used = json.loads(shown)
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             raise SystemExit(f"landcheck: cannot read {base}:{USED}: {exc}")
         if not isinstance(base_used, list) or any(not isinstance(item, str) for item in base_used):
             raise SystemExit(f"landcheck: {base}:{USED} must be a JSON list of strings")
