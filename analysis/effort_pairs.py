@@ -237,7 +237,7 @@ def read_rows(path):
             continue
         try:
             row = json.loads(line)
-        except RecursionError as exc:
+        except (ValueError, RecursionError) as exc:
             raise ValueError(f"malformed row in {path}: {exc}") from exc
         if not isinstance(row, dict):
             raise ValueError(f"malformed row in {path}: expected a JSON object")
