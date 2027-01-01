@@ -154,8 +154,9 @@ def _recorded(text):
         except ValueError:
             continue
         if isinstance(row, dict):
-            recorded.add(_call_of(row))
-            if row.get("previous_attempt") is not None:
+            if row.get("previous_attempt") is None:
+                recorded.add(_call_of(row))
+            else:
                 rerun.add((_call_of(row), _hashable(row.get("ts"))))
     return recorded, rerun
 
