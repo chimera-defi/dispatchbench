@@ -527,3 +527,11 @@ def test_scrub_secrets_handles_5000_words_and_split_secrets_quickly():
     assert wrapped85 not in out
     assert "[REDACTED]" in out and out.endswith("happened")
     assert out.count("lorem") == 5000
+
+
+def test_scrub_secrets_handles_undecodable_secret_bytes():
+    key = "ABSK-\udcff-secret"
+    env = {"BENCH_KEY": key}
+    assert run.scrub_secrets("hello world", env) == "hello world"
+    out = run.scrub_secrets(f"x {key} y", env)
+    assert key not in out and out == "x [REDACTED] y"

@@ -80,7 +80,7 @@ def main(argv=None):
         ap.error("path must not be empty")
     if not a.label.strip():
         ap.error("label must not be empty")
-    directory = os.path.dirname(os.path.abspath(a.path)) or "."
+    directory = os.path.dirname(a.path) or "."
     try:
         _refuse_symlinked_dirs(directory)
         os.makedirs(directory, exist_ok=True)
