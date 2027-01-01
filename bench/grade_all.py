@@ -118,7 +118,7 @@ def _hashable(value):
     try:
         hash(value)
     except TypeError:
-        return repr(value)
+        return ("unhashable", repr(value))
     return value
 
 
