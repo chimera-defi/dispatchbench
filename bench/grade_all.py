@@ -114,12 +114,20 @@ def check_row(row, label, required=REQUIRED_FIELDS):
         raise SystemExit(f"cannot read cache row {label}: limit fields must be all present or all absent")
 
 
+def _hashable(value):
+    try:
+        hash(value)
+    except TypeError:
+        return repr(value)
+    return value
+
+
 def _call_of(row):
     """Identity of one call: its cache key when it has one, else the recorded instance fields."""
     key = row.get("key") if isinstance(row, dict) else None
     if isinstance(key, str) and key:
         return ("key", key)
-    return ("instance", row.get("config"), row.get("problem"), row.get("repeat"), row.get("phase"), row.get("ts"))
+    return ("instance", *(_hashable(row.get(k)) for k in ("config", "problem", "repeat", "phase", "ts")))
 
 
 def _recorded(text):
@@ -135,7 +143,7 @@ def _recorded(text):
         if isinstance(row, dict):
             recorded.add(_call_of(row))
             if row.get("previous_attempt") is not None:
-                rerun.add((_call_of(row), row.get("ts")))
+                rerun.add((_call_of(row), _hashable(row.get("ts"))))
     return recorded, rerun
 
 
@@ -144,7 +152,7 @@ APPENDIX = os.path.join(ROOT, "results", "appendix")
 
 def _cell_of(row):
     """The cell one call fills: config, phase, problem, repeat and the prompt it drew."""
-    return (row.get("config"), row.get("phase"), row.get("problem"), row.get("repeat"), row.get("prompt_sha"))
+    return tuple(_hashable(row.get(k)) for k in ("config", "phase", "problem", "repeat", "prompt_sha"))
 
 
 def appendix_calls():
@@ -162,7 +170,7 @@ def appendix_calls():
                 continue
             try:
                 text = read_regular(os.path.join(dirpath, f))
-            except OSError:
+            except (OSError, UnicodeDecodeError):
                 continue
             for line in jsonl_lines(text):
                 if not line.strip():

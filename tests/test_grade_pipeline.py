@@ -482,3 +482,17 @@ def test_main_rejects_non_string_prompt_sha_without_traceback(tmp_path, monkeypa
     monkeypatch.setattr(grade_all, "APPENDIX", str(app))
     grade_all.main([entry(prompt_sha="ps")], tmp_path / "rows.jsonl")
     assert len((tmp_path / "rows.jsonl").read_text().splitlines()) == 1
+
+
+def test_main_tolerates_malformed_recorded_identity_fields(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    app = tmp_path / "appendix"; app.mkdir()
+    (app / "bad.jsonl").write_text(json.dumps({"config": [], "prompt_sha": "ps"}) + "\n")
+    (app / "raw.jsonl").write_bytes(b"\xff\xfe\n")
+    monkeypatch.setattr(grade_all, "APPENDIX", str(app))
+    out = tmp_path / "rows.jsonl"
+    out.write_text(json.dumps({"config": [], "problem": PID}) + "\n")
+    grade_all.main([entry(key="k2", prompt_sha="ps")], out)
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert len(rows) == 2 and rows[-1]["key"] == "k2" and rows[-1]["outcome"] == "pass"
