@@ -508,3 +508,17 @@ def test_main_tolerates_non_utf8_existing_results(tmp_path, monkeypatch):
     assert out.read_bytes().startswith(b"\xff\xfe\n")
     rows = [json.loads(line) for line in out.read_bytes().splitlines()[1:]]
     assert len(rows) == 1 and rows[0]["key"] == "k2" and rows[0]["outcome"] == "pass"
+
+
+def test_appendix_rows_with_unhashable_fields_are_ignored(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    app = tmp_path / "appendix"; app.mkdir()
+    (app / "bad.jsonl").write_text(
+        json.dumps({"config": ["x"], "phase": "main", "problem": PID, "repeat": 1, "prompt_sha": "ps"}) + "\n" +
+        json.dumps({"config": "haiku-low", "phase": "main", "problem": PID, "repeat": [1], "prompt_sha": "ps"}) + "\n")
+    monkeypatch.setattr(grade_all, "APPENDIX", str(app))
+    graded = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: graded.append(code) or {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    grade_all.main([entry(key="k1", prompt_sha="ps")], out)
+    assert len(graded) == 1 and len(out.read_text().splitlines()) == 1
