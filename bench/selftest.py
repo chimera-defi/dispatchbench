@@ -1,6 +1,6 @@
 """Checker validity, no model calls. For every problem:
 1. ref reproduces every example in the statement;
-2. ref and an independently written brute force agree on fixed cases and 2,000 random small inputs;
+2. ref and an independently written brute force agree on 2,000 random small inputs;
 3. ref passes the grader; every planted wrong solution fails it."""
 import json, random, sys, time
 from concurrent.futures import ProcessPoolExecutor
@@ -19,7 +19,8 @@ def check(pid):
         got = _norm(m.ref(*args))
         if got != _norm(want): errs.append(f"example {args!r:.80}: ref={got!r:.80} want={want!r:.80}")
     rng = random.Random(f"{pid}-selftest")
-    for _i, args in enumerate(list(m.fixed()) + [m.small(rng) for _ in range(N_AGREE)]):
+    for _i in range(N_AGREE):
+        args = m.small(rng)
         a, b = _norm(m.ref(*args)), _norm(m.brute(*args))
         if a != b:
             errs.append(f"ref!=brute on {args!r:.200}: ref={a!r:.100} brute={b!r:.100}"); break

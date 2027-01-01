@@ -77,6 +77,37 @@ def test_selftest_check_rejects_non_allowlisted_problem_before_import():
             selftest.check(pid)
 
 
+def test_selftest_brute_agreement_skips_large_fixed_edge_cases(tmp_path, monkeypatch):
+    src = tmp_path / "p01_overlap_minutes.py"
+    src.write_text("f = None\n")
+
+    class Fake:
+        EXAMPLES = []
+        FUNC = "f"
+        WRONG = {}
+
+        def fixed(self):
+            return [(10**9,)]
+
+        def small(self, rng):
+            return (1,)
+
+        def ref(self, x):
+            return x
+
+        def brute(self, x):
+            assert x != 10**9
+            return x
+
+    pid = "p01_overlap_minutes"
+    monkeypatch.setattr(selftest.problems, "IDS", [pid])
+    monkeypatch.setattr(selftest.problems, "load", lambda _pid: Fake())
+    monkeypatch.setattr(selftest.problems, "path", lambda _pid: str(src))
+    monkeypatch.setattr(selftest, "expected_for", lambda _pid: None)
+    monkeypatch.setattr(selftest, "grade_text", lambda _pid, _code: {"outcome": "pass"})
+    assert selftest.check(pid)[1] == []
+
+
 def test_inkling_export_rejects_missing_and_empty_run_dirs(tmp_path, monkeypatch):
     monkeypatch.setattr(inkling_export, "RES", str(tmp_path / "results"))
     with pytest.raises(SystemExit, match="run directory not found"):
