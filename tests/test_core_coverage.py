@@ -160,6 +160,27 @@ def test_subq_probe_build_keeps_plan_questions_inside_prompt(monkeypatch, tmp_pa
     assert "40. SubQ Savant" in (tmp_path / "A.txt").read_text()
 
 
+def test_subq_probe_build_keeps_late_plan_deviation_inside_prompt(monkeypatch, tmp_path):
+    from tools import subq_probes
+    row = {"config": "a", "problem": "p", "repeat": 1, "wall_s": 1.0, "outcome": "pass", "finish_reason": None, "out_tok": 1, "error": None}
+    monkeypatch.setattr(subq_probes, "PD", str(tmp_path))
+    monkeypatch.setattr(subq_probes, "files", lambda globs: ["bench/run.py", "bench/problems/p15.py", "PLAN.md", "tools/subq_probes.py"] if globs[0] == "bench/" else [])
+    monkeypatch.setattr(subq_probes, "rows", lambda path: [row])
+    def fake_blob(paths):
+        parts = []
+        for p in paths:
+            if p == "bench/run.py": body = "CLAUDE_BUDGET_USD = 8.00" + "x" * 73000
+            elif p == "bench/problems/p15.py": body = "x" * 300000
+            elif p == "PLAN.md": body = "x" * 72551 + "40. SubQ Savant"
+            else: body = "x" * 100000
+            parts.append(f"=== FILE {p} ===\n{body}")
+        return "\n".join(parts)
+    monkeypatch.setattr(subq_probes, "blob", fake_blob)
+    subq_probes.build()
+    A = (tmp_path / "A.txt").read_text()
+    assert "CLAUDE_BUDGET_USD = 8.00" in A and "40. SubQ Savant" in A
+
+
 def test_subq_probe_build_keeps_every_log_row_when_not_truncated(monkeypatch, tmp_path):
     from tools import subq_probes
     rows = [
