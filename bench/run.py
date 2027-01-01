@@ -700,6 +700,24 @@ def _linear_pattern_hits(text, key, pattern):
     return hits
 
 
+def _span_hits_secret(span, key, pattern):
+    if not span:
+        return False
+    if pattern is _ENT:
+        plain = _entity_text(span)
+        if plain is None:
+            return False
+        plains = [plain]
+    elif pattern is _PCT:
+        raw = _percent_bytes(re.sub(r"\s+", "", span))
+        if raw is None:
+            return False
+        plains = _first_texts(raw) or [raw.decode("utf-8", "replace")]
+    else:
+        plains = [span]
+    return any(key in p or _chain_hits(p, key) for p in plains)
+
+
 def _redact_pattern(text, key, pattern):
     spans = set(_runs(text, pattern) + _region_spans(text, pattern))
     if pattern in (_B64, _B85):
@@ -731,8 +749,17 @@ def _redact_pattern(text, key, pattern):
         min_end[i] = min(hits[i][1], min_end[i + 1])
     out, pos = [], 0
     for i, (a, b) in enumerate(hits):
-        if (i and hits[i - 1][0] == a and hits[i - 1][1] < b) or min_end[i + 1] <= b or a < pos:
+        if a < pos:
+            if b > pos and _span_hits_secret(text[pos:b], key, pattern):
+                out.append("[REDACTED]"); pos = b
             continue
+        if min_end[i + 1] <= b:
+            later = min(((bb, -aa, j) for j, (aa, bb) in enumerate(hits) if j > i and bb <= b), default=None)
+            if later is not None:
+                la, j = -later[1], later[2]
+                lb = hits[j][1]
+                if not (_span_hits_secret(text[a:la], key, pattern) or _span_hits_secret(text[lb:b], key, pattern)):
+                    continue
         out.append(text[pos:a]); out.append("[REDACTED]"); pos = b
     out.append(text[pos:])
     return "".join(out)

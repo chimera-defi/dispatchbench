@@ -529,6 +529,14 @@ def test_scrub_secrets_handles_5000_words_and_split_secrets_quickly():
     assert out.count("lorem") == 5000
 
 
+def test_scrub_secrets_redacts_every_repeated_wrapped_echo():
+    key = "AB"
+    encoded = " ".join(f"&#{ord(c)};" for c in "QUI=")
+    text = " ".join([encoded, encoded])
+    out = run.redact(text, key)
+    assert encoded not in out and "[REDACTED]" in out
+
+
 def test_scrub_secrets_handles_undecodable_secret_bytes():
     key = "ABSK-\udcff-secret"
     env = {"BENCH_KEY": key}
