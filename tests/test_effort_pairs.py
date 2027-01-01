@@ -255,3 +255,15 @@ def test_manifest_rejects_positions_that_break_block_arm_first_balance():
         job["position"] = position
     with pytest.raises(ValueError, match="arm-first order is not balanced"):
         plan.validate_manifest(manifest)
+
+
+def test_validate_manifest_refuses_malformed_jobs_instead_of_crashing():
+    manifest = plan.build_manifest("opencode-go-fast")
+    broken = copy.deepcopy(manifest)
+    del broken["jobs"][5]["block"]
+    with pytest.raises(ValueError, match="malformed manifest"):
+        plan.validate_manifest(broken)
+    broken = copy.deepcopy(manifest)
+    broken["jobs"][3]["position"] = "x"
+    with pytest.raises(ValueError, match="malformed manifest"):
+        plan.validate_manifest(broken)
