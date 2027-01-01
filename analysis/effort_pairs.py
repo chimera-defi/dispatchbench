@@ -257,11 +257,21 @@ def main(argv=None):
         provider, separator, path = item.partition("=")
         if not separator or provider not in PROVIDERS:
             parser.error("--rows must be PROVIDER=JSONL")
-        supplied[provider] = read_rows(path)
+        try:
+            supplied[provider] = read_rows(path)
+        except (OSError, ValueError, RecursionError) as exc:
+            raise SystemExit(f"effort_pairs: cannot read rows {path}: {exc}") from None
     results = []
     for path in manifests:
-        manifest = json.loads(read_regular(path))
-        results.append(analyze(manifest, supplied.get(manifest["provider_name"], [])))
+        try:
+            manifest = json.loads(read_regular(path))
+        except (OSError, ValueError, RecursionError) as exc:
+            raise SystemExit(f"effort_pairs: cannot read manifest {path}: {exc}") from None
+        try:
+            provider_name = manifest["provider_name"] if isinstance(manifest, dict) else None
+            results.append(analyze(manifest, supplied.get(provider_name, [])))
+        except ValueError as exc:
+            raise SystemExit(f"effort_pairs: {exc}") from None
     print(json.dumps(results, indent=2) if args.json else render(results))
 
 
