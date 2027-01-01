@@ -196,6 +196,14 @@ def test_html_template_literal_reports_its_real_line(tmp_path):
     assert [(no, lit) for _, no, lit, _, _ in literals] == [(11, "17")]
 
 
+def test_any_pair_html_template_is_scanned(monkeypatch):
+    """The any_pair widget template must be scanned for stray literals like the other page templates."""
+    def fake(path):
+        return "<p>The run cost 17 dollars.</p>" if path.endswith("any_pair.html") else ""
+    monkeypatch.setattr(audit, "read_regular", fake)
+    assert [lit for _, _, lit, _, _ in audit.template_literals()] == ["17"]
+
+
 def test_stray_number_in_template_is_caught(tmp_path):
     allow = json.loads((ROOT / 'docs/audit_allow.json').read_text())
     for name in ('report.tmpl.md', 'page.tmpl.md', 'readme.tmpl.md', 'ergo.tmpl.md'):
