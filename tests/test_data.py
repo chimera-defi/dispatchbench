@@ -179,8 +179,8 @@ def test_page_numbers_missing_reports_deeply_nested_data_block_cleanly():
 
 
 def test_audit_reports_deeply_nested_manifest_cleanly(tmp_path, monkeypatch, capsys):
-    """A manifest that parses but is too deep to re-serialise must fail the audit, not unwind the stack."""
-    (tmp_path / "manifest.json").write_text("[" * 1000 + "]" * 1000)
+    """A manifest too deep to parse or re-serialise must fail the audit, not unwind the stack."""
+    (tmp_path / "manifest.json").write_text("[" * 100000 + "]" * 100000)
     monkeypatch.setattr(audit, "RES", str(tmp_path))
     with pytest.raises(SystemExit) as exc:
         audit.main()
