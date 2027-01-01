@@ -16,6 +16,7 @@ _, jobs_path, work_dir = sys.argv[:3]
 
 
 _SCRUBBER = None
+_SCRUB_ENV = dict(os.environ)
 
 
 def _scrub(text):
@@ -30,7 +31,7 @@ def _scrub(text):
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             _SCRUBBER = mod.scrub_secrets
-        return _SCRUBBER(text)
+        return _SCRUBBER(text, environ=_SCRUB_ENV)
     except Exception:
         return text
 
@@ -311,6 +312,65 @@ def preload(jobs):
         os.remove(warm)
 
 
+def _confined_command():
+    """Re-enter this runner inside bubblewrap before any candidate code is loaded."""
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        raise SystemExit("bubblewrap (bwrap) is required to run untrusted candidate code")
+    py = os.path.realpath(sys.executable)
+    script = os.path.realpath(__file__)
+    jobs = os.path.realpath(jobs_path)
+    work = os.path.realpath(work_dir)
+    envscript = os.path.realpath(os.path.join(os.path.dirname(script), "sandbox_env.py"))
+    args = [bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--dev", "/dev", "--proc", "/proc"]
+    mounted = set()
+    def ro(path):
+        if os.path.exists(path) and path not in mounted:
+            args.extend(["--ro-bind", path, path])
+            mounted.add(path)
+    for path in ("/usr", "/lib", "/lib64", "/bin"):
+        ro(path)
+    base = os.path.realpath(sys.base_prefix)
+    if not (base == "/usr" or base.startswith("/usr/")):
+        ro(base)
+    covered = [root for root in ("/usr", base) if os.path.isdir(root)]
+    def inside(path):
+        return any(os.path.commonpath((path, root)) == root for root in covered)
+    args.extend(["--tmpfs", "/tmp"])
+    for path in (py, script, envscript, jobs):
+        if not inside(path):
+            ro(path)
+    args.extend(["--bind", work, work, "--chdir", work])
+    return args + [py, "-I", script, jobs, work]
+
+
+def confine():
+    if os.environ.get("DISPATCHBENCH_BATCH_SCRUBBED") == "1":
+        here = os.path.dirname(os.path.abspath(__file__))
+        spec = importlib.util.spec_from_file_location("_batch_confine_sandbox_env", os.path.join(here, "sandbox_env.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        clean = mod.sandbox_env()
+        clean["DISPATCHBENCH_BATCH_CONFINED"] = os.environ.get("DISPATCHBENCH_BATCH_CONFINED", "1")
+        clean["DISPATCHBENCH_BATCH_SCRUBBED"] = "1"
+        os.environ.clear()
+        os.environ.update(clean)
+        return
+    here = os.path.dirname(os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location("_batch_confine_sandbox_env", os.path.join(here, "sandbox_env.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    env = mod.sandbox_env()
+    env["DISPATCHBENCH_BATCH_SCRUBBED"] = "1"
+    if os.environ.get("DISPATCHBENCH_BATCH_CONFINED") != "1":
+        env["DISPATCHBENCH_BATCH_CONFINED"] = "1"
+        cmd = _confined_command()
+        os.execvpe(cmd[0], cmd, env)
+    env["DISPATCHBENCH_BATCH_CONFINED"] = "1"
+    py = os.path.realpath(sys.executable)
+    os.execvpe(py, [py, "-I", os.path.realpath(__file__)] + sys.argv[1:], env)
+
+
 def main():
     with open(jobs_path) as f:
         jobs = json.load(f)
@@ -371,4 +431,5 @@ def main():
     sys.stdout.write("\n")
 
 
+confine()
 main()
