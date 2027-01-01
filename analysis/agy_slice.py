@@ -5,6 +5,7 @@ The first agy runs stopped on a 429 quota error with uneven repeats, so the olde
 import argparse
 import glob
 import json
+import math
 import os
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,8 +62,9 @@ def _check_row(d, rel):
             raise SystemExit(f"agy_slice: bad cache row {rel}: repeat must be an integer")
     else:
         for k in ("in_tok", "out_tok", "reasoning_tok", "wall_s"):
-            if not isinstance(d.get(k), (int, float)) or isinstance(d.get(k), bool):
-                raise SystemExit(f"agy_slice: bad cache row {rel}: {k} must be a number")
+            v = d.get(k)
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+                raise SystemExit(f"agy_slice: bad cache row {rel}: {k} must be a finite number")
     return nxt
 
 
