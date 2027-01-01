@@ -295,6 +295,16 @@ def test_unregistered_runs_rejects_rows_without_config_or_pipeline(tmp_path):
         configs.unregistered_runs(str(tmp_path))
 
 
+def test_unregistered_runs_rejects_undecodable_or_deeply_nested_rows(tmp_path):
+    bad = tmp_path / "2026-12-05-ghost-function.jsonl"
+    bad.write_bytes(b"\xff\xfe\n")
+    with pytest.raises(SystemExit, match="cannot read results/2026-12-05-ghost-function.jsonl"):
+        configs.unregistered_runs(str(tmp_path))
+    bad.write_text("[" * 100000 + "1" + "]" * 100000 + "\n")
+    with pytest.raises(SystemExit, match="2026-12-05-ghost-function.jsonl:1: invalid JSON row"):
+        configs.unregistered_runs(str(tmp_path))
+
+
 def test_run_file_in_subdirectory_cannot_hide_a_config(tmp_path):
     nested = tmp_path / "appendix"
     nested.mkdir()
