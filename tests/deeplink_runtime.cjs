@@ -1,10 +1,21 @@
 // R6: exercise actual shipped HTML and navigation in Chrome, without remote scripts.
-const path=require('path'),assert=require('assert');
+const path=require('path'),fs=require('fs'),os=require('os'),assert=require('assert');
 const {pathToFileURL}=require('url');
 const {chromium}=require('playwright');
+function chromePath(){
+ const candidates=[process.env.CHROME_PATH,'/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'];
+ for(const dir of [path.join(os.homedir(),'.cache/ms-playwright'),process.env.PLAYWRIGHT_BROWSERS_PATH]){
+  if(!dir||!fs.existsSync(dir))continue;
+  for(const entry of fs.readdirSync(dir).filter(n=>n.startsWith('chromium-')).sort().reverse())
+   for(const sub of ['chrome-linux64/chrome','chrome-linux/chrome'])candidates.push(path.join(dir,entry,sub));
+ }
+ return candidates.find(p=>p&&fs.existsSync(p));
+}
 (async()=>{
  const base=pathToFileURL(path.resolve('results/report/page.html')).href;
- const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ const executablePath=chromePath();
+ if(!executablePath)throw new Error('Chrome executable not found');
+ const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
  try{
   for(const width of [1280,390]){
    const context=await browser.newContext({viewport:{width,height:900}});

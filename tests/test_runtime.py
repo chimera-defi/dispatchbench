@@ -230,7 +230,9 @@ const run = new AsyncFunction('args', 'agent', 'phase', 'log', 'parallel', src);
 
 def test_deep_links_in_chrome():
     found = [os.environ.get('NODE_PATH', ''), str(ROOT / 'node_modules')]
-    found += sorted(glob.glob(os.path.expanduser('~/.npm/_npx/*/node_modules')), key=os.path.getmtime, reverse=True)
+    caches = {os.path.expanduser('~/.npm'), os.environ.get('npm_config_cache', '')}
+    npx = [p for c in sorted(caches) if c for p in glob.glob(os.path.join(c, '_npx', '*', 'node_modules'))]
+    found += sorted(npx, key=os.path.getmtime, reverse=True)
     path = os.pathsep.join(d for d in found if d and (d == found[0] or os.path.isdir(os.path.join(d, 'playwright'))))
     out = node('tests/deeplink_runtime.cjs', timeout=300, env={**os.environ, 'NODE_PATH': path})
     assert 'deep links:' in out

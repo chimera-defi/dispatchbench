@@ -128,6 +128,18 @@ def page_numbers_missing(page, allow):
     return [f"page: number {n} is visible but not in the embedded data block" for n in sorted(out)]
 
 
+def _json_too_deep(value, limit=500):
+    stack = [(value, 0)]
+    while stack:
+        item, depth = stack.pop()
+        if depth > limit: return True
+        if isinstance(item, dict):
+            stack.extend((v, depth + 1) for v in item.values())
+        elif isinstance(item, list):
+            stack.extend((v, depth + 1) for v in item)
+    return False
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args([] if argv is None else argv)
@@ -140,6 +152,8 @@ def main(argv=None):
         checked += 1
         try:
             current = json.loads(read_regular(have_manifest))
+            if _json_too_deep(current) or _json_too_deep(man):
+                raise RecursionError
             differs = json.dumps(current, indent=1) != json.dumps(man, indent=1)
         except RecursionError:
             fails.append("manifest: results/manifest.json is nested too deeply to compare")
