@@ -4,6 +4,8 @@ import re
 import stat
 from pathlib import Path
 
+import pytest
+
 from analysis import docs_index
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,3 +123,13 @@ def test_rewrite_drops_privilege_bits_but_keeps_rwx(tmp_path, monkeypatch, capsy
     os.chmod(doc, 0o600)
     docs_index.main([])
     assert stat.S_IMODE(os.stat(doc).st_mode) == 0o600
+
+
+def test_render_refuses_symlinked_generated_doc(tmp_path, monkeypatch):
+    victim = tmp_path / "victim.md"
+    victim.write_text("SECRET\n<!-- generated:index begin (python3 -m analysis.docs_index; do not edit) -->\nOLD\n<!-- generated:index end -->\n")
+    link = tmp_path / "page.md"
+    link.symlink_to(victim)
+    monkeypatch.setattr(docs_index, "BLOCKS", {str(link): {"index": lambda: "NEW"}})
+    with pytest.raises(SystemExit, match="cannot read"):
+        docs_index.render(str(link))
