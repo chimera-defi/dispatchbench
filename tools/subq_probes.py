@@ -174,7 +174,7 @@ def spent():
                 raise SystemExit(f"subq_probes: malformed row in {OUT}: expected a JSON object")
             try:
                 total += run.subq_cost_of(row)
-            except (TypeError, KeyError, AttributeError, ValueError, OverflowError) as exc:
+            except (TypeError, KeyError, AttributeError, ValueError, OverflowError, RecursionError) as exc:
                 raise SystemExit(f"subq_probes: malformed row in {OUT}: {type(exc).__name__}: {exc}")
     return total
 
