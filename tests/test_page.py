@@ -515,6 +515,17 @@ def test_ergo_recompute_rejects_missing_or_malformed_inputs(tmp_path, monkeypatc
         er.main([])
 
 
+def test_ergo_recompute_rejects_rerun_cells_that_are_not_the_cut_cells(tmp_path, monkeypatch):
+    import json
+    from tools import ergo_recompute as er
+    rows = er.load(er.NEW)
+    bad = tmp_path / "rerun.jsonl"
+    bad.write_text("".join(json.dumps(r) + "\n" for r in rows if (r["problem"], r["repeat"]) != ("p15_paint_erase", 4)))
+    monkeypatch.setattr(er, "NEW", str(bad))
+    with pytest.raises(SystemExit, match="rerun cells do not match"):
+        er.main([])
+
+
 def test_ergo_recompute_cut_rows_are_not_counted_as_wrong_or_crash():
     from tools import ergo_recompute as er
     base = {"wall_s": 10.0, "out_tok": 100, "cost_usd": 0.01, "in_tok": 10}
