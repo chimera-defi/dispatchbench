@@ -90,7 +90,7 @@ def build():
     os.makedirs(PD, exist_ok=True)
     code = files(["bench/", "analysis/", "tools/", "tests/", "Makefile", "README.md"])
     docs = files(["PLAN.md", "docs/"]); docs = [p for p in docs if p.endswith((".md", ".json")) and "dataset" not in p and os.path.getsize(os.path.join(ROOT, p)) < 300000]
-    A = blob([c for c in code if c.startswith("bench/")] + ["PLAN.md"] + [c for c in code if c.startswith("tools/")]); budget = 440_000  # bench/ then PLAN.md before tools so its later deviations stay inside the budget
+    A = blob([c for c in code if c == "bench/run.py"] + ["PLAN.md"] + [c for c in code if c.startswith("bench/") and c != "bench/run.py"] + [c for c in code if c.startswith("tools/")]); budget = 440_000  # the files the questions ask about first so truncation keeps their answers
     A = A[:budget]
     qA = ["What is the value of CLAUDE_BUDGET_USD in bench/run.py (a number)?", "Which PLAN.md deviation number covers the SubQ Savant 1.4 test (an integer)?",
           "In bench/run.py what is the maximum output cap for model us.amazon.ergo-1.0 in BEDROCK_MAX_OUT (an integer)?"]
