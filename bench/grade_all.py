@@ -105,6 +105,8 @@ def check_row(row, label, required=REQUIRED_FIELDS):
         raise SystemExit(f"cannot read cache row {label}: repeat must be an integer")
     if row.get("error") is not None and not isinstance(row["error"], str):
         raise SystemExit(f"cannot read cache row {label}: error must be a string or null")
+    if row.get("prompt_sha") is not None and not isinstance(row["prompt_sha"], str):
+        raise SystemExit(f"cannot read cache row {label}: prompt_sha must be a string")
     if row.get("previous_attempt") is not None and not isinstance(row["previous_attempt"], dict):
         raise SystemExit(f"cannot read cache row {label}: previous_attempt must be an object or null")
     limit_fields = ("sonnet_s", "haiku_s", "limit_s", "within_limit")
@@ -172,7 +174,7 @@ def appendix_calls():
                 if not isinstance(row, dict):
                     continue
                 calls.add(_call_of(row))
-                if row.get("prompt_sha"):
+                if isinstance(row.get("prompt_sha"), str) and row["prompt_sha"]:
                     cells.add(_cell_of(row))
     return calls, cells
 
