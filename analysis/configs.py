@@ -279,9 +279,28 @@ def _main_keys():
     for source in ("main", "grok-repo"):
         for name in SOURCES[source]:
             path = os.path.join(root, "results", name)
-            if os.path.exists(path):
-                rows = jsonl_lines(read_regular(path))
-                keys.update((source, json.loads(line)["config"]) for line in rows)
+            if not os.path.exists(path):
+                continue
+            try:
+                text = read_regular(path)
+            except OSError as exc:
+                raise SystemExit(f"configs: cannot read results/{name}: {exc}")
+            for no, line in enumerate(jsonl_lines(text), 1):
+                if not line.strip(): continue
+                try: r = json.loads(line)
+                except ValueError as exc:
+                    raise SystemExit(f"configs: results/{name}:{no}: invalid JSON row: {exc}")
+                if not isinstance(r, dict):
+                    raise SystemExit(f"configs: results/{name}:{no}: invalid JSON row: expected a JSON object")
+                if "config" in r:
+                    cfg = r["config"]
+                elif isinstance(r.get("pipeline"), str) and r["pipeline"].strip():
+                    cfg = f"pipeline {r['pipeline']}"
+                else:
+                    raise SystemExit(f"configs: results/{name}:{no}: invalid JSON row: missing config or pipeline")
+                if not isinstance(cfg, str) or not cfg:
+                    raise SystemExit(f"configs: results/{name}:{no}: invalid JSON row: config must be a non-empty string")
+                keys.add((source, cfg))
     return keys
 
 
