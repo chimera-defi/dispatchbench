@@ -85,8 +85,12 @@ def stored_key(data):
 
 def with_key(data, key):
     """The PNG plus a tEXt chunk naming the input key it was drawn from."""
+    if len(data) < 12:
+        raise ValueError("truncated PNG")
     (ihdr_ln,) = struct.unpack(">I", data[8:12])
     ihdr_end = 8 + 12 + ihdr_ln
+    if ihdr_end > len(data):
+        raise ValueError("truncated PNG")
     body = KEYWORD + b"\x00" + key.encode()
     chunk = struct.pack(">I", len(body)) + b"tEXt" + body
     chunk += struct.pack(">I", zlib.crc32(b"tEXt" + body) & 0xFFFFFFFF)
@@ -121,7 +125,10 @@ def build():
         data = open(png, "rb").read()
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
         print("og.png: Chrome produced no PNG; kept the existing file"); return 0
-    data = with_key(data, key)
+    try:
+        data = with_key(data, key)
+    except ValueError as exc:
+        print("og.png: Chrome produced no valid PNG; kept the existing file:", str(exc)[-200:]); return 0
     if len(data) > MAX_BYTES:
         print(f"og.png: {len(data):,} bytes is over {MAX_BYTES:,}; kept the existing file"); return 1
     write_file_atomic(OUT, data, mode=0o644)
