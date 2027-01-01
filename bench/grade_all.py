@@ -130,6 +130,19 @@ def _call_of(row):
     return ("instance", *(_hashable(row.get(k)) for k in ("config", "problem", "repeat", "phase", "ts")))
 
 
+def _read_existing(path):
+    try:
+        return read_regular(path)
+    except UnicodeDecodeError:
+        pass
+    except OSError:
+        return ""
+    try:
+        return read_regular(path, binary=True).decode("utf-8", "surrogateescape")
+    except OSError:
+        return ""
+
+
 def _recorded(text):
     recorded = set()
     rerun = set()
@@ -210,10 +223,7 @@ def main(entries, output=None):
         check_row(e, "entry", required=("ts", "config", "problem"))
     entries = sorted(entries, key=lambda e: (e["ts"] or "", e["config"]))
     output = output or OUT
-    try:
-        existing = read_regular(output)
-    except OSError:
-        existing = ""
+    existing = _read_existing(output)
     recorded, rerun_recorded = _recorded(existing)
     appendix_calls_seen, appendix_cells = appendix_calls()
     kept = []
@@ -267,10 +277,7 @@ def main(entries, output=None):
         row.update(rung=m.RUNG, outcome=g["outcome"], passed=g["outcome"] == "pass", grade_detail=g.get("detail"), code_lines=code.count("\n"))
         rows.append(scrub_data(row))
     output = output or OUT
-    try:
-        existing = read_regular(output)
-    except OSError:
-        existing = ""
+    existing = _read_existing(output)
     write_rows(output, jsonl_lines(existing) + [json.dumps(r) + "\n" for r in rows])
     print(f"graded {len(rows)} calls -> {os.path.relpath(output, ROOT)}")
 

@@ -496,3 +496,15 @@ def test_main_tolerates_malformed_recorded_identity_fields(tmp_path, monkeypatch
     grade_all.main([entry(key="k2", prompt_sha="ps")], out)
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert len(rows) == 2 and rows[-1]["key"] == "k2" and rows[-1]["outcome"] == "pass"
+
+
+def test_main_tolerates_non_utf8_existing_results(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    monkeypatch.setattr(grade_all, "APPENDIX", tmp_path / "no-appendix")
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    out.write_bytes(b"\xff\xfe\n")
+    grade_all.main([entry(key="k2")], out)
+    assert out.read_bytes().startswith(b"\xff\xfe\n")
+    rows = [json.loads(line) for line in out.read_bytes().splitlines()[1:]]
+    assert len(rows) == 1 and rows[0]["key"] == "k2" and rows[0]["outcome"] == "pass"

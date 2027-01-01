@@ -231,7 +231,7 @@ def write_rows(path, lines):
 
     try:
         _refuse_symlinked_dirs(os.path.dirname(path) or ".")
-        with open(path, "a+", opener=no_follow) as f:
+        with open(path, "a+", errors="surrogateescape", opener=no_follow) as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
             old = f.readlines()
