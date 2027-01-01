@@ -73,7 +73,7 @@ def extract(text):
 
 # Grades are cached by (problem file, code), not by grader source. If the grader changes, these hashes stop matching
 # and cached grades are refused rather than silently reused; regrade with an empty cache/grades/ and update the hashes.
-GRADER_SHA = {"grade.py": "b383c16bbc7baa430145087ecf5776f57c10e8f35fa241f83995005e486082dd",
+GRADER_SHA = {"grade.py": "cf02eebd46592e5f896c0653a36b15699093be690ba9d0409d1884092005f16c",
               "sandbox_env.py": "9b1b11c88c98f970ed7afd1432617fc3ded19de2e37187deef42555949f34281",
               "sandbox_exec.py": "9e78f6cedbfa34df70b3fe0e00fb99358b3bb6317cfa1eba1f3722bb0ea24ec1"}
 
@@ -233,8 +233,9 @@ def main(entries, output=None):
         if e.get("previous_attempt") is None and (_call_of(e) in recorded or _call_of(e) in appendix_calls_seen
                                                   or _cell_of(e) in appendix_cells):
             continue
-        recorded.add(_call_of(e))
-        if e.get("previous_attempt") is not None:
+        if e.get("previous_attempt") is None:
+            recorded.add(_call_of(e))
+        else:
             rerun_recorded.add((_call_of(e), e.get("ts")))
         kept.append(e)
     entries = kept

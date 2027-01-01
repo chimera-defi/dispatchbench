@@ -26,6 +26,8 @@ for(const [config,token] of [
  const rows=exp.rows.filter(r=>r.config===config);assert(rows.length,config);
  for(const r of rows)for(const facet of ['vendor','model'])assert.equal(h.colour(r,facet),`var(--data-${token})`,`${config}/${facet}`);
 }
+assert.equal(h.colour({...exp.rows[0],effort:'low'},'effort'),'var(--data-effort-low)');
+assert.equal(h.colour({...exp.rows[0],effort:'x"><image href="missing" onerror="alert(1)">'},'effort'),'var(--data-other)');
 for(const width of [760,350]){element('ex-chart').clientWidth=width;
  for(const set of exp.sets){h.st.set=set.id;h.st.off.clear();
   for(const quota of [false,true]){h.st.quota=quota;
