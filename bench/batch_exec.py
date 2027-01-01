@@ -16,6 +16,7 @@ _, jobs_path, work_dir = sys.argv[:3]
 
 
 _SCRUBBER = None
+_SCRUB_ENV = dict(os.environ)
 
 
 def _scrub(text):
@@ -30,7 +31,7 @@ def _scrub(text):
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             _SCRUBBER = mod.scrub_secrets
-        return _SCRUBBER(text)
+        return _SCRUBBER(text, environ=_SCRUB_ENV)
     except Exception:
         return text
 
@@ -344,12 +345,30 @@ def _confined_command():
 
 
 def confine():
-    if os.environ.get("DISPATCHBENCH_BATCH_CONFINED") == "1":
+    if os.environ.get("DISPATCHBENCH_BATCH_SCRUBBED") == "1":
+        here = os.path.dirname(os.path.abspath(__file__))
+        spec = importlib.util.spec_from_file_location("_batch_confine_sandbox_env", os.path.join(here, "sandbox_env.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        clean = mod.sandbox_env()
+        clean["DISPATCHBENCH_BATCH_CONFINED"] = os.environ.get("DISPATCHBENCH_BATCH_CONFINED", "1")
+        clean["DISPATCHBENCH_BATCH_SCRUBBED"] = "1"
+        os.environ.clear()
+        os.environ.update(clean)
         return
-    cmd = _confined_command()
-    env = dict(os.environ)
+    here = os.path.dirname(os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location("_batch_confine_sandbox_env", os.path.join(here, "sandbox_env.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    env = mod.sandbox_env()
+    env["DISPATCHBENCH_BATCH_SCRUBBED"] = "1"
+    if os.environ.get("DISPATCHBENCH_BATCH_CONFINED") != "1":
+        env["DISPATCHBENCH_BATCH_CONFINED"] = "1"
+        cmd = _confined_command()
+        os.execvpe(cmd[0], cmd, env)
     env["DISPATCHBENCH_BATCH_CONFINED"] = "1"
-    os.execvpe(cmd[0], cmd, env)
+    py = os.path.realpath(sys.executable)
+    os.execvpe(py, [py, "-I", os.path.realpath(__file__)] + sys.argv[1:], env)
 
 
 def main():

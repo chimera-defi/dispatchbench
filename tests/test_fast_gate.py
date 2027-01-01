@@ -6,6 +6,7 @@ import pytest
 
 from analysis import fast_gate
 from bench import problems
+from bench.sandbox_env import sandbox_env
 
 
 def test_visible_batch_kills_background_children_on_normal_exit(tmp_path):
@@ -65,7 +66,7 @@ def test_batch_exec_does_not_signal_reaped_child_when_group_is_gone(tmp_path):
         "runpy.run_path(script, run_name='__main__')\n"
         f"open({str(marker)!r}, 'w').write(repr(recorded))\n"
     )
-    env = dict(os.environ, DISPATCHBENCH_BATCH_CONFINED="1")
+    env = dict(sandbox_env(), DISPATCHBENCH_BATCH_CONFINED="1", DISPATCHBENCH_BATCH_SCRUBBED="1")
     r = subprocess.run([sys.executable, "-I", str(wrapper), str(jobs), str(work)], capture_output=True, text=True, check=True, env=env)
     assert json.loads(r.stdout)[0]["status"] == "ok"
     assert marker.read_text() == "[]"
