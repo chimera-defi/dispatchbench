@@ -102,3 +102,13 @@ def test_symlinked_parent_directory_is_refused(tmp_path):
     assert colours.check_file(link / 'clean.css') == [f'{link / "clean.css"}: refusing symlink']
     run = subprocess.run([sys.executable, str(ROOT / 'tools/check_colours.py'), str(link / 'clean.css')], capture_output=True, text=True)
     assert run.returncode == 1 and 'refusing symlink' in run.stdout
+
+
+def test_symlinked_parent_with_dotdot_is_refused(tmp_path):
+    real = tmp_path / 'real'
+    real.mkdir()
+    (real / 'victim.css').write_text('.x{color:#123456}')
+    link = tmp_path / 'link'
+    link.symlink_to(real, target_is_directory=True)
+    tricky = link / '..' / 'real' / 'victim.css'
+    assert colours.check_file(tricky) == [f'{tricky}: refusing symlink']

@@ -100,9 +100,26 @@ def read_regular(path):
             os.close(fd)
 
 
+def has_symlink(path):
+    p = os.fspath(path)
+    p = p if os.path.isabs(p) else os.path.join(os.getcwd(), p)
+    drive, tail = os.path.splitdrive(p)
+    acc = drive + os.sep
+    for part in tail.split(os.sep):
+        if not part or part == '.':
+            continue
+        if part == '..':
+            acc = os.path.dirname(acc)
+            continue
+        acc = os.path.join(acc, part)
+        if os.path.islink(acc):
+            return True
+    return False
+
+
 def check_file(path):
     path = Path(path)
-    if path.is_symlink():
+    if has_symlink(path):
         return [f'{path}: refusing symlink']
     resolved = path.resolve()
     if resolved != Path(os.path.abspath(path)):
