@@ -292,12 +292,12 @@ def problems():
 
 
 def _write_mode(path):
-    """Keep an existing regular file's own permissions when rewriting it; a fresh file gets 0o644."""
+    """Keep an existing regular file's own rwx permissions, privilege bits dropped, when rewriting it; a fresh file gets 0o644."""
     try:
         st = os.lstat(path)
     except OSError:
         return 0o644
-    return stat.S_IMODE(st.st_mode) if stat.S_ISREG(st.st_mode) else 0o644
+    return (stat.S_IMODE(st.st_mode) & 0o777) if stat.S_ISREG(st.st_mode) else 0o644
 
 
 def main(argv=None):

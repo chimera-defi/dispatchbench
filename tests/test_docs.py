@@ -1,6 +1,7 @@
 """The hand-written docs stay in line with the tree: generated index blocks, the PLAN ledger, and commands that exist."""
 import os
 import re
+import stat
 from pathlib import Path
 
 from analysis import docs_index
@@ -96,3 +97,17 @@ def test_entries_skip_symlinked_results_and_reruns_roots(tmp_path, monkeypatch):
     monkeypatch.setattr(docs_index, "ROOT", str(root))
     monkeypatch.setattr(docs_index, "RES", str(root / "results"))
     assert docs_index.entries() == []
+
+
+def test_rewrite_drops_privilege_bits_but_keeps_rwx(tmp_path, monkeypatch, capsys):
+    doc = tmp_path / "page.md"
+    doc.write_text("<!-- generated:index begin (python3 -m analysis.docs_index; do not edit) -->\nOLD\n<!-- generated:index end -->\n")
+    os.chmod(doc, 0o4644)
+    monkeypatch.setattr(docs_index, "BLOCKS", {str(doc): {"index": lambda: "NEW"}})
+    docs_index.main([])
+    capsys.readouterr()
+    assert doc.read_text() == "<!-- generated:index begin (python3 -m analysis.docs_index; do not edit) -->\nNEW\n<!-- generated:index end -->\n"
+    assert stat.S_IMODE(os.stat(doc).st_mode) == 0o644
+    os.chmod(doc, 0o600)
+    docs_index.main([])
+    assert stat.S_IMODE(os.stat(doc).st_mode) == 0o600
