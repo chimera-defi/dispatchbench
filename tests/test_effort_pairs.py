@@ -281,3 +281,13 @@ def test_missing_cost_is_unmeasured_and_unhashable_job_id_is_rejected():
     row["job_id"] = []
     with pytest.raises(ValueError, match="unknown or malformed job receipt"):
         effort_pairs.validate_row(row, manifest)
+
+
+def test_read_rows_rejects_deeply_nested_and_non_object_rows(tmp_path):
+    bad = tmp_path / "rows.jsonl"
+    bad.write_text("[" * 50000 + "1" + "]" * 50000 + "\n")
+    with pytest.raises(ValueError, match="malformed row"):
+        effort_pairs.read_rows(bad)
+    bad.write_text("[1, 2]\n")
+    with pytest.raises(ValueError, match="expected a JSON object"):
+        effort_pairs.read_rows(bad)
