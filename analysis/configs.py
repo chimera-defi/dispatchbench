@@ -386,13 +386,13 @@ def unregistered_runs(res_dir):
         path = os.path.join(res_dir, f)
         try:
             text = read_regular(path)
-        except OSError as exc:
+        except (OSError, UnicodeDecodeError) as exc:
             raise SystemExit(f"configs: cannot read results/{f}: {exc}")
         seen = set()
         for no, line in enumerate(jsonl_lines(text), 1):
             if not line.strip(): continue
             try: r = json.loads(line)
-            except ValueError as exc:
+            except (ValueError, RecursionError) as exc:
                 raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: {exc}")
             if not isinstance(r, dict):
                 raise SystemExit(f"configs: results/{f}:{no}: invalid JSON row: expected a JSON object")
