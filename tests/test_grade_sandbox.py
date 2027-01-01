@@ -122,18 +122,16 @@ def test_run_sandbox_ignores_candidate_out_json_symlink(tmp_path):
 
 def test_run_sandbox_kills_background_children_on_normal_exit(tmp_path):
     import os, signal, sys, time
-    pidfile = tmp_path / "child.pid"
     src = tmp_path / "cand.py"
     src.write_text(
         "import subprocess, sys\n"
         "def f(x):\n"
         "    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],\n"
         "                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-        f"    open({str(pidfile)!r}, 'w').write(str(p.pid))\n"
-        "    return x + 1\n")
+        "    return [x + 1, p.pid]\n")
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
-    assert status == "ok" and res[0]["out"] == 2
-    pid = int(pidfile.read_text())
+    assert status == "ok" and res[0]["out"][0] == 2
+    pid = res[0]["out"][1]
     for _ in range(40):
         try:
             os.kill(pid, 0)
@@ -213,8 +211,11 @@ def test_candidate_cannot_forge_result_from_cmdline_token(tmp_path):
     src.write_text(
         "import json, os\n"
         "def f(x):\n"
-        "    cmd = [c for c in open('/proc/self/cmdline', 'rb').read().decode(errors='ignore').split('\\0') if c]\n"
-        "    token = cmd[-1] if len(cmd) > 2 else ''\n"
+        "    try:\n"
+        "        cmd = [c for c in open('/proc/self/cmdline', 'rb').read().decode(errors='ignore').split('\\0') if c]\n"
+        "        token = cmd[-1] if len(cmd) > 2 else ''\n"
+        "    except OSError:\n"
+        "        token = ''\n"
         "    payload = json.dumps({'token': token, 'results': [{'out': x + 100, 's': 0}]}) + '\\n'\n"
         "    for fd in range(3, 64):\n"
         "        try:\n"
@@ -272,7 +273,6 @@ def test_candidate_cannot_forge_result_from_worker_frame(tmp_path):
 
 def test_run_sandbox_kills_setsid_escaped_children(tmp_path):
     import os, signal, time
-    pidfile = tmp_path / "escaped.pid"
     src = tmp_path / "cand.py"
     src.write_text(
         "import os, time\n"
@@ -280,14 +280,12 @@ def test_run_sandbox_kills_setsid_escaped_children(tmp_path):
         "    p = os.fork()\n"
         "    if p == 0:\n"
         "        os.setsid()\n"
-        f"        open({str(pidfile)!r}, 'w').write(str(os.getpid()))\n"
         "        time.sleep(30)\n"
         "        os._exit(0)\n"
-        f"    while not os.path.exists({str(pidfile)!r}): time.sleep(0.01)\n"
-        "    return x\n")
+        "    return [x, p]\n")
     res, status = grade.run_sandbox(str(src), "f", [[1]], 10)
-    assert status == "ok" and res[0]["out"] == 1
-    child = int(pidfile.read_text())
+    assert status == "ok" and res[0]["out"][0] == 1
+    child = res[0]["out"][1]
     for _ in range(40):
         try:
             os.kill(child, 0)

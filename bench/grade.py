@@ -3,7 +3,7 @@
 Outcomes: pass | wrong | timeout | crash | no_code. Cases are generated from a fixed seed per problem.
 Small cases (fixed + 300 random) run in one sandbox process; each large case runs in its own process with
 limit max(2 s, 10 x reference time measured in the same sandbox)."""
-import ctypes, hashlib, json, math, os, random, re, resource, select, signal, subprocess, sys, tempfile, time
+import ctypes, hashlib, json, math, os, random, re, resource, select, shutil, signal, subprocess, sys, tempfile, time
 
 from bench import problems
 from bench.fsutil import read_regular
@@ -129,6 +129,43 @@ def _finish_payload(rfd, buf, timeout=0.2):
     return line
 
 
+def _confined_command(src_path, func, cp, op, wfd, cwd):
+    """Run the grader in an empty mount namespace and a private network namespace.
+
+    Candidate code is untrusted.  Besides the case directory it sees only the
+    interpreter, sandbox_exec.py and the candidate file; the host home, /etc,
+    /proc and the network are not available inside bubblewrap.
+    """
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        raise SystemExit("bubblewrap (bwrap) is required to grade untrusted candidate code")
+    py = os.path.realpath(sys.executable)
+    exec_path = os.path.realpath(EXEC)
+    src_real = os.path.realpath(src_path)
+    cwd = os.path.realpath(cwd)
+    args = [bwrap, "--unshare-user", "--unshare-ipc", "--unshare-net", "--unshare-uts", "--unshare-cgroup",
+            "--die-with-parent", "--new-session", "--dev", "/dev"]
+    mounted = set()
+    def ro(path):
+        if os.path.exists(path) and path not in mounted:
+            args.extend(["--ro-bind", path, path])
+            mounted.add(path)
+    for path in ("/usr", "/lib", "/lib64", "/bin"):
+        ro(path)
+    base = os.path.realpath(sys.base_prefix)
+    if not (base == "/usr" or base.startswith("/usr/")):
+        ro(base)
+    covered = [root for root in ("/usr", base) if os.path.isdir(root)]
+    def inside(path):
+        return any(os.path.commonpath((path, root)) == root for root in covered)
+    args.extend(["--tmpfs", "/tmp"])
+    for path in (py, exec_path, src_real):
+        if not inside(path):
+            ro(path)
+    args.extend(["--bind", cwd, cwd, "--chdir", cwd])
+    return args + [py, "-I", exec_path, src_real, func, cp, op, str(wfd)]
+
+
 def run_sandbox(src_path, func, cases, wall_s):
     """Returns (results | None, status) where status is ok | timeout | crash:<detail>.
 
@@ -149,7 +186,7 @@ def run_sandbox(src_path, func, cases, wall_s):
             prior = _child_pids()
             token = os.urandom(16).hex()
             rusage0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-            p = subprocess.Popen([sys.executable, "-I", EXEC, src_path, func, cp, op, str(wfd)], cwd=d, env=sandbox_env(),
+            p = subprocess.Popen(_confined_command(src_path, func, cp, op, wfd, d), cwd=d, env=sandbox_env(),
                                  stdin=subprocess.PIPE, stdout=so, stderr=se, text=True,
                                  preexec_fn=_limits(wall_s), start_new_session=True, pass_fds=(wfd,))
             try:

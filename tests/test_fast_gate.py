@@ -1,6 +1,5 @@
 """The batched visible check must not leave candidate background processes running."""
-import os
-import signal
+import subprocess
 import time
 
 import pytest
@@ -11,34 +10,20 @@ from bench import problems
 
 def test_visible_batch_kills_background_children_on_normal_exit(tmp_path):
     pid = "p01_overlap_minutes"
-    pidfile = tmp_path / "child.pid"
+    token = f"visible-batch-{time.time_ns()}"
     code = (
         "import subprocess, sys\n"
-        "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],\n"
+        f"p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60) #{token}'],\n"
         "                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-        f"open({str(pidfile)!r}, 'w').write(str(p.pid))\n"
         f"def {problems.load(pid).FUNC}(*args):\n"
         "    return None\n")
     fast_gate._visible_batch([(pid, code)])
-    child = int(pidfile.read_text())
     for _ in range(40):
-        try:
-            os.kill(child, 0)
-        except ProcessLookupError:
+        if subprocess.run(["pgrep", "-f", token], capture_output=True).returncode:
             break
-        # A killed child stays a zombie where PID 1 does not reap orphans.
-        try:
-            with open(f"/proc/{child}/stat") as stat:
-                if stat.read().rsplit(")", 1)[1].split()[0] == "Z":
-                    break
-        except OSError:
-            pass
         time.sleep(0.05)
     else:
-        try:
-            os.kill(child, signal.SIGKILL)
-        except OSError:
-            pass
+        subprocess.run(["pkill", "-f", token], capture_output=True)
         raise AssertionError("batched visible check left a candidate child running")
 
 
@@ -58,6 +43,7 @@ def test_verdict_reports_mismatched_and_malformed_results():
 
 def test_batch_exec_does_not_signal_reaped_child_when_group_is_gone(tmp_path):
     import json
+    import os
     import subprocess
     import sys
     from pathlib import Path
@@ -79,7 +65,8 @@ def test_batch_exec_does_not_signal_reaped_child_when_group_is_gone(tmp_path):
         "runpy.run_path(script, run_name='__main__')\n"
         f"open({str(marker)!r}, 'w').write(repr(recorded))\n"
     )
-    r = subprocess.run([sys.executable, "-I", str(wrapper), str(jobs), str(work)], capture_output=True, text=True, check=True)
+    env = dict(os.environ, DISPATCHBENCH_BATCH_CONFINED="1")
+    r = subprocess.run([sys.executable, "-I", str(wrapper), str(jobs), str(work)], capture_output=True, text=True, check=True, env=env)
     assert json.loads(r.stdout)[0]["status"] == "ok"
     assert marker.read_text() == "[]"
 

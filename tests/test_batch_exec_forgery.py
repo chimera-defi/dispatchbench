@@ -86,17 +86,19 @@ def test_forged_full_payload_on_the_result_pipe_is_rejected(tmp_path, extra):
 
 
 def test_a_setsid_fork_cannot_survive_or_hold_the_result_pipe(tmp_path):
-    import os
     import time
-    pidfile = tmp_path / "escaped.pid"
+    work = tmp_path / "work"
+    started = work / "child-started"
+    survived = work / "child-survived"
     code = ("import os, time\n"
             "reader, writer = os.pipe()\n"
             "pid = os.fork()\n"
             "if pid == 0:\n"
             "    os.setsid()\n"
-            f"    open({str(pidfile)!r}, 'w').write(str(os.getpid()))\n"
+            f"    open({str(started)!r}, 'w').write('started')\n"
             "    os.write(writer, b'1')\n"
-            "    time.sleep(30)\n"
+            "    time.sleep(0.5)\n"
+            f"    open({str(survived)!r}, 'w').write('survived')\n"
             "    os._exit(0)\n"
             "os.close(writer)\n"
             "assert os.read(reader, 1) == b'1'\n"
@@ -106,14 +108,9 @@ def test_a_setsid_fork_cannot_survive_or_hold_the_result_pipe(tmp_path):
     got = run([{"code": code, "func": "f", "cases": [[1]], "wall_s": 5}], tmp_path)
     assert got["results"] is None and got["status"].startswith("crash:rc=0")
     assert time.monotonic() - start < 10
-    for _ in range(40):
-        try:
-            os.kill(int(pidfile.read_text()), 0)
-        except ProcessLookupError:
-            break
-        time.sleep(0.05)
-    else:
-        raise AssertionError("setsid fork escaped the batch sandbox")
+    assert started.exists()
+    time.sleep(0.8)
+    assert not survived.exists()
 
 
 def test_thread_and_subprocess_can_return_more_than_a_pipeful(tmp_path):

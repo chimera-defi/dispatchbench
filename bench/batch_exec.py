@@ -311,6 +311,47 @@ def preload(jobs):
         os.remove(warm)
 
 
+def _confined_command():
+    """Re-enter this runner inside bubblewrap before any candidate code is loaded."""
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        raise SystemExit("bubblewrap (bwrap) is required to run untrusted candidate code")
+    py = os.path.realpath(sys.executable)
+    script = os.path.realpath(__file__)
+    jobs = os.path.realpath(jobs_path)
+    work = os.path.realpath(work_dir)
+    envscript = os.path.realpath(os.path.join(os.path.dirname(script), "sandbox_env.py"))
+    args = [bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--dev", "/dev", "--proc", "/proc"]
+    mounted = set()
+    def ro(path):
+        if os.path.exists(path) and path not in mounted:
+            args.extend(["--ro-bind", path, path])
+            mounted.add(path)
+    for path in ("/usr", "/lib", "/lib64", "/bin"):
+        ro(path)
+    base = os.path.realpath(sys.base_prefix)
+    if not (base == "/usr" or base.startswith("/usr/")):
+        ro(base)
+    covered = [root for root in ("/usr", base) if os.path.isdir(root)]
+    def inside(path):
+        return any(os.path.commonpath((path, root)) == root for root in covered)
+    args.extend(["--tmpfs", "/tmp"])
+    for path in (py, script, envscript, jobs):
+        if not inside(path):
+            ro(path)
+    args.extend(["--bind", work, work, "--chdir", work])
+    return args + [py, "-I", script, jobs, work]
+
+
+def confine():
+    if os.environ.get("DISPATCHBENCH_BATCH_CONFINED") == "1":
+        return
+    cmd = _confined_command()
+    env = dict(os.environ)
+    env["DISPATCHBENCH_BATCH_CONFINED"] = "1"
+    os.execvpe(cmd[0], cmd, env)
+
+
 def main():
     with open(jobs_path) as f:
         jobs = json.load(f)
@@ -371,4 +412,5 @@ def main():
     sys.stdout.write("\n")
 
 
+confine()
 main()
