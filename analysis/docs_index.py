@@ -291,6 +291,15 @@ def problems():
             + [f"setup lanes: cli {c!r} has rows but no label in analysis/docs_index.py CLI_LABEL" for c in sorted({c for c, _ in lanes} - set(CLI_LABEL))])
 
 
+def _write_mode(path):
+    """Keep an existing regular file's own permissions when rewriting it; a fresh file gets 0o644."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return 0o644
+    return stat.S_IMODE(st.st_mode) if stat.S_ISREG(st.st_mode) else 0o644
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true", help="fail if a generated block differs")
@@ -308,7 +317,7 @@ def main(argv=None):
             if have != want: bad.append(f"{rel(path)} differs from what the rows give (run make report)")
         else:
             try:
-                write_file_atomic(path, want, mode=0o644)
+                write_file_atomic(path, want, mode=_write_mode(path))
             except OSError as exc:
                 raise SystemExit(f"docs_index: cannot write {rel(path)}: {exc}")
     if bad:
