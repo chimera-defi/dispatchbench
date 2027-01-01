@@ -129,7 +129,7 @@ def entries():
         appendix = os.path.join(RES, "appendix")
         if os.path.isdir(appendix) and not os.path.islink(appendix):
             for b, dirs, fs in os.walk(appendix):
-                dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(b, d))]
+                dirs[:] = [d for d in dirs if os.path.basename(d) not in SKIP and not os.path.islink(os.path.join(b, d))]
                 out += [os.path.join(b, f) for f in fs if os.path.basename(f) not in SKIP and not _linked(os.path.join(b, f))]
     reruns = os.path.join(ROOT, "reruns")
     if not os.path.islink(reruns):
