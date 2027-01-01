@@ -267,3 +267,17 @@ def test_validate_manifest_refuses_malformed_jobs_instead_of_crashing():
     broken["jobs"][3]["position"] = "x"
     with pytest.raises(ValueError, match="malformed manifest"):
         plan.validate_manifest(broken)
+
+
+def test_missing_cost_is_unmeasured_and_unhashable_job_id_is_rejected():
+    manifest = plan.build_manifest("fireworks-nexus-ultra-fast")
+    row = receipt(manifest["jobs"][0], manifest)
+    del row["cost_usd"]
+    assert effort_pairs.validate_row(row, manifest) is True
+    result = effort_pairs.analyze(manifest, [row])
+    assert result["arms"][row["arm"]]["cost_complete"] is False
+    assert result["arms"][row["arm"]]["cost_usd_total"] is None
+    assert result["cost_usd_total"] is None
+    row["job_id"] = []
+    with pytest.raises(ValueError, match="unknown or malformed job receipt"):
+        effort_pairs.validate_row(row, manifest)
