@@ -633,7 +633,7 @@ def grid(s, grok=None):
         if hard and p == hard[0]: out.append('<div class="set-separator" style="grid-column:1 / -1">L7 set</div>')
         rung = s["problems"][p]["rung"] if p in main else 7
         out.append(f'<div class="m">{plabel_html(p, rung)}'
-                   f'<span class="lc {LC[p].lower()}" title="{LC[p]}: my LeetCode difficulty guess">{LC[p][0]}</span></div>')
+                   f'<span class="lc {LC.get(p, "?").lower()}" title="{LC.get(p, "?")}: my LeetCode difficulty guess">{LC.get(p, "?")[0]}</span></div>')
         for c in cols:
             k, n = cell(p, c)
             group = (s["grok"].get(c) if c in grok else E.get(c) if p in main else s["hard"].get(c)) or {}
@@ -1055,12 +1055,13 @@ def method(s):
     like = lambda p: (f'<br><span class="like">like <a href="https://leetcode.com/problems/{esc(ANALOGUE[p][1])}/" title="closest LeetCode analogue, not the source">{esc(ANALOGUE[p][0])}</a></span>'
                       if ANALOGUE.get(p) else '<br><span class="like">no close LeetCode analogue</span>')
     # Problem name includes its rung; the difficulty badge trails the name.
-    description = lambda p: TESTS[p].replace("for huge t", f"for t ≤ {s['design']['xor_time_bound']}")
+    description = lambda p: TESTS.get(p, "").replace("for huge t", f"for t ≤ {s['design']['xor_time_bound']}")
     def item(p, r):
-        from bench.problems import load
-        module = load(p)
+        from types import SimpleNamespace
+        from bench import problems
+        module = problems.load(p) if p in problems.IDS else SimpleNamespace(SIGNATURE="", STATEMENT="")
         identifier = p.split("_", 1)[0]
-        return (f'<li class="prow" id="{esc(identifier)}"><span class="pn" id="{esc(p)}"><code>{esc(plabel(p, r))}</code>{heading_link(identifier, plabel(p, r))} {lvl(LC[p])}{like(p)}</span>'
+        return (f'<li class="prow" id="{esc(identifier)}"><span class="pn" id="{esc(p)}"><code>{esc(plabel(p, r))}</code>{heading_link(identifier, plabel(p, r))} {lvl(LC.get(p, "?"))}{like(p)}</span>'
                 f'<span class="pd">{esc(description(p))}</span>'
                 f'<details class="problem-try" id="{esc(identifier)}-try"><summary>Try it</summary>'
                 f'<pre class="problem-signature"><code>{esc(module.SIGNATURE)}</code></pre>'
