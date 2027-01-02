@@ -27,7 +27,8 @@ def _fail_on_error(reply, what):
         msg = json.dumps(msg, default=str) if msg is not None else ""
     msg = scrub_secrets(msg)
     code = scrub_secrets(code) if isinstance(code, str) else ""
-    strip_ids = lambda t: re.sub(r"(?i)(?<![A-Za-z0-9])(?:acct|account|org|credit|cred|user|team|workspace)[ _-]?[A-Za-z0-9][A-Za-z0-9_-]{2,}(?![A-Za-z0-9])", "[REDACTED]", t)
+    strip_ids = lambda t: re.sub(r"(?i)(?<![A-Za-z0-9])(?:acct|account|org|credit|cred|user|team|workspace)([ _-]?)([A-Za-z0-9_-]+)(?![A-Za-z0-9])",
+                                  lambda m: "[REDACTED]" if "_" in (m.group(1) + m.group(2)) or re.search(r"[0-9]", m.group(2)) or (m.group(1) == "-" and len(m.group(2)) <= 3) or (m.group(1) == "" and len(m.group(2)) >= 3 and not re.search(r"[0-9_-]", m.group(2))) else m.group(0), t)
     raise SystemExit(f"codex_limits: codex {what} error {strip_ids(code)}: {strip_ids(msg)}")
 
 
