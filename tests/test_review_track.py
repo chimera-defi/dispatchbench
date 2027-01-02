@@ -103,6 +103,19 @@ def test_check_uses_exact_json_type_equality(monkeypatch):
         assert got_said is said
 
 
+def test_check_does_not_credit_an_omitted_expected_value(monkeypatch):
+    class FakeProblem:
+        FUNC = "f"
+        def ref(self):
+            return None
+
+    monkeypatch.setattr(review_track.problems, "load", lambda pid: FakeProblem())
+    monkeypatch.setattr(review_track.grade, "run_sandbox", lambda *a, **k: ([{"out": None}], "ok"))
+    item = {"problem": "p_fake", "file": "answer.py"}
+    assert review_track.check(item, {"verdict": "wrong", "call": "f()"})[2] is False
+    assert review_track.check(item, {"verdict": "wrong", "call": "f()", "expected": "None"})[2] is True
+
+
 def test_check_evaluates_constant_expression_arguments(monkeypatch):
     """Reviewers write "-" * 2000 / [0] * 3 / starred sequences, not spelled-out literals."""
     class FakeProblem:

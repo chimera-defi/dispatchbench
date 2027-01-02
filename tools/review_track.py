@@ -232,7 +232,7 @@ def check(it, v):
         return False, f"call not readable: {type(e).__name__}", None
     try: want = grade._norm(m.ref(*grade._norm(args)))
     except Exception as e: return False, f"ref() rejects the input: {type(e).__name__}", None
-    try: said = grade._same(grade._norm(ast.literal_eval(str(v.get("expected")))), want)
+    try: said = "expected" in v and grade._same(grade._norm(ast.literal_eval(str(v["expected"]))), want)
     except Exception: said = False
     res, st = grade.run_sandbox(path, m.FUNC, [grade._norm(args)], 20)
     if st != "ok": return True, st[:80], said
