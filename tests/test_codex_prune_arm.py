@@ -57,6 +57,28 @@ def test_job_refuses_linked_output_and_writes_private(tmp_path, monkeypatch):
     assert len(out.read_text().splitlines()) == 1
 
 
+def test_arm_run_scrubs_secret_before_truncating_stderr(tmp_path, monkeypatch):
+    mod = _load_arm(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    token = "sk-test-" + "0123456789abcdef" * 3
+    monkeypatch.setenv("OPENAI_API_KEY", token)
+    monkeypatch.setattr(R, "prompt_for", lambda pid: "prompt")
+    monkeypatch.setattr(mod, "extract", lambda text: "def f():\n    return 1\n")
+    monkeypatch.setattr(mod, "grade_text", lambda pid, code: {"outcome": "pass"})
+    monkeypatch.setattr(R, "parse_codex", lambda out: {
+        "text": "answer", "in_tok": 1, "cached_tok": 0, "out_tok": 1, "reasoning_tok": 0,
+        "error": None})
+    stderr = "x" * 270 + token + "y" * 280
+    assert token not in stderr[-300:]
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: types.SimpleNamespace(
+        returncode=1, stdout="answer", stderr=stderr))
+    out = tmp_path / "arm_results.jsonl"
+    monkeypatch.setattr(mod, "OUT", str(out))
+    mod.job("B1", "p03_ledger", 1)
+    row = json.loads(out.read_text().splitlines()[0])
+    assert token[-20:] not in row["stderr"]
+
+
 def test_arm_run_rejects_duplicate_variants(tmp_path, monkeypatch):
     _load_arm(monkeypatch)
     monkeypatch.setattr(sys, "argv", ["arm_run.py", "B1,B1"])
