@@ -127,3 +127,34 @@ def test_arm_d_run_keeps_blank_lines_in_history(tmp_path, monkeypatch):
     assert len(rows) == 70
     leftovers = sorted(d.name for d in tmp_path.iterdir() if d.name.startswith("mrb-"))
     assert leftovers == []
+
+
+def test_arm_d_run_results_private_mode(tmp_path):
+    src = Path(__file__).resolve().parents[1] / "tools" / "codex_prune" / "D-effort-bare" / "arm_run.py"
+    shutil.copy(src, tmp_path / "arm_run.py")
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "prices.json").write_text(json.dumps(
+        {"models": {"gpt-6-luna": {"input": 1.0, "cached_input": 0.1, "output": 2.0}}}))
+    bench = tmp_path / "bench"
+    bench.mkdir()
+    (bench / "__init__.py").write_text("")
+    (bench / "problems.py").write_text("")
+    shutil.copy(Path(__file__).resolve().parents[1] / "bench" / "fsutil.py", bench / "fsutil.py")
+    (bench / "run.py").write_text(
+        "def _refuse_symlinked_dirs(p): return None\n"
+        "def call_codex(mid, eff, prompt, cwd, flags=()):\n"
+        "    return dict(text='```python\\nx = 1\\n```', is_error=False, in_tok=10, cached_tok=0,\n"
+        "                out_tok=5, reasoning_tok=0, wall_s=0.1, error=None, tool_items=0), ''\n"
+        "def prompt_for(pid): return 'prompt'\n"
+        "def write_rows(path, lines):\n"
+        "    with open(path, 'a') as f: f.writelines(lines)\n")
+    (bench / "grade.py").write_text("def grade_text(pid, code): return {'outcome': 'pass'}\n")
+    (bench / "grade_all.py").write_text("def extract(text): return 'x = 1'\n")
+    (bench / "trim_probe.py").write_text("def flags(level): return []\n")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    proc = subprocess.run([sys.executable, "arm_run.py"], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, timeout=120)
+    assert proc.returncode == 0, proc.stderr[-500:]
+    out = tmp_path / "arm_results.jsonl"
+    assert out.is_file() and not out.is_symlink()
+    assert stat.S_IMODE(out.stat().st_mode) == 0o600
