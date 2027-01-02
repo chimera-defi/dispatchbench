@@ -29,7 +29,8 @@ for (const file of walk(process.argv[2] ?? ".")) {
   for (const [i, line] of readFileSync(file, "utf8").split("\n").entries()) {
     // theme-color meta and the data-URI favicon cannot read CSS variables; mask #000 is alpha, not colour
     if (/name="theme-color"|rel="icon"|mask-image/.test(line)) continue;
-    if (patterns.some((re) => re.test(line))) { console.log(`${file}:${i + 1}: ${line.trim().slice(0, 100)}`); bad++; }
+    const masked = line.replace(/var\(\s*--[\w-]+\s*\)/g, "var(--token)");
+    if (patterns.some((re) => re.test(masked))) { console.log(`${file}:${i + 1}: ${line.trim().slice(0, 100)}`); bad++; }
   }
 }
 
