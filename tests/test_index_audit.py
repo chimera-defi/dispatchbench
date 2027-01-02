@@ -150,3 +150,16 @@ def test_row_readers_treat_carriage_return_as_a_line_break(tmp_path, monkeypatch
     docs_index._READ_CACHE.clear()
     n, parsed = docs_index.read_rows("results/rows.jsonl")
     assert n == 2 and [r["config"] for r in parsed] == ["a", "b"]
+
+
+def test_repo_task_counts_count_null_or_false_task_complete_with_passing_tests(tmp_path):
+    results = tmp_path / "results"
+    results.mkdir()
+    rows = [
+        {"config": "haiku-low", "task_complete": None, "visible_pass": True, "hidden_pass": True},
+        {"config": "haiku-low", "task_complete": False, "visible_pass": True, "hidden_pass": True},
+        {"config": "haiku-low", "visible_pass": False, "hidden_pass": True},
+    ]
+    (results / "2026-10-22b-agentic.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    counts = rawindex.repo_task_counts(tmp_path)
+    assert counts == ["| 2026-10-22b-agentic | haiku-low | 2/3 | 3/3 |"]
