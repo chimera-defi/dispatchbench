@@ -624,3 +624,17 @@ def test_helpers_escape_attribute_values():
     assert '&quot;&gt;&lt;bad&gt;' in page.dot('"><bad>')
     attrs = page.point_attrs({"c": "cfg", "tip": "tip", "set": 'x" onmouseover="y'})
     assert 'onmouseover="y"' not in attrs and 'data-set="x&quot; onmouseover=&quot;y"' in attrs
+
+
+def test_ergo_css_breakout_is_refused_before_inlining(monkeypatch):
+    from analysis import report as rep
+    real = rep.read_regular
+
+    def fake(path, binary=False):
+        if str(path).endswith("ergo.css"):
+            return "</style><script>window.pwned=1</script>"
+        return real(path, binary=binary)
+
+    monkeypatch.setattr(rep, "read_regular", fake)
+    with pytest.raises(SystemExit, match="closes the style element"):
+        rep.render_ergo()
