@@ -56,7 +56,7 @@ ALL_RUN_SETS = ("main ladder", "partial ladder", "extra repeats", "L7 set", "cal
 def _file_text(path):
     try:
         return read_regular(path)
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise SystemExit(f"dataset: cannot read {os.path.relpath(path, ROOT)}: {exc}")
 
 
@@ -279,7 +279,10 @@ def catalog_rows(ds):
 
 def get(ds, config, set_, source="main"):
     """The one row for (config, set); KeyError if the config never ran in that set."""
-    return next(r for r in ds["rows"] if r["source"] == source and r["config"] == config and r["set"] == set_)
+    for r in ds["rows"]:
+        if r["source"] == source and r["config"] == config and r["set"] == set_:
+            return r
+    raise KeyError((source, config, set_))
 
 
 def usd(v, sig=2, tick=False):
