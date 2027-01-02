@@ -154,8 +154,9 @@ def _recorded(text):
         except ValueError:
             continue
         if isinstance(row, dict):
-            recorded.add(_call_of(row))
-            if row.get("previous_attempt") is not None:
+            if row.get("previous_attempt") is None:
+                recorded.add(_call_of(row))
+            else:
                 rerun.add((_call_of(row), _hashable(row.get("ts"))))
     return recorded, rerun
 
@@ -192,7 +193,7 @@ def appendix_calls():
                     row = json.loads(line)
                 except ValueError:
                     continue
-                if not isinstance(row, dict):
+                if not isinstance(row, dict) or row.get("previous_attempt") is not None:
                     continue
                 calls.add(_call_of(row))
                 if isinstance(row.get("prompt_sha"), str) and row["prompt_sha"]:
