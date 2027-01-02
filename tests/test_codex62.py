@@ -178,3 +178,14 @@ def test_driver_rejects_unknown_config(tmp_path):
     assert proc.returncode != 0, (proc.returncode, proc.stdout, proc.stderr)
     assert "unknown config" in proc.stderr
     assert not marker.exists()
+
+
+def test_main_does_not_price_unpriced_rows_as_zero(monkeypatch, capsys):
+    row = {"config": "sol62-high-fast", "cli": "devin", "model": "x", "in_tok": 100, "cached_tok": 0,
+           "out_tok": 10, "wall_s": 1.0, "passed": True, "is_error": False, "lanes": 1}
+    monkeypatch.setattr(codex62, "new_rows", lambda: [row])
+    monkeypatch.setattr(codex62, "table", lambda: [])
+    monkeypatch.setattr(codex62, "quota_reads", lambda: [])
+    codex62.main()
+    out = capsys.readouterr().out
+    assert "List-price proxy for all 1 GPT-6.2 rows at ⚡ 2×: unknown." in out
