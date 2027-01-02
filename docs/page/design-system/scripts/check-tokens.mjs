@@ -34,11 +34,16 @@ for (const file of walk(process.argv[2] ?? ".")) {
   }
 }
 
-// The maroon token file must only use values recorded in theme.json.
-const themeJson = readFileSync(new URL("../theme.json", import.meta.url), "utf8").toLowerCase();
-const maroon = readFileSync(new URL("../tokens/fable-maroon.css", import.meta.url), "utf8");
+const theme = JSON.parse(readFileSync(new URL("../theme.json", import.meta.url), "utf8"));
+const recorded = new Set();
+const collect = (v) => {
+  if (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v)) recorded.add(v.toLowerCase());
+  else if (v && typeof v === "object") Object.values(v).forEach(collect);
+};
+collect(theme.ground); collect(theme.accent); collect(theme.section);
+const maroon = readFileSync(new URL("../tokens/fable-maroon.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 for (const hex of new Set(maroon.match(/#[0-9a-fA-F]{6}\b/g) ?? [])) {
-  if (!themeJson.includes(hex.toLowerCase())) { console.log(`tokens/fable-maroon.css: ${hex} not in theme.json`); bad++; }
+  if (!recorded.has(hex.toLowerCase())) { console.log(`tokens/fable-maroon.css: ${hex} not in theme.json`); bad++; }
 }
 console.log(bad ? `${bad} literal(s) outside token files` : "ok: no colour literals outside token files");
 process.exit(bad ? 1 : 0);
