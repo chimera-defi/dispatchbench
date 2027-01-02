@@ -28,7 +28,7 @@ var M={pass:{l:"pass rate",f:function(v){return (100*v).toFixed(0)+"%"},up:1},
  inp:{l:"input tokens per call",f:function(v){return Math.round(v).toLocaleString()}},
  rsn:{l:"reasoning tokens per call",f:function(v){return Math.round(v).toLocaleString()}}};
 var st={x:"usd",y:"med",lx:true,ly:false,fl:String(X.default_floor),off:{}};
-try{var sv=JSON.parse(localStorage.getItem("dispatchbench-any-pair")||"null");if(sv)st=sv}catch(e){}
+try{var sv=JSON.parse(localStorage.getItem("dispatchbench-any-pair")||"null");if(sv&&typeof sv=="object"&&!Array.isArray(sv)){var ok={};if(M[sv.x])ok.x=sv.x;if(M[sv.y])ok.y=sv.y;if(typeof sv.lx=="boolean")ok.lx=sv.lx;if(typeof sv.ly=="boolean")ok.ly=sv.ly;if(typeof sv.fl=="string"&&(sv.fl=="0"||X.floors.some(function(f){return String(f)==sv.fl})))ok.fl=sv.fl;if(sv.off&&typeof sv.off=="object"&&!Array.isArray(sv.off)){ok.off={};for(var k in sv.off)if(Object.prototype.hasOwnProperty.call(sv.off,k)&&k!="__proto__")ok.off[k]=!!sv.off[k]}for(var q in ok)st[q]=ok[q]}}catch(e){}
 var ex=document.getElementById("pair-ex"),ey=document.getElementById("pair-ey");
 for(var k in M){ex.add(new Option(M[k].l,k));ey.add(new Option(M[k].l,k))}
 var fl=document.getElementById("pair-fl");fl.value=st.fl;fl.onchange=function(){st.fl=fl.value;draw()};ex.value=st.x;ey.value=st.y;document.getElementById("pair-lx").checked=st.lx;document.getElementById("pair-ly").checked=st.ly;

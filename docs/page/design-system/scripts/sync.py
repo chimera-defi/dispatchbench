@@ -6,7 +6,13 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
+
+ROOT = Path(__file__).resolve().parents[4]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from bench.fsutil import read_regular
 
 REPO = 'chimera-defi/chimericlabs-llc'
 FILES = (
@@ -102,15 +108,15 @@ def build(sources, sha):
     for path in FILES[:3]:
         tokens.append(header(path, sha))
         tokens.extend(':root{' + body + '}' for selector, body in rules(sources[path]) if selector.strip() == ':root')
-    tokens.append((DS / 'tokens/dispatchbench.css').read_text())
+    tokens.append(read_regular(DS / 'tokens/dispatchbench.css'))
     tokens.append('/* FABLE TOKENS END */\n')
     outputs[PAGE / 'tokens.css'] = '\n'.join(line.rstrip() for line in '\n'.join(tokens).splitlines()) + '\n'
     # P4c_ds: page-rule integration belongs to the page slice. Keep this sync
     # confined to vendored assets, tokens, and the shared topbar.
-    topbar = re.findall(r'(?m)^\.ds-topbar[^\n]*\{[^\n]*\}', sources['components/patterns.css'])
+    topbar = re.findall(r'(?ms)^\.ds-topbar(?![-\w])[^\n{]*\{[^}]*\}', sources['components/patterns.css'])
     if not topbar:
         raise ValueError('upstream patterns.css has no .ds-topbar rules')
-    integration = (PAGE / 'topbar.css').read_text().split('/* Scoped integration:', 1)[1]
+    integration = read_regular(PAGE / 'topbar.css').split('/* Scoped integration:', 1)[1]
     outputs[PAGE / 'topbar.css'] = (header('components/patterns.css', sha)
         + '\n'.join(topbar) + '\n\n/* Scoped integration:' + integration)
     outputs[DS / 'SOURCE.json'] = json.dumps({'repo': REPO, 'sha': sha, 'paths': ['design-system/' + p for p in FILES]}, indent=2) + '\n'
@@ -120,19 +126,19 @@ def build(sources, sha):
 def write_atomic(path, content):
     """Replace a generated file without following a symlink at the target or a symlinked parent."""
     path = Path(path)
-    for base in (DS, PAGE):
-        try:
-            rel = path.relative_to(base)
-        except ValueError:
-            continue
-        cur = base
+    base = next((b for b in (DS, PAGE) if b in path.parents), None)
+    if base is None:
+        raise OSError(f'refusing to write outside the synced directories: {path}')
+    rel = path.relative_to(base)
+    if any(part == '..' for part in rel.parts):
+        raise OSError(f'refusing to write outside the synced directories: {path}')
+    if base.is_symlink():
+        raise OSError(f'refusing to write through symlinked directory {base}')
+    cur = base
+    for part in rel.parts[:-1]:
+        cur = cur / part
         if cur.is_symlink():
             raise OSError(f'refusing to write through symlinked directory {cur}')
-        for part in rel.parts[:-1]:
-            cur = cur / part
-            if cur.is_symlink():
-                raise OSError(f'refusing to write through symlinked directory {cur}')
-        break
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix='.' + path.name + '.', dir=str(path.parent))
     try:
