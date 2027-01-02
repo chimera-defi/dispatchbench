@@ -2,7 +2,7 @@
 
 Reads results/2026-12-02-codex62-*.jsonl, the earlier rows of the baseline configs and the quota readings. No model calls.
 Prints markdown. Run: python3 -m analysis.codex62"""
-import json, os, statistics
+import json, math, os, statistics
 from bench import problems
 from analysis.summarize import ROOT, list_cost, load, function_rows
 from analysis.rawindex import read_bytes
@@ -75,7 +75,15 @@ def main():
     rows = new_rows()
     costs = [usd(r) for r in rows]
     spend = "unknown" if None in costs else f"${sum(costs):.2f}"
-    print("\nWeekly window, whole login: " + "; ".join(f"{q['read_at'][11:16]}Z {q['label']} {q['primary']['used_percent']}%" for q in quota_reads()))
+    def _window(q):
+        if not isinstance(q, dict) or not isinstance(q.get("read_at"), str) or not isinstance(q.get("label"), str):
+            return None
+        pr = q.get("primary")
+        u = pr.get("used_percent") if isinstance(pr, dict) else None
+        if isinstance(u, bool) or not isinstance(u, (int, float)) or not math.isfinite(u):
+            return None
+        return f"{q['read_at'][11:16]}Z {q['label']} {u}%"
+    print("\nWeekly window, whole login: " + "; ".join(p for p in (_window(q) for q in quota_reads()) if p))
     print(f"List-price proxy for all {len(rows)} GPT-6.2 rows at ⚡ 2×: {spend}. Error rows: {sum(bool(r['is_error']) for r in rows)}.")
 
 

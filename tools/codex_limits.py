@@ -4,7 +4,7 @@ python3 tools/codex_limits.py results/2026-12-02-codex62-quota.json "before sol6
 
 Reads `account/rateLimits/read` from `codex app-server` (the CLI's own JSON-RPC). Keeps only the limit fields:
 no account id, credit ids or anything else from the reply. Readings include any other use of the same login."""
-import argparse, datetime, fcntl, json, math, os, subprocess, sys
+import argparse, datetime, fcntl, json, math, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -25,7 +25,11 @@ def _fail_on_error(reply, what):
         code = json.dumps(code, default=str)
     if not isinstance(msg, str):
         msg = json.dumps(msg, default=str) if msg is not None else ""
-    raise SystemExit(f"codex_limits: codex {what} error {scrub_secrets(code) if isinstance(code, str) else ''}: {scrub_secrets(msg)}")
+    msg = scrub_secrets(msg)
+    code = scrub_secrets(code) if isinstance(code, str) else ""
+    strip_ids = lambda t: re.sub(r"(?i)(?<![A-Za-z0-9])(?:acct|account|org|credit|cred|user|team|workspace)([ _-]?)([A-Za-z0-9_-]+)(?![A-Za-z0-9])",
+                                  lambda m: "[REDACTED]" if "_" in (m.group(1) + m.group(2)) or re.search(r"[0-9]", m.group(2)) or (m.group(1) == "-" and len(m.group(2)) <= 3) or (m.group(1) == "" and len(m.group(2)) >= 3 and not re.search(r"[0-9_-]", m.group(2))) else m.group(0), t)
+    raise SystemExit(f"codex_limits: codex {what} error {strip_ids(code)}: {strip_ids(msg)}")
 
 
 def read_limits():
