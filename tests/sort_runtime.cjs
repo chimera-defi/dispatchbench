@@ -27,11 +27,13 @@ function table(){
  tb.tBodies=[body([row(['Main'],true),row(['Charlie','95% (57/60)','$0.00112']),row(['Alpha','12','$12']),row(['Bravo','1,569','$0.10']),row(['Delta','–','–']),row(['Echo','−3','~$2'])]),
   body([row(['Hard'],true),row(['Zulu','2','$20']),row(['Xray','1','$10'])])];return tb;
 }
-const tables=[table(),table()],originalLabels=tables.map(t=>t.tHead.rows[0].cells.map(th=>th.firstChild));
+const ragged=table();const short=new Element('tr');short.cells=[short.appendChild(new Element('td','Late'))];
+ragged.tBodies[0].appendChild(short);
+const tables=[table(),table(),ragged],originalLabels=tables.map(t=>t.tHead.rows[0].cells.map(th=>th.firstChild));
 const document={
  getElementById:id=>id==='data'?{textContent:'{"any_pair":{"tie":{}}}'}:null,
  createElement:tag=>new Element(tag),
- querySelectorAll:selector=>selector==='table.sortable'?tables:[],
+ querySelectorAll:selector=>selector==='table.sortable'?tables.slice(0,2).concat([ragged]):[],
  addEventListener(){}
 };
 vm.runInNewContext(fs.readFileSync('docs/page/sort.js','utf8'),{document,window:{addEventListener(){}},console});
@@ -62,4 +64,9 @@ headers[2].firstChild.click();assert.deepEqual(names(tables[0].tBodies[0]),['Alp
 for(const [i,b] of tables[0].tBodies.entries())assert.equal(b.rows[0],groups[i],'group headings must stay first');
 assert(tables[1].tHead.rows[0].cells.every(th=>th.getAttribute('aria-sort')==='none'),'other tables must stay unsorted');
 assert.deepEqual(names(tables[1].tBodies[0]),['Charlie','Alpha','Bravo','Delta','Echo']);
+// A row with fewer cells than headers must not throw the sort click.
+const rh=ragged.tHead.rows[0].cells;
+rh[1].firstChild.click();assert.equal(rh[1].getAttribute('aria-sort'),'ascending');
+assert(ragged.tBodies[0].childNodes.includes(short),'short row must survive sorting');
+assert.deepEqual(ragged.tBodies[0].rows.slice(1).filter(r=>r.cells.length>1).map(r=>r.cells[0].textContent),['Echo','Alpha','Charlie','Bravo','Delta']);
 console.log('sortable headers: native buttons, initial/reset ARIA states, numeric/text/currency ordering, missing values and separate groups/tables pass');
