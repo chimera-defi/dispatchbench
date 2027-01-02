@@ -335,10 +335,17 @@ def ask_bedrock(mid, folder, stop_at):
             if not _finite_nonnegative(value):
                 raise SystemExit(f"review_track: invalid cost_usd in reply {path}")
             return value
+        status = d.get("http_status")
+        if isinstance(status, int) and not isinstance(status, bool) and 400 <= status < 600:
+            return 0.0  # an error reply that came back with a status is not billed (bench.run.bedrock_spend counts it 0)
         mt = d.get("max_tokens")  # no usage = worst case
-        if not _finite_nonnegative(mt):
+        cap = run.BEDROCK_MAX_TOKENS if mt is None or mt == 0 else mt
+        if not _finite_nonnegative(cap):
             raise SystemExit(f"review_track: reply {path} has neither cost_usd nor max_tokens")
-        return run.BEDROCK_PRICE[mid][1] * mt / 1e6 + 0.01  # match bench.run.bedrock_spend worst case
+        worst = run.BEDROCK_PRICE[mid][1] * cap / 1e6 + 0.01  # match bench.run.bedrock_spend worst case
+        if not math.isfinite(worst):
+            raise SystemExit(f"review_track: max_tokens overflows spend in reply {path}")
+        return worst
 
     def spent_usd():
         # Every saved reply counts, also one whose prompt has since left the set.
