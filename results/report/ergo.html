@@ -1043,8 +1043,8 @@ document.querySelectorAll("table.sortable").forEach(function(tb){
   th.setAttribute("aria-sort",desc?"descending":"ascending");
   Array.prototype.forEach.call(tb.tBodies,function(body){
   var rows=Array.prototype.filter.call(body.rows,function(r){return !r.classList.contains("grp")});
-  rows.sort(function(a,b){var x=key(a.cells[i]),y=key(b.cells[i]);
-   var ta=a.cells[i].textContent.trim(),tb2=b.cells[i].textContent.trim();
+  rows.sort(function(a,b){var ca=a.cells[i]||{textContent:""},cb=b.cells[i]||{textContent:""};var x=key(ca),y=key(cb);
+   var ta=ca.textContent.trim(),tb2=cb.textContent.trim();
    var last=function(t){return t==="–"||t==="not comparable"};
    if(last(ta)||last(tb2))return last(ta)&&last(tb2)?0:last(ta)?1:-1;
    if(x===null||y===null){var s=ta.localeCompare(tb2);return desc?-s:s}
