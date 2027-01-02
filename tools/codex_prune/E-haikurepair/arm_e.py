@@ -63,11 +63,16 @@ for rep in range(1, 6):
             wall = time.monotonic() - t
         finally:
             shutil.rmtree(cwd, ignore_errors=True)
+        if r.returncode != 0:
+            raise SystemExit(f"claude exited {r.returncode} for {pid} repeat {rep}")
         try:
-            d = json.loads(r.stdout); u = d.get("usage", {})
-            text = d.get("result", ""); hc = d.get("total_cost_usd") or 0.0
-        except Exception:
-            u = {}; text = ""; hc = 0.0; d = {}
+            d = json.loads(r.stdout)
+        except ValueError as exc:
+            raise SystemExit(f"claude returned no JSON for {pid} repeat {rep}: {exc}")
+        if not isinstance(d, dict):
+            raise SystemExit(f"claude returned a non-object for {pid} repeat {rep}")
+        u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
+        text = d.get("result", ""); hc = d.get("total_cost_usd") or 0.0
         spent += hc
         rc = extract(text)
         g = grade_text(pid, rc) if rc.strip() else {"outcome": "no_code"}
