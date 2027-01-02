@@ -510,6 +510,21 @@ def test_main_tolerates_non_utf8_existing_results(tmp_path, monkeypatch):
     assert len(rows) == 1 and rows[0]["key"] == "k2" and rows[0]["outcome"] == "pass"
 
 
+def test_main_reads_recorded_appendix_rows_past_non_utf8_lines(tmp_path, monkeypatch):
+    monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
+    app = tmp_path / "appendix"; app.mkdir()
+    (app / "harness_bias.jsonl").write_bytes(
+        b'{"key":"k1","note":"bad \xff"}\n' +
+        json.dumps({"key": "k2"}).encode() + b"\n")
+    monkeypatch.setattr(grade_all, "APPENDIX", str(app))
+    graded = []
+    monkeypatch.setattr(grade_all, "grade_text", lambda pid, code: graded.append(code) or {"outcome": "pass"})
+    out = tmp_path / "rows.jsonl"
+    grade_all.main([entry(key="k2")], out)
+    assert graded == []
+    assert not out.exists() or out.read_text() == ""
+
+
 def test_appendix_rows_with_unhashable_fields_are_ignored(tmp_path, monkeypatch):
     monkeypatch.setattr(grade_all, "GRADES", tmp_path / "grades")
     app = tmp_path / "appendix"; app.mkdir()

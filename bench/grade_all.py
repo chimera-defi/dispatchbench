@@ -182,10 +182,7 @@ def appendix_calls():
         for f in sorted(files):
             if not f.endswith(".jsonl"):
                 continue
-            try:
-                text = read_regular(os.path.join(dirpath, f))
-            except (OSError, UnicodeDecodeError):
-                continue
+            text = _read_existing(os.path.join(dirpath, f))
             for line in jsonl_lines(text):
                 if not line.strip():
                     continue
