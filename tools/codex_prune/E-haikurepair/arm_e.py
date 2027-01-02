@@ -30,12 +30,18 @@ for f in os.listdir(CALLS):
     if not isinstance(pid2, str) or not isinstance(rep2, int) or isinstance(rep2, bool):
         raise SystemExit(f"invalid cache row {f}: bad problem or repeat")
     for k in ("in_tok", "cached_tok", "out_tok", "reasoning_tok"):
-        v = d.get(k, 0)
+        if k not in d:
+            raise SystemExit(f"invalid cache row {f}: missing {k}")
+        v = d[k]
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
             raise SystemExit(f"invalid cache row {f}: bad {k}")
-    v = d.get("wall_s", 0)
+    if "wall_s" not in d:
+        raise SystemExit(f"invalid cache row {f}: missing wall_s")
+    v = d["wall_s"]
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         raise SystemExit(f"invalid cache row {f}: bad wall_s")
+    if not isinstance(d.get("text"), str):
+        raise SystemExit(f"invalid cache row {f}: bad text")
     cache[(pid2, rep2)] = d
 OUT = "arm_results.jsonl"
 lines = []
