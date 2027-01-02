@@ -11,6 +11,7 @@ import argparse, glob, hashlib, json, os, re, stat, sys
 from analysis import configs
 from analysis.rawindex import cell, read_bytes
 from analysis.summarize import ROOT, RES
+from bench.fsutil import read_regular
 
 README = os.path.join(RES, "README.md")
 SETUP = os.path.join(ROOT, "docs", "SETUP.md")
@@ -142,6 +143,19 @@ def entries():
 _READ_CACHE = {}
 
 
+def _too_deep(value, limit=500):
+    stack = [(value, 0)]
+    while stack:
+        item, depth = stack.pop()
+        if depth > limit:
+            return True
+        if isinstance(item, dict):
+            stack.extend((v, depth + 1) for v in item.values())
+        elif isinstance(item, list):
+            stack.extend((v, depth + 1) for v in item)
+    return False
+
+
 def read_rows(path):
     """(non-empty lines, the object rows among them) of a jsonl file: the Rows figure matches docs/RAW_RUNS.md."""
     full = os.path.join(ROOT, path)
@@ -158,8 +172,8 @@ def read_rows(path):
     rows = []
     for line in lines:
         try: r = json.loads(line)
-        except ValueError: continue
-        if isinstance(r, dict): rows.append(r)
+        except (ValueError, RecursionError): continue
+        if isinstance(r, dict) and not _too_deep(r): rows.append(r)
     res = (len(lines), rows)
     _READ_CACHE[full] = (stamp, res)
     return res
@@ -273,7 +287,7 @@ BLOCKS = {README: {"index": results_index}, SETUP: {"lanes": lanes_table, "cli":
 def render(path):
     """The file's text with each generated block rebuilt; the markers must already be there."""
     try:
-        text = open(path, encoding="utf-8").read()
+        text = read_regular(path)
     except (OSError, UnicodeDecodeError) as exc:
         raise SystemExit(f"docs_index: cannot read {rel(path)}: {exc}")
     for name, fn in BLOCKS[path].items():
@@ -310,7 +324,7 @@ def main(argv=None):
         want = render(path)
         if args.check:
             try:
-                have = open(path, encoding="utf-8").read()
+                have = read_regular(path)
             except (OSError, UnicodeDecodeError) as exc:
                 bad.append(f"{rel(path)} cannot be read: {exc}")
                 continue

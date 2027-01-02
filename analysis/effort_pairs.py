@@ -126,6 +126,13 @@ def arm_summary(rows):
     }
 
 
+def _effective_text(row):
+    try:
+        return json.dumps(row["effective"], sort_keys=True)
+    except RecursionError:
+        raise ValueError(f"{row['job_id']}: effective settings are nested too deeply") from None
+
+
 def analyze(manifest, rows):
     validate_manifest(manifest)
     seen = set()
@@ -166,7 +173,7 @@ def analyze(manifest, rows):
         "provider_name": manifest["provider_name"],
         "status": "complete" if len(rows) == len(jobs) else "partial" if rows else "not_run",
         "requested": manifest["requested"],
-        "effective": {arm: sorted({json.dumps(row["effective"], sort_keys=True) for row in by_arm[arm]}) for arm in ARMS},
+        "effective": {arm: sorted({_effective_text(row) for row in by_arm[arm]}) for arm in ARMS},
         "arms": {arm: arm_summary(by_arm[arm]) for arm in ARMS},
         "paired": {
             "complete_pairs": n,
@@ -270,6 +277,8 @@ def main(argv=None):
         try:
             provider_name = manifest["provider_name"] if isinstance(manifest, dict) else None
             results.append(analyze(manifest, supplied.get(provider_name, [])))
+        except RecursionError:
+            raise SystemExit("effort_pairs: manifest or receipt is nested too deeply") from None
         except ValueError as exc:
             raise SystemExit(f"effort_pairs: {exc}") from None
     print(json.dumps(results, indent=2) if args.json else render(results))

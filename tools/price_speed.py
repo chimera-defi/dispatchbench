@@ -79,6 +79,10 @@ def _json_rows(path, *, parse_float=None):
     return rows
 
 
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+
+
 def _rerun_rows(path, cfg, repeats):
     """Rerun rows as cells on one lane: the keys the tables index directly, on this config only."""
     rel = os.path.relpath(path, ROOT)
@@ -87,6 +91,10 @@ def _rerun_rows(path, cfg, repeats):
         miss = [k for k in ("problem", "repeat", "config", "passed", "wall_s") if k not in r]
         if miss:
             raise SystemExit(f"price_speed: {rel}:{no}: rerun row missing {', '.join(miss)}")
+        if (not isinstance(r["problem"], str) or not isinstance(r["config"], str)
+                or not isinstance(r["repeat"], int) or isinstance(r["repeat"], bool)
+                or not isinstance(r["passed"], bool) or not _number(r["wall_s"])):
+            raise SystemExit(f"price_speed: {rel}:{no}: rerun row has invalid field types")
         if r["problem"] and r["config"] == cfg and r["repeat"] in repeats and not r.get("is_error"):
             rows.append(r)
     return rows
@@ -96,8 +104,17 @@ def rows():
     out = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "results", "*.jsonl"))):
         for r in _json_rows(f):
-            if r.get("problem") and r.get("repeat") in ({1} if r.get("config") in ONE_PASS_CFG else REPS) and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
-                out.setdefault(r["config"], {})[(r["problem"], r["repeat"])] = r
+            config, repeat, problem = r.get("config"), r.get("repeat"), r.get("problem")
+            if repeat is not None and (not isinstance(repeat, int) or isinstance(repeat, bool)):
+                raise SystemExit(f"price_speed: {os.path.relpath(f, ROOT)}: repeat must be an integer")
+            if config is not None and not isinstance(config, str):
+                raise SystemExit(f"price_speed: {os.path.relpath(f, ROOT)}: config must be a string")
+            if problem is not None and not isinstance(problem, str):
+                raise SystemExit(f"price_speed: {os.path.relpath(f, ROOT)}: problem must be a string")
+            if problem and repeat in ({1} if config in ONE_PASS_CFG else REPS) and not r.get("is_error") and "wall_s" in r and "passed" in r and "config" in r and r.get("phase") != "warmup":
+                if not isinstance(r["passed"], bool) or not _number(r["wall_s"]):
+                    raise SystemExit(f"price_speed: {os.path.relpath(f, ROOT)}: invalid passed or wall_s")
+                out.setdefault(config, {})[(problem, repeat)] = r
     # Ergo's cut-off cells were rerun once at the documented maximum (PLAN.md deviation 38); the rerun row replaces its cell.
     for r in _rerun_rows(os.path.join(ROOT, "reruns", "2026-12-03", "ergo-caprerun-function.jsonl"), "ergo10-default", REPS):
         out["ergo10-default"][(r["problem"], r["repeat"])] = r
