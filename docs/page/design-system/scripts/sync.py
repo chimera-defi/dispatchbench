@@ -107,7 +107,7 @@ def build(sources, sha):
     outputs[PAGE / 'tokens.css'] = '\n'.join(line.rstrip() for line in '\n'.join(tokens).splitlines()) + '\n'
     # P4c_ds: page-rule integration belongs to the page slice. Keep this sync
     # confined to vendored assets, tokens, and the shared topbar.
-    topbar = re.findall(r'(?m)^\.ds-topbar[^\n]*\{[^\n]*\}', sources['components/patterns.css'])
+    topbar = re.findall(r'(?ms)^\.ds-topbar(?![-\w])[^\n{]*\{[^}]*\}', sources['components/patterns.css'])
     if not topbar:
         raise ValueError('upstream patterns.css has no .ds-topbar rules')
     integration = (PAGE / 'topbar.css').read_text().split('/* Scoped integration:', 1)[1]
