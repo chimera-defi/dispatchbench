@@ -34,6 +34,17 @@ if os.path.lexists(OUT):
     for l in jsonl_lines(existing):
         if not l.strip(): continue
         d = json.loads(l); done.add((d["problem"], d["repeat"]))
+import stat as _stat
+def _private_out():
+    run._refuse_symlinked_dirs(os.path.dirname(os.path.abspath(OUT)) or ".")
+    try: fd = os.open(OUT, os.O_WRONLY|os.O_CREAT|getattr(os,"O_NOFOLLOW",0), 0o600)
+    except OSError as exc: raise SystemExit(f"cannot open results file {OUT}: {exc}")
+    try:
+        st = os.fstat(fd)
+        if not _stat.S_ISREG(st.st_mode) or st.st_nlink > 1: raise SystemExit(f"results file {OUT} is linked or not regular")
+        os.fchmod(fd, 0o600)
+    finally: os.close(fd)
+_private_out()
 def job(a):
     pid, rep = a
     if (pid, rep) in done: return
