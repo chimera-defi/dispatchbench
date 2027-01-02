@@ -194,3 +194,25 @@ def test_arm_e_does_not_fabricate_rows_when_claude_fails(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="claude exited 3 for p03_ledger repeat 1"):
         runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
     assert not (work / "arm_results.jsonl").exists()
+
+
+def test_arm_e_refuses_a_negative_total_cost(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "results").mkdir(parents=True)
+    (work / "results" / "prices.json").write_text((root / "results" / "prices.json").read_text())
+    calls = tmp_path / "calls"
+    calls.mkdir()
+    (calls / "entry.json").write_text(json.dumps(dict(
+        config="luna-low", problem="p03_ledger", repeat=1, text="```python\ndef f():\n    return 1\n```",
+        in_tok=10, cached_tok=0, out_tok=5, reasoning_tok=0, wall_s=1.0)))
+    fake = tmp_path / "fake_claude.py"
+    fake.write_text("#!/usr/bin/env python3\nimport json\n"
+                    "print(json.dumps({'result': '```python\\ndef f():\\n    return 1\\n```', 'usage': {}, 'total_cost_usd': -1.0}))\n")
+    fake.chmod(0o755)
+    monkeypatch.setattr(bench_run, "CALLS", str(calls))
+    monkeypatch.setattr(bench_run, "CLAUDE", str(fake))
+    monkeypatch.chdir(work)
+    with pytest.raises(SystemExit, match="bad total_cost_usd"):
+        runpy.run_path(str(root / "tools/codex_prune/E-haikurepair/arm_e.py"))
+    assert not (work / "arm_results.jsonl").exists()
