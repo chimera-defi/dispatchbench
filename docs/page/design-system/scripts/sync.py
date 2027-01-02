@@ -6,7 +6,13 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
+
+ROOT = Path(__file__).resolve().parents[4]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from bench.fsutil import read_regular
 
 REPO = 'chimera-defi/chimericlabs-llc'
 FILES = (
@@ -102,7 +108,7 @@ def build(sources, sha):
     for path in FILES[:3]:
         tokens.append(header(path, sha))
         tokens.extend(':root{' + body + '}' for selector, body in rules(sources[path]) if selector.strip() == ':root')
-    tokens.append((DS / 'tokens/dispatchbench.css').read_text())
+    tokens.append(read_regular(DS / 'tokens/dispatchbench.css'))
     tokens.append('/* FABLE TOKENS END */\n')
     outputs[PAGE / 'tokens.css'] = '\n'.join(line.rstrip() for line in '\n'.join(tokens).splitlines()) + '\n'
     # P4c_ds: page-rule integration belongs to the page slice. Keep this sync
@@ -110,7 +116,7 @@ def build(sources, sha):
     topbar = re.findall(r'(?ms)^\.ds-topbar(?![-\w])[^\n{]*\{[^}]*\}', sources['components/patterns.css'])
     if not topbar:
         raise ValueError('upstream patterns.css has no .ds-topbar rules')
-    integration = (PAGE / 'topbar.css').read_text().split('/* Scoped integration:', 1)[1]
+    integration = read_regular(PAGE / 'topbar.css').split('/* Scoped integration:', 1)[1]
     outputs[PAGE / 'topbar.css'] = (header('components/patterns.css', sha)
         + '\n'.join(topbar) + '\n\n/* Scoped integration:' + integration)
     outputs[DS / 'SOURCE.json'] = json.dumps({'repo': REPO, 'sha': sha, 'paths': ['design-system/' + p for p in FILES]}, indent=2) + '\n'
