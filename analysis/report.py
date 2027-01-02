@@ -238,7 +238,10 @@ def render_ergo(used_facts=None, ds=None, s=None):
     body = pagew.deep_links(body)
     block = data_block(ds, s, used_facts, T, tmpl, {}, include_widgets=False)
     script = ergo_script(read_regular(os.path.join(PAGE_DIR, "sort.js")))
-    body += "\n<style>" + read_regular(os.path.join(PAGE_DIR, "ergo.css")).strip() + "</style>"
+    ergo_css = read_regular(os.path.join(PAGE_DIR, "ergo.css"))
+    if re.search(r"</style", ergo_css, re.I):
+        raise SystemExit("ergo.css closes the style element; refusing to inline it")
+    body += "\n<style>" + ergo_css.strip() + "</style>"
     return shell_page(
         body.replace("__DATA__", block),
         title="Amazon Ergo-1.0 on a coding benchmark — DispatchBench",
