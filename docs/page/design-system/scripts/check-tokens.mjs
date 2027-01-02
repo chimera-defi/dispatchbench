@@ -19,13 +19,17 @@ const skipDirs = new Set(["node_modules", ".git", "tokens", "guidelines", "field
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
-  if (lstatSync(path).isSymbolicLink()) return [];
-  if (lstatSync(path).isDirectory()) return skipDirs.has(name) || name.startsWith(".") ? [] : walk(path);
-  return /\.(html|css|js|mjs|svg)$/.test(name) && name !== "tokens.css" && name !== "check-tokens.mjs" ? [path] : [];
+  const info = lstatSync(path);
+  if (info.isSymbolicLink()) return [];
+  if (info.isDirectory()) return skipDirs.has(name) || name.startsWith(".") ? [] : walk(path);
+  return info.isFile() && info.nlink === 1 && /\.(html|css|js|mjs|svg)$/.test(name) && name !== "tokens.css" && name !== "check-tokens.mjs" ? [path] : [];
 });
 
 let bad = 0;
-for (const file of walk(process.argv[2] ?? ".")) {
+const root = process.argv[2] ?? ".";
+const rootInfo = lstatSync(root);
+const files = rootInfo.isSymbolicLink() || !rootInfo.isDirectory() ? [] : walk(root);
+for (const file of files) {
   for (const [i, line] of readFileSync(file, "utf8").split("\n").entries()) {
     // theme-color meta and the data-URI favicon cannot read CSS variables; mask #000 is alpha, not colour
     if (/name="theme-color"|rel="icon"|mask-image/.test(line)) continue;
