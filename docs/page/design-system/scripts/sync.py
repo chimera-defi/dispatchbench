@@ -120,19 +120,19 @@ def build(sources, sha):
 def write_atomic(path, content):
     """Replace a generated file without following a symlink at the target or a symlinked parent."""
     path = Path(path)
-    for base in (DS, PAGE):
-        try:
-            rel = path.relative_to(base)
-        except ValueError:
-            continue
-        cur = base
+    base = next((b for b in (DS, PAGE) if b in path.parents), None)
+    if base is None:
+        raise OSError(f'refusing to write outside the synced directories: {path}')
+    rel = path.relative_to(base)
+    if any(part == '..' for part in rel.parts):
+        raise OSError(f'refusing to write outside the synced directories: {path}')
+    if base.is_symlink():
+        raise OSError(f'refusing to write through symlinked directory {base}')
+    cur = base
+    for part in rel.parts[:-1]:
+        cur = cur / part
         if cur.is_symlink():
             raise OSError(f'refusing to write through symlinked directory {cur}')
-        for part in rel.parts[:-1]:
-            cur = cur / part
-            if cur.is_symlink():
-                raise OSError(f'refusing to write through symlinked directory {cur}')
-        break
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix='.' + path.name + '.', dir=str(path.parent))
     try:
