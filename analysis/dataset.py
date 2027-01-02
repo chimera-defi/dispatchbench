@@ -56,7 +56,7 @@ ALL_RUN_SETS = ("main ladder", "partial ladder", "extra repeats", "L7 set", "cal
 def _file_text(path):
     try:
         return read_regular(path)
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SystemExit(f"dataset: cannot read {os.path.relpath(path, ROOT)}: {exc}")
 
 

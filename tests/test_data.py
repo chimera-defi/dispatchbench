@@ -84,6 +84,15 @@ def test_dataset_jsonl_reports_deeply_nested_rows_cleanly(tmp_path):
         dataset._jsonl_file(str(p))
 
 
+def test_dataset_readers_report_undecodable_files_cleanly(tmp_path):
+    p = tmp_path / "rows.jsonl"
+    p.write_bytes(b"\xff\xfe\n")
+    with pytest.raises(SystemExit, match="cannot read .*rows.jsonl"):
+        dataset._jsonl_file(str(p))
+    with pytest.raises(SystemExit, match="cannot read .*rows.jsonl"):
+        dataset._file_json(str(p))
+
+
 def test_memoized_derived_cache_invalidates_when_same_size_rewrite_keeps_mtime(tmp_path, monkeypatch):
     p = tmp_path / "rows.jsonl"
     p.write_text('{"v": 0}\n')
