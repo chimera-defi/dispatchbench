@@ -56,6 +56,9 @@ def fences(text):
         opening = OPEN_FENCE.search(text, pos)
         if not opening: return
         marker = opening.group(1)
+        if marker[0] == "`" and "`" in opening.group(2):
+            pos = opening.end()
+            continue
         close = re.compile(r"(?m)^[ \t]{0,3}" + re.escape(marker[0]) + "{" + str(len(marker)) + r",}[ \t]*(?:\r?\n|$)")
         closing = close.search(text, opening.end())
         if not closing: return
