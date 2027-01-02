@@ -148,6 +148,36 @@ def test_generated_files_refuse_symlinked_targets_and_parents(tmp_path, monkeypa
     assert list(outside.iterdir()) == []
 
 
+def test_sync_refuses_symlinked_source_reads(tmp_path, monkeypatch):
+    import importlib.util
+    import sys
+    from pathlib import Path
+    from bench import run
+
+    spec = importlib.util.spec_from_file_location("design_sync", Path(run.ROOT) / "docs/page/design-system/scripts/sync.py")
+    sync = importlib.util.module_from_spec(spec); spec.loader.exec_module(sync)
+    ds = tmp_path / "design-system"; page = tmp_path / "page"; ds.mkdir(); page.mkdir()
+    monkeypatch.setattr(sync, "DS", ds); monkeypatch.setattr(sync, "PAGE", page)
+    monkeypatch.setattr(sync, "FILES", ())
+    sources = {"components/patterns.css": ".ds-topbar{color:red}\n"}
+
+    victim = tmp_path / "victim.txt"; victim.write_text("SECRET /* Scoped integration: tail */\n")
+    (ds / "tokens").mkdir()
+    (ds / "tokens" / "dispatchbench.css").symlink_to(victim)
+    (page / "topbar.css").write_text("/* Scoped integration: x */\n")
+    with pytest.raises(OSError):
+        sync.build(sources, "a" * 40)
+    assert victim.read_text() == "SECRET /* Scoped integration: tail */\n"
+
+    (ds / "tokens" / "dispatchbench.css").unlink()
+    (ds / "tokens" / "dispatchbench.css").write_text(":root{--x:1}\n")
+    (page / "topbar.css").unlink()
+    (page / "topbar.css").symlink_to(victim)
+    with pytest.raises(OSError):
+        sync.build(sources, "a" * 40)
+    assert victim.read_text() == "SECRET /* Scoped integration: tail */\n"
+
+
 def test_audit_raw_runs_unreadable_reports_one_failure(tmp_path, monkeypatch):
     from analysis import audit, configs, page as pagew
     victim = tmp_path / "victim.txt"
