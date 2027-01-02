@@ -142,7 +142,7 @@ def repo_task_counts(root):
         for config in sorted({r["config"] for r in rows}):
             rr = [r for r in rows if r["config"] == config]
             hidden = sum(bool(r.get("hidden_pass")) for r in rr)
-            done = sum(bool(r.get("task_complete", r.get("visible_pass") and r.get("hidden_pass"))) for r in rr)
+            done = sum(bool(r.get("task_complete") or (r.get("visible_pass") and r.get("hidden_pass"))) for r in rr)
             out.append(f"| {cell(name)} | {cell(config)} | {done}/{len(rr)} | {hidden}/{len(rr)} |")
     return out
 
