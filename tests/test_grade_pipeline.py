@@ -553,3 +553,8 @@ def test_main_does_not_skip_originals_recorded_only_by_an_appendix_rerun(tmp_pat
     grade_all.main([entry(key="kr"), entry(key="korig", prompt_sha="ps")], out)
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert len(graded) == 1 and [r["key"] for r in rows] == ["kr", "korig"]
+
+
+def test_extract_ignores_an_inline_backtick_triple_that_is_not_a_fence():
+    text = "```python\nprint(1)\n```\n```python``` prints one.\n```python\nprint(2)\n```\n"
+    assert grade_all.extract(text) == "print(2)\n"
