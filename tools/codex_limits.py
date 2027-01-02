@@ -15,6 +15,19 @@ from bench.run import scrub_secrets
 
 
 
+def _fail_on_error(reply, what):
+    err = reply.get("error") if isinstance(reply, dict) else None
+    if err is None:
+        return
+    msg = err.get("message") if isinstance(err, dict) else err
+    code = err.get("code") if isinstance(err, dict) else None
+    if code is not None and not isinstance(code, str):
+        code = json.dumps(code, default=str)
+    if not isinstance(msg, str):
+        msg = json.dumps(msg, default=str) if msg is not None else ""
+    raise SystemExit(f"codex_limits: codex {what} error {scrub_secrets(code) if isinstance(code, str) else ''}: {scrub_secrets(msg)}")
+
+
 def read_limits():
     try:
         with isolated_codex_env() as env:
@@ -27,19 +40,11 @@ def read_limits():
                         except json.JSONDecodeError: continue
                         if isinstance(m, dict) and m.get("id") == want: return m
                     raise SystemExit("codex app-server closed without a reply")
-                send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "dispatchbench-limits", "version": "1"}}}); recv(1)
+                send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "dispatchbench-limits", "version": "1"}}}); _fail_on_error(recv(1), "initialize")
                 send({"method": "initialized"})
                 send({"id": 2, "method": "account/rateLimits/read", "params": {}})
                 reply = recv(2)
-                err = reply.get("error") if isinstance(reply, dict) else None
-                if err is not None:
-                    msg = err.get("message") if isinstance(err, dict) else err
-                    code = err.get("code") if isinstance(err, dict) else None
-                    if code is not None and not isinstance(code, str):
-                        code = json.dumps(code, default=str)
-                    if not isinstance(msg, str):
-                        msg = json.dumps(msg, default=str) if msg is not None else ""
-                    raise SystemExit(f"codex_limits: codex app-server error {scrub_secrets(code) if isinstance(code, str) else ''}: {scrub_secrets(msg)}")
+                _fail_on_error(reply, "app-server")
                 result = reply.get("result") if isinstance(reply, dict) else None
                 if not isinstance(result, dict):
                     raise SystemExit("codex_limits: codex app-server returned no result for account/rateLimits/read")

@@ -72,9 +72,11 @@ def main():
         m, h = m or {}, h or {}
         print(f"| {c} | {frac(m)} | {frac(h)} | {dash(m.get('med'), '{:.1f}'.format)} | {dash(h.get('med'), '{:.1f}'.format)} | "
               f"{dash(m.get('out'), '{:.0f}'.format)} | {dash(m.get('usd_pass'), '${:.4f}'.format)} | {'/'.join(map(str, sorted(set(m.get('lanes', [])) | set(h.get('lanes', [])))))} |")
-    spend = sum(usd(r) or 0 for r in new_rows())
+    rows = new_rows()
+    costs = [usd(r) for r in rows]
+    spend = "unknown" if None in costs else f"${sum(costs):.2f}"
     print("\nWeekly window, whole login: " + "; ".join(f"{q['read_at'][11:16]}Z {q['label']} {q['primary']['used_percent']}%" for q in quota_reads()))
-    print(f"List-price proxy for all {len(new_rows())} GPT-6.2 rows at ⚡ 2×: ${spend:.2f}. Error rows: {sum(bool(r['is_error']) for r in new_rows())}.")
+    print(f"List-price proxy for all {len(rows)} GPT-6.2 rows at ⚡ 2×: {spend}. Error rows: {sum(bool(r['is_error']) for r in rows)}.")
 
 
 if __name__ == "__main__":
