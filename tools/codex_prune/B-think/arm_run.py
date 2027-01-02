@@ -53,7 +53,7 @@ def job(v,pid,rep):
     cost=((p["in_tok"]-p["cached_tok"])*PR["input"]+p["cached_tok"]*PR["cached_input"]+p["out_tok"]*PR["output"])/1e6
     row=dict(arm="B",config=cfg,problem=pid,repeat=rep,in_tok=p["in_tok"],cached_tok=p["cached_tok"],out_tok=p["out_tok"],
       reasoning_tok=p["reasoning_tok"],wall_s=round(wall,2),cost_usd=cost,passed=g["outcome"]=="pass",check=g["outcome"],
-      error=p["error"],stderr=R.scrub_secrets(r.stderr.strip()[-300:] if r.returncode or v=="B2" else ""))
+      error=p["error"],stderr=R.scrub_secrets(r.stderr.strip())[-300:] if r.returncode or v=="B2" else "")
     with lock: append_row(row)
     print(v,pid,rep,row["check"],p["out_tok"],p["reasoning_tok"],flush=True)
 if __name__=="__main__":
