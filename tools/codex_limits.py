@@ -28,8 +28,8 @@ def _fail_on_error(reply, what):
     msg = scrub_secrets(msg)
     code = scrub_secrets(code) if isinstance(code, str) else ""
     def strip_ids(t):
-        t = re.sub(r"(?i)(?<![A-Za-z0-9])(?:acct|account|org|credit|cred|user|team|workspace)[ _-]?id\s*[:=]\s*[A-Za-z0-9_-]+", "[REDACTED]", t)
-        return re.sub(r"(?i)(?<![A-Za-z0-9])(?:acct|account|org|credit|cred|user|team|workspace)[ \t]*([ _:=-]?)[ \t]*([A-Za-z0-9_-]+)(?![A-Za-z0-9])",
+        t = re.sub(r"(?i)(?<![A-Za-z0-9])(?:acct|account|org|credit|cred|user|team|workspace)[ _-]?id[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9_-]+[\"']?", "[REDACTED]", t)
+        return re.sub(r"(?i)(?<![A-Za-z0-9])(?:acct|account|org|credit|cred|user|team|workspace)(?:[ \t]*[\"']?)?([ _:=-]?)[ \t]*[\"']?([A-Za-z0-9_-]+)[\"']?(?![A-Za-z0-9])",
                       lambda m: "[REDACTED]" if "_" in (m.group(1) + m.group(2)) or re.search(r"[0-9]", m.group(2)) or m.group(1) in ("=", ":") or (m.group(1) == "-" and len(m.group(2)) <= 3) else m.group(0), t)
     raise SystemExit(f"codex_limits: codex {what} error {strip_ids(code)}: {strip_ids(msg)}")
 
