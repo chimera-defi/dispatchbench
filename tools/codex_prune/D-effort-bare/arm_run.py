@@ -1,4 +1,4 @@
-import json, os, sys, tempfile, shutil, threading
+import json, math, os, sys, tempfile, shutil, threading
 from concurrent.futures import ThreadPoolExecutor
 from bench import run, problems
 from bench.grade import grade_text
@@ -8,7 +8,14 @@ from bench.fsutil import jsonl_lines, read_regular
 from bench.run import write_rows
 ARM="D-effort-bare"; PIDS="p03_ledger,p04_taller_within,p08_recur,p09_k_machine_schedule,p10_avoid_count,p11_best_average,p12_sheet".split(",")
 CFG={"luna-medium-bare":"medium","luna-high-bare":"high"}
-P=json.loads(read_regular("results/prices.json"))["models"]["gpt-6-luna"]
+try: _pr=json.loads(read_regular("results/prices.json"))
+except (OSError, ValueError) as exc: raise SystemExit(f"arm_run: cannot read results/prices.json: {exc}")
+try: P=_pr["models"]["gpt-6-luna"]
+except (KeyError, TypeError) as exc: raise SystemExit("arm_run: prices.json has no gpt-6-luna prices")
+for _k in ("input","cached_input","output"):
+    _v=P.get(_k) if isinstance(P,dict) else None
+    if isinstance(_v,bool) or not isinstance(_v,(int,float)) or _v<0 or not math.isfinite(_v):
+        raise SystemExit(f"arm_run: price {_k} is missing or not a finite non-negative number")
 OUT="arm_results.jsonl"; lock=threading.Lock()
 done=set(); prior_lines=[]
 if os.path.lexists(OUT):
@@ -27,6 +34,17 @@ if os.path.lexists(OUT):
                 or not isinstance(r.get("repeat"), int) or isinstance(r.get("repeat"), bool)):
             raise SystemExit(f"arm_run: invalid row in {OUT}")
         done.add((r["config"], r["problem"], r["repeat"]))
+def _private_results():
+    import stat as _stat
+    run._refuse_symlinked_dirs(os.path.dirname(os.path.abspath(OUT)) or ".")
+    try: fd=os.open(OUT, os.O_WRONLY|os.O_CREAT|getattr(os,"O_NOFOLLOW",0), 0o600)
+    except OSError as exc: raise SystemExit(f"arm_run: cannot open results file {OUT}: {exc}")
+    try:
+        st=os.fstat(fd)
+        if not _stat.S_ISREG(st.st_mode) or st.st_nlink>1: raise SystemExit(f"arm_run: results file {OUT} is linked or not regular")
+        os.fchmod(fd, 0o600)
+    finally: os.close(fd)
+_private_results()
 def cost(r): return ((r["in_tok"]-r["cached_tok"])*P["input"]+r["cached_tok"]*P["cached_input"]+r["out_tok"]*P["output"])/1e6
 def job(a):
     cfg,pid,rep=a
