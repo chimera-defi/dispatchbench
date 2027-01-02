@@ -154,6 +154,32 @@ def test_split_rejects_untrusted_problem_set(tmp_path):
     assert not exec_marker.exists()
 
 
+def test_all_driver_split_rejects_untrusted_problem_set(tmp_path):
+    import subprocess
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "tools" / "run_codex62_all.sh"
+    lines = script.read_text().splitlines()
+    start = next(i for i, l in enumerate(lines) if l.startswith("split()"))
+    depth = end = 0
+    for j in range(start, len(lines)):
+        depth += lines[j].count("{") - lines[j].count("}")
+        if j > start and depth <= 0:
+            end = j
+            break
+    split_sh = tmp_path / "split.sh"
+    split_sh.write_text("\n".join(lines[start:end + 1]))
+    (tmp_path / "bench").mkdir()
+    (tmp_path / "bench" / "__init__.py").write_text("")
+    (tmp_path / "bench" / "problems.py").write_text("MAIN = ['p01', 'p02']\nHARD = ['p13']\n")
+    proc = subprocess.run(["bash", "-c", f"source {split_sh}; split 'MAIN; exit(42)' 4; echo SPLIT_RC=$?"],
+                          env={"PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True, timeout=30, cwd=tmp_path)
+    assert proc.returncode == 0 and "SPLIT_RC=2" in proc.stdout, (proc.returncode, proc.stdout, proc.stderr)
+    proc = subprocess.run(["bash", "-c", f"source {split_sh}; split MAIN 3"],
+                          env={"PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True, timeout=30, cwd=tmp_path)
+    assert proc.returncode == 0 and proc.stdout.split() == ["p01", "p02"], (proc.returncode, proc.stdout, proc.stderr)
+
+
 def test_driver_rejects_unknown_config(tmp_path):
     import os, shutil, subprocess
     from pathlib import Path

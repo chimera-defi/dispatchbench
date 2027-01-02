@@ -9,7 +9,13 @@ if [ -L shots ]; then
 fi
 mkdir -p shots
 python3 tools/codex_limits.py "$Q" "before all" >/dev/null
-split() { python3 -c "from bench.problems import MAIN, HARD; ps = $1; n = min($2, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])"; }
+split() {  # split problem set $1 (MAIN or HARD) into $n comma-joined slices
+  local set=$1 n=$2
+  case $set in MAIN|HARD);; *) echo "split: unknown problem set '$set'" >&2; return 2;; esac
+  case $n in ''|*[!0-9]*) echo "split: slice count must be a positive integer, got '$n'" >&2; return 2;; esac
+  [ "$n" -ge 1 ] || { echo "split: slice count must be >= 1, got '$n'" >&2; return 2; }
+  python3 -c "from bench.problems import MAIN, HARD; ps = $set; n = min($n, len(ps)); print(*[','.join(ps[i::n]) for i in range(n)])";
+}
 pids=()
 run() { python3 -m bench.run --phase "$1" --configs "$2" --problems "$3" --repeats 1-5 --lanes 12 --retry-limits & pids+=($!); }
 read -ra one_main < <(split MAIN 1)
