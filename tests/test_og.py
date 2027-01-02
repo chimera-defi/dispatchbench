@@ -67,3 +67,24 @@ def test_build_keeps_the_card_when_chrome_fails_to_run(tmp_path, monkeypatch, ex
     monkeypatch.setattr(og.subprocess, "run", fail)
     assert og.build() == 0
     assert out.read_bytes() == b"ORIGINAL"
+
+
+def test_build_keeps_card_when_chrome_writes_malformed_png(tmp_path, monkeypatch):
+    out = tmp_path / "og.png"
+    out.write_bytes(b"ORIGINAL")
+    monkeypatch.setattr(og, "OUT", str(out))
+    monkeypatch.setattr(og.dataset, "read", lambda: {"facts": {}})
+    monkeypatch.setattr(og, "card_key", lambda *a: "k")
+    monkeypatch.setattr(og, "card_html", lambda *a: "<html>")
+    monkeypatch.setattr(og.shutil, "which", lambda name: "/usr/bin/chrome")
+    malformed = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x00NOTIHDR!junk"
+
+    def fake_run(cmd, **kwargs):
+        path = next(arg.split("=", 1)[1] for arg in cmd if arg.startswith("--screenshot="))
+        with open(path, "wb") as f:
+            f.write(malformed)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(og.subprocess, "run", fake_run)
+    assert og.build() == 0
+    assert out.read_bytes() == b"ORIGINAL"

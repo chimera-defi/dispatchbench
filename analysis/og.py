@@ -97,6 +97,9 @@ def with_key(data, key):
     (crc,) = struct.unpack(">I", data[ihdr_end - 4:ihdr_end])
     if crc != (zlib.crc32(data[12:ihdr_end - 4]) & 0xFFFFFFFF):
         raise ValueError("IHDR checksum mismatch")
+    types = [typ for typ, _ in png_chunks(data)]
+    if not types or types[0] != b"IHDR" or types[-1] != b"IEND" or b"IDAT" not in types:
+        raise ValueError("malformed PNG")
     body = KEYWORD + b"\x00" + key.encode()
     chunk = struct.pack(">I", len(body)) + b"tEXt" + body
     chunk += struct.pack(">I", zlib.crc32(b"tEXt" + body) & 0xFFFFFFFF)
