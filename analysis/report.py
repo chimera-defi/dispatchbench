@@ -85,7 +85,7 @@ def inline(t):
             out.append(p); continue
         p = html.escape(p, quote=False)
         p = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", p)
-        p = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r'<a href="\2">\1</a>', p)
+        p = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", lambda m: f'<a href="{m.group(2).replace(chr(34), "&quot;").replace(chr(39), "&#x27;")}">{m.group(1)}</a>', p)
         p = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: m.group(1) if m.group(1).startswith("<code>") else f"<code>{m.group(1)}</code>" if "/" in m.group(1) or "." in m.group(1) else m.group(1), p)
         out.append(p)
     return "".join(out)

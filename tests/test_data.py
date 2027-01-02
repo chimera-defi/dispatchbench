@@ -428,6 +428,13 @@ def test_report_to_html_handles_deep_headings_without_looping():
     assert report.to_html("#hashtag prose") == '<p>#hashtag prose</p>'
 
 
+def test_report_inline_escapes_quotes_in_link_targets():
+    from analysis import report
+    out = report.inline('[x](https://a/" onmouseover="alert(1))')
+    assert ' onmouseover="' not in out
+    assert 'href="https://a/&quot; onmouseover=&quot;alert(1"' in out
+
+
 def test_report_fill_handles_chart_with_nonzero_viewbox_origin():
     svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -12 360 120'><text>1</text></svg>"
     out = report.fill("{{chart:x.svg|cap}}", {}, {}, "page", {"x.svg": svg})
